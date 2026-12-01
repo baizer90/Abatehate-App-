@@ -1,16 +1,17 @@
 // Hier wird entschieden, welche Datenquelle die App benutzt.
-// Sind VITE_SUPABASE_URL und VITE_SUPABASE_ANON_KEY gesetzt (siehe README),
-// wird Supabase benutzt, sonst die Beispieldaten.
+// Normal: Supabase (Adresse in src/daten/konfig.ts). Ist Supabase nicht erreichbar,
+// springt die App von selbst auf die Beispieldaten auf dem Gerät um.
+// Nur Beispieldaten: App mit ?beispiel öffnen.
 
 import type { Datenquelle } from './datenquelle';
 import { BeispielDatenquelle } from './beispiel';
 import { SupabaseDatenquelle } from './supabase';
+import { SUPABASE_SCHLUESSEL, SUPABASE_URL, nurBeispieldaten } from './konfig';
 
 function waehle(): Datenquelle {
-  const url = import.meta.env.VITE_SUPABASE_URL;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-  if (url && key) return new SupabaseDatenquelle(url, key);
-  return new BeispielDatenquelle(sichererSpeicher());
+  const speicher = sichererSpeicher();
+  if (nurBeispieldaten() || !SUPABASE_URL || !SUPABASE_SCHLUESSEL) return new BeispielDatenquelle(speicher);
+  return new SupabaseDatenquelle(SUPABASE_URL, SUPABASE_SCHLUESSEL, speicher);
 }
 
 /** localStorage, oder ein Ersatz im Arbeitsspeicher, falls der Browser ihn sperrt. */

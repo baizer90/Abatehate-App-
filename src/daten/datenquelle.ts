@@ -6,13 +6,15 @@
 // die Seiten und Werkzeuge müssen dafür nicht geändert werden.
 
 import type {
-  Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 
 export interface Datenquelle {
   /** Name, der im Fußbereich angezeigt wird ("Beispieldaten" oder "Supabase"). */
   readonly name: string;
+  /** true = echte Anmeldung per E-Mail (Supabase). false = nur auf diesem Gerät (Beispieldaten). */
+  readonly echteAnmeldung: boolean;
 
   // Startseite
   sparkDesTages(): Promise<Spark>;
@@ -51,7 +53,10 @@ export interface Datenquelle {
 
   // Profil
   profil(): Promise<Profil | null>;
-  anmelden(pseudonym: string, emailOderCode: string): Promise<Profil>;
+  /** Beispieldaten: sofort fertig. Supabase: schickt einen Code + Link per E-Mail (dann codePruefen). */
+  anmelden(pseudonym: string, emailOderCode: string): Promise<AnmeldeErgebnis>;
+  /** Den Code aus der E-Mail prüfen. Danach ist man angemeldet. */
+  codePruefen(email: string, code: string): Promise<Profil>;
   abmelden(): Promise<void>;
   nachrichten(): Promise<Nachricht[]>;
   einladungen(): Promise<Einladung[]>;

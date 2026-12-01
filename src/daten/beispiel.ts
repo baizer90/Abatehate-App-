@@ -5,7 +5,7 @@
 
 import type { Datenquelle } from './datenquelle';
 import type {
-  Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
@@ -66,12 +66,14 @@ function feedKarten(jetzt: number): FeedKarte[] {
 }
 
 export class BeispielDatenquelle implements Datenquelle {
-  readonly name = 'Beispieldaten';
+  get name(): string { return 'Beispieldaten'; }
+  /** Beispieldaten: Anmeldung nur auf diesem Gerät, ohne E-Mail. */
+  readonly echteAnmeldung: boolean = false;
 
-  constructor(private speicher: Storage, private uhr: () => number = Date.now) {}
+  constructor(protected speicher: Storage, protected uhr: () => number = Date.now) {}
 
   // ---------- Hilfen zum Lesen/Schreiben im Gerätespeicher ----------
-  private lies<T>(schluessel: string, standard: T): T {
+  protected lies<T>(schluessel: string, standard: T): T {
     try {
       const roh = this.speicher.getItem(schluessel);
       return roh ? (JSON.parse(roh) as T) : standard;
@@ -79,7 +81,7 @@ export class BeispielDatenquelle implements Datenquelle {
       return standard;
     }
   }
-  private schreib(schluessel: string, wert: unknown): void {
+  protected schreib(schluessel: string, wert: unknown): void {
     try {
       this.speicher.setItem(schluessel, JSON.stringify(wert));
     } catch {
@@ -278,13 +280,19 @@ export class BeispielDatenquelle implements Datenquelle {
   async profil(): Promise<Profil | null> {
     return this.lies<Profil | null>(SCHLUESSEL.profil, null);
   }
-  async anmelden(pseudonym: string, emailOderCode: string): Promise<Profil> {
+  async anmelden(pseudonym: string, emailOderCode: string): Promise<AnmeldeErgebnis> {
     // Im echten Betrieb: Einmal-Code per E-Mail bzw. Prüfung des Zugangscodes.
     // E-Mail/Code werden NIE angezeigt; hier speichern wir sie gar nicht erst.
     if (!pseudonym.trim()) throw new Error('Bitte wähle ein Pseudonym.');
     if (!emailOderCode.trim()) throw new Error('Bitte gib eine E-Mail-Adresse oder einen Zugangscode ein.');
     const p: Profil = { pseudonym: pseudonym.trim(), angemeldetSeit: new Date(this.uhr()).toISOString() };
     this.schreib(SCHLUESSEL.profil, p);
+    return { art: 'fertig', profil: p };
+  }
+  async codePruefen(_email: string, _code: string): Promise<Profil> {
+    // Beispieldaten brauchen keinen Code (anmelden ist sofort fertig).
+    const p = await this.profil();
+    if (!p) throw new Error('Bitte melde dich zuerst an.');
     return p;
   }
   async abmelden(): Promise<void> {

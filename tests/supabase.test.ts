@@ -1,0 +1,146 @@
+/// <reference types="node" />
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { SupabaseDatenquelle } from '../src/daten/supabase';
+import {
+  fehlerText, istNichtErreichbar, pseudonymPruefen, pseudonymVariante, zuBeitrag, zuThema, zuWerkVorschau,
+} from '../src/daten/supabase-hilfen';
+// @ts-expect-error: Hilfsskript ohne Typen
+import { zusammenfuegen } from '../supabase/zusammenfuegen.mjs';
+
+function speicher(): Storage {
+  const m = new Map<string, string>();
+  return {
+    get length() { return m.size; },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, String(v)),
+  };
+}
+
+/**
+ * Ein nachgebauter Supabase-Client: Jede Abfrage liefert, was "antwort" für die Tabelle zurückgibt.
+ * Reicht, um zu prüfen, wie die App mit Antworten und Ausfällen umgeht.
+ */
+function falscherClient(antwort: (tabelle: string) => unknown, sitzung: { user: { id: string } } | null = null): SupabaseClient {
+  const kette = (tabelle: string): unknown => {
+    const p: unknown = new Proxy(() => {}, {
+      get: (_z, name) => {
+        if (name === 'then') {
+          const a = antwort(tabelle);
+          if (a instanceof Error) return (_ok: unknown, nein: (e: unknown) => void) => nein(a);
+          return (ok: (x: unknown) => void) => ok(a);
+        }
+        return () => p;
+      },
+    });
+    return p;
+  };
+  return {
+    from: (t: string) => kette(t),
+    rpc: (t: string) => kette(t),
+    auth: { getSession: async () => ({ data: { session: sitzung } }) },
+  } as unknown as SupabaseClient;
+}
+
+describe('Supabase-Datenquelle', () => {
+  it('springt ohne Netz auf die Beispieldaten um', async () => {
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => new TypeError('Failed to fetch')));
+    const galerie = await d.galerie();
+    expect(galerie.length).toBeGreaterThan(0);
+    expect(d.name).toContain('Beispieldaten');
+    expect((await d.forumBereiche()).length).toBeGreaterThan(0);
+    expect(await d.profil()).toBeNull();
+  });
+
+  it('springt um, wenn die Tabellen noch fehlen', async () => {
+    const fehlt = { data: null, error: { code: 'PGRST205', message: 'Could not find the table' } };
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => fehlt));
+    expect((await d.flipSaetze()).length).toBe(6);
+  });
+
+  it('zeigt freigegebene Werke aus der Datenbank in der Galerie (nur Pseudonym)', async () => {
+    const zeile = {
+      id: 'werk-db', titel: 'Aus der Datenbank', werkzeug: 'cutup', vorschau: 'data:image/png;base64,AA', erstellt: new Date().toISOString(),
+      satz_id: null, eltern_id: null, profil: { pseudonym: 'Kreide42' }, freigaben: [{ ziel: 'galerie', status: 'veroeffentlicht' }],
+    };
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => ({ data: [zeile], error: null })));
+    const galerie = await d.galerie();
+    expect(galerie[0]).toMatchObject({ id: 'werk-db', pseudonym: 'Kreide42' });
+    expect(d.name).toBe('Supabase');
+  });
+
+  it('gibt Regel-Fehler als Meldung weiter (kein stilles Umschalten)', async () => {
+    const verboten = { data: null, error: { code: '42501', message: 'permission denied' } };
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => verboten));
+    await expect(d.melden('werk', 'w1')).rejects.toThrow('Das darfst du hier nicht');
+  });
+
+  it('Anmeldung: prüft Pseudonym und verlangt eine E-Mail-Adresse', async () => {
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => ({ data: null, error: null })));
+    await expect(d.anmelden('a', 'x@y.de')).rejects.toThrow('3 bis 24');
+    await expect(d.anmelden('Kreide42', 'WORKSHOP')).rejects.toThrow('E-Mail');
+    expect(d.echteAnmeldung).toBe(true);
+  });
+});
+
+describe('Supabase-Hilfen', () => {
+  it('erkennt Ausfälle', () => {
+    expect(istNichtErreichbar(new TypeError('Failed to fetch'))).toBe(true);
+    expect(istNichtErreichbar({ code: 'PGRST205', message: '' })).toBe(true);
+    expect(istNichtErreichbar({ code: '42501', message: 'permission denied' })).toBe(false);
+  });
+  it('übersetzt Fehler ins Deutsche', () => {
+    expect(fehlerText({ status: 429 })).toContain('zu viele');
+    expect(fehlerText({ code: '23505' })).toBe('Das gibt es schon.');
+  });
+  it('prüft Pseudonyme wie die Datenbank', () => {
+    expect(pseudonymPruefen('Kreide42')).toBeNull();
+    expect(pseudonymPruefen('max@web.de')).not.toBeNull();
+    expect(pseudonymPruefen('Max Muster')).not.toBeNull();
+    expect(pseudonymVariante('A'.repeat(24), () => 0.5).length).toBeLessThanOrEqual(24);
+  });
+  it('wandelt Zeilen um, ohne Zähler', () => {
+    const t = zuThema({
+      id: 't', unterforum_id: 'erfahrungen', titel: 'T', team: true, schlagwoerter: [], status: 'veroeffentlicht', erstellt: '2026-01-01T00:00:00Z',
+      profil: null, forum_beitraege: [
+        { erstellt: '2026-01-02T00:00:00Z', team: false, status: 'veroeffentlicht', profil: { pseudonym: 'Funke7' } },
+        { erstellt: '2026-01-03T00:00:00Z', team: false, status: 'abgelehnt', profil: { pseudonym: 'Böse' } },
+      ],
+    }, 'abatehate-Team');
+    expect(t.pseudonym).toBe('abatehate-Team');
+    expect(t.letzter.pseudonym).toBe('Funke7');
+    expect(Object.keys(t).join()).not.toMatch(/anzahl|zaehl|count|like/i);
+    const b = zuBeitrag({
+      id: 'b', thema_id: 't', team: false, ueberschrift: null, text: 'Hallo', status: 'in-pruefung', erstellt: '', antwort_auf: null,
+      werk_id: null, profil: [{ pseudonym: 'Funke7' }], werk: null,
+    }, 'abatehate-Team');
+    expect(b).toMatchObject({ pseudonym: 'Funke7', inPruefung: true });
+    const w = zuWerkVorschau({
+      id: 'w', titel: 'W', werkzeug: 'cutup', vorschau: null, erstellt: '', satz_id: 's1', eltern_id: null,
+      profil: { pseudonym: 'X' }, freigaben: [{ ziel: 'remix', status: 'veroeffentlicht' }],
+    });
+    expect(w).toMatchObject({ satzId: 's1', remixFrei: true });
+  });
+});
+
+describe('SQL für Supabase', () => {
+  const ordner = 'supabase/migrations';
+  const sql = readdirSync(ordner).sort().map((d) => readFileSync(`${ordner}/${d}`, 'utf8')).join('\n');
+
+  it('einrichten.sql ist aktuell (sonst: npm run supabase:sql)', () => {
+    expect(readFileSync('supabase/einrichten.sql', 'utf8')).toBe(zusammenfuegen());
+  });
+  it('jede Tabelle hat RLS (Türsteher) eingeschaltet', () => {
+    const tabellen = [...sql.matchAll(/create table if not exists (public\.\w+)/g)].map((m) => m[1]);
+    expect(tabellen.length).toBeGreaterThan(10);
+    for (const t of tabellen) expect(sql, t).toContain(`alter table ${t} enable row level security`);
+  });
+  it('keine Likes, Zähler oder IP-Adressen', () => {
+    const ohneKommentare = sql.split('\n').filter((z) => !z.trim().startsWith('--')).join('\n');
+    expect(ohneKommentare).not.toMatch(/\blikes?\b|zaehler|anzahl|ip_adresse|inet\b|count\(/i);
+  });
+});

@@ -70,7 +70,7 @@ src/guide/guide.ts          Hilfetexte zum „?“ und die Einstiegstour
 src/daten/                  ALLE Datenzugriffe (siehe Abschnitt 5)
 public/                     Logo, App-Symbole, Beispielbilder, Offline-Modus
 tests/                      automatische Tests
-supabase/schema.sql         Entwurf der Datenbank-Tabellen für später
+supabase/                   Datenbank: migrations/ (Tabellen + Regeln), einrichten.sql, ANLEITUNG.md
 ```
 
 **Texte ändern:** Fast alle Texte stehen direkt in den Dateien unter `src/seiten/` bzw. in `src/guide/guide.ts`.
@@ -81,21 +81,19 @@ supabase/schema.sql         Entwurf der Datenbank-Tabellen für später
 ## 5. Daten und Supabase
 
 Die App holt sich Daten **nur** über die „Steckdose“ `src/daten/datenquelle.ts`.
-Heute steckt dort die Beispiel-Datenquelle (`beispiel.ts`), die alles auf dem Gerät speichert.
+Seit Dezember 2026 steckt dort **Supabase** (Projekt *abatehate-test*, Frankfurt, `src/daten/supabase.ts`):
 
-Wenn Supabase dran ist (laut Umsetzungsplan ab ca. Januar 2027):
+- **Anmeldung** per E-Mail-Code (kein Passwort). Nach außen nur das Pseudonym.
+- **In der Datenbank:** Profile, eigene Werke, Teilen (immer erst Moderation), Forum, Flip-Sätze, Fragebogen (anonym), Meldungen, Sticker.
+- **Noch Beispieldaten:** Newsfeed, Nachrichten, Einladungen, Kontakte, Gruppen und die Beispiel-Werke in der Galerie.
+- **Ohne Netz** oder wenn die Tabellen fehlen, schaltet die App von selbst auf die Beispieldaten auf dem Gerät um.
+  Nur Beispieldaten erzwingen: App mit `?beispiel` öffnen.
 
-1. In Supabase ein Projekt **abatehate-test** anlegen, Region **Central EU (Frankfurt)**.
-2. Den Inhalt von `supabase/schema.sql` im SQL-Editor ausführen.
-3. Claude bitten: *„Bitte fülle `src/daten/supabase.ts` mit echten Supabase-Abfragen.“*
-4. Eine Datei `.env.local` anlegen (die wird **nicht** hochgeladen):
-   ```
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=…
-   ```
-   Für GitHub Pages dieselben Werte unter *Settings → Secrets and variables → Actions* eintragen.
+Tabellen und Regeln: `supabase/migrations/` (alles zusammen in `supabase/einrichten.sql`).
+**Einrichten und Moderieren, Schritt für Schritt:** [`supabase/ANLEITUNG.md`](supabase/ANLEITUNG.md).
 
-Ohne diese Werte läuft die App automatisch mit Beispieldaten weiter.
+Adresse und öffentlicher Schlüssel stehen in `src/daten/konfig.ts`. Der öffentliche Schlüssel darf im Code stehen;
+geschützt wird alles durch die Regeln (RLS) in der Datenbank. Den geheimen Schlüssel nie ins Repository!
 
 ---
 

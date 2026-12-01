@@ -38,18 +38,21 @@ export async function profilSeite(el: HTMLElement): Promise<void> {
 }
 
 function anmeldung(el: HTMLElement): void {
+  const echt = daten.echteAnmeldung;
   el.innerHTML = `
     <div class="seite schmal">
       <h1 class="seiten-titel">Mitmachen</h1>
       <p class="einleitung">Zum Gestalten brauchst du keine Anmeldung. Zum Teilen, für Nachrichten und Gruppen schon.</p>
       <form class="anmeldung">
         <label class="feld"><span>Dein Pseudonym</span>
-          <span class="feld-zeile"><input name="pseudonym" required maxlength="24" value="${pseudonymVorschlag()}"><button type="button" class="knopf knopf-zweit" data-neu aria-label="Anderen Vorschlag">↻</button></span>
+          <span class="feld-zeile"><input name="pseudonym" required minlength="3" maxlength="24" value="${pseudonymVorschlag()}"><button type="button" class="knopf knopf-zweit" data-neu aria-label="Anderen Vorschlag">↻</button></span>
         </label>
-        <p class="klein">Nur dieses Pseudonym sehen andere. Wähle keinen echten Namen.</p>
-        <label class="feld"><span>E-Mail-Adresse oder Zugangscode vom Partnerort</span>
-          <input name="zugang" required autocomplete="email"></label>
-        <p class="klein">Wir schicken dir einen Einmal-Code, kein Passwort nötig. Im Prototyp geht es ohne Code.</p>
+        <p class="klein">Nur dieses Pseudonym sehen andere. Wähle keinen echten Namen.${echt ? ' Schon dabei? Dann bleibt dein bisheriges Pseudonym.' : ''}</p>
+        <label class="feld"><span>${echt ? 'Deine E-Mail-Adresse' : 'E-Mail-Adresse oder Zugangscode vom Partnerort'}</span>
+          <input name="zugang" required autocomplete="email" ${echt ? 'type="email" inputmode="email"' : ''}></label>
+        <p class="klein">${echt
+          ? 'Wir schicken dir einen Code per E-Mail, kein Passwort nötig. Deine E-Mail-Adresse sieht niemand.'
+          : 'Wir schicken dir einen Einmal-Code, kein Passwort nötig. Im Prototyp geht es ohne Code.'}</p>
         <button class="knopf" type="submit">Anmelden</button>
       </form>
       <hr>
@@ -62,14 +65,54 @@ function anmeldung(el: HTMLElement): void {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
+    const knopf = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+    knopf.disabled = true;
     try {
-      await daten.anmelden(String(fd.get('pseudonym')), String(fd.get('zugang')));
+      const email = String(fd.get('zugang'));
+      const ergebnis = await daten.anmelden(String(fd.get('pseudonym')), email);
+      if (ergebnis.art === 'code-gesendet') return codeEingeben(el, email);
       meldung('Willkommen!');
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     } catch (fehler) {
       meldung((fehler as Error).message);
+    } finally {
+      knopf.disabled = false;
     }
   });
+}
+
+/** Zweiter Schritt der Anmeldung: den Code aus der E-Mail eintippen (oder auf den Link tippen). */
+function codeEingeben(el: HTMLElement, email: string): void {
+  // Die E-Mail-Adresse wird bewusst nicht angezeigt.
+  el.innerHTML = `
+    <div class="seite schmal">
+      <h1 class="seiten-titel">Schau in dein Postfach</h1>
+      <p class="einleitung">Wir haben dir eine E-Mail mit einem Code geschickt. Das kann ein, zwei Minuten dauern. Schau auch im Spam-Ordner nach.</p>
+      <form class="anmeldung" data-code-form>
+        <label class="feld"><span>Code aus der E-Mail</span>
+          <input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]{6,10}"></label>
+        <button class="knopf" type="submit">Bestätigen</button>
+      </form>
+      <p class="klein">Du kannst auch auf den Link in der E-Mail tippen. Das klappt, wenn er sich im selben Browser öffnet.</p>
+      <p><button class="knopf-text" data-zurueck>Keine E-Mail bekommen? Noch einmal versuchen</button></p>
+    </div>`;
+  const form = el.querySelector<HTMLFormElement>('[data-code-form]')!;
+  form.querySelector('input')!.focus();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const knopf = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+    knopf.disabled = true;
+    try {
+      const p = await daten.codePruefen(email, String(new FormData(form).get('code')));
+      meldung(`Willkommen, ${p.pseudonym}!`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    } catch (fehler) {
+      meldung((fehler as Error).message);
+    } finally {
+      knopf.disabled = false;
+    }
+  });
+  el.querySelector('[data-zurueck]')!.addEventListener('click', () => anmeldung(el));
 }
 
 export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<void> {
