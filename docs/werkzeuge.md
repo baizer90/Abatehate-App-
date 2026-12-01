@@ -14,7 +14,7 @@ Für die Arbeit mit Claude kann jede Beschreibung hier als eigene Datei `docs/we
 | Remix | Weitermalen | Discover | **läuft** einfach (Werk in CutUp weiterbearbeiten) |
 | Match | Kunst-Tandem | St-art · Collaborate | **Beta**: Tandem mit Aufgabe und Enthüllung, Gegenüber simuliert |
 | Ping-Pong | Linie zur Linie | St-art · Collaborate | **Beta**: abwechselnd je ein Strich, Flashback, Gegenüber simuliert |
-| ShoutOut | 30 Sekunden Stimme | St-art · Collect | **Beta**: 30 Sekunden, 9 Verfremdungen (Stimme wird neu erzeugt) in 3 Stärken, Stichwort |
+| ShoutOut | 30 Sekunden Stimme | St-art · Collect | **Beta**: 30 Sekunden, 10 Verfremdungen (Stimme wird neu erzeugt) in 3 Stärken, Stichwort |
 | Colorado | Farbpalette | St-art · Collect | **Beta**: Palette aus Foto, Pipette, in CutUp nutzbar (Herstellerfarben später) |
 | Rastara | Raster | Output | ab 2028 |
 | Backstage | QR / AR | Output | ab 2028 |
@@ -43,7 +43,7 @@ Ziel: gut verständlich, aber nicht wiedererkennbar. Die Stimme wird darum **neu
    persönliche Merkmale der Originalstimme kommen darin nicht mehr vor.
 5. Danach nur leichte Effekte (Hall, Echo, Telefon-Filter).
 
-- Neun Verfremdungen: Tief, Hoch, Roboter ★, Flüstern ★, Chor ★, Riese, Alien, Funk, Höhle.
+- Zehn Verfremdungen: Erzähler, Tief, Hoch, Roboter ★, Flüstern ★, Chor ★, Riese, Alien, Funk, Höhle.
   ★ = am sichersten, dort ist auch die Sprachmelodie weg (bzw. gar keine Tonhöhe mehr).
 - Drei Stärken: Klar (Vorgabe), Mittel, Extrem. Stärker = weniger Sprachmelodie, mehr verschobene Klangfarbe.
 - Tests prüfen: Eine tiefe und eine hohe Stimme kommen auf derselben Tonhöhe heraus, und das
