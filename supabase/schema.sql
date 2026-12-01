@@ -71,3 +71,34 @@ create policy "Jeder darf melden" on meldungen for insert with check (true);
 
 -- Später: nachrichten, kontakte (beidseitige Zustimmung), gruppen (offen/geschlossen mit Zugangscode),
 -- einladungen, feed (Ansicht aus freigaben + aktionen). Keine Spalten für Likes oder Zähler.
+
+-- Forum (wie auf abatehate.art: Bereich > Unterforum > Thema > Beiträge).
+-- Bewusst ohne Zähler-Spalten und ohne IP-Adressen. Sichtbar ist nur, was die Moderation freigegeben hat.
+create table forum_unterforen (
+  id text primary key,                -- z. B. 'erfahrungen'
+  bereich text not null,              -- z. B. 'Schubladendenken'
+  titel text not null,
+  beschreibung text,
+  reihenfolge int not null default 0
+);
+
+create table forum_themen (
+  id uuid primary key default gen_random_uuid(),
+  unterforum_id text not null references forum_unterforen on delete cascade,
+  titel text not null check (length(titel) <= 100),
+  autor uuid references profile on delete set null,
+  schlagwoerter text[] not null default '{}',
+  status text not null default 'in-pruefung' check (status in ('in-pruefung','veroeffentlicht','abgelehnt')),
+  erstellt timestamptz not null default now()
+);
+
+create table forum_beitraege (
+  id uuid primary key default gen_random_uuid(),
+  thema_id uuid not null references forum_themen on delete cascade,
+  autor uuid references profile on delete set null,
+  ueberschrift text,
+  text text check (length(text) <= 2000),
+  werk_id uuid references werke on delete set null, -- angehängtes Werk (CutUp, ShoutOut …)
+  status text not null default 'in-pruefung' check (status in ('in-pruefung','veroeffentlicht','abgelehnt')),
+  erstellt timestamptz not null default now()
+);

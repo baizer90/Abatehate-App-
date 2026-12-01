@@ -92,6 +92,15 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Stimmen kommen nur verfremdet in den Mix. Gespeichert wird nur das fertige Hörstück, nie eine Originalaufnahme.',
     ],
   },
+  forum: {
+    titel: 'Forum',
+    text: [
+      'Das Forum ist aufgebaut wie auf abatehate.art: Schubladendenken, darin vier Bereiche, darin die Themen.',
+      'Tippe auf ein Thema, lies die Beiträge und schreib eine Antwort. Mit „Neues Thema starten“ eröffnest du selbst eins.',
+      'Du kannst auch mit einem Werk antworten: aus deinem Atelier oder direkt mit CutUp, Flip, ShoutOut, Soundmixer, Colorado und anderen Werkzeugen.',
+      'Alles prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym, es gibt keine Likes und keine Zahlen.',
+    ],
+  },
   swap: {
     titel: 'Swap',
     text: [

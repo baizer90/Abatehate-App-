@@ -28,7 +28,12 @@ export class SupabaseDatenquelle implements Datenquelle {
   galerie = fehlt;
   remixWerke = fehlt;
   werkVorschau = fehlt;
-  forum = fehlt;
+  forumBereiche = fehlt;
+  forumThemen = fehlt;
+  forumThema = fehlt;
+  forumSuchen = fehlt;
+  forumAntworten = fehlt;
+  forumThemaStarten = fehlt;
   flipSaetze = fehlt;
   flipGalerie = fehlt;
   satzVorschlagen = fehlt;

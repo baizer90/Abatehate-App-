@@ -6,6 +6,7 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
+import { forumAbgeben, forumKnopfHtml } from '../forumziel';
 import { daten } from '../../daten';
 import type { TeilZiel, Werk } from '../../daten/typen';
 import type { Params } from '../../router';
@@ -549,6 +550,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
       ${p.match && matchLesen() ? '<p><button class="knopf" data-out="match">Für Match abgeben</button></p>' : ''}
+      ${forumKnopfHtml()}
       <h3>Keep: für dich</h3>
       <div class="knopf-reihe">
         <button class="knopf" data-out="speichern">Im Atelier speichern</button>
@@ -566,6 +568,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     (s) => {
       const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
       titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
+      s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
         const was = b.dataset.out!;
         try {
@@ -578,6 +581,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
             return;
           }
           const werk = await speichern();
+          if (was === 'forum-thema') {
+            await forumAbgeben(werk.id);
+            return;
+          }
           if (was === 'match') {
             matchAbgeben(werk.id);
             document.querySelector('.sheet-huelle')?.remove();

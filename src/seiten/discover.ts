@@ -56,31 +56,6 @@ export async function remixSeite(el: HTMLElement): Promise<void> {
     </div>`;
 }
 
-export async function forumSeite(el: HTMLElement): Promise<void> {
-  const themen = await daten.forum();
-  el.innerHTML = `
-    <div class="seite schmal">
-      <p class="zurueck"><a href="#/discover">← Discover</a></p>
-      <h1 class="seiten-titel">Forum</h1>
-      <div class="hinweis">Im Prototyp kann man das Forum nur ansehen. Schreiben kommt mit dem Backend.</div>
-      ${themen.map((t) => `
-        <article class="karte karte-flach">
-          <div class="karte-text">
-            <p class="karte-marke">${esc(t.pseudonym)} · ${wann(t.zeit)}</p>
-            <h2>${esc(t.titel)}</h2>
-            <p>${esc(t.auszug)}</p>
-            <button class="knopf-text" data-melden="${esc(t.id)}">Melden</button>
-          </div>
-        </article>`).join('')}
-    </div>`;
-  el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) =>
-    b.addEventListener('click', async () => {
-      await daten.melden('forum', b.dataset.melden!);
-      meldung('Danke. Die Moderation schaut sich das an.');
-    }),
-  );
-}
-
 export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
   const w = await daten.werkVorschau(p.id);
   if (!w) {
