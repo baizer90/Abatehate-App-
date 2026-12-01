@@ -87,14 +87,13 @@ function codeEingeben(el: HTMLElement, email: string): void {
   el.innerHTML = `
     <div class="seite schmal">
       <h1 class="seiten-titel">Schau in dein Postfach</h1>
-      <p class="einleitung">Wir haben dir eine E-Mail mit einem Code geschickt. Das kann ein, zwei Minuten dauern. Schau auch im Spam-Ordner nach.</p>
+      <p class="einleitung">Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin, am besten auf diesem Gerät im selben Browser. Das kann ein, zwei Minuten dauern. Schau auch im Spam-Ordner nach.</p>
       <form class="anmeldung" data-code-form>
-        <label class="feld"><span>Code aus der E-Mail</span>
+        <label class="feld"><span>Steht ein Code in der E-Mail? Dann hier eingeben</span>
           <input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]{6,10}"></label>
         <button class="knopf" type="submit">Bestätigen</button>
       </form>
-      <p class="klein">Du kannst auch auf den Link in der E-Mail tippen. Das klappt, wenn er sich im selben Browser öffnet.</p>
-      <p><button class="knopf-text" data-zurueck>Keine E-Mail bekommen? Noch einmal versuchen</button></p>
+            <p><button class="knopf-text" data-zurueck>Keine E-Mail bekommen? Noch einmal versuchen</button></p>
     </div>`;
   const form = el.querySelector<HTMLFormElement>('[data-code-form]')!;
   form.querySelector('input')!.focus();

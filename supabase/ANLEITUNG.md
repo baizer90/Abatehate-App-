@@ -5,7 +5,7 @@ Projekt: **abatehate-test** · Region Frankfurt · Adresse `https://whxhzxzptqkh
 Du brauchst nur den Browser. Kein Programm, keine Kommandozeile.
 Den geheimen Schlüssel (secret / service_role) und das Datenbank-Passwort brauchst du dafür **nicht**. Gib sie nie weiter.
 
-Reihenfolge: **Schritt 1 bis 4 erledigen, dann den Pull Request mergen.**
+Reihenfolge: **Schritt 1 bis 3 erledigen, dann den Pull Request mergen, dann Schritt 4.**
 (Mergst du vorher, passiert nichts Schlimmes: Die App merkt, dass die Tabellen fehlen, und zeigt weiter die Beispieldaten.)
 
 ---
@@ -39,7 +39,7 @@ Links **Authentication** → **URL Configuration**:
 
 ---
 
-## Schritt 3: Anmeldung per E-Mail-Code einschalten
+## Schritt 3: Anmeldung per E-Mail einschalten
 
 Links **Authentication** → **Sign In / Providers** (heißt je nach Version auch nur „Providers“) → **Email**:
 
@@ -48,9 +48,10 @@ Links **Authentication** → **Sign In / Providers** (heißt je nach Version auc
 - **Email OTP Length:** 6 (falls die Einstellung da ist)
 - Alles andere (Telefon, Google, Apple …) bleibt aus. → **Save**
 
-Dann **Authentication** → **Emails** (oder „Email Templates“). Ersetze den Text in **zwei** Vorlagen:
-
-**„Confirm signup“** (erste Anmeldung) · Betreff: `Dein Code für abatehate.art`
+**E-Mail-Vorlagen:** Ohne eigenen Mail-Server (SMTP) lässt Supabase die Vorlagen nicht ändern. Das ist in Ordnung:
+Die Standard-E-Mail enthält einen **Link**. Darauf tippen (am besten auf demselben Gerät, im selben Browser), dann ist man angemeldet.
+Sobald der eigene Versand eingerichtet ist, ergänzen wir in **Authentication → Emails** bei „Confirm signup“ und „Magic Link“ den Code `{{ .Token }}`,
+damit man ihn auch eintippen kann (z. B. wenn die E-Mail auf einem anderen Gerät ankommt). Vorschlag für den Text:
 
 ```html
 <h2>Willkommen bei abatehate.art</h2>
@@ -58,11 +59,6 @@ Dann **Authentication** → **Emails** (oder „Email Templates“). Ersetze den
 <p>Tippe den Code in der App ein. Oder tippe hier: <a href="{{ .ConfirmationURL }}">Anmeldung abschließen</a></p>
 <p>Du hast dich nicht angemeldet? Dann ignoriere diese E-Mail.</p>
 ```
-
-**„Magic Link“** (jede weitere Anmeldung) · Betreff: `Dein Code für abatehate.art` · gleicher Text, nur die Überschrift `Schön, dass du wieder da bist`.
-
-Wichtig ist `{{ .Token }}`: Das ist der Code. Ohne ihn steht in der E-Mail nur der Link.
-**Save** nicht vergessen.
 
 > **Hinweis E-Mail-Versand:** Ohne eigenen Mail-Server schickt Supabase nur sehr wenige E-Mails pro Stunde
 > und **nur an Adressen aus deinem Supabase-Team** (also an dich). Zum Testen reicht das.
@@ -75,7 +71,7 @@ Wichtig ist `{{ .Token }}`: Das ist der Code. Ohne ihn steht in der E-Mail nur d
 
 Erst **nach dem Mergen** möglich, weil du dich dafür einmal in der App anmeldest:
 
-1. In der App: **Profil** → Pseudonym wählen → deine E-Mail → **Anmelden** → Code aus der E-Mail eintippen.
+1. In der App: **Profil** → Pseudonym wählen → deine E-Mail → **Anmelden** → in der E-Mail auf den Link tippen.
 2. In Supabase: **SQL Editor** → New query → einfügen, **deine E-Mail-Adresse** eintragen → **Run**:
 
 ```sql
