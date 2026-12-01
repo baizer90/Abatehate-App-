@@ -13,6 +13,7 @@ import { fragebogenSeite } from './seiten/fragebogen';
 import { baldSeite } from './seiten/bald';
 import { flipSeite, flipSatzSeite } from './werkzeuge/flip';
 import { cutupSeite } from './werkzeuge/cutup/cutup';
+import { stenclaSeite } from './werkzeuge/stencla';
 
 // ---------- Alle Adressen der App ----------
 const ROUTEN: Route[] = [
@@ -28,6 +29,7 @@ const ROUTEN: Route[] = [
   { muster: '/profil/:bereich', seite: profilBereichSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/fragebogen', seite: fragebogenSeite, hilfe: 'fragebogen' },
   { muster: '/werkzeug/cutup', seite: cutupSeite, reiter: 'st-art', hilfe: 'cutup', vollbild: true },
+  { muster: '/werkzeug/stencla', seite: stenclaSeite, reiter: 'st-art', hilfe: 'stencla', vollbild: true },
   { muster: '/werkzeug/flip', seite: flipSeite, reiter: 'st-art', hilfe: 'flip' },
   { muster: '/werkzeug/flip/:satz', seite: flipSatzSeite, reiter: 'st-art', hilfe: 'flip' },
   { muster: '/werkzeug/:id', seite: baldSeite, reiter: 'st-art', hilfe: 'bald' },

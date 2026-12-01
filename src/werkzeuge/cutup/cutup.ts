@@ -562,8 +562,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
           if (was === 'laden' || was === 'stencla') {
             herunterladen(png, `${dateiname(meta.titel)}.png`);
             if (was === 'stencla') {
-              window.open('https://baizer90.github.io/templenator/', '_blank', 'noopener');
-              meldung('Bild gespeichert. Lade es in Stencla hoch, um Schablonen zu machen.');
+              meldung('Bild gespeichert. Lade es jetzt in Stencla hoch, um Schablonen zu machen.');
+              location.hash = '#/werkzeug/stencla';
             }
             return;
           }

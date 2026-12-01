@@ -4,6 +4,9 @@
 // Ein neues Werkzeug einbauen = hier den Status ändern und in src/main.ts
 // eine Adresse (Route) dafür eintragen.
 
+/** Adresse des Templenators (eigenes Repo baizer90/templenator), wird in Stencla eingebettet. */
+export const STENCLA_URL = 'https://baizer90.github.io/templenator/';
+
 export type Bereich = 'create' | 'collaborate' | 'collect' | 'output' | 'automatisch';
 
 export interface Werkzeug {
@@ -24,7 +27,7 @@ export const WERKZEUGE: Werkzeug[] = [
   // Create: allein gestalten
   { id: 'cutup', name: 'CutUp', auchGenannt: 'Collage', kurz: 'Collage aus Fotos, Text und Formen, direkt auf dem Handy.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/cutup', phase: 'Pilot 2027', symbol: '✂' },
   { id: 'flip', name: 'Flip', auchGenannt: 'Gegenbild', kurz: 'Auf ein Klischee mit einem Bild antworten.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/flip', phase: 'Pilot 2027', symbol: '⇄' },
-  { id: 'stencla', name: 'Stencla', auchGenannt: 'Schablonen', kurz: 'Foto rein, Sprühschablonen raus.', bereich: 'create', status: 'extern', ziel: 'https://baizer90.github.io/templenator/', phase: 'v1.0 Mai 2027', symbol: '◧' },
+  { id: 'stencla', name: 'Stencla', auchGenannt: 'Schablonen', kurz: 'Foto rein, Sprühschablonen raus.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/stencla', phase: 'v1.0 Mai 2027', symbol: '◧' },
   { id: 'swap', name: 'Swap', auchGenannt: 'Perspektivwechsel', kurz: 'Ein Motiv aus einem anderen Blickwinkel neu gestalten.', bereich: 'create', status: 'bald', phase: 'Pilot 2027', symbol: '⟲' },
   { id: 'soundmixer', name: 'Soundmixer', auchGenannt: 'Stimmverfremder', kurz: 'Stimmen und Geräusche verfremden und mischen.', bereich: 'create', status: 'bald', phase: 'Pilot 2027 (Verfremdung)', symbol: '♫' },
   { id: 'remix', name: 'Remix', auchGenannt: 'Weitermalen', kurz: 'Ein freigegebenes Werk weitermalen.', bereich: 'create', status: 'aktiv', ziel: '#/discover/remix', phase: 'Ausbau', symbol: '↻' },

@@ -262,3 +262,4 @@ body.vollbild .fuss { display: none; }
 }
 .wz-knopf span { font-size: 1.4rem; line-height: 1.1; }
 .wz-knopf:hover { background: var(--rot); color: var(--weiss); }
+.wz-einbettung { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--weiss); }
