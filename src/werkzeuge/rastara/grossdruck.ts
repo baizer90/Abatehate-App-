@@ -33,13 +33,14 @@ const cm = (mm: number) => (mm / 10).toFixed(1).replace('.', ',').replace(',0', 
  * @param quelle  Originalbild (für eine schärfere Druckfassung), darf fehlen
  * @param bild    das Bild aus dem Editor (Ersatz, wenn das Original nicht mehr da ist)
  */
-export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: string, ansicht: 'foto' | 'umriss'): void {
-  const w: Wahl = { format: 'A1', eigenBreiteCm: 100, klebekante: true, schnittmarken: true, druck: ansicht };
+export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: string): void {
+  // Standard: nur Umrisse. So wird der Druck eine Vorlage zum Abpausen und Ausmalen.
+  const w: Wahl = { format: 'A1', eigenBreiteCm: 100, klebekante: true, schnittmarken: true, druck: 'umriss' };
   const bb = bild.naturalWidth;
   const bh = bild.naturalHeight;
 
-  sheet('Groß drucken', `
-    <p class="klein">Dein Bild wird groß und auf A4-Blätter verteilt. Du druckst sie auf jedem normalen Drucker und klebst sie zusammen.</p>
+  sheet('Als Vorlage groß drucken', `
+    <p class="klein">Dein Bild wird groß und auf A4-Blätter verteilt. Am besten nur die Umrisse: Dann paust du sie auf Wand oder Leinwand und malst selbst aus. Mit „Ganzes Bild“ wird ein Plakat zum Kleben (Paste-up).</p>
     <span class="feld-titel">1. Wie groß soll es werden?</span>
     <div class="filter format-wahl" role="group" aria-label="Zielgröße">
       ${FORMATE.map((f) => `<button class="chip" data-format="${f}" aria-pressed="${w.format === f}">DIN ${f}</button>`).join('')}
@@ -50,10 +51,10 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
     <p data-spar hidden></p>
     <span class="feld-titel">2. Was wird gedruckt?</span>
     <div class="filter" role="group" aria-label="Was wird gedruckt">
-      <button class="chip" data-druck="foto" aria-pressed="${w.druck === 'foto'}">Ganzes Bild</button>
-      <button class="chip" data-druck="umriss" aria-pressed="${w.druck === 'umriss'}">Nur Umrisse</button>
+      <button class="chip" data-druck="umriss" aria-pressed="${w.druck === 'umriss'}">Nur Umrisse (Vorlage)</button>
+      <button class="chip" data-druck="foto" aria-pressed="${w.druck === 'foto'}">Ganzes Bild (Plakat)</button>
     </div>
-    <p class="klein">„Nur Umrisse“ spart Tinte und eignet sich zum Abmalen.</p>
+    <p class="klein">„Nur Umrisse“ spart Tinte und eignet sich zum Abpausen.</p>
     <label class="haken"><input type="checkbox" data-klebekante checked> Klebekante (Blätter überlappen 8 mm, hält besser)</label>
     <label class="haken"><input type="checkbox" data-schnittmarken checked> Schnittmarken (zeigen, wo du den Rand abschneidest)</label>
     <span class="feld-titel">3. Vorschau: das ganze Bild mit den Blättern</span>
