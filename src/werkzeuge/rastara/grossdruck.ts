@@ -4,6 +4,7 @@
 import { meldung, sheet } from '../../ui/hilfen';
 import { bildVerkleinern, herunterladen } from '../gemeinsam';
 import { aufFormat, ausschnitt, planeKacheln, sparVorschlag, type KachelPlan, type Zielformat } from '../kacheldruck/plan';
+import { seitenGalerie } from '../kacheldruck/vorschau';
 import { umriss } from './raster';
 
 interface Wahl {
@@ -39,16 +40,15 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
 
   sheet('Groß drucken', `
     <p class="klein">Dein Bild wird groß und auf A4-Blätter verteilt. Du druckst sie auf jedem normalen Drucker und klebst sie zusammen.</p>
-    <span class="feld-titel">Wie groß soll es werden?</span>
-    <div class="filter" role="group" aria-label="Zielgröße">
-      ${FORMATE.map((f) => `<button class="chip" data-format="${f}" aria-pressed="${w.format === f}">${f}</button>`).join('')}
+    <span class="feld-titel">1. Wie groß soll es werden?</span>
+    <div class="filter format-wahl" role="group" aria-label="Zielgröße">
+      ${FORMATE.map((f) => `<button class="chip" data-format="${f}" aria-pressed="${w.format === f}">DIN ${f}</button>`).join('')}
       <button class="chip" data-format="eigen" aria-pressed="false">Eigene Größe</button>
     </div>
     <label class="feld" data-eigen hidden><span>Breite in cm</span><input type="number" min="10" max="500" step="1" value="${w.eigenBreiteCm}" data-eigen-breite></label>
-    <canvas class="kachel-vorschau" aria-label="Vorschau: Bild mit den A4-Blättern darüber"></canvas>
     <p class="rastara-masse" data-info></p>
     <p data-spar hidden></p>
-    <span class="feld-titel">Was wird gedruckt?</span>
+    <span class="feld-titel">2. Was wird gedruckt?</span>
     <div class="filter" role="group" aria-label="Was wird gedruckt">
       <button class="chip" data-druck="foto" aria-pressed="${w.druck === 'foto'}">Ganzes Bild</button>
       <button class="chip" data-druck="umriss" aria-pressed="${w.druck === 'umriss'}">Nur Umrisse</button>
@@ -56,7 +56,12 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
     <p class="klein">„Nur Umrisse“ spart Tinte und eignet sich zum Abmalen.</p>
     <label class="haken"><input type="checkbox" data-klebekante checked> Klebekante (Blätter überlappen 8 mm, hält besser)</label>
     <label class="haken"><input type="checkbox" data-schnittmarken checked> Schnittmarken (zeigen, wo du den Rand abschneidest)</label>
-    <div class="knopf-reihe"><button class="knopf" data-pdf>PDF erstellen</button></div>
+    <span class="feld-titel">3. Vorschau: das ganze Bild mit den Blättern</span>
+    <canvas class="kachel-vorschau" aria-label="Vorschau: Bild mit den A4-Blättern darüber"></canvas>
+    <span class="feld-titel" data-seiten-titel>4. Alle Druckseiten</span>
+    <p class="klein">So kommen die Blätter aus dem Drucker. Tippe auf ein Blatt, um es groß zu sehen.</p>
+    <div data-seiten></div>
+    <div class="knopf-reihe"><button class="knopf" data-pdf>PDF herunterladen</button></div>
     <p class="klein">Im PDF: ein Deckblatt mit Lageplan und Anleitung, dann alle Blätter. Jedes Blatt hat einen Namen wie „B3“ (Spalte B, Reihe 3).</p>`,
   (sh) => {
     const cv = sh.querySelector<HTMLCanvasElement>('.kachel-vorschau')!;
@@ -65,10 +70,29 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
       return planeKacheln(fb, fh, { klebekante: w.klebekante });
     };
 
+    // Umriss-Fassung für die Vorschau, erst wenn sie gebraucht wird
+    let umrissCv: HTMLCanvasElement | null = null;
+    const motiv = (): CanvasImageSource => {
+      if (w.druck !== 'umriss') return bild;
+      if (!umrissCv) {
+        umrissCv = document.createElement('canvas');
+        umrissCv.width = bb;
+        umrissCv.height = bh;
+        const c = umrissCv.getContext('2d', { willReadFrequently: true })!;
+        c.fillStyle = '#ffffff';
+        c.fillRect(0, 0, bb, bh);
+        c.drawImage(bild, 0, 0);
+        c.putImageData(new ImageData(umriss(c.getImageData(0, 0, bb, bh).data, bb, bh), bb, bh), 0, 0);
+      }
+      return umrissCv;
+    };
+
     function zeigen() {
       const p = plan();
       const [fb, fh] = p.gesamtMm;
-      vorschauMalen(cv, bild, p);
+      vorschauMalen(cv, motiv(), p);
+      const anzahl = seitenGalerie(sh.querySelector<HTMLElement>('[data-seiten]')!, p, (ctx) => ctx.drawImage(motiv(), 0, 0, fb, fh));
+      sh.querySelector('[data-seiten-titel]')!.textContent = `4. Alle Druckseiten (${anzahl} Blätter + Deckblatt)`;
       const name = w.format === 'eigen' ? 'Eigene Größe' : w.format;
       sh.querySelector('[data-info]')!.innerHTML =
         `${name}: <strong>${cm(fb)} × ${cm(fh)} cm</strong><br>` +
@@ -112,6 +136,7 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
     sh.querySelectorAll<HTMLButtonElement>('[data-druck]').forEach((b) => b.addEventListener('click', () => {
       w.druck = b.dataset.druck as Wahl['druck'];
       sh.querySelectorAll('[data-druck]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      zeigen();
     }));
     sh.querySelector<HTMLInputElement>('[data-klebekante]')!.addEventListener('change', (e) => { w.klebekante = (e.target as HTMLInputElement).checked; zeigen(); });
     sh.querySelector<HTMLInputElement>('[data-schnittmarken]')!.addEventListener('change', (e) => { w.schnittmarken = (e.target as HTMLInputElement).checked; });
@@ -131,7 +156,7 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
         meldung('Das PDF konnte nicht erstellt werden.');
       } finally {
         pdfKnopf.disabled = false;
-        pdfKnopf.textContent = 'PDF erstellen';
+        pdfKnopf.textContent = 'PDF herunterladen';
       }
     });
     zeigen();
@@ -139,7 +164,7 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
 }
 
 /** Vorschau: Bild mit roten A4-Blättern und ihren Namen darüber. */
-function vorschauMalen(cv: HTMLCanvasElement, bild: HTMLImageElement, p: KachelPlan) {
+function vorschauMalen(cv: HTMLCanvasElement, bild: CanvasImageSource, p: KachelPlan) {
   const [fb, fh] = p.gesamtMm;
   const schritt = [p.nutzMm[0] - p.ueberlappMm, p.nutzMm[1] - p.ueberlappMm];
   const deckB = p.spalten * schritt[0] + p.ueberlappMm;
