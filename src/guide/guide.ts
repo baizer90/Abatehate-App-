@@ -76,7 +76,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'ShoutOut',
     text: [
       'Tippe auf „Aufnehmen“ und erzähl bis zu 30 Sekunden. Die Zeit läuft rückwärts.',
-      'Wähle eine von neun Verfremdungen, damit dich niemand an der Stimme erkennt. Am sichersten sind die mit ★: Roboter, Flüstern und Chor.',
+      'Wähle eine von zehn Verfremdungen, damit dich niemand an der Stimme erkennt. Am sichersten sind die mit ★: Roboter, Flüstern und Chor.',
       'Mit „Stärke“ machst du die Verfremdung noch extremer.',
       'Mit den Reglern schneidest du Anfang und Ende ab. „Anhören“ spielt die verfremdete Fassung.',
       'Nenne keine Namen und keine Orte. Geteiltes hört sich die Moderation vorher an.',

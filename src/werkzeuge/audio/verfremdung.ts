@@ -12,9 +12,10 @@ import { echo, filter, hall, ringmod, uebereinander, verzerren } from './effekte
 import { analysieren, synthetisieren, type NeuStimmeOptionen } from './neustimme';
 
 export type Verfremdung =
-  | 'tief' | 'hoch' | 'roboter' | 'fluestern' | 'monster' | 'alien' | 'telefon' | 'chor' | 'hoehle';
+  | 'tief' | 'hoch' | 'roboter' | 'fluestern' | 'monster' | 'alien' | 'telefon' | 'chor' | 'hoehle' | 'erzaehler';
 
 export const VERFREMDUNGEN: { wert: Verfremdung; name: string; info: string; sicher?: boolean }[] = [
+  { wert: 'erzaehler', name: 'Erzähler', info: 'Warm, wie Hörbuch' },
   { wert: 'tief', name: 'Tief', info: 'Ruhige, tiefe Stimme' },
   { wert: 'hoch', name: 'Hoch', info: 'Helle, hohe Stimme' },
   { wert: 'roboter', name: 'Roboter', info: 'Ein Ton, wie Computer', sicher: true },
@@ -81,6 +82,11 @@ export function verfremdenDaten(
       x = hall(x, rate, 0.45, 0.22);
       break;
     }
+    case 'erzaehler':
+      // ruhige, warme Mittellage mit wenig Melodie und etwas Raum
+      x = stimme(118, 0.93, { melodie: melodie * 0.7, hauch: 0.12 });
+      x = hall(filter(x, rate, 'tiefpass', 5500), rate, 0.35, 0.12);
+      break;
     case 'hoehle':
       x = stimme(105, 0.9);
       x = hall(echo(x, rate, 0.24, 0.3, 0.3), rate, 0.75, 0.3);
