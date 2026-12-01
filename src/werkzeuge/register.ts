@@ -31,7 +31,7 @@ export const WERKZEUGE: Werkzeug[] = [
   { id: 'flip', name: 'Flip', auchGenannt: 'Gegenbild', kurz: 'Auf ein Klischee mit einem Bild antworten.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/flip', phase: 'Pilot 2027', symbol: '⇄' },
   { id: 'stencla', name: 'Stencla', auchGenannt: 'Schablonen', kurz: 'Foto rein, Sprühschablonen raus.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/stencla', phase: 'v1.0 Mai 2027', symbol: '◧' },
   { id: 'swap', name: 'Swap', auchGenannt: 'Perspektivwechsel', kurz: 'Ein Motiv aus einem anderen Blickwinkel neu gestalten.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/swap', phase: 'Pilot 2027', symbol: '⟲' },
-  { id: 'soundmixer', name: 'Soundmixer', auchGenannt: 'Stimmverfremder', kurz: 'Stimmen und Geräusche verfremden und mischen.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/soundmixer', phase: 'Pilot 2027 (Verfremdung)', symbol: '♫' },
+  { id: 'soundmixer', name: 'Soundmixer', auchGenannt: 'Stimmverfremder', kurz: 'Hörstück aus Stimme, Geräuschen und Musik mischen.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/soundmixer', phase: 'Pilot 2027 (Verfremdung)', symbol: '♫' },
   { id: 'remix', name: 'Remix', auchGenannt: 'Weitermalen', kurz: 'Ein freigegebenes Werk weitermalen.', bereich: 'create', status: 'aktiv', ziel: '#/discover/remix', phase: 'Ausbau', symbol: '↻' },
   // Collaborate: gemeinsam
   { id: 'match', name: 'Match', auchGenannt: 'Kunst-Tandem', kurz: 'Zu zweit an einem Werk arbeiten.', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/match', phase: 'Ausbau', symbol: '⚭' },

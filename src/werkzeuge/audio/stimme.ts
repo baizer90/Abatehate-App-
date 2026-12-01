@@ -4,14 +4,14 @@
 // Wichtig (Werkzeugbeschreibung Soundmixer): Gespeichert oder geteilt wird
 // NUR die verfremdete Fassung. Das Original bleibt nie erhalten.
 import { esc, meldung } from '../../ui/hilfen';
+import { VERFREMDUNGEN, verfremdenDaten, type Staerke, type Verfremdung } from './verfremdung';
 
-export type Verfremdung = 'tief' | 'hoch' | 'roboter' | 'fluestern';
+export { VERFREMDUNGEN, type Verfremdung, type Staerke };
 
-export const VERFREMDUNGEN: { wert: Verfremdung; name: string }[] = [
-  { wert: 'tief', name: 'Tief' },
-  { wert: 'hoch', name: 'Hoch' },
-  { wert: 'roboter', name: 'Roboter' },
-  { wert: 'fluestern', name: 'Flüstern' },
+const STAERKEN: { wert: Staerke; name: string }[] = [
+  { wert: 1, name: 'Stark' },
+  { wert: 2, name: 'Stärker' },
+  { wert: 3, name: 'Extrem' },
 ];
 
 /** Abtastrate der gespeicherten Fassung: klein genug für den Gerätespeicher, gut genug für Sprache. */
@@ -21,6 +21,9 @@ export interface StimmErgebnis {
   wav: string; // data-URL der verfremdeten Fassung
   dauer: number; // Sekunden
   verfremdung: Verfremdung;
+  staerke: Staerke;
+  daten: Float32Array; // verfremdete Abtastwerte (für den Soundmixer)
+  rate: number;
 }
 
 export interface StimmWerkzeug {
@@ -34,12 +37,15 @@ interface Optionen {
   dateiErlaubt?: boolean; // eigene Aufnahme laden (Soundmixer)
   hinweis?: string;
   geaendert?: () => void;
+  start?: Verfremdung; // vorgewählte Verfremdung
 }
 
 export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeug {
   const max = opt.max ?? 30;
   let original: AudioBuffer | null = null;
-  let verfremdung: Verfremdung = 'tief';
+  let verfremdung: Verfremdung = opt.start ?? 'roboter';
+  let staerke: Staerke = 2;
+  let zwischen: { schluessel: string; b: AudioBuffer } | null = null; // zuletzt berechnete Fassung
   let anfang = 0;
   let ende = 0;
   let rekorder: MediaRecorder | null = null;
@@ -63,7 +69,13 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
           <label class="feld"><span>Ende</span><input type="range" min="0" max="100" value="100" step="1" data-ende></label>
         </div>
         <p class="feld-titel">Verfremdung</p>
-        <div class="auswahl-reihe">${VERFREMDUNGEN.map((v) => `<button class="chip" data-verfremdung="${v.wert}" aria-pressed="${v.wert === verfremdung}">${v.name}</button>`).join('')}</div>
+        <div class="verfremdung-raster">${VERFREMDUNGEN.map((v) => `
+          <button class="verfremdung-feld" data-verfremdung="${v.wert}" aria-pressed="${v.wert === verfremdung}">
+            <strong>${v.name}${v.sicher ? ' ★' : ''}</strong><small>${v.info}</small>
+          </button>`).join('')}</div>
+        <p class="klein">★ = am sichersten: Hier ist auch die Sprachmelodie weg.</p>
+        <p class="feld-titel">Stärke</p>
+        <div class="auswahl-reihe">${STAERKEN.map((v) => `<button class="chip" data-staerke="${v.wert}" aria-pressed="${v.wert === staerke}">${v.name}</button>`).join('')}</div>
         <div class="knopf-reihe">
           <button class="knopf" data-anhoeren>▶ Anhören</button>
           <button class="knopf knopf-zweit" data-neu>Neu aufnehmen</button>
@@ -149,9 +161,23 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     }
   }
 
+  const anhoerKnopf = el.querySelector<HTMLButtonElement>('[data-anhoeren]')!;
+
   async function verfremdet(): Promise<AudioBuffer | null> {
     if (!original) return null;
-    return verfremden(kuerzen(original, anfang, ende), verfremdung);
+    const schluessel = [anfang, ende, verfremdung, staerke].join('|');
+    if (zwischen?.schluessel === schluessel) return zwischen.b;
+    anhoerKnopf.textContent = 'Rechnet …';
+    anhoerKnopf.disabled = true;
+    await new Promise((r) => setTimeout(r, 20)); // Anzeige erst aktualisieren lassen
+    try {
+      const b = await verfremden(kuerzen(original, anfang, ende), verfremdung, staerke);
+      zwischen = { schluessel, b };
+      return b;
+    } finally {
+      anhoerKnopf.textContent = '▶ Anhören';
+      anhoerKnopf.disabled = false;
+    }
   }
 
   async function anhoeren() {
@@ -183,10 +209,16 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     el.querySelectorAll('[data-verfremdung]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     anhoeren();
   }));
-  el.querySelector('[data-anhoeren]')!.addEventListener('click', anhoeren);
+  el.querySelectorAll<HTMLButtonElement>('[data-staerke]').forEach((b) => b.addEventListener('click', () => {
+    staerke = Number(b.dataset.staerke) as Staerke;
+    el.querySelectorAll('[data-staerke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    anhoeren();
+  }));
+  anhoerKnopf.addEventListener('click', anhoeren);
   el.querySelector('[data-neu]')!.addEventListener('click', () => {
     abspieler?.stop();
     original = null;
+    zwischen = null;
     bearbeiten.hidden = true;
     aufnahme.hidden = false;
     zeit.textContent = `${max} s`;
@@ -196,7 +228,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     async ergebnis() {
       const b = await verfremdet();
       if (!b) return null;
-      return { wav: wavDatenUrl(b), dauer: b.duration, verfremdung };
+      return { wav: wavDatenUrl(b), dauer: b.duration, verfremdung, staerke, daten: b.getChannelData(0), rate: b.sampleRate };
     },
     aufraeumen() {
       stoppen();
@@ -217,75 +249,67 @@ export function kuerzen(b: AudioBuffer, von: number, bis: number): AudioBuffer {
   return neu;
 }
 
-/** Stimme verfremden, damit niemand erkannt werden kann. Ergebnis: 16 kHz, mono. */
-export async function verfremden(b: AudioBuffer, art: Verfremdung): Promise<AudioBuffer> {
-  const tempo = art === 'tief' ? 0.78 : art === 'hoch' ? 1.32 : art === 'roboter' ? 0.94 : 1;
-  const laenge = Math.ceil((b.duration / tempo) * ZIEL_RATE);
-  const ctx = new OfflineAudioContext(1, laenge, ZIEL_RATE);
-  const quelle = ctx.createBufferSource();
-  quelle.buffer = b;
-  quelle.playbackRate.value = tempo;
-  let kette: AudioNode = quelle;
+/** In eine andere Abtastrate umrechnen, mono (der Browser rechnet dabei sauber um). */
+export async function aufRate(b: AudioBuffer, rate: number): Promise<Float32Array> {
+  const ctx = new OfflineAudioContext(1, Math.max(1, Math.ceil(b.duration * rate)), rate);
+  const q = ctx.createBufferSource();
+  q.buffer = b;
+  q.connect(ctx.destination);
+  q.start();
+  return (await ctx.startRendering()).getChannelData(0);
+}
 
-  if (art === 'roboter') {
-    // Ringmodulation: die Stimme wird mit einem tiefen Ton multipliziert
-    const mod = ctx.createGain();
-    mod.gain.value = 0;
-    const osz = ctx.createOscillator();
-    osz.frequency.value = 55;
-    osz.connect(mod.gain);
-    osz.start();
-    kette.connect(mod);
-    kette = mod;
-  }
-  if (art === 'fluestern') {
-    // Nur die hellen Anteile behalten und leises Rauschen dazumischen
-    const hoch = ctx.createBiquadFilter();
-    hoch.type = 'highpass';
-    hoch.frequency.value = 1400;
-    kette.connect(hoch);
-    kette = hoch;
-    const rauschen = ctx.createBufferSource();
-    const rb = ctx.createBuffer(1, laenge, ZIEL_RATE);
-    const d = rb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.02;
-    rauschen.buffer = rb;
-    rauschen.connect(ctx.destination);
-    rauschen.start();
-  }
-  const laut = ctx.createGain();
-  laut.gain.value = art === 'fluestern' ? 1.8 : 1;
-  kette.connect(laut);
-  laut.connect(ctx.destination);
-  quelle.start();
-  return ctx.startRendering();
+/** Stimme verfremden, damit niemand erkannt werden kann. Ergebnis: 16 kHz, mono. */
+export async function verfremden(b: AudioBuffer, art: Verfremdung, staerke: Staerke = 2): Promise<AudioBuffer> {
+  const d = verfremdenDaten(await aufRate(b, ZIEL_RATE), ZIEL_RATE, art, staerke);
+  const aus = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: ZIEL_RATE });
+  aus.copyToChannel(d as Float32Array<ArrayBuffer>, 0);
+  return aus;
 }
 
 /** AudioBuffer als kleine WAV-Datei (8 Bit, mono) für den Gerätespeicher. */
 export function wavDatenUrl(b: AudioBuffer): string {
-  const d = b.getChannelData(0);
-  const n = d.length;
-  const puffer = new ArrayBuffer(44 + n);
+  return datenUrl(wavAusDaten([b.getChannelData(0)], b.sampleRate, 8));
+}
+
+/** WAV-Datei aus Abtastwerten bauen. 8 Bit = klein (Gerätespeicher), 16 Bit = gute Qualität (Download). */
+export function wavAusDaten(kanaele: Float32Array[], rate: number, bits: 8 | 16): Uint8Array {
+  const k = kanaele.length;
+  const n = kanaele[0].length;
+  const bps = bits / 8;
+  const groesse = n * k * bps;
+  const puffer = new ArrayBuffer(44 + groesse);
   const v = new DataView(puffer);
   const text = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   text(0, 'RIFF');
-  v.setUint32(4, 36 + n, true);
+  v.setUint32(4, 36 + groesse, true);
   text(8, 'WAVE');
   text(12, 'fmt ');
   v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); // PCM
-  v.setUint16(22, 1, true); // mono
-  v.setUint32(24, b.sampleRate, true);
-  v.setUint32(28, b.sampleRate, true);
-  v.setUint16(32, 1, true);
-  v.setUint16(34, 8, true);
+  v.setUint16(22, k, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * k * bps, true);
+  v.setUint16(32, k * bps, true);
+  v.setUint16(34, bits, true);
   text(36, 'data');
-  v.setUint32(40, n, true);
-  for (let i = 0; i < n; i++) v.setUint8(44 + i, Math.max(0, Math.min(255, Math.round((d[i] + 1) * 127.5))));
+  v.setUint32(40, groesse, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < k; c++) {
+      const x = Math.max(-1, Math.min(1, kanaele[c][i]));
+      if (bits === 8) v.setUint8(o, Math.round((x + 1) * 127.5));
+      else v.setInt16(o, Math.round(x * 32767), true);
+      o += bps;
+    }
+  }
+  return new Uint8Array(puffer);
+}
+
+export function datenUrl(bytes: Uint8Array, typ = 'audio/wav'): string {
   let binaer = '';
-  const bytes = new Uint8Array(puffer);
   for (let i = 0; i < bytes.length; i += 0x8000) binaer += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return `data:audio/wav;base64,${btoa(binaer)}`;
+  return `data:${typ};base64,${btoa(binaer)}`;
 }
 
 /** Kleines Bild einer Wellenform als Vorschau fürs Atelier. */

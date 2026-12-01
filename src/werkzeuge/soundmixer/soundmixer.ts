@@ -1,0 +1,610 @@
+// Soundmixer (Beta): Stimmen, Geräusche und Musik zu einem kleinen Hörstück mischen.
+//
+// So ist es aufgebaut:
+//  - klaenge.ts  Klangbibliothek (alle Klänge werden errechnet, keine Dateien, keine Lizenzfragen)
+//  - mixer.ts    legt die Spuren übereinander (Lautstärke, links/rechts, Blenden, Schleife, Hall)
+//  - diese Datei Bedienung: Rezepte, Zeitleiste, Spur-Einstellungen, Abspielen, Fertig
+//
+// Wichtig: Stimmen kommen IMMER verfremdet in den Mix. Eigene Dateien ohne Verfremdung
+// sind nur als Geräusch erlaubt, und nur mit der Bestätigung, dass niemand spricht.
+import { esc, meldung, neueId } from '../../ui/hilfen';
+import { filter, umrechnen } from '../audio/effekte';
+import { aufRate, datenUrl, stimmWerkzeug, VERFREMDUNGEN, wavAusDaten, wellenBild, type StimmWerkzeug, type Verfremdung } from '../audio/stimme';
+import { outputZeigen, werkzeugKopf } from '../output';
+import { KLAENGE, klangMachen } from './klaenge';
+import { alsMono, MIX_RATE, mischen, spurEnde, type MixOptionen, type Spur } from './mixer';
+
+const MAX_SPUREN = 8;
+const LAENGEN = [20, 30, 45, 60];
+
+interface Rezept {
+  id: string;
+  name: string;
+  info: string;
+  klaenge: { id: string; laut: number; pan?: number; start?: number; ein?: number; aus?: number; schleife?: boolean }[];
+  auftrag: string; // Was die Person jetzt aufnehmen soll
+  stimme?: Verfremdung;
+  hall?: number;
+}
+
+/** Schnellstart: fertige Klangkulisse, dazu eine Aufgabe für die eigene Stimme. */
+export const REZEPTE: Rezept[] = [
+  {
+    id: 'viertel', name: 'Mein Viertel klingt so', info: 'Straße, Schritte, Bahn, Vögel',
+    klaenge: [
+      { id: 'stadt', laut: 0.6, schleife: true, ein: 2, aus: 3 },
+      { id: 'schritte', laut: 0.45, pan: -0.5, schleife: true, ein: 1 },
+      { id: 'tram', laut: 0.5, pan: 0.6, start: 6 },
+      { id: 'voegel', laut: 0.3, pan: 0.7, schleife: true, ein: 4 },
+    ],
+    auftrag: 'Erzähl: Wie klingt dein Viertel? Was hörst du dort, was magst du, was nervt?',
+    stimme: 'telefon',
+  },
+  {
+    id: 'herz', name: 'Herzschlag-Geschichte', info: 'Herz, Atem, tiefer Bass',
+    klaenge: [
+      { id: 'herz', laut: 0.8, schleife: true, ein: 1, aus: 3 },
+      { id: 'bass', laut: 0.35, schleife: true, ein: 4, aus: 4 },
+      { id: 'atem', laut: 0.35, start: 0 },
+    ],
+    auftrag: 'Erzähl von einem Moment, in dem dein Herz schneller geschlagen hat.',
+    stimme: 'fluestern',
+    hall: 0.3,
+  },
+  {
+    id: 'chor', name: 'Chor der Vielen', info: 'Klang-Wolke und Glocke',
+    klaenge: [
+      { id: 'flaeche', laut: 0.4, schleife: true, ein: 3, aus: 4 },
+      { id: 'glocke', laut: 0.5, start: 0 },
+    ],
+    auftrag: 'Sag einen Satz, der dir wichtig ist. Er wird zu einem Chor aus drei Stimmen. Nimm gern mehrere Sätze auf.',
+    stimme: 'chor',
+    hall: 0.45,
+  },
+  {
+    id: 'sturm', name: 'Vom Sturm zur Ruhe', info: 'Wind, Regen, dann Wellen',
+    klaenge: [
+      { id: 'wind', laut: 0.7, schleife: true, aus: 8 },
+      { id: 'regen', laut: 0.55, schleife: true, start: 2, ein: 2, aus: 10 },
+      { id: 'wellen', laut: 0.5, schleife: true, start: 14, ein: 6 },
+    ],
+    auftrag: 'Erzähl von etwas, das dich wütend gemacht hat, und was dir geholfen hat, ruhiger zu werden.',
+    stimme: 'hoehle',
+  },
+  {
+    id: 'beat', name: 'Text auf Beat', info: 'Beat und Bass zum Sprechen',
+    klaenge: [
+      { id: 'beat', laut: 0.65, schleife: true, aus: 2 },
+      { id: 'bass', laut: 0.4, schleife: true, aus: 2 },
+      { id: 'klatschen', laut: 0.3, schleife: true, start: 8, pan: 0.4 },
+    ],
+    auftrag: 'Sprich oder rappe ein paar Zeilen: Was willst du laut sagen?',
+    stimme: 'roboter',
+  },
+];
+
+export function soundmixerSeite(el: HTMLElement): () => void {
+  let spuren: Spur[] = [];
+  let gewaehlt: string | null = null;
+  const mix: MixOptionen = { laenge: 30, hall: 0.15, gesamt: 1, stimmeVorn: true };
+  let ab = 0; // Startstelle beim Abspielen (Sekunden)
+  let kontext: AudioContext | null = null;
+  let quelle: AudioBufferSourceNode | null = null;
+  let gestartet = 0; // kontext.currentTime beim Start
+  let gestartetAb = 0;
+  let bild = 0; // requestAnimationFrame
+  let neuStart = 0; // Zeitgeber für Neustart nach Änderung
+  let stimme: StimmWerkzeug | null = null;
+  let vorhoeren: AudioBufferSourceNode | null = null;
+  let stimmZaehler = 0;
+
+  el.innerHTML = `
+    <div class="seite">
+      ${werkzeugKopf('Soundmixer')}
+      <h1 class="seiten-titel">Soundmixer</h1>
+      <p class="einleitung">Erzähl mit Klängen: Leg deine Stimme, Geräusche und Musik übereinander, bis ein kleines Hörstück entsteht.</p>
+
+      <section class="mixer-block">
+        <p class="feld-titel">1 · Schnellstart (oder leer anfangen)</p>
+        <div class="rezept-raster">
+          ${REZEPTE.map((r) => `<button class="rezept" data-rezept="${r.id}"><strong>${esc(r.name)}</strong><small>${esc(r.info)}</small></button>`).join('')}
+        </div>
+        <div class="hinweis" data-auftrag hidden></div>
+      </section>
+
+      <section class="mixer-block">
+        <p class="feld-titel">2 · Hinzufügen</p>
+        <div class="knopf-reihe">
+          <button class="knopf" data-neu="stimme">● Stimme aufnehmen</button>
+          <button class="knopf knopf-zweit" data-neu="klang">♫ Klang wählen</button>
+          <button class="knopf knopf-zweit" data-neu="datei">Eigene Datei</button>
+        </div>
+        <div class="mixer-panel" data-panel hidden></div>
+      </section>
+
+      <section class="mixer-block">
+        <p class="feld-titel">3 · Zeitleiste</p>
+        <div class="transport">
+          <button class="knopf" data-spielen>▶ Abspielen</button>
+          <span class="transport-zeit" data-zeit aria-live="off">0:00 / 0:30</span>
+          <label class="transport-laenge">Länge
+            <select data-laenge>${LAENGEN.map((l) => `<option value="${l}" ${l === mix.laenge ? 'selected' : ''}>${l} s</option>`).join('')}</select>
+          </label>
+        </div>
+        <div class="zeitleiste" data-zeitleiste>
+          <div class="zl-lineal" data-lineal aria-label="Zeitleiste. Tippen setzt die Startstelle."></div>
+          <div data-spuren></div>
+          <div class="zl-kopf" data-kopf></div>
+        </div>
+        <p class="klein" data-leer>Noch keine Spuren. Wähle oben einen Schnellstart oder füge etwas hinzu.</p>
+        <p class="klein">Blöcke mit dem Finger verschieben. Tippe auf einen Block, um ihn einzustellen. Tippe ins Lineal, um ab dort abzuspielen.</p>
+        <div class="spur-einstellung" data-einstellung hidden></div>
+      </section>
+
+      <section class="mixer-block">
+        <p class="feld-titel">4 · Gesamtklang</p>
+        <div class="regler-raster">
+          <label class="feld"><span>Hall (Raum)</span><input type="range" min="0" max="1" step="0.05" value="${mix.hall}" data-mix="hall"></label>
+          <label class="feld"><span>Lautstärke</span><input type="range" min="0.2" max="1.5" step="0.05" value="${mix.gesamt}" data-mix="gesamt"></label>
+        </div>
+        <label class="haken"><input type="checkbox" data-mix="stimmeVorn" ${mix.stimmeVorn ? 'checked' : ''}> Stimme im Vordergrund (Klänge werden leiser, wenn jemand spricht)</label>
+      </section>
+
+      <p><button class="knopf" data-fertig>Fertig</button></p>
+    </div>`;
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!;
+  const panel = $('[data-panel]');
+  const spurenEl = $('[data-spuren]');
+  const einstellung = $('[data-einstellung]');
+  const kopf = $('[data-kopf]');
+  const zeitEl = $('[data-zeit]');
+  const spielKnopf = $<HTMLButtonElement>('[data-spielen]');
+
+  // ---------- Spuren ----------
+
+  function spurDazu(s: Omit<Spur, 'id' | 'stumm' | 'solo'> & Partial<Spur>): boolean {
+    if (spuren.length >= MAX_SPUREN) {
+      meldung(`Höchstens ${MAX_SPUREN} Spuren. Lösche eine, um Platz zu machen.`);
+      return false;
+    }
+    const neu: Spur = { id: neueId('spur'), stumm: false, solo: false, ...s };
+    spuren.push(neu);
+    gewaehlt = neu.id;
+    zeichnen();
+    geaendert();
+    return true;
+  }
+
+  function klangSpur(id: string, o: Partial<Spur> = {}): boolean {
+    const k = KLAENGE.find((x) => x.id === id)!;
+    return spurDazu({
+      name: k.name, art: 'klang', klangId: id, daten: klangMachen(id, MIX_RATE),
+      start: 0, laut: 0.6, pan: 0, ein: 0.5, aus: 1, schleife: true, ...o,
+    });
+  }
+
+  const sek = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+  function zeichnen() {
+    $('[data-leer]').hidden = spuren.length > 0;
+    // Lineal mit Sekunden-Marken
+    const schritt = mix.laenge > 30 ? 10 : 5;
+    let marken = '';
+    for (let t = 0; t <= mix.laenge; t += schritt) marken += `<span style="left:${(t / mix.laenge) * 100}%">${t}</span>`;
+    $('[data-lineal]').innerHTML = marken;
+
+    spurenEl.innerHTML = spuren.map((s) => {
+      const dauer = s.daten.length / MIX_RATE;
+      const links = (s.start / mix.laenge) * 100;
+      const breite = (Math.min(dauer, mix.laenge - s.start) / mix.laenge) * 100;
+      const weiter = s.schleife ? ((spurEnde(s, mix.laenge) - s.start) / mix.laenge) * 100 : breite;
+      const symbol = s.art === 'stimme' ? '●' : s.art === 'geraeusch' ? '◆' : KLAENGE.find((k) => k.id === s.klangId)?.symbol ?? '♫';
+      return `
+        <div class="zl-spur ${s.id === gewaehlt ? 'gewaehlt' : ''} ${s.stumm ? 'stumm' : ''}" data-spur="${s.id}">
+          <div class="zl-name">
+            <button class="zl-titel" data-waehlen="${s.id}" title="${esc(s.name)}">${symbol} ${esc(s.name)}</button>
+            <button class="zl-mini" data-stumm="${s.id}" aria-pressed="${s.stumm}" title="Stumm schalten">M</button>
+            <button class="zl-mini" data-solo="${s.id}" aria-pressed="${s.solo}" title="Nur diese Spur hören">S</button>
+          </div>
+          <div class="zl-bahn">
+            ${s.schleife ? `<div class="zl-schleife" style="left:${links}%;width:${Math.max(0, weiter)}%"></div>` : ''}
+            <div class="zl-block art-${s.art}" data-block="${s.id}" style="left:${links}%;width:${Math.max(1, breite)}%"
+              role="slider" tabindex="0" aria-label="${esc(s.name)} verschieben" aria-valuemin="0" aria-valuemax="${mix.laenge}" aria-valuenow="${s.start.toFixed(1)}">
+              ${miniWelle(s)}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    spurenEl.querySelectorAll<HTMLElement>('[data-waehlen]').forEach((b) => b.addEventListener('click', () => waehlen(b.dataset.waehlen!)));
+    spurenEl.querySelectorAll<HTMLElement>('[data-stumm]').forEach((b) => b.addEventListener('click', () => {
+      const s = spuren.find((x) => x.id === b.dataset.stumm)!;
+      s.stumm = !s.stumm;
+      zeichnen();
+      geaendert();
+    }));
+    spurenEl.querySelectorAll<HTMLElement>('[data-solo]').forEach((b) => b.addEventListener('click', () => {
+      const s = spuren.find((x) => x.id === b.dataset.solo)!;
+      s.solo = !s.solo;
+      zeichnen();
+      geaendert();
+    }));
+    spurenEl.querySelectorAll<HTMLElement>('[data-block]').forEach(ziehenErlauben);
+    einstellungZeigen();
+  }
+
+  /** Kleine Wellenform als SVG im Block. */
+  function miniWelle(s: Spur): string {
+    const n = 60;
+    const schritt = Math.max(1, Math.floor(s.daten.length / n));
+    let pfad = '';
+    for (let x = 0; x < n; x++) {
+      let spitze = 0;
+      for (let i = x * schritt; i < (x + 1) * schritt && i < s.daten.length; i += 8) spitze = Math.max(spitze, Math.abs(s.daten[i]));
+      const h = Math.max(0.5, spitze * 14);
+      pfad += `M${x} ${15 - h}V${15 + h}`;
+    }
+    return `<svg viewBox="0 0 ${n} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${pfad}"/></svg>`;
+  }
+
+  function waehlen(id: string) {
+    gewaehlt = gewaehlt === id ? null : id;
+    zeichnen();
+  }
+
+  function ziehenErlauben(block: HTMLElement) {
+    const id = block.dataset.block!;
+    const bahn = block.parentElement!;
+    block.addEventListener('pointerdown', (e) => {
+      const s = spuren.find((x) => x.id === id)!;
+      const x0 = e.clientX;
+      const start0 = s.start;
+      let bewegt = false;
+      block.setPointerCapture(e.pointerId);
+      const bewegen = (ev: PointerEvent) => {
+        const dx = ev.clientX - x0;
+        if (Math.abs(dx) > 4) bewegt = true;
+        if (!bewegt) return;
+        const dt = (dx / bahn.clientWidth) * mix.laenge;
+        s.start = Math.max(0, Math.min(mix.laenge - 0.5, Math.round((start0 + dt) * 4) / 4));
+        block.style.left = `${(s.start / mix.laenge) * 100}%`;
+        const schleife = bahn.querySelector<HTMLElement>('.zl-schleife');
+        if (schleife) {
+          schleife.style.left = block.style.left;
+          schleife.style.width = `${((mix.laenge - s.start) / mix.laenge) * 100}%`;
+        }
+      };
+      const los = () => {
+        block.removeEventListener('pointermove', bewegen);
+        block.removeEventListener('pointerup', los);
+        block.removeEventListener('pointercancel', los);
+        if (bewegt) { gewaehlt = id; zeichnen(); geaendert(); } else waehlen(id);
+      };
+      block.addEventListener('pointermove', bewegen);
+      block.addEventListener('pointerup', los);
+      block.addEventListener('pointercancel', los);
+    });
+    // Mit Pfeiltasten verschieben (Tastatur)
+    block.addEventListener('keydown', (e) => {
+      const s = spuren.find((x) => x.id === id)!;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      s.start = Math.max(0, Math.min(mix.laenge - 0.5, s.start + (e.key === 'ArrowLeft' ? -0.5 : 0.5)));
+      zeichnen();
+      el.querySelector<HTMLElement>(`[data-block="${id}"]`)?.focus();
+      geaendert();
+    });
+  }
+
+  function einstellungZeigen() {
+    const s = spuren.find((x) => x.id === gewaehlt);
+    einstellung.hidden = !s;
+    if (!s) return;
+    const dauer = s.daten.length / MIX_RATE;
+    const regler = (k: keyof Spur, name: string, min: number, max: number, schritt: number, anzeige: (v: number) => string) => `
+      <label class="feld"><span>${name} <output data-zeige="${k}">${anzeige(s[k] as number)}</output></span>
+        <input type="range" min="${min}" max="${max}" step="${schritt}" value="${s[k]}" data-regler="${k}"></label>`;
+    const panText = (v: number) => (Math.abs(v) < 0.05 ? 'Mitte' : v < 0 ? `${Math.round(-v * 100)} % links` : `${Math.round(v * 100)} % rechts`);
+    einstellung.innerHTML = `
+      <h3>${esc(s.name)} <small>${dauer.toFixed(1)} s</small></h3>
+      <div class="regler-raster">
+        ${regler('start', 'Beginnt bei', 0, mix.laenge - 0.5, 0.25, (v) => `${v.toFixed(2)} s`)}
+        ${regler('laut', 'Lautstärke', 0, 1.5, 0.05, (v) => `${Math.round(v * 100)} %`)}
+        ${regler('pan', 'Links / Rechts', -1, 1, 0.05, panText)}
+        ${regler('ein', 'Einblenden', 0, 8, 0.25, (v) => `${v.toFixed(2)} s`)}
+        ${regler('aus', 'Ausblenden', 0, 8, 0.25, (v) => `${v.toFixed(2)} s`)}
+      </div>
+      <label class="haken"><input type="checkbox" data-schleife ${s.schleife ? 'checked' : ''}> Bis zum Ende wiederholen (Schleife)</label>
+      <div class="knopf-reihe klein">
+        <button class="knopf knopf-zweit" data-solo-hoeren>▶ Nur diese Spur</button>
+        <button class="knopf knopf-zweit" data-kopie>Verdoppeln</button>
+        <button class="knopf knopf-zweit" data-loeschen>Löschen</button>
+      </div>`;
+    einstellung.querySelectorAll<HTMLInputElement>('[data-regler]').forEach((r) => r.addEventListener('input', () => {
+      const k = r.dataset.regler as 'start' | 'laut' | 'pan' | 'ein' | 'aus';
+      s[k] = Number(r.value);
+      const out = einstellung.querySelector(`[data-zeige="${k}"]`)!;
+      out.textContent = k === 'laut' ? `${Math.round(s.laut * 100)} %` : k === 'pan' ? panText(s.pan) : `${s[k].toFixed(2)} s`;
+      if (k === 'start') {
+        const block = el.querySelector<HTMLElement>(`[data-block="${s.id}"]`);
+        if (block) block.style.left = `${(s.start / mix.laenge) * 100}%`;
+      }
+      geaendert();
+    }));
+    einstellung.querySelector('[data-schleife]')!.addEventListener('change', (e) => {
+      s.schleife = (e.target as HTMLInputElement).checked;
+      zeichnen();
+      geaendert();
+    });
+    einstellung.querySelector('[data-solo-hoeren]')!.addEventListener('click', () => {
+      stoppen();
+      spielen(0, [{ ...s, start: 0, solo: false, stumm: false }]);
+    });
+    einstellung.querySelector('[data-kopie]')!.addEventListener('click', () => {
+      spurDazu({ ...s, name: `${s.name} (Kopie)`, start: Math.min(mix.laenge - 0.5, s.start + 2), solo: false });
+    });
+    einstellung.querySelector('[data-loeschen]')!.addEventListener('click', () => {
+      spuren = spuren.filter((x) => x.id !== s.id);
+      gewaehlt = null;
+      zeichnen();
+      geaendert();
+    });
+  }
+
+  // ---------- Hinzufügen ----------
+
+  function panelSchliessen() {
+    stimme?.aufraeumen();
+    stimme = null;
+    vorhoeren?.stop();
+    panel.hidden = true;
+    panel.innerHTML = '';
+  }
+
+  function stimmePanel(start?: Verfremdung, auftrag?: string) {
+    panelSchliessen();
+    panel.hidden = false;
+    panel.innerHTML = `
+      <h3>Stimme aufnehmen</h3>
+      ${auftrag ? `<p><strong>${esc(auftrag)}</strong></p>` : ''}
+      <div data-stimme-hier></div>
+      <div class="knopf-reihe">
+        <button class="knopf" data-uebernehmen>In den Mix legen</button>
+        <button class="knopf knopf-zweit" data-abbrechen>Abbrechen</button>
+      </div>`;
+    stimme = stimmWerkzeug(panel.querySelector('[data-stimme-hier]')!, {
+      max: 30,
+      dateiErlaubt: true,
+      start,
+      hinweis: 'Nenne keine Namen und keine Orte. In den Mix kommt nur die verfremdete Stimme.',
+    });
+    panel.querySelector('[data-abbrechen]')!.addEventListener('click', panelSchliessen);
+    panel.querySelector('[data-uebernehmen]')!.addEventListener('click', async () => {
+      const e = await stimme?.ergebnis();
+      if (!e) { meldung('Nimm zuerst etwas auf.'); return; }
+      const name = VERFREMDUNGEN.find((v) => v.wert === e.verfremdung)?.name ?? '';
+      // eine neue Stimme beginnt dort, wo die letzte aufhört
+      const letzte = spuren.filter((s) => s.art === 'stimme').reduce((m, s) => Math.max(m, s.start + s.daten.length / MIX_RATE + 0.5), 1);
+      const ok = spurDazu({
+        name: `Stimme ${++stimmZaehler} · ${name}`, art: 'stimme', daten: umrechnen(e.daten, e.rate, MIX_RATE),
+        start: Math.min(mix.laenge - 1, letzte), laut: 1, pan: 0, ein: 0.05, aus: 0.3, schleife: false,
+      });
+      if (ok) panelSchliessen();
+    });
+  }
+
+  function klangPanel() {
+    panelSchliessen();
+    panel.hidden = false;
+    const gruppen = [...new Set(KLAENGE.map((k) => k.gruppe))];
+    panel.innerHTML = `
+      <h3>Klang wählen</h3>
+      <p class="klein">▶ hört kurz rein, + legt den Klang in den Mix. Alle Klänge werden auf deinem Gerät errechnet.</p>
+      ${gruppen.map((g) => `
+        <p class="feld-titel">${g}</p>
+        <div class="klang-raster">
+          ${KLAENGE.filter((k) => k.gruppe === g).map((k) => `
+            <div class="klang">
+              <span class="klang-name">${k.symbol} ${esc(k.name)}</span>
+              <button class="zl-mini" data-vorhoeren="${k.id}" aria-label="${esc(k.name)} anhören">▶</button>
+              <button class="zl-mini" data-nehmen="${k.id}" aria-label="${esc(k.name)} hinzufügen">+</button>
+            </div>`).join('')}
+        </div>`).join('')}
+      <div class="knopf-reihe"><button class="knopf knopf-zweit" data-abbrechen>Schließen</button></div>`;
+    panel.querySelector('[data-abbrechen]')!.addEventListener('click', panelSchliessen);
+    panel.querySelectorAll<HTMLElement>('[data-vorhoeren]').forEach((b) => b.addEventListener('click', () => {
+      vorhoeren?.stop();
+      kontext ??= new AudioContext();
+      const d = klangMachen(b.dataset.vorhoeren!, MIX_RATE);
+      const buf = kontext.createBuffer(1, d.length, MIX_RATE);
+      buf.copyToChannel(d as Float32Array<ArrayBuffer>, 0);
+      vorhoeren = kontext.createBufferSource();
+      vorhoeren.buffer = buf;
+      vorhoeren.connect(kontext.destination);
+      vorhoeren.start(0, 0, 4);
+    }));
+    panel.querySelectorAll<HTMLElement>('[data-nehmen]').forEach((b) => b.addEventListener('click', () => {
+      if (klangSpur(b.dataset.nehmen!)) meldung('Klang liegt jetzt in der Zeitleiste.');
+    }));
+  }
+
+  function dateiPanel() {
+    panelSchliessen();
+    panel.hidden = false;
+    panel.innerHTML = `
+      <h3>Eigene Datei</h3>
+      <p><strong>Spricht jemand in der Aufnahme?</strong></p>
+      <div class="knopf-reihe">
+        <button class="knopf" data-mit-stimme>Ja: Stimme verfremden</button>
+        <button class="knopf knopf-zweit" data-geraeusch>Nein: nur Geräusch</button>
+      </div>
+      <div data-geraeusch-feld hidden>
+        <label class="haken"><input type="checkbox" data-bestaetigt> Ich bestätige: In dieser Aufnahme ist keine Stimme zu hören, und ich darf sie benutzen.</label>
+        <label class="knopf knopf-zweit">Geräusch laden<input type="file" accept="audio/*" hidden data-geraeusch-datei disabled></label>
+      </div>
+      <div class="knopf-reihe"><button class="knopf knopf-zweit" data-abbrechen>Abbrechen</button></div>`;
+    panel.querySelector('[data-abbrechen]')!.addEventListener('click', panelSchliessen);
+    panel.querySelector('[data-mit-stimme]')!.addEventListener('click', () => stimmePanel(undefined, 'Tippe auf „Aufnahme laden“ und wähle deine Datei.'));
+    panel.querySelector('[data-geraeusch]')!.addEventListener('click', () => { panel.querySelector<HTMLElement>('[data-geraeusch-feld]')!.hidden = false; });
+    const datei = panel.querySelector<HTMLInputElement>('[data-geraeusch-datei]')!;
+    panel.querySelector<HTMLInputElement>('[data-bestaetigt]')!.addEventListener('change', (e) => { datei.disabled = !(e.target as HTMLInputElement).checked; });
+    datei.addEventListener('change', async () => {
+      const f = datei.files?.[0];
+      if (!f) return;
+      try {
+        const ctx = new AudioContext();
+        const b = await ctx.decodeAudioData(await f.arrayBuffer());
+        ctx.close();
+        const d = (await aufRate(b, MIX_RATE)).slice(0, 30 * MIX_RATE);
+        const name = f.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Geräusch';
+        if (spurDazu({ name, art: 'geraeusch', daten: d, start: 0, laut: 0.7, pan: 0, ein: 0.5, aus: 1, schleife: false })) panelSchliessen();
+      } catch {
+        meldung('Diese Datei konnte nicht gelesen werden.');
+      }
+    });
+  }
+
+  el.querySelectorAll<HTMLElement>('[data-neu]').forEach((b) => b.addEventListener('click', () => {
+    const art = b.dataset.neu;
+    if (art === 'stimme') stimmePanel();
+    else if (art === 'klang') klangPanel();
+    else dateiPanel();
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }));
+
+  el.querySelectorAll<HTMLElement>('[data-rezept]').forEach((b) => b.addEventListener('click', () => {
+    const r = REZEPTE.find((x) => x.id === b.dataset.rezept)!;
+    if (spuren.length && !confirm('Die bisherigen Spuren werden ersetzt. Weiter?')) return;
+    stoppen();
+    spuren = [];
+    stimmZaehler = 0;
+    for (const k of r.klaenge) klangSpur(k.id, { laut: k.laut, pan: k.pan ?? 0, start: k.start ?? 0, ein: k.ein ?? 0.5, aus: k.aus ?? 1, schleife: k.schleife ?? false });
+    gewaehlt = null;
+    mix.hall = r.hall ?? 0.15;
+    el.querySelector<HTMLInputElement>('[data-mix="hall"]')!.value = String(mix.hall);
+    el.querySelectorAll('[data-rezept]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const auftrag = $('[data-auftrag]');
+    auftrag.hidden = false;
+    auftrag.innerHTML = `<strong>Deine Aufgabe:</strong> ${esc(r.auftrag)}`;
+    zeichnen();
+    stimmePanel(r.stimme, r.auftrag);
+  }));
+
+  // ---------- Gesamtklang ----------
+
+  el.querySelectorAll<HTMLInputElement>('[data-mix]').forEach((r) => r.addEventListener(r.type === 'checkbox' ? 'change' : 'input', () => {
+    const k = r.dataset.mix as 'hall' | 'gesamt' | 'stimmeVorn';
+    if (k === 'stimmeVorn') mix.stimmeVorn = r.checked;
+    else mix[k] = Number(r.value);
+    geaendert();
+  }));
+  $<HTMLSelectElement>('[data-laenge]').addEventListener('change', (e) => {
+    mix.laenge = Number((e.target as HTMLSelectElement).value);
+    spuren.forEach((s) => { s.start = Math.min(s.start, mix.laenge - 0.5); });
+    ab = Math.min(ab, mix.laenge);
+    zeichnen();
+    kopfSetzen(ab);
+    geaendert();
+  });
+
+  // ---------- Abspielen ----------
+
+  function kopfSetzen(t: number) {
+    kopf.style.left = `calc(var(--zl-name) + (100% - var(--zl-name)) * ${t / mix.laenge})`;
+    zeitEl.textContent = `${sek(t)} / ${sek(mix.laenge)}`;
+  }
+
+  function spielen(von: number, nur?: Spur[]) {
+    const quelleSpuren = nur ?? spuren;
+    if (!quelleSpuren.length) { meldung('Füge zuerst etwas hinzu.'); return; }
+    kontext ??= new AudioContext();
+    const [l, r] = mischen(quelleSpuren, mix);
+    const buf = kontext.createBuffer(2, l.length, MIX_RATE);
+    buf.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
+    buf.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
+    quelle = kontext.createBufferSource();
+    quelle.buffer = buf;
+    quelle.connect(kontext.destination);
+    quelle.onended = () => { if (quelle?.buffer === buf) stoppen(true); };
+    quelle.start(0, Math.min(von, mix.laenge - 0.05));
+    gestartet = kontext.currentTime;
+    gestartetAb = von;
+    spielKnopf.textContent = '■ Stopp';
+    const laufen = () => {
+      if (!quelle || !kontext) return;
+      const t = gestartetAb + kontext.currentTime - gestartet;
+      kopfSetzen(Math.min(t, mix.laenge));
+      bild = requestAnimationFrame(laufen);
+    };
+    cancelAnimationFrame(bild);
+    laufen();
+  }
+
+  function stoppen(amEnde = false) {
+    const q = quelle;
+    quelle = null;
+    q?.stop();
+    cancelAnimationFrame(bild);
+    spielKnopf.textContent = '▶ Abspielen';
+    kopfSetzen(amEnde ? 0 : ab);
+  }
+
+  /** Nach einer Änderung während des Abspielens: an derselben Stelle neu starten. */
+  function geaendert() {
+    if (!quelle || !kontext) return;
+    clearTimeout(neuStart);
+    neuStart = window.setTimeout(() => {
+      if (!quelle || !kontext) return;
+      const t = gestartetAb + kontext.currentTime - gestartet;
+      const q = quelle;
+      quelle = null;
+      q.stop();
+      if (t < mix.laenge) spielen(t);
+    }, 250);
+  }
+
+  spielKnopf.addEventListener('click', () => (quelle ? stoppen() : spielen(ab)));
+  $('[data-lineal]').addEventListener('click', (e) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    ab = Math.max(0, Math.min(mix.laenge, ((e.clientX - r.left) / r.width) * mix.laenge));
+    if (quelle) { const q = quelle; quelle = null; q.stop(); spielen(ab); } else kopfSetzen(ab);
+  });
+
+  // ---------- Fertig ----------
+
+  $('[data-fertig]').addEventListener('click', async () => {
+    if (!spuren.length) { meldung('Füge zuerst etwas hinzu.'); return; }
+    stoppen();
+    const [l, r] = mischen(spuren, mix);
+    // Herunterladen: Stereo in guter Qualität. Gerätespeicher: mono, klein.
+    const download = datenUrl(wavAusDaten([l, r], MIX_RATE, 16));
+    const mono = umrechnen(filter(alsMono(l, r), MIX_RATE, 'tiefpass', 7000), MIX_RATE, 16000);
+    const klein = datenUrl(wavAusDaten([mono], 16000, 8));
+    outputZeigen({
+      titel: 'Mein Hörstück',
+      werkzeug: 'soundmixer',
+      vorschau: await wellenBild(klein, 'Soundmixer'),
+      vorschauHtml: `<audio controls src="${download}" class="audio-spieler"></audio>`,
+      inhalt: {
+        audio: klein,
+        dauer: mix.laenge,
+        mix: { laenge: mix.laenge, hall: mix.hall, gesamt: mix.gesamt, stimmeVorn: mix.stimmeVorn },
+        // Nur die Einstellungen, keine Tonspuren: Stimmen liegen nur verfremdet im fertigen Mix
+        spuren: spuren.map(({ name, art, klangId, start, laut, pan, ein, aus, schleife, stumm }) => ({ name, art, klangId, start, laut, pan, ein, aus, schleife, stumm })),
+      },
+      download: { url: download, name: 'hoerstueck.wav', text: 'Als Audio herunterladen (Stereo)' },
+      teilen: [{ ziel: 'forum', text: 'Im Forum zeigen' }, { ziel: 'newsfeed', text: 'Im Newsfeed zeigen' }],
+    });
+  });
+
+  zeichnen();
+  kopfSetzen(0);
+
+  return () => {
+    stoppen();
+    clearTimeout(neuStart);
+    panelSchliessen();
+    kontext?.close();
+  };
+}
