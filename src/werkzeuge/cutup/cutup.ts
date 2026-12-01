@@ -158,10 +158,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     ctx.setLineDash([]);
     ctx.fillStyle = '#ff3333';
     ctx.strokeStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(g.x, g.y, 16 * f, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    // eckiger Griff, passend zum Design
+    ctx.fillRect(g.x - 16 * f, g.y - 16 * f, 32 * f, 32 * f);
+    ctx.lineWidth = 3 * f;
+    ctx.strokeRect(g.x - 16 * f, g.y - 16 * f, 32 * f, 32 * f);
     ctx.restore();
   }
 
