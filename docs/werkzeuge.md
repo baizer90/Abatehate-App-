@@ -14,7 +14,7 @@ Für die Arbeit mit Claude kann jede Beschreibung hier als eigene Datei `docs/we
 | Remix | Weitermalen | Discover | **läuft** einfach (Werk in CutUp weiterbearbeiten) |
 | Match | Kunst-Tandem | St-art · Collaborate | **Beta**: Tandem mit Aufgabe und Enthüllung, Gegenüber simuliert |
 | Ping-Pong | Linie zur Linie | St-art · Collaborate | **Beta**: abwechselnd je ein Strich, Flashback, Gegenüber simuliert |
-| ShoutOut | 30 Sekunden Stimme | St-art · Collect | **Beta**: 30 Sekunden, 9 Verfremdungen in 3 Stärken, Stichwort |
+| ShoutOut | 30 Sekunden Stimme | St-art · Collect | **Beta**: 30 Sekunden, 9 Verfremdungen (Stimme wird neu erzeugt) in 3 Stärken, Stichwort |
 | Colorado | Farbpalette | St-art · Collect | **Beta**: Palette aus Foto, Pipette, in CutUp nutzbar (Herstellerfarben später) |
 | Rastara | Raster | Output | ab 2028 |
 | Backstage | QR / AR | Output | ab 2028 |
@@ -28,16 +28,29 @@ Beta heißt: im Browser benutzbar, mit Beispieldaten. Match und Ping-Pong simuli
 
 ## Stimmverfremdung (ShoutOut, Soundmixer, Swap)
 
-Code: `src/werkzeuge/audio/` (`dsp.ts`, `effekte.ts`, `verfremdung.ts`, `stimme.ts`).
+Code: `src/werkzeuge/audio/` (`neustimme.ts`, `verfremdung.ts`, `effekte.ts`, `stimme.ts`).
 
-- Jede Verfremdung verändert mehrere Merkmale gleichzeitig: Tonhöhe **und** Klangfarbe
-  werden verschoben (das Tempo bleibt gleich), zufällige Phasen („Rauheit“) zerstören feine
-  Stimm-Merkmale, danach kommen Filter, Verzerrung, Echo oder Hall.
-- Neun Verfremdungen: Tief, Hoch, Roboter ★, Flüstern ★, Chor ★, Monster, Alien, Funk, Höhle.
-  ★ = am sichersten, weil auch die Sprachmelodie verschwindet.
-- Drei Stärken: Stark, Stärker (Vorgabe), Extrem.
-- Durch den Zufall lässt sich die Verfremdung nicht einfach zurückrechnen.
-- Ein Test prüft für jede Verfremdung, dass das Ergebnis dem Original kaum noch ähnelt.
+Ziel: gut verständlich, aber nicht wiedererkennbar. Die Stimme wird darum **neu erzeugt**
+(Resynthese), nicht nur verbogen:
+
+1. Analyse alle 5 ms: Klangfarbe (geglättete Spektral-Hülle, daran erkennt man die Laute),
+   stimmhaft oder rauschend, Lautstärke.
+2. Die eigene Tonhöhe wird ersetzt. Jede Verfremdung spricht auf ihrer festen Tonhöhe
+   (z. B. Tief 98 Hz, Hoch 225 Hz), egal wie hoch jemand wirklich spricht. Nur ein Teil der
+   Sprachmelodie bleibt, damit es natürlich klingt.
+3. Die Klangfarbe wird verschoben (größerer oder kleinerer Mund- und Rachenraum).
+4. Neue Stimme aus Obertönen und geformtem Rauschen. Zittern, Heiserkeit und andere
+   persönliche Merkmale der Originalstimme kommen darin nicht mehr vor.
+5. Danach nur leichte Effekte (Hall, Echo, Telefon-Filter).
+
+- Neun Verfremdungen: Tief, Hoch, Roboter ★, Flüstern ★, Chor ★, Riese, Alien, Funk, Höhle.
+  ★ = am sichersten, dort ist auch die Sprachmelodie weg (bzw. gar keine Tonhöhe mehr).
+- Drei Stärken: Klar (Vorgabe), Mittel, Extrem. Stärker = weniger Sprachmelodie, mehr verschobene Klangfarbe.
+- Tests prüfen: Eine tiefe und eine hohe Stimme kommen auf derselben Tonhöhe heraus, und das
+  Ergebnis ähnelt dem Original kaum noch.
+- **Grenzen:** Was gesagt wird, Sprechtempo, Pausen und Dialekt bleiben erhalten. Darum weiter:
+  keine Namen, keine Orte. Eine Umwandlung „Sprache → Text → Computerstimme“ wäre noch sicherer,
+  braucht im Browser aber meist einen Online-Dienst (z. B. Google) und ist darum nicht eingebaut.
 
 ## Soundmixer
 

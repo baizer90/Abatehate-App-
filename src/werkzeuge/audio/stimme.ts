@@ -9,8 +9,8 @@ import { VERFREMDUNGEN, verfremdenDaten, type Staerke, type Verfremdung } from '
 export { VERFREMDUNGEN, type Verfremdung, type Staerke };
 
 const STAERKEN: { wert: Staerke; name: string }[] = [
-  { wert: 1, name: 'Stark' },
-  { wert: 2, name: 'Stärker' },
+  { wert: 1, name: 'Klar' },
+  { wert: 2, name: 'Mittel' },
   { wert: 3, name: 'Extrem' },
 ];
 
@@ -44,7 +44,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
   const max = opt.max ?? 30;
   let original: AudioBuffer | null = null;
   let verfremdung: Verfremdung = opt.start ?? 'roboter';
-  let staerke: Staerke = 2;
+  let staerke: Staerke = 1;
   let zwischen: { schluessel: string; b: AudioBuffer } | null = null; // zuletzt berechnete Fassung
   let anfang = 0;
   let ende = 0;
@@ -73,7 +73,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
           <button class="verfremdung-feld" data-verfremdung="${v.wert}" aria-pressed="${v.wert === verfremdung}">
             <strong>${v.name}${v.sicher ? ' ★' : ''}</strong><small>${v.info}</small>
           </button>`).join('')}</div>
-        <p class="klein">★ = am sichersten: Hier ist auch die Sprachmelodie weg.</p>
+        <p class="klein">Jede Verfremdung erzeugt eine neue Stimme: eigene Tonhöhe, andere Klangfarbe. ★ = am sichersten, dort ist auch die Sprachmelodie weg.</p>
         <p class="feld-titel">Stärke</p>
         <div class="auswahl-reihe">${STAERKEN.map((v) => `<button class="chip" data-staerke="${v.wert}" aria-pressed="${v.wert === staerke}">${v.name}</button>`).join('')}</div>
         <div class="knopf-reihe">
@@ -260,7 +260,7 @@ export async function aufRate(b: AudioBuffer, rate: number): Promise<Float32Arra
 }
 
 /** Stimme verfremden, damit niemand erkannt werden kann. Ergebnis: 16 kHz, mono. */
-export async function verfremden(b: AudioBuffer, art: Verfremdung, staerke: Staerke = 2): Promise<AudioBuffer> {
+export async function verfremden(b: AudioBuffer, art: Verfremdung, staerke: Staerke = 1): Promise<AudioBuffer> {
   const d = verfremdenDaten(await aufRate(b, ZIEL_RATE), ZIEL_RATE, art, staerke);
   const aus = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: ZIEL_RATE });
   aus.copyToChannel(d as Float32Array<ArrayBuffer>, 0);

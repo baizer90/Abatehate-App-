@@ -9,12 +9,12 @@ import { REZEPTE } from '../src/werkzeuge/soundmixer/soundmixer';
 const RATE = 16000;
 
 /** Ein künstlicher "Vokal": Grundton mit Obertönen, Tonhöhe schwankt wie beim Sprechen. */
-function vokal(sek: number): Float32Array {
+function vokal(sek: number, grund = 140): Float32Array {
   const d = new Float32Array(sek * RATE);
   let ph = 0;
   for (let i = 0; i < d.length; i++) {
     const t = i / RATE;
-    ph += (2 * Math.PI * (140 + 30 * Math.sin(t * 3))) / RATE;
+    ph += (2 * Math.PI * (grund + grund * 0.2 * Math.sin(t * 3))) / RATE;
     for (let h = 1; h <= 12; h++) d[i] += (Math.sin(h * ph) / h) * (h === 4 || h === 5 ? 2 : 1) * 0.1;
   }
   return d;
@@ -47,10 +47,13 @@ describe('Stimmverfremdung', () => {
     expect(x.every(Number.isFinite)).toBe(true);
     expect(korrelation(original, x)).toBeLessThan(0.3);
   });
-  it('Tief verschiebt den Grundton deutlich nach unten, Hoch nach oben', () => {
-    const g = grundton(original);
-    expect(grundton(verfremdenDaten(original, RATE, 'tief', 1, mulberry(2)))).toBeLessThan(g * 0.75);
-    expect(grundton(verfremdenDaten(original, RATE, 'hoch', 1, mulberry(2)))).toBeGreaterThan(g * 1.3);
+  it('tiefe und hohe Stimme klingen danach gleich hoch (eigene Tonhöhe ist weg)', () => {
+    for (const [art, ziel] of [['tief', 98], ['hoch', 225], ['roboter', 125]] as const) {
+      for (const grund of [110, 230]) {
+        const f = grundton(verfremdenDaten(vokal(1, grund), RATE, art, 1, mulberry(3)));
+        expect(Math.abs(f - ziel) / ziel).toBeLessThan(0.15);
+      }
+    }
   });
 });
 
