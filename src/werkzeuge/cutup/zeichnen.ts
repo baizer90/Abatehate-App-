@@ -1,0 +1,169 @@
+// Zeichnet eine Collage auf eine Zeichenfläche (Canvas).
+// Wird von CutUp, von der Vorschau im Atelier und von Flashback benutzt.
+import { SCHRIFTEN, TEXT_GROESSE, type Collage, type Teil } from './modell';
+
+export type Bilder = Map<string, HTMLImageElement>;
+
+/** Bilder (data-URLs) laden, damit man sie zeichnen kann. */
+export async function ladeBilder(quellen: Record<string, string>, vorhanden: Bilder = new Map()): Promise<Bilder> {
+  await Promise.all(
+    Object.entries(quellen).map(async ([id, url]) => {
+      if (vorhanden.has(id)) return;
+      const img = new Image();
+      img.src = url;
+      await img.decode().catch(() => undefined);
+      vorhanden.set(id, img);
+    }),
+  );
+  return vorhanden;
+}
+
+export function schrift(t: Teil): string {
+  const vorlage = SCHRIFTEN.find((s) => s.name === t.schrift)?.wert ?? SCHRIFTEN[0].wert;
+  return vorlage.replace('{g}', String(TEXT_GROESSE));
+}
+
+/** Größe eines Textteils ausmessen (Breite/Höhe ohne Skalierung). */
+export function textMass(ctx: CanvasRenderingContext2D, t: Teil): { w: number; h: number } {
+  ctx.font = schrift(t);
+  const zeilen = (t.text ?? '').split('\n');
+  const breite = Math.max(...zeilen.map((z) => ctx.measureText(z || ' ').width));
+  return { w: breite + 40, h: zeilen.length * TEXT_GROESSE * 1.15 + 24 };
+}
+
+export function zeichneCollage(ctx: CanvasRenderingContext2D, c: Collage, bilder: Bilder): void {
+  ctx.fillStyle = c.hintergrund;
+  ctx.fillRect(0, 0, c.breite, c.hoehe);
+  for (const t of c.teile) zeichneTeil(ctx, t, bilder);
+}
+
+export function zeichneTeil(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bilder): void {
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  ctx.rotate(t.drehung);
+  ctx.scale(t.skala, t.skala);
+  ctx.globalAlpha = t.deckkraft;
+
+  if (t.maske && t.maske.length > 2) {
+    // Schatten der ausgeschnittenen Kante, damit es wie Papier wirkt
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.25)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    pfad(ctx, t.maske);
+    ctx.fillStyle = 'rgba(255,255,255,.01)';
+    ctx.fill();
+    ctx.restore();
+    pfad(ctx, t.maske);
+    ctx.clip();
+  }
+
+  const x = -t.w / 2;
+  const y = -t.h / 2;
+  if (t.art === 'bild') {
+    const img = t.bildId ? bilder.get(t.bildId) : undefined;
+    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x, y, t.w, t.h);
+    else {
+      ctx.fillStyle = '#ddd';
+      ctx.fillRect(x, y, t.w, t.h);
+    }
+  } else if (t.art === 'text') {
+    ctx.font = schrift(t);
+    ctx.fillStyle = t.farbe ?? '#111';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const zeilen = (t.text ?? '').split('\n');
+    const zh = TEXT_GROESSE * 1.15;
+    zeilen.forEach((z, i) => ctx.fillText(z, 0, (i - (zeilen.length - 1) / 2) * zh));
+  } else {
+    zeichneForm(ctx, t);
+  }
+  ctx.restore();
+}
+
+function pfad(ctx: CanvasRenderingContext2D, punkte: { x: number; y: number }[]): void {
+  ctx.beginPath();
+  punkte.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.closePath();
+}
+
+function zeichneForm(ctx: CanvasRenderingContext2D, t: Teil): void {
+  const { w, h } = t;
+  const x = -w / 2;
+  const y = -h / 2;
+  const farbe = t.farbe ?? '#ff3333';
+  ctx.fillStyle = farbe;
+  switch (t.form) {
+    case 'kreis':
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'riss': {
+      // Papierstreifen mit gerissenen Kanten
+      let s = t.id.length * 7 + 3;
+      const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+      const n = 16;
+      const oben: [number, number][] = [];
+      const unten: [number, number][] = [];
+      for (let i = 0; i <= n; i++) {
+        oben.push([x + (w * i) / n, y + rnd() * h * 0.25]);
+        unten.push([x + (w * i) / n, y + h - rnd() * h * 0.25]);
+      }
+      ctx.beginPath();
+      oben.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
+      unten.reverse().forEach(([a, b]) => ctx.lineTo(a, b));
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'klebeband': {
+      ctx.globalAlpha *= 0.7;
+      ctx.beginPath();
+      const z = 8;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w, y);
+      for (let i = 0; i <= z; i++) ctx.lineTo(x + w - (i % 2 ? 10 : 0), y + (h * i) / z);
+      ctx.lineTo(x, y + h);
+      for (let i = z; i >= 0; i--) ctx.lineTo(x + (i % 2 ? 10 : 0), y + (h * i) / z);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'schublade': {
+      // Eine Schublade: Kasten, Fuge und Griff – das Motiv von "Schubladendenken"
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(0,0,0,.55)';
+      ctx.lineWidth = Math.max(4, w * 0.02);
+      ctx.strokeRect(x + w * 0.06, y + h * 0.1, w * 0.88, h * 0.8);
+      ctx.fillStyle = farbe === '#111111' ? '#ffffff' : '#111111';
+      ctx.fillRect(-w * 0.15, -h * 0.07, w * 0.3, h * 0.14);
+      break;
+    }
+    case 'pfeil':
+      ctx.beginPath();
+      ctx.moveTo(x, y + h * 0.35);
+      ctx.lineTo(x + w * 0.6, y + h * 0.35);
+      ctx.lineTo(x + w * 0.6, y);
+      ctx.lineTo(x + w, y + h / 2);
+      ctx.lineTo(x + w * 0.6, y + h);
+      ctx.lineTo(x + w * 0.6, y + h * 0.65);
+      ctx.lineTo(x, y + h * 0.65);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    default:
+      ctx.fillRect(x, y, w, h);
+  }
+}
+
+/** Collage als kleines Vorschaubild (für Atelier und Galerie). */
+export function vorschauBild(c: Collage, bilder: Bilder, breite = 360): string {
+  const cv = document.createElement('canvas');
+  cv.width = breite;
+  cv.height = Math.round((breite * c.hoehe) / c.breite);
+  const ctx = cv.getContext('2d')!;
+  ctx.scale(breite / c.breite, breite / c.breite);
+  zeichneCollage(ctx, c, bilder);
+  return cv.toDataURL('image/jpeg', 0.8);
+}

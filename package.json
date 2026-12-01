@@ -1,0 +1,23 @@
+{
+  "name": "abatehate-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prototyp der Plattform abatehate.art: Hass abbauen mit Kunst.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.0.18"
+  },
+  "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.0"
+  }
+}

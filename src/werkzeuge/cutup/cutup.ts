@@ -1,0 +1,709 @@
+// CutUp: Collage aus Fotos, Text und Formen – direkt im Browser, nichts wird hochgeladen.
+//
+// Aufbau dieser Datei:
+//   1. Zustand (was gerade auf der Fläche liegt)
+//   2. Oberfläche (Knöpfe, Zeichenfläche)
+//   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
+//   4. Hinzufügen: Foto, Text, Form
+//   5. Output: speichern, herunterladen, teilen
+import { daten } from '../../daten';
+import type { TeilZiel, Werk } from '../../daten/typen';
+import type { Params } from '../../router';
+import { esc, meldung, neueId, sheet } from '../../ui/hilfen';
+import { ausTeil, griffPunkt, inTeil, teilAn, trifft, vereinfache, zuschnitt } from './geometrie';
+import {
+  FARBEN, FORMATE, SCHRIFTEN, neueCollage,
+  type Collage, type FormArt, type Format, type Punkt, type Teil,
+} from './modell';
+import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from './zeichnen';
+import { Verlauf, ausduennen } from './verlauf';
+
+const ENTWURF = 'abate.cutup.entwurf';
+
+interface Meta {
+  werkId?: string; // gesetzt, sobald im Atelier gespeichert
+  titel: string;
+  satzId?: string; // Flip: auf welchen Satz antwortet das Werk?
+  elternId?: string; // Remix: aus welchem Werk ist es entstanden? (für Roots)
+  aufgabe?: string; // Spark oder Flip-Satz, wird oben angezeigt
+  werkzeug: 'cutup' | 'flip';
+}
+
+interface Entwurf {
+  collage: Collage;
+  bilder: Record<string, string>;
+  meta: Meta;
+  protokoll: string[];
+}
+
+export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void> {
+  // ---------- 1. Zustand ----------
+  let collage: Collage = neueCollage('hoch');
+  let bilder: Record<string, string> = {};
+  const bilderGeladen: Bilder = new Map();
+  let meta: Meta = { titel: 'Meine Collage', werkzeug: 'cutup' };
+  let auswahl: string | null = null;
+  let modus: 'normal' | 'schneiden' = 'normal';
+  const verlauf = new Verlauf();
+  let altesProtokoll: string[] = [];
+
+  // Was soll geöffnet werden?
+  if (p.werk) {
+    const w = await daten.werk(p.werk);
+    if (w) {
+      collage = w.daten as Collage;
+      bilder = w.bilder;
+      altesProtokoll = w.verlauf;
+      meta = { werkId: w.id, titel: w.titel, satzId: w.satzId, elternId: w.elternId, werkzeug: w.werkzeug === 'flip' ? 'flip' : 'cutup' };
+      if (w.satzId) meta.aufgabe = (await daten.flipSaetze()).find((s) => s.id === w.satzId)?.text;
+    }
+  } else if (p.satz) {
+    const satz = (await daten.flipSaetze()).find((s) => s.id === p.satz);
+    meta = { titel: 'Mein Gegenbild', werkzeug: 'flip', satzId: p.satz, aufgabe: satz ? `„${satz.text}“` : undefined };
+    if (satz) collage.teile.push(satzAlsText(satz.text));
+  } else if (p.remix) {
+    const vorlage = await daten.werkVorschau(p.remix);
+    if (vorlage) {
+      meta = { titel: `Remix von „${vorlage.titel}“`, werkzeug: 'cutup', elternId: vorlage.id, aufgabe: `Du malst „${vorlage.titel}“ von ${vorlage.pseudonym} weiter.` };
+      const url = await rastern(vorlage.bild, 1080);
+      const id = neueId('bild');
+      bilder[id] = url.daten;
+      collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
+    }
+  } else {
+    const e = entwurfLaden();
+    if (e) {
+      ({ collage, bilder, meta } = e);
+      altesProtokoll = e.protokoll;
+    }
+    if (p.spark) {
+      meta.aufgabe = (await daten.sparkDesTages()).aufgabe;
+    }
+  }
+  await ladeBilder(bilder, bilderGeladen);
+  verlauf.merke(JSON.stringify(collage));
+
+  // ---------- 2. Oberfläche ----------
+  el.innerHTML = `
+    <div class="werkzeug">
+      <div class="wz-kopf">
+        <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
+        <strong class="wz-name">${meta.werkzeug === 'flip' ? 'Flip · Gegenbild' : 'CutUp'}</strong>
+        <button class="knopf-icon" data-aktion="zurueck" aria-label="Rückgängig" title="Rückgängig">↶</button>
+        <button class="knopf-icon" data-aktion="vor" aria-label="Wiederholen" title="Wiederholen">↷</button>
+        <button class="knopf-icon" data-aktion="neu" aria-label="Neu beginnen" title="Neu beginnen">＋</button>
+        <button class="knopf" data-aktion="fertig">Fertig</button>
+      </div>
+      ${meta.aufgabe ? `<p class="wz-aufgabe">${esc(meta.aufgabe)}</p>` : ''}
+      <div class="wz-flaeche"><canvas aria-label="Zeichenfläche der Collage"></canvas></div>
+      <p class="wz-hinweis" hidden>Zieh mit dem Finger eine Linie um den Teil, den du behalten willst.</p>
+      <div class="wz-leiste" role="toolbar" aria-label="Werkzeuge"></div>
+      <input type="file" accept="image/*" hidden data-foto>
+    </div>`;
+
+  const canvas = el.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d')!;
+  const leiste = el.querySelector<HTMLElement>('.wz-leiste')!;
+  const hinweis = el.querySelector<HTMLElement>('.wz-hinweis')!;
+  const fotoInput = el.querySelector<HTMLInputElement>('[data-foto]')!;
+
+  const gewaehlt = () => collage.teile.find((t) => t.id === auswahl);
+
+  function groesseSetzen() {
+    canvas.width = collage.breite;
+    canvas.height = collage.hoehe;
+    canvas.style.aspectRatio = `${collage.breite} / ${collage.hoehe}`;
+  }
+  groesseSetzen();
+
+  // Zeichnen: nur wenn sich etwas geändert hat (spart Akku)
+  let geplant = false;
+  let schnittLinie: Punkt[] = [];
+  function neuZeichnen() {
+    if (geplant) return;
+    geplant = true;
+    requestAnimationFrame(() => {
+      geplant = false;
+      zeichneCollage(ctx, collage, bilderGeladen);
+      const t = gewaehlt();
+      const f = massstab();
+      if (t && modus === 'normal') auswahlRahmen(t, f);
+      if (modus === 'schneiden' && schnittLinie.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = '#ff3333';
+        ctx.lineWidth = 4 * f;
+        ctx.setLineDash([12 * f, 8 * f]);
+        ctx.beginPath();
+        schnittLinie.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+
+  function auswahlRahmen(t: Teil, f: number) {
+    const ecken = [
+      { x: -t.w / 2, y: -t.h / 2 }, { x: t.w / 2, y: -t.h / 2 },
+      { x: t.w / 2, y: t.h / 2 }, { x: -t.w / 2, y: t.h / 2 },
+    ].map((q) => ausTeil(t, q));
+    ctx.save();
+    ctx.strokeStyle = '#ff3333';
+    ctx.lineWidth = 3 * f;
+    ctx.setLineDash([10 * f, 6 * f]);
+    ctx.beginPath();
+    ecken.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.stroke();
+    const g = griffPunkt(t);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ff3333';
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, 16 * f, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Wie viele Collage-Pixel entsprechen einem Bildschirm-Pixel? */
+  function massstab(): number {
+    const r = canvas.getBoundingClientRect();
+    return r.width ? collage.breite / r.width : 1;
+  }
+
+  // Leiste unten: je nachdem, ob etwas ausgewählt ist
+  function leisteZeigen() {
+    const t = gewaehlt();
+    const k = (aktion: string, symbol: string, text: string) =>
+      `<button class="wz-knopf" data-aktion="${aktion}"><span aria-hidden="true">${symbol}</span>${text}</button>`;
+    if (modus === 'schneiden') {
+      leiste.innerHTML = k('schnitt-ende', '✓', 'Fertig geschnitten');
+    } else if (!t) {
+      leiste.innerHTML = [
+        k('foto', '▣', 'Foto'), k('text', 'T', 'Text'), k('form', '◆', 'Form'),
+        k('hintergrund', '▢', 'Hintergrund'),
+      ].join('');
+    } else {
+      leiste.innerHTML = [
+        t.art === 'bild' ? k('schneiden', '✂', 'Schneiden') : '',
+        t.art === 'bild' ? k('zuschnitt', '◯', 'Zuschnitt') : '',
+        t.art === 'text' ? k('text-aendern', 'T', 'Ändern') : '',
+        t.art !== 'bild' ? k('farbe', '●', 'Farbe') : '',
+        k('vorne', '⤒', 'Nach vorn'), k('hinten', '⤓', 'Nach hinten'),
+        k('deckkraft', '◑', 'Deckkraft'), k('doppeln', '⧉', 'Doppeln'), k('loeschen', '🗑', 'Löschen'),
+      ].join('');
+    }
+    const zurueck = el.querySelector<HTMLButtonElement>('[data-aktion="zurueck"]')!;
+    const vor = el.querySelector<HTMLButtonElement>('[data-aktion="vor"]')!;
+    zurueck.disabled = !verlauf.kannZurueck;
+    vor.disabled = !verlauf.kannVor;
+  }
+
+  /** Nach jeder abgeschlossenen Änderung: merken (Rückgängig + Flashback) und zwischenspeichern. */
+  function geaendert() {
+    verlauf.merke(JSON.stringify(collage));
+    entwurfSpeichern();
+    leisteZeigen();
+    neuZeichnen();
+  }
+
+  function entwurfSpeichern() {
+    const e: Entwurf = { collage, bilder, meta, protokoll: ausduennen([...altesProtokoll, ...verlauf.protokoll], 80) };
+    try {
+      localStorage.setItem(ENTWURF, JSON.stringify(e));
+    } catch {
+      meldung('Zwischenspeichern nicht möglich: Speicher voll.');
+    }
+  }
+
+  function standLaden(stand: string | null) {
+    if (!stand) return;
+    collage = JSON.parse(stand) as Collage;
+    if (!collage.teile.some((t) => t.id === auswahl)) auswahl = null;
+    groesseSetzen();
+    entwurfSpeichern();
+    leisteZeigen();
+    neuZeichnen();
+  }
+
+  // ---------- 3. Finger und Maus ----------
+  const finger = new Map<number, Punkt>();
+  let geste:
+    | { art: 'ziehen'; dx: number; dy: number; bewegt: boolean }
+    | { art: 'griff'; winkel0: number; abstand0: number; drehung0: number; skala0: number }
+    | { art: 'zwei'; winkel0: number; abstand0: number; drehung0: number; skala0: number }
+    | { art: 'schneiden' }
+    | null = null;
+
+  function punkt(e: PointerEvent): Punkt {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    const q = punkt(e);
+    finger.set(e.pointerId, q);
+    const t = gewaehlt();
+
+    if (modus === 'schneiden') {
+      geste = { art: 'schneiden' };
+      schnittLinie = [q];
+      return;
+    }
+    if (finger.size === 2 && t) {
+      const [a, b] = [...finger.values()];
+      geste = { art: 'zwei', winkel0: Math.atan2(b.y - a.y, b.x - a.x), abstand0: Math.hypot(b.x - a.x, b.y - a.y), drehung0: t.drehung, skala0: t.skala };
+      return;
+    }
+    if (t) {
+      const g = griffPunkt(t);
+      if (Math.hypot(q.x - g.x, q.y - g.y) < 30 * massstab()) {
+        geste = { art: 'griff', winkel0: Math.atan2(q.y - t.y, q.x - t.x), abstand0: Math.hypot(q.x - t.x, q.y - t.y), drehung0: t.drehung, skala0: t.skala };
+        return;
+      }
+    }
+    // Erst das schon gewählte Teil (auch knapp daneben), sonst das oberste an der Stelle
+    const ziel = t && trifft(t, q, 12 * massstab()) ? t : teilAn(collage.teile, q);
+    auswahl = ziel?.id ?? null;
+    geste = ziel ? { art: 'ziehen', dx: q.x - ziel.x, dy: q.y - ziel.y, bewegt: false } : null;
+    leisteZeigen();
+    neuZeichnen();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!finger.has(e.pointerId)) return;
+    const q = punkt(e);
+    finger.set(e.pointerId, q);
+    const t = gewaehlt();
+    if (!geste) return;
+    if (geste.art === 'schneiden') {
+      schnittLinie.push(q);
+    } else if (!t) {
+      return;
+    } else if (geste.art === 'ziehen') {
+      t.x = q.x - geste.dx;
+      t.y = q.y - geste.dy;
+      geste.bewegt = true;
+    } else if (geste.art === 'griff') {
+      t.drehung = geste.drehung0 + Math.atan2(q.y - t.y, q.x - t.x) - geste.winkel0;
+      t.skala = begrenzen(geste.skala0 * (Math.hypot(q.x - t.x, q.y - t.y) / geste.abstand0));
+    } else if (geste.art === 'zwei' && finger.size >= 2) {
+      const [a, b] = [...finger.values()];
+      t.drehung = geste.drehung0 + Math.atan2(b.y - a.y, b.x - a.x) - geste.winkel0;
+      t.skala = begrenzen(geste.skala0 * (Math.hypot(b.x - a.x, b.y - a.y) / geste.abstand0));
+    }
+    neuZeichnen();
+  });
+
+  const loslassen = (e: PointerEvent) => {
+    finger.delete(e.pointerId);
+    if (!geste) return;
+    if (geste.art === 'schneiden') {
+      schnittAnwenden();
+    } else if (geste.art !== 'ziehen' || geste.bewegt) {
+      geaendert();
+    }
+    if (finger.size === 0) geste = null;
+  };
+  canvas.addEventListener('pointerup', loslassen);
+  canvas.addEventListener('pointercancel', loslassen);
+
+  // Am Computer: Mausrad = Größe, Entf = Löschen, Strg+Z = Rückgängig
+  canvas.addEventListener('wheel', (e) => {
+    const t = gewaehlt();
+    if (!t) return;
+    e.preventDefault();
+    t.skala = begrenzen(t.skala * (e.deltaY < 0 ? 1.06 : 0.94));
+    neuZeichnen();
+    clearTimeout(radTimer);
+    radTimer = window.setTimeout(geaendert, 300);
+  }, { passive: false });
+  let radTimer = 0;
+
+  const taste = (e: KeyboardEvent) => {
+    if ((e.target as HTMLElement).closest('input, textarea')) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && auswahl) { aktion('loeschen'); e.preventDefault(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { aktion(e.shiftKey ? 'vor' : 'zurueck'); e.preventDefault(); }
+  };
+  document.addEventListener('keydown', taste);
+
+  function schnittAnwenden() {
+    const t = gewaehlt();
+    const linie = vereinfache(schnittLinie, 6);
+    schnittLinie = [];
+    if (t && linie.length > 4) {
+      t.maske = linie.map((q) => inTeil(t, q));
+      meldung('Ausgeschnitten. Das Original bleibt erhalten.');
+      geaendert();
+    } else {
+      neuZeichnen();
+    }
+  }
+
+  // ---------- Knöpfe ----------
+  el.addEventListener('click', (e) => {
+    const knopf = (e.target as HTMLElement).closest<HTMLElement>('[data-aktion]');
+    if (knopf) aktion(knopf.dataset.aktion!);
+  });
+
+  function aktion(name: string) {
+    const t = gewaehlt();
+    switch (name) {
+      case 'zurueck': standLaden(verlauf.rueckgaengig()); break;
+      case 'vor': standLaden(verlauf.wiederholen()); break;
+      case 'neu': neuBeginnen(); break;
+      case 'fertig': auswahl = null; modus = 'normal'; leisteZeigen(); neuZeichnen(); output(); break;
+      case 'foto': fotoInput.click(); break;
+      case 'text': textBearbeiten(); break;
+      case 'text-aendern': if (t) textBearbeiten(t); break;
+      case 'form': formWaehlen(); break;
+      case 'hintergrund': farbeWaehlen('Hintergrund', (f) => { collage.hintergrund = f; geaendert(); }); break;
+      case 'farbe': if (t) farbeWaehlen('Farbe', (f) => { t.farbe = f; geaendert(); }); break;
+      case 'schneiden':
+        modus = 'schneiden';
+        hinweis.hidden = false;
+        leisteZeigen();
+        neuZeichnen();
+        break;
+      case 'schnitt-ende':
+        modus = 'normal';
+        hinweis.hidden = true;
+        leisteZeigen();
+        neuZeichnen();
+        break;
+      case 'zuschnitt': if (t) zuschnittWaehlen(t); break;
+      case 'vorne':
+      case 'hinten':
+        if (t) {
+          collage.teile = collage.teile.filter((x) => x !== t);
+          if (name === 'vorne') collage.teile.push(t); else collage.teile.unshift(t);
+          geaendert();
+        }
+        break;
+      case 'deckkraft': if (t) deckkraftWaehlen(t); break;
+      case 'doppeln':
+        if (t) {
+          const kopie: Teil = { ...structuredClone(t), id: neueId('teil'), x: t.x + 40, y: t.y + 40 };
+          collage.teile.push(kopie);
+          auswahl = kopie.id;
+          geaendert();
+        }
+        break;
+      case 'loeschen':
+        if (t) {
+          collage.teile = collage.teile.filter((x) => x !== t);
+          auswahl = null;
+          geaendert();
+        }
+        break;
+    }
+  }
+
+  // ---------- 4. Hinzufügen ----------
+  fotoInput.addEventListener('change', async () => {
+    const datei = fotoInput.files?.[0];
+    fotoInput.value = '';
+    if (!datei) return;
+    try {
+      const bild = await fotoVorbereiten(datei);
+      const id = neueId('bild');
+      bilder[id] = bild.daten;
+      await ladeBilder({ [id]: bild.daten }, bilderGeladen);
+      const t = bildTeil(id, bild.breite, bild.hoehe, collage, 0.7);
+      collage.teile.push(t);
+      auswahl = t.id;
+      geaendert();
+    } catch {
+      meldung('Dieses Bild konnte nicht geladen werden.');
+    }
+  });
+
+  function textBearbeiten(vorhanden?: Teil) {
+    let schrift = vorhanden?.schrift ?? SCHRIFTEN[0].name;
+    let farbe = vorhanden?.farbe ?? '#111111';
+    sheet(vorhanden ? 'Text ändern' : 'Text hinzufügen', `
+      <label class="feld"><span>Dein Text</span><textarea rows="3" data-eingabe>${esc(vorhanden?.text ?? '')}</textarea></label>
+      <p class="feld-titel">Schrift</p>
+      <div class="auswahl-reihe">${SCHRIFTEN.map((s) => `<button class="chip" data-schrift="${s.name}" aria-pressed="${s.name === schrift}" style="font:${s.wert.replace('{g}', '16')}">${s.name}</button>`).join('')}</div>
+      <p class="feld-titel">Farbe</p>
+      ${farbFelder(farbe)}
+      <p><button class="knopf" data-ok>Übernehmen</button></p>`,
+    (s, schliessen) => {
+      const ta = s.querySelector<HTMLTextAreaElement>('[data-eingabe]')!;
+      setTimeout(() => ta.focus(), 50);
+      s.querySelectorAll<HTMLButtonElement>('[data-schrift]').forEach((b) => b.addEventListener('click', () => {
+        schrift = b.dataset.schrift!;
+        s.querySelectorAll('[data-schrift]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      }));
+      farbFelderAktivieren(s, (f) => (farbe = f));
+      s.querySelector('[data-ok]')!.addEventListener('click', () => {
+        const text = ta.value.trim();
+        schliessen();
+        if (!text) return;
+        const t: Teil = vorhanden ?? { id: neueId('teil'), art: 'text', x: collage.breite / 2, y: collage.hoehe / 2, w: 0, h: 0, drehung: 0, skala: 1, deckkraft: 1 };
+        Object.assign(t, { text, schrift, farbe }, textMass(ctx, { ...t, text, schrift }));
+        if (!vorhanden) {
+          t.skala = Math.min(1, (collage.breite * 0.8) / t.w);
+          collage.teile.push(t);
+        }
+        auswahl = t.id;
+        geaendert();
+      });
+    });
+  }
+
+  function formWaehlen() {
+    const formen: { art: FormArt; name: string; w: number; h: number }[] = [
+      { art: 'rechteck', name: 'Rechteck', w: 400, h: 260 },
+      { art: 'kreis', name: 'Kreis', w: 300, h: 300 },
+      { art: 'riss', name: 'Papierriss', w: 600, h: 160 },
+      { art: 'klebeband', name: 'Klebeband', w: 320, h: 70 },
+      { art: 'schublade', name: 'Schublade', w: 420, h: 220 },
+      { art: 'pfeil', name: 'Pfeil', w: 360, h: 180 },
+    ];
+    let farbe = '#ff3333';
+    sheet('Form hinzufügen', `
+      <div class="form-raster">${formen.map((f) => `<button class="chip" data-form="${f.art}">${f.name}</button>`).join('')}</div>
+      <p class="feld-titel">Farbe</p>${farbFelder(farbe)}`,
+    (s, schliessen) => {
+      farbFelderAktivieren(s, (f) => (farbe = f));
+      s.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((b) => b.addEventListener('click', () => {
+        const f = formen.find((x) => x.art === b.dataset.form)!;
+        const t: Teil = {
+          id: neueId('teil'), art: 'form', form: f.art, farbe: f.art === 'klebeband' && farbe === '#ff3333' ? '#e9dcb5' : farbe,
+          x: collage.breite / 2, y: collage.hoehe / 2, w: f.w, h: f.h, drehung: f.art === 'klebeband' ? -0.3 : 0, skala: 1, deckkraft: 1,
+        };
+        collage.teile.push(t);
+        auswahl = t.id;
+        schliessen();
+        geaendert();
+      }));
+    });
+  }
+
+  function farbeWaehlen(titel: string, fertig: (f: string) => void) {
+    sheet(titel, farbFelder(''), (s, schliessen) => farbFelderAktivieren(s, (f) => { schliessen(); fertig(f); }));
+  }
+
+  function zuschnittWaehlen(t: Teil) {
+    sheet('Zuschnitt', `
+      <div class="form-raster">
+        <button class="chip" data-zs="kreis">Kreis</button>
+        <button class="chip" data-zs="rechteck">Rechteck</button>
+        <button class="chip" data-zs="riss">Riss-Kante</button>
+        <button class="chip" data-zs="original">Original wiederherstellen</button>
+      </div>`,
+    (s, schliessen) => s.querySelectorAll<HTMLButtonElement>('[data-zs]').forEach((b) => b.addEventListener('click', () => {
+      const art = b.dataset.zs!;
+      t.maske = art === 'original' ? undefined : zuschnitt(art as 'kreis' | 'riss' | 'rechteck', t.w, t.h, Math.random() * 1000);
+      schliessen();
+      geaendert();
+    })));
+  }
+
+  function deckkraftWaehlen(t: Teil) {
+    sheet('Deckkraft', `<label class="feld"><span>Wie durchsichtig?</span><input type="range" min="10" max="100" value="${Math.round(t.deckkraft * 100)}" data-regler></label>`,
+      (s) => {
+        const r = s.querySelector<HTMLInputElement>('[data-regler]')!;
+        r.addEventListener('input', () => { t.deckkraft = Number(r.value) / 100; neuZeichnen(); });
+        r.addEventListener('change', geaendert);
+      });
+  }
+
+  function neuBeginnen() {
+    sheet('Neu beginnen', `
+      <p>Deine aktuelle Collage ${meta.werkId ? 'ist im Atelier gespeichert' : 'wird verworfen, wenn du sie nicht vorher speicherst'}.</p>
+      <p class="feld-titel">Format wählen</p>
+      <div class="form-raster">${(Object.keys(FORMATE) as Format[]).map((f) => `<button class="chip" data-format="${f}">${FORMATE[f].name}</button>`).join('')}</div>`,
+    (s, schliessen) => s.querySelectorAll<HTMLButtonElement>('[data-format]').forEach((b) => b.addEventListener('click', () => {
+      schliessen();
+      collage = neueCollage(b.dataset.format as Format);
+      bilder = {};
+      bilderGeladen.clear();
+      meta = { titel: 'Meine Collage', werkzeug: 'cutup' };
+      altesProtokoll = [];
+      verlauf.protokoll.length = 0;
+      auswahl = null;
+      el.querySelector('.wz-aufgabe')?.remove();
+      el.querySelector('.wz-name')!.textContent = 'CutUp';
+      groesseSetzen();
+      geaendert();
+    })));
+  }
+
+  // ---------- 5. Output: Keep / Share ----------
+  async function output() {
+    const png = canvas.toDataURL('image/png');
+    const satz = meta.satzId;
+    sheet('Fertig!', `
+      <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
+      <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
+      <h3>Keep: für dich</h3>
+      <div class="knopf-reihe">
+        <button class="knopf" data-out="speichern">Im Atelier speichern</button>
+        <button class="knopf knopf-zweit" data-out="laden">Als Bild herunterladen</button>
+        <button class="knopf knopf-zweit" data-out="stencla">An Stencla übergeben</button>
+      </div>
+      <h3>Share: mit anderen</h3>
+      <p class="klein">Alles Geteilte prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym.</p>
+      <div class="knopf-reihe">
+        ${satz ? '<button class="knopf" data-out="flip-galerie">In die Flip-Galerie</button>' : ''}
+        <button class="knopf knopf-zweit" data-out="galerie">In der Galerie zeigen</button>
+        <button class="knopf knopf-zweit" data-out="remix">Zum Remixen freigeben</button>
+        <button class="knopf knopf-zweit" data-out="forum">Im Forum zeigen</button>
+      </div>`,
+    (s) => {
+      const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
+      titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
+      s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
+        const was = b.dataset.out!;
+        try {
+          if (was === 'laden' || was === 'stencla') {
+            herunterladen(png, `${dateiname(meta.titel)}.png`);
+            if (was === 'stencla') {
+              window.open('https://baizer90.github.io/templenator/', '_blank', 'noopener');
+              meldung('Bild gespeichert. Lade es in Stencla hoch, um Schablonen zu machen.');
+            }
+            return;
+          }
+          const werk = await speichern();
+          if (was === 'speichern') {
+            meldung('Im Atelier gespeichert.');
+            return;
+          }
+          if (!(await daten.profil())) {
+            meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
+            return;
+          }
+          await daten.werkTeilen(werk.id, was as TeilZiel);
+          meldung('Danke! Die Moderation prüft dein Werk, dann wird es sichtbar.');
+        } catch (fehler) {
+          meldung((fehler as Error).message);
+        }
+      }));
+    });
+  }
+
+  async function speichern(): Promise<Werk> {
+    const jetzt = new Date().toISOString();
+    const alt = meta.werkId ? await daten.werk(meta.werkId) : null;
+    const werk: Werk = {
+      id: meta.werkId ?? neueId('werk'),
+      titel: meta.titel,
+      werkzeug: meta.werkzeug,
+      erstellt: alt?.erstellt ?? jetzt,
+      geaendert: jetzt,
+      vorschau: vorschauBild(collage, bilderGeladen),
+      daten: collage,
+      bilder: benutzteBilder(),
+      verlauf: ausduennen([...altesProtokoll, ...verlauf.protokoll], 60),
+      satzId: meta.satzId,
+      elternId: meta.elternId,
+      geteilt: alt?.geteilt ?? [],
+    };
+    const gespeichert = await daten.werkSpeichern(werk);
+    meta.werkId = gespeichert.id;
+    entwurfSpeichern();
+    return gespeichert;
+  }
+
+  /** Nur Bilder mitspeichern, die noch irgendwo im Verlauf vorkommen. */
+  function benutzteBilder(): Record<string, string> {
+    const alleStaende = [JSON.stringify(collage), ...verlauf.protokoll, ...altesProtokoll].join('');
+    return Object.fromEntries(Object.entries(bilder).filter(([id]) => alleStaende.includes(id)));
+  }
+
+  // Los geht's
+  leisteZeigen();
+  neuZeichnen();
+  const beiGroesse = () => neuZeichnen();
+  window.addEventListener('resize', beiGroesse);
+
+  return () => {
+    document.removeEventListener('keydown', taste);
+    window.removeEventListener('resize', beiGroesse);
+  };
+}
+
+// ---------- Hilfsfunktionen ----------
+
+function begrenzen(skala: number): number {
+  return Math.min(8, Math.max(0.05, skala));
+}
+
+function bildTeil(bildId: string, breite: number, hoehe: number, c: Collage, anteil: number): Teil {
+  const skala = Math.min((c.breite * anteil) / breite, (c.hoehe * anteil) / hoehe);
+  return { id: neueId('teil'), art: 'bild', bildId, x: c.breite / 2, y: c.hoehe / 2, w: breite, h: hoehe, drehung: 0, skala, deckkraft: 1 };
+}
+
+/** Den Flip-Satz als Zeitungs-Schnipsel auf die Fläche legen (in Zeilen umbrochen). */
+function satzAlsText(satz: string): Teil {
+  const woerter = satz.split(' ');
+  const zeilen: string[] = [];
+  for (const w of woerter) {
+    const l = zeilen[zeilen.length - 1];
+    if (l && (l + ' ' + w).length <= 18) zeilen[zeilen.length - 1] = l + ' ' + w;
+    else zeilen.push(w);
+  }
+  const text = zeilen.join('\n');
+  const t: Teil = { id: neueId('teil'), art: 'text', text, schrift: 'Zeitung', farbe: '#111111', x: 540, y: 300, w: 0, h: 0, drehung: -0.05, skala: 0.6, deckkraft: 1 };
+  const cv = document.createElement('canvas').getContext('2d')!;
+  Object.assign(t, textMass(cv, t));
+  return t;
+}
+
+/** Foto verkleinern und neu speichern. Dabei fallen Standort- und Kameradaten (EXIF) weg. */
+async function fotoVorbereiten(datei: File, max = 1400): Promise<{ daten: string; breite: number; hoehe: number }> {
+  const url = URL.createObjectURL(datei);
+  try {
+    return await rastern(url, max, 'image/jpeg');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function rastern(url: string, max: number, typ = 'image/png'): Promise<{ daten: string; breite: number; hoehe: number }> {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(img.naturalWidth * f);
+  cv.height = Math.round(img.naturalHeight * f);
+  cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height);
+  return { daten: cv.toDataURL(typ, 0.85), breite: cv.width, hoehe: cv.height };
+}
+
+function entwurfLaden(): Entwurf | null {
+  try {
+    const roh = localStorage.getItem(ENTWURF);
+    return roh ? (JSON.parse(roh) as Entwurf) : null;
+  } catch {
+    return null;
+  }
+}
+
+function farbFelder(aktiv: string): string {
+  return `<div class="farben">${FARBEN.map((f) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === aktiv}"></button>`).join('')}</div>`;
+}
+
+function farbFelderAktivieren(el: HTMLElement, gewaehlt: (f: string) => void): void {
+  el.querySelectorAll<HTMLButtonElement>('[data-farbe]').forEach((b) => b.addEventListener('click', () => {
+    el.querySelectorAll('[data-farbe]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    gewaehlt(b.dataset.farbe!);
+  }));
+}
+
+function herunterladen(url: string, name: string): void {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
+function dateiname(titel: string): string {
+  return (titel || 'collage').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '') || 'collage';
+}

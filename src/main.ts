@@ -1,0 +1,105 @@
+// Einstieg der App: baut den Rahmen (Logo, Reiter, "?") und zeigt je nach Adresse eine Seite.
+import './style.css';
+import { finde, type Route } from './router';
+import { SYMBOL } from './ui/symbole';
+import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
+import { daten } from './daten';
+import { startSeite } from './seiten/start';
+import { startArtSeite } from './seiten/st-art';
+import { discoverSeite, forumSeite, remixSeite, werkSeite } from './seiten/discover';
+import { atelierSeite, flashbackSeite } from './seiten/atelier';
+import { profilSeite, profilBereichSeite } from './seiten/profil';
+import { fragebogenSeite } from './seiten/fragebogen';
+import { baldSeite } from './seiten/bald';
+import { flipSeite, flipSatzSeite } from './werkzeuge/flip';
+import { cutupSeite } from './werkzeuge/cutup/cutup';
+
+// ---------- Alle Adressen der App ----------
+const ROUTEN: Route[] = [
+  { muster: '/', seite: startSeite, hilfe: 'start' },
+  { muster: '/st-art', seite: startArtSeite, reiter: 'st-art', hilfe: 'st-art' },
+  { muster: '/discover', seite: discoverSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover/remix', seite: remixSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover/forum', seite: forumSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover/werk/:id', seite: werkSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/atelier', seite: atelierSeite, reiter: 'atelier', hilfe: 'atelier' },
+  { muster: '/atelier/flashback/:id', seite: flashbackSeite, reiter: 'atelier', hilfe: 'flashback' },
+  { muster: '/profil', seite: profilSeite, reiter: 'profil', hilfe: 'profil' },
+  { muster: '/profil/:bereich', seite: profilBereichSeite, reiter: 'profil', hilfe: 'profil' },
+  { muster: '/fragebogen', seite: fragebogenSeite, hilfe: 'fragebogen' },
+  { muster: '/werkzeug/cutup', seite: cutupSeite, reiter: 'st-art', hilfe: 'cutup', vollbild: true },
+  { muster: '/werkzeug/flip', seite: flipSeite, reiter: 'st-art', hilfe: 'flip' },
+  { muster: '/werkzeug/flip/:satz', seite: flipSatzSeite, reiter: 'st-art', hilfe: 'flip' },
+  { muster: '/werkzeug/:id', seite: baldSeite, reiter: 'st-art', hilfe: 'bald' },
+];
+
+// ---------- Rahmen ----------
+const app = document.getElementById('app')!;
+app.innerHTML = `
+  <a class="sprung" href="#seite">Zum Inhalt springen</a>
+  <header class="kopf">
+    <a class="logo" href="#/" aria-label="abate! – zur Startseite">
+      <img src="abate-logo.svg" alt="abate!" width="150" height="40">
+    </a>
+    <button class="hilfe-knopf" aria-label="Hilfe zu dieser Seite" title="Hilfe">?</button>
+    <nav class="reiter" aria-label="Hauptnavigation">
+      <a href="#/st-art" data-reiter="st-art">${SYMBOL.start}<span>St-art</span></a>
+      <a href="#/discover" data-reiter="discover">${SYMBOL.discover}<span>Discover</span></a>
+      <a href="#/atelier" data-reiter="atelier">${SYMBOL.atelier}<span>Atelier</span></a>
+      <a href="#/profil" data-reiter="profil">${SYMBOL.profil}<span>Profil</span><b class="zaehler" hidden></b></a>
+    </nav>
+  </header>
+  <main id="seite" tabindex="-1"></main>
+  <footer class="fuss">
+    Prototyp · ${daten.name} · <a href="#/fragebogen">Fragebogen</a> ·
+    <a href="https://abatehate.art/start/" target="_blank" rel="noopener">Infos auf abatehate.art</a>
+  </footer>`;
+
+const seiteEl = document.getElementById('seite')!;
+let aufraeumen: (() => void) | void;
+let hilfeSchluessel = 'start';
+
+document.querySelector('.hilfe-knopf')!.addEventListener('click', () => hilfeZeigen(hilfeSchluessel));
+
+async function zeigen(): Promise<void> {
+  if (typeof aufraeumen === 'function') aufraeumen();
+  aufraeumen = undefined;
+
+  const treffer = finde(ROUTEN, location.hash) ?? finde(ROUTEN, '#/')!;
+  const { route, params } = treffer;
+  hilfeSchluessel = route.hilfe;
+
+  document.body.classList.toggle('vollbild', !!route.vollbild);
+  document.querySelectorAll<HTMLAnchorElement>('.reiter a').forEach((a) => {
+    if (a.dataset.reiter === route.reiter) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+
+  seiteEl.innerHTML = '';
+  window.scrollTo(0, 0);
+  try {
+    aufraeumen = await route.seite(seiteEl, params);
+  } catch (fehler) {
+    seiteEl.innerHTML = `<div class="seite"><h1>Hoppla</h1><p>${String((fehler as Error).message)}</p></div>`;
+  }
+  zaehlerAktualisieren();
+}
+
+/** Zähler am Profil-Reiter: zeigt nur, dass es NEUES gibt (keine Likes!). */
+async function zaehlerAktualisieren(): Promise<void> {
+  const el = document.querySelector<HTMLElement>('.reiter .zaehler')!;
+  if (!(await daten.profil())) { el.hidden = true; return; }
+  const neu = (await daten.nachrichten()).filter((n) => n.neu).length + (await daten.einladungen()).filter((e) => e.neu).length;
+  el.hidden = neu === 0;
+  el.textContent = String(neu);
+  el.setAttribute('aria-label', `${neu} neu`);
+}
+
+window.addEventListener('hashchange', zeigen);
+zeigen();
+if (tourNoetig()) tourStarten();
+
+// Offline-Modus und "Zum Startbildschirm hinzufügen" (nicht beim Entwickeln).
+if ('serviceWorker' in navigator && !import.meta.env.DEV) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

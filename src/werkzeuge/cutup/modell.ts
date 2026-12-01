@@ -1,0 +1,58 @@
+// Das Werkformat von CutUp: Eine Collage ist eine Liste von Teilen.
+// Jedes Teil hat Position, Drehung, Größe und optional eine Schnittmaske.
+// Das Original (z. B. das Foto) bleibt immer erhalten – geschnitten wird nur über die Maske.
+
+export interface Punkt { x: number; y: number }
+
+export type FormArt = 'rechteck' | 'kreis' | 'riss' | 'klebeband' | 'schublade' | 'pfeil';
+
+export interface Teil {
+  id: string;
+  art: 'bild' | 'text' | 'form';
+  x: number; // Mittelpunkt in Collage-Koordinaten
+  y: number;
+  w: number; // Breite/Höhe ohne Skalierung
+  h: number;
+  drehung: number; // Bogenmaß
+  skala: number;
+  deckkraft: number; // 0..1
+  /** Schnittlinie in Teil-Koordinaten (Mittelpunkt = 0,0, unskaliert). */
+  maske?: Punkt[];
+  bildId?: string;
+  text?: string;
+  schrift?: string;
+  farbe?: string;
+  form?: FormArt;
+}
+
+export interface Collage {
+  format: Format;
+  breite: number;
+  hoehe: number;
+  hintergrund: string;
+  teile: Teil[];
+}
+
+export type Format = 'hoch' | 'quadrat' | 'plakat';
+
+export const FORMATE: Record<Format, { name: string; breite: number; hoehe: number }> = {
+  hoch: { name: 'Hochformat', breite: 1080, hoehe: 1350 },
+  quadrat: { name: 'Quadrat', breite: 1080, hoehe: 1080 },
+  plakat: { name: 'Plakat (A-Format)', breite: 1080, hoehe: 1527 },
+};
+
+export const FARBEN = ['#ff3333', '#111111', '#ffffff', '#8a8a8a', '#ffc400', '#2a9d8f', '#3d7dd8', '#e76fa8']; // zuerst die Plattformfarben
+
+export const SCHRIFTEN: { name: string; wert: string }[] = [
+  { name: 'Grotesk', wert: "700 {g}px 'Space Grotesk', sans-serif" },
+  { name: 'Plakat', wert: "900 {g}px 'Arial Black', Impact, sans-serif" },
+  { name: 'Zeitung', wert: "700 {g}px Georgia, 'Times New Roman', serif" },
+  { name: 'Schreibmaschine', wert: "700 {g}px 'Courier New', monospace" },
+];
+
+export const TEXT_GROESSE = 96;
+
+export function neueCollage(format: Format = 'hoch'): Collage {
+  const f = FORMATE[format];
+  return { format, breite: f.breite, hoehe: f.hoehe, hintergrund: '#ffffff', teile: [] };
+}

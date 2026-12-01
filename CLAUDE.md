@@ -1,0 +1,38 @@
+# CLAUDE.md · abatehate.art App
+
+Hinweise für Claude (und alle, die mitarbeiten).
+
+## Projekt
+- Plattform „Hass abbauen“ mit niedrigschwelligem Kunstzugang. Leuchtturmprojekt „Schubladendenken“ (Bonn, 2027).
+- Andy ist Web-Einsteiger und baut mit Claude + GitHub weiter. **Erklärungen, Kommentare, Commit-Nachrichten und PR-Texte auf Deutsch und in einfacher Sprache.**
+- Arbeite immer auf einem Branch und öffne einen Pull Request. Nie direkt auf `main`.
+
+## Gestaltung (fest)
+- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite).
+- Schrift **Space Grotesk** (lokal über @fontsource, keine Google-Fonts-Anfrage).
+- Farben **Rot #ff3333, Schwarz, Weiß** (Grau nur für Nebentext/Linien). Keine weiteren UI-Farben.
+- Farben/Abstände nur über die Variablen oben in `src/style.css`.
+
+## Interface (fest, Andy-Entscheidungen)
+- Kein Home-Reiter. Logo → Startseite mit Newsfeed: Spark des Tages oben, Karten mit **genau einem Knopf**, chronologisch, **kein Endlos-Scroll** (max. ~20 Karten, dann „Du bist auf dem Laufenden“).
+- Reiter als Symbole: St-art · Discover · Atelier · Profil (Profil immer ganz rechts; Handy unten, Computer oben rechts). **Keine Glocke.**
+- „?“ auf jeder Seite (`src/guide/guide.ts`) + Einstiegstour beim ersten Besuch.
+- Am Ende jedes Werkzeugs: Output mit Keep (speichern/herunterladen/Stencla) und Share (immer erst Moderation).
+- Flashback automatisch, Roots als Knopf am Werk.
+- Höchstens zwei Ebenen, wenige Knöpfe, einfach und intuitiv.
+
+## Regeln (fest)
+- **Keine Likes, Bewertungen, Rankings oder Zähler** – auch nicht versteckt („23 Remixe“). Ausnahme: Zähler „neu“ am Profil-Reiter.
+- Nach außen **nur Pseudonym**. E-Mail/Zugangscode nie anzeigen.
+- Fragebogen ohne Anmeldung.
+- Bilder werden auf dem Gerät verkleinert und ohne Standortdaten gespeichert, bevor etwas hochgeladen wird.
+- Namen der Werkzeuge: Match, Ping-Pong, Swap, Remix, Flip, Rastara, Stencla (intern Templenator), CutUp, ShoutOut, Backstage, Flashback, Soundmixer, Colorado, Roots.
+
+## Technik
+- TypeScript + Vite, kein Framework. Routen mit `#` (src/router.ts, Liste in src/main.ts).
+- **Alle Datenzugriffe nur über `src/daten/datenquelle.ts`.** Neue Daten → Methode im Interface ergänzen, in `beispiel.ts` umsetzen, in `supabase.ts` als Platzhalter.
+- Backend später: Supabase, Region Frankfurt, Projekte `abatehate-test` und `abatehate-live`. Tabellen-Entwurf: `supabase/schema.sql`.
+- Neues Werkzeug: Status in `src/werkzeuge/register.ts`, Route in `src/main.ts`, Hilfetext in `src/guide/guide.ts`.
+- Stencla wird nicht nachgebaut, sondern verlinkt (eigenes Repo baizer90/templenator).
+- Vor jedem PR: `npm test` und `npm run build` müssen durchlaufen.
+- Lizenz GPL-3.0-or-later.

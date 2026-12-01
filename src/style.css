@@ -1,0 +1,261 @@
+/* Gestaltung nach www.abatehate.art: Weiß, Schwarz, Rot #ff3333, Schrift Space Grotesk.
+   Die Schrift liegt lokal bei (keine Anfrage an Google). */
+@import '@fontsource/space-grotesk/400.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/700.css';
+
+:root {
+  --rot: #ff3333;
+  --rot-dunkel: #d91f1f;
+  --schwarz: #111;
+  --weiss: #fff;
+  --grau: #555;
+  --linie: #e6e6e6;
+  --flaeche: #f6f6f4;
+  --reiter-hoehe: 64px;
+  color-scheme: light;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--weiss); color: var(--schwarz); }
+body { overflow-x: hidden; }
+a { color: var(--rot); }
+img, canvas { max-width: 100%; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
+h2 { font-size: 1.3rem; margin: 1.6em 0 0.6em; }
+button, input, textarea, select { font: inherit; }
+:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+
+.sprung { position: absolute; left: -999px; }
+.sprung:focus { left: 8px; top: 8px; background: var(--weiss); padding: 8px; z-index: 99; }
+
+/* ---------- Kopf: Logo, ?, Reiter ---------- */
+.kopf {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px; background: var(--weiss); border-bottom: 1px solid var(--linie);
+}
+.logo img { display: block; height: 34px; width: auto; }
+.hilfe-knopf {
+  margin-left: auto; width: 40px; height: 40px; border-radius: 50%;
+  border: 2px solid var(--schwarz); background: var(--weiss); font-weight: 700; font-size: 1.1rem; cursor: pointer;
+}
+.hilfe-knopf:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+
+/* Handy: Reiter unten, nur Symbole */
+.reiter {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; height: var(--reiter-hoehe);
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--weiss); border-top: 1px solid var(--linie);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.reiter a {
+  position: relative; display: grid; place-items: center; color: var(--schwarz); text-decoration: none;
+}
+.reiter a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.reiter a[aria-current='page'] { color: var(--rot); }
+.reiter a[aria-current='page']::after { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--rot); }
+.zaehler {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--rot); color: var(--weiss); font-size: 0.75rem; font-weight: 700;
+}
+.reiter .zaehler { position: absolute; top: 8px; left: calc(50% + 6px); }
+main { padding-bottom: calc(var(--reiter-hoehe) + 24px); min-height: 70vh; }
+.fuss { padding: 16px 16px calc(var(--reiter-hoehe) + 24px); color: var(--grau); font-size: 0.85rem; text-align: center; border-top: 1px solid var(--linie); }
+main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
+
+/* Computer: Reiter oben rechts, mit Text; Profil ganz rechts */
+@media (min-width: 800px) {
+  .kopf { padding: 14px 32px; }
+  .logo img { height: 42px; }
+  .reiter { position: static; height: auto; display: flex; gap: 4px; border: 0; padding: 0; background: none; }
+  .reiter a { display: flex; gap: 8px; padding: 8px 14px; border-radius: 999px; font-weight: 500; }
+  .reiter a span { position: static; width: auto; height: auto; clip: auto; }
+  .reiter a:hover { background: var(--flaeche); }
+  .reiter a[aria-current='page'] { background: var(--schwarz); color: var(--weiss); }
+  .reiter a[aria-current='page']::after { display: none; }
+  .reiter .zaehler { position: static; }
+  .hilfe-knopf { margin-left: auto; margin-right: 8px; }
+  main { padding-bottom: 48px; }
+  .fuss { padding-bottom: 24px; }
+  main + .fuss { margin-top: 0; }
+}
+
+/* ---------- Seiten ---------- */
+.seite { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.seite.schmal { max-width: 680px; }
+.seiten-titel { font-size: clamp(2rem, 7vw, 3rem); margin: 0.3em 0 0.2em; }
+.seiten-titel::after { content: ''; display: block; width: 56px; height: 5px; background: var(--rot); margin-top: 10px; }
+.einleitung { color: var(--grau); font-size: 1.1rem; margin-top: 0; }
+.zurueck { margin: 0; }
+.zurueck a { color: var(--schwarz); text-decoration: none; font-weight: 500; }
+.klein { font-size: 0.85rem; color: var(--grau); }
+.hinweis { background: #ffe5e5; border-left: 5px solid var(--rot); padding: 12px 16px; margin: 16px 0; }
+.leer { text-align: center; padding: 40px 16px; color: var(--grau); }
+code { background: var(--flaeche); padding: 1px 5px; border-radius: 4px; }
+
+/* ---------- Knöpfe ---------- */
+.knopf {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 10px 20px; border: 2px solid var(--rot); border-radius: 999px;
+  background: var(--rot); color: var(--weiss); font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.knopf:hover { background: var(--rot-dunkel); border-color: var(--rot-dunkel); }
+.knopf-zweit { background: var(--weiss); color: var(--schwarz); border-color: var(--schwarz); }
+.knopf-zweit:hover { background: var(--schwarz); color: var(--weiss); border-color: var(--schwarz); }
+.knopf-hell { background: var(--weiss); color: var(--schwarz); border-color: var(--weiss); }
+.knopf-hell:hover { background: var(--schwarz); color: var(--weiss); border-color: var(--schwarz); }
+.knopf-text { background: none; border: 0; padding: 6px 0; color: var(--grau); text-decoration: underline; cursor: pointer; }
+.knopf-icon {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: none; color: var(--schwarz); font-size: 1.3rem; text-decoration: none; cursor: pointer;
+}
+.knopf-icon:hover { background: var(--flaeche); }
+.knopf-icon:disabled { opacity: 0.3; cursor: default; background: none; }
+.knopf-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.knopf-reihe.klein .knopf { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
+.chip {
+  display: inline-block; padding: 7px 14px; border: 2px solid var(--schwarz); border-radius: 999px;
+  background: var(--weiss); color: var(--schwarz); font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.chip[aria-pressed='true'], .chip[aria-current='page'] { background: var(--schwarz); color: var(--weiss); }
+.marke { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  background: var(--flaeche); color: var(--grau); padding: 2px 8px; border-radius: 4px; vertical-align: middle; }
+.marke-extern { background: var(--schwarz); color: var(--weiss); }
+
+/* ---------- Startseite ---------- */
+.spark { background: var(--rot); color: var(--weiss); padding: 24px; border-radius: 16px; margin: 8px 0 20px; }
+.spark h1 { font-size: clamp(1.4rem, 4.5vw, 2rem); margin: 0.2em 0 0.8em; }
+.spark-marke { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; }
+.filter, .unter-nav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
+.feed { display: grid; gap: 16px; }
+@media (min-width: 800px) { .feed { grid-template-columns: repeat(2, 1fr); } }
+.karte { border: 1px solid var(--linie); border-radius: 14px; overflow: hidden; background: var(--weiss); display: flex; flex-direction: column; }
+.karte-bild { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--flaeche); }
+.karte-text { padding: 16px; display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
+.karte-text h2 { margin: 0.2em 0 0.3em; font-size: 1.2rem; }
+.karte-text p { margin: 0 0 12px; }
+.karte-text .knopf { margin-top: auto; }
+.karte-marke { color: var(--rot); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.karte-flach { margin: 12px 0; }
+.karte.ungelesen { border-left: 5px solid var(--rot); }
+.feed-ende { grid-column: 1 / -1; text-align: center; padding: 24px; border-top: 3px solid var(--rot); margin-top: 8px; }
+
+/* ---------- St-art ---------- */
+.werkzeug-gruppe h2 small { font-weight: 400; color: var(--grau); font-size: 0.9rem; margin-left: 6px; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.kachel {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 2px solid var(--schwarz); border-radius: 14px;
+  color: var(--schwarz); text-decoration: none; min-height: 140px;
+}
+.kachel:hover { border-color: var(--rot); }
+.kachel-bald { border-style: dashed; border-color: #aaa; color: var(--grau); }
+.kachel-symbol { font-size: 1.8rem; line-height: 1; color: var(--rot); }
+.kachel-symbol.gross { font-size: 3rem; margin: 16px 0 0; }
+.kachel-name { font-weight: 700; font-size: 1.1rem; }
+.kachel-kurz { font-size: 0.85rem; color: var(--grau); }
+
+/* ---------- Werke (Galerie, Atelier) ---------- */
+.werk-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.werk-kachel { display: flex; flex-direction: column; gap: 2px; color: var(--schwarz); text-decoration: none; }
+.werk-kachel img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; background: var(--flaeche); border: 1px solid var(--linie); }
+.werk-titel { font-weight: 700; margin-top: 4px; }
+.werk-von { font-size: 0.85rem; color: var(--grau); }
+.werk-kachel .knopf { margin-top: 6px; }
+.werk-gross { margin: 12px 0; }
+.werk-gross img, .werk-gross svg { width: 100%; height: auto; border-radius: 12px; display: block; }
+.liste { padding-left: 20px; }
+.liste li { margin: 8px 0; }
+.roots { list-style: none; padding: 0; margin: 0 0 16px; }
+.roots li { display: flex; gap: 12px; align-items: center; padding: 8px; border-left: 3px solid var(--linie); margin-left: 12px; }
+.roots li.hier { border-left-color: var(--rot); background: #fff0f0; }
+.roots img { width: 56px; height: 70px; object-fit: cover; border-radius: 6px; }
+.flashback { width: 100%; border-radius: 12px; border: 1px solid var(--linie); }
+.flashback-regler { width: 100%; accent-color: var(--rot); }
+
+/* ---------- Flip ---------- */
+.satz-liste { list-style: none; padding: 0; }
+.satz-liste a { display: block; padding: 16px; margin: 10px 0; border: 2px solid var(--schwarz); border-radius: 14px; color: var(--schwarz); text-decoration: none; }
+.satz-liste a:hover { border-color: var(--rot); }
+.satz-liste q { display: block; font-size: 1.2rem; font-weight: 700; margin-top: 6px; }
+.satz-gross { font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 700; margin: 16px 0; padding-left: 16px; border-left: 6px solid var(--rot); }
+
+/* ---------- Formulare ---------- */
+.feld { display: block; margin: 12px 0; }
+.feld > span:first-child, .feld-titel { display: block; font-weight: 700; margin-bottom: 4px; }
+.feld input, .feld textarea, .feld-zeile input { width: 100%; padding: 10px 12px; border: 2px solid var(--schwarz); border-radius: 10px; background: var(--weiss); }
+.feld-zeile { display: flex; gap: 8px; }
+.fragebogen fieldset { border: 0; border-top: 1px solid var(--linie); padding: 16px 0; margin: 0; }
+.fragebogen legend { font-weight: 700; font-size: 1.1rem; padding: 0; margin-bottom: 8px; }
+.fragebogen textarea { width: 100%; padding: 10px; border: 2px solid var(--schwarz); border-radius: 10px; }
+.nummer { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--rot); color: var(--weiss); font-size: 0.9rem; margin-right: 6px; }
+.option { display: flex; gap: 10px; align-items: center; padding: 8px 0; cursor: pointer; }
+.option input { width: 20px; height: 20px; accent-color: var(--rot); }
+.menue { display: flex; flex-direction: column; border-top: 1px solid var(--linie); margin: 16px 0; }
+.menue a, .menue button {
+  display: flex; justify-content: space-between; align-items: center; padding: 16px 4px; border: 0; border-bottom: 1px solid var(--linie);
+  background: none; color: var(--schwarz); text-decoration: none; font-weight: 500; font-size: 1.05rem; text-align: left; cursor: pointer;
+}
+.menue a::after { content: '›'; color: var(--rot); font-size: 1.4rem; }
+.menue a .zaehler { margin-left: auto; margin-right: 10px; }
+
+/* ---------- Sheet, Tour, Meldung ---------- */
+.sheet-huelle { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: 100%; max-width: 560px; max-height: 88vh; overflow: auto; background: var(--weiss);
+  border-radius: 18px 18px 0 0; padding: 8px 20px 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+@media (min-width: 800px) { .sheet-huelle { align-items: center; } .sheet { border-radius: 18px; } }
+.sheet-kopf { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -8px; background: var(--weiss); padding-top: 8px; }
+.sheet-kopf h2 { margin: 0.4em 0; }
+.sheet h3 { margin: 1.2em 0 0.3em; color: var(--rot); }
+.tour-huelle { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 16px; }
+.tour { background: var(--weiss); border-radius: 18px; padding: 24px; max-width: 420px; border-top: 8px solid var(--rot); }
+.tour h2 { margin-top: 0.4em; }
+.tour-punkte { display: flex; gap: 6px; }
+.tour-punkte span { width: 8px; height: 8px; border-radius: 50%; background: var(--linie); }
+.tour-punkte span.aktiv { background: var(--rot); }
+.tour-knoepfe { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+#toast {
+  position: fixed; left: 50%; bottom: calc(var(--reiter-hoehe) + 16px); transform: translate(-50%, 20px); z-index: 70;
+  background: var(--schwarz); color: var(--weiss); padding: 12px 18px; border-radius: 12px; max-width: min(92vw, 480px);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+}
+#toast.sichtbar { opacity: 1; transform: translate(-50%, 0); }
+.farben { display: flex; flex-wrap: wrap; gap: 10px; }
+.farbe { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ccc; cursor: pointer; }
+.farbe[aria-pressed='true'] { outline: 3px solid var(--rot); outline-offset: 2px; }
+.auswahl-reihe, .form-raster { display: flex; flex-wrap: wrap; gap: 8px; }
+.output-vorschau { display: block; max-height: 40vh; margin: 0 auto; border-radius: 8px; border: 1px solid var(--linie); }
+
+/* ---------- Werkzeug (CutUp) ---------- */
+body.vollbild .fuss { display: none; }
+@media (max-width: 799px) {
+  body.vollbild .reiter { display: none; }
+  body.vollbild main { padding-bottom: 0; }
+}
+.werkzeug { display: flex; flex-direction: column; height: calc(100dvh - 61px); max-width: 900px; margin: 0 auto; }
+@media (min-width: 800px) { .werkzeug { height: calc(100dvh - 72px); } }
+.wz-kopf { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--linie); }
+.wz-name { flex: 1; font-size: 1.05rem; }
+.wz-kopf .knopf { min-height: 38px; padding: 6px 16px; margin-left: 6px; }
+.wz-aufgabe { margin: 0; padding: 8px 16px; background: #fff0f0; border-left: 5px solid var(--rot); font-weight: 500; }
+.wz-flaeche { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; background: var(--flaeche); }
+.wz-flaeche canvas {
+  max-width: 100%; max-height: 100%; width: auto; height: 100%; touch-action: none;
+  background: var(--weiss); box-shadow: 0 2px 16px rgba(0, 0, 0, 0.15);
+}
+.wz-hinweis { margin: 0; padding: 8px 16px; background: var(--schwarz); color: var(--weiss); text-align: center; }
+.wz-leiste {
+  display: flex; gap: 4px; overflow-x: auto; padding: 8px; border-top: 1px solid var(--linie);
+  padding-bottom: calc(8px + env(safe-area-inset-bottom)); justify-content: safe center;
+}
+.wz-knopf {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 68px; padding: 6px 8px;
+  border: 0; border-radius: 10px; background: none; color: var(--schwarz); font-size: 0.75rem; cursor: pointer;
+}
+.wz-knopf span { font-size: 1.4rem; line-height: 1.1; }
+.wz-knopf:hover { background: var(--flaeche); color: var(--rot); }
