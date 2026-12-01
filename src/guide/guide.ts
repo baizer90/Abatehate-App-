@@ -49,7 +49,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'CutUp',
     text: [
       'Füge Fotos, Text und Formen hinzu.',
-      'Tippe ein Teil an, um es auszuwählen. Ziehen verschiebt es, der rote Punkt an der Ecke dreht und vergrößert. Mit zwei Fingern geht beides auch.',
+      'Tippe ein Teil an, um es auszuwählen. Ziehen verschiebt es, das rote Quadrat an der Ecke dreht und vergrößert. Mit zwei Fingern geht beides auch.',
       'Ausschneiden: Teil auswählen, dann „Schneiden“ und mit dem Finger eine Linie ziehen. Das Original bleibt erhalten, du kannst jederzeit neu schneiden.',
       'Deine Arbeit wird auf dem Gerät zwischengespeichert. Am Ende tippst du auf „Fertig“ zum Speichern oder Teilen.',
     ],

@@ -10,6 +10,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 ## Gestaltung (fest)
 - Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite).
 - Schrift **Space Grotesk** (lokal über @fontsource, keine Google-Fonts-Anfrage).
+- **Eckig, nicht abgerundet** (wie das Logo): `--ecke: 0` in src/style.css. Hover = Rot #ff3333 mit weißer Schrift.
 - Farben **Rot #ff3333, Schwarz, Weiß** (Grau nur für Nebentext/Linien). Keine weiteren UI-Farben.
 - Farben/Abstände nur über die Variablen oben in `src/style.css`.
 
