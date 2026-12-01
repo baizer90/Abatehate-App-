@@ -5,16 +5,33 @@
 //  - keine Zähler (keine Teilnehmer- oder Beitragszahlen), keine IP-Adressen
 //  - nach außen nur Pseudonyme
 //  - Eigenes geht immer erst zur Moderation
-//  - Antworten auch mit einem Werk: aus dem Atelier oder direkt mit einem Werkzeug
+//  - Antworten auch mit einem Werk: Jeder Beitrag hat genau EINEN roten Knopf „Antworten“.
+//    Danach: Text, Bild, Stimme oder Klang wählen, dann das Werkzeug, dann Vorschau und
+//    „Absenden zur Moderation“. So sieht man nie alle Werkzeuge auf einmal.
+//
+// Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte · Werkstatt · Gruppen und Orte · Aktionen,
+// Hausregeln fest oben.
 import { daten } from '../daten';
-import type { ForumBeitrag, ForumThema, Werk } from '../daten/typen';
+import { FORUM_EBENEN, HAUSREGELN } from '../daten/forum-beispiel';
+import type { ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, Werk } from '../daten/typen';
+import { hilfeZeigen } from '../guide/guide';
 import type { Params } from '../router';
-import { esc, meldung, wann } from '../ui/hilfen';
-import { forumZielSetzen } from '../werkzeuge/forumziel';
+import { esc, meldung, sheet, wann } from '../ui/hilfen';
+import { antwortVorschau, forumZielSetzen, type ForumZiel } from '../werkzeuge/forumziel';
 import { WERKZEUGE } from '../werkzeuge/register';
+import { baum } from '../werkzeuge/roots/baum';
+import { baumHtml } from '../werkzeuge/roots/roots';
 
-/** Werkzeuge, mit denen man im Forum antworten kann (sie haben ein Fertig-Fenster). */
-const ANTWORT_WERKZEUGE = ['cutup', 'flip', 'swap', 'shoutout', 'soundmixer', 'colorado', 'ping-pong'];
+/**
+ * Antwort-Arten und die Werkzeuge dazu. Reihenfolge = Reihenfolge auf dem Bildschirm.
+ * "atelier" = ein fertiges Werk aus dem Atelier anhängen. "text" = selbst schreiben.
+ */
+export const ANTWORT_ARTEN = [
+  { id: 'text', titel: 'Text', text: 'Schreiben oder einen Satz entschärfen', symbol: 'Aa', werkzeuge: ['text', 'echo'] },
+  { id: 'bild', titel: 'Bild', text: 'Collage, Gegenbild, weitermalen, Sticker', symbol: '▣', werkzeuge: ['cutup', 'flip', 'remix', 'sticker', 'ping-pong', 'colorado', 'atelier'] },
+  { id: 'stimme', titel: 'Stimme', text: '30 Sekunden, verfremdet', symbol: '◉', werkzeuge: ['shoutout', 'swap'] },
+  { id: 'klang', titel: 'Klang', text: 'Ein Hörstück mischen', symbol: '♫', werkzeuge: ['soundmixer'] },
+] as const;
 
 function datum(iso: string): string {
   const d = new Date(iso);
@@ -59,9 +76,49 @@ function themenZeilen(themen: ForumThema[]): string {
 
 // ---------- Übersicht ----------
 
+function hausregelnHtml(): string {
+  return `
+    <details class="forum-regeln">
+      <summary><span>Hausregeln und Moderation</span><span class="klein">fest oben · bitte lesen</span></summary>
+      <ol>${HAUSREGELN.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
+      <p><button class="knopf knopf-zweit" data-forum-hilfe>? So funktioniert das Forum</button></p>
+    </details>`;
+}
+
+function unterforenTabelle(b: ForumBereich): string {
+  return `
+    <div class="forum-tabelle">
+      <div class="forum-kopf" aria-hidden="true"><span>Forum</span><span>Letzter Beitrag</span></div>
+      ${b.unterforen.map((u) => `
+        <a class="forum-zeile" href="#/discover/forum/${esc(u.id)}">
+          <span class="forum-zelle-haupt">
+            <strong class="forum-titel">${u.geschlossen ? '<span class="forum-schloss" aria-label="geschlossen">⊘</span> ' : ''}${esc(u.titel)}</strong>
+            <span class="forum-beschreibung">${esc(u.beschreibung)}</span>
+          </span>
+          <span class="forum-zelle-letzter">${u.geschlossen ? '<span class="klein">nur mit Einladung</span>' : letzter(u.letzter)}</span>
+        </a>`).join('')}
+    </div>`;
+}
+
+function projektKopf(b: ForumBereich): string {
+  const pr = b.projekt!;
+  return `
+    <div class="forum-projekt ${pr.archiviert ? 'archiviert' : ''}">
+      <div class="forum-projekt-bild" aria-hidden="true">${pr.archiviert ? 'Archiv' : 'Projektbild'}</div>
+      <div>
+        <p class="karte-marke">Projekt · ${esc(pr.zeitraum)}${pr.archiviert ? ' · abgeschlossen' : ''}</p>
+        <h3>${esc(b.titel)}</h3>
+        <p class="forum-frage">${esc(pr.frage)}</p>
+        <p class="klein">${esc(b.beschreibung)}</p>
+      </div>
+    </div>`;
+}
+
 export async function forumSeite(el: HTMLElement, p: Params): Promise<void> {
   if (p.suche) return sucheSeite(el, p.suche);
   const bereiche = await daten.forumBereiche();
+  const laufend = (e: string) => bereiche.filter((b) => b.ebene === e && !b.projekt?.archiviert);
+  const archiv = bereiche.filter((b) => b.projekt?.archiviert);
   el.innerHTML = `
     <div class="seite">
       ${brotkrumen([{ text: 'Discover', link: '#/discover' }, { text: 'Forum' }])}
@@ -69,25 +126,33 @@ export async function forumSeite(el: HTMLElement, p: Params): Promise<void> {
         <h1 class="seiten-titel">Forum</h1>
         ${suchfeld()}
       </div>
-      ${bereiche.map((b) => `
-        <section class="forum-bereich" id="bereich-${esc(b.id)}">
-          <h2>${esc(b.titel)}</h2>
-          <p class="einleitung">${esc(b.beschreibung)}</p>
-          <div class="forum-tabelle">
-            <div class="forum-kopf" aria-hidden="true"><span>Forum</span><span>Letzter Beitrag</span></div>
-            ${b.unterforen.map((u) => `
-              <a class="forum-zeile" href="#/discover/forum/${esc(u.id)}">
-                <span class="forum-zelle-haupt">
-                  <strong class="forum-titel">${esc(u.titel)}</strong>
-                  <span class="forum-beschreibung">${esc(u.beschreibung)}</span>
-                </span>
-                <span class="forum-zelle-letzter">${letzter(u.letzter)}</span>
-              </a>`).join('')}
-          </div>
+      ${hausregelnHtml()}
+      <nav class="unter-nav forum-ebenen" aria-label="Bereiche des Forums">
+        ${FORUM_EBENEN.map((e) => `<button class="chip" data-springe="${e.id}">${esc(e.titel)}</button>`).join('')}
+      </nav>
+      ${FORUM_EBENEN.map((e, i) => `
+        <section class="forum-ebene" id="ebene-${e.id}">
+          <h2><span class="nummer">${i + 1}</span> ${esc(e.titel)}</h2>
+          <p class="einleitung">${esc(e.text)}</p>
+          ${laufend(e.id).map((b) => `
+            <div class="forum-bereich">
+              ${b.projekt ? projektKopf(b) : ''}
+              ${unterforenTabelle(b)}
+            </div>`).join('')}
+          ${e.id === 'projekte' ? `
+            <details class="forum-archiv">
+              <summary>Archiv abgeschlossener Projekte</summary>
+              ${archiv.length ? archiv.map((b) => `${projektKopf(b)}${unterforenTabelle(b)}`).join('') : '<p class="klein">Noch ist kein Projekt abgeschlossen. Abgeschlossene Projekte bleiben hier lesbar, man kann aber nicht mehr antworten.</p>'}
+              <p class="klein">Neue Projekte bekommen dasselbe Muster: Projektbild, Eröffnungsfrage, Themen und Zeitraum.</p>
+            </details>` : ''}
         </section>`).join('')}
       <p class="klein">Alle Beiträge prüft vorher die Moderation. Zu sehen ist nur dein Pseudonym.</p>
     </div>`;
   sucheAktivieren(el);
+  el.querySelector('[data-forum-hilfe]')?.addEventListener('click', () => hilfeZeigen('forum'));
+  el.querySelectorAll<HTMLButtonElement>('[data-springe]').forEach((b) => b.addEventListener('click', () => {
+    el.querySelector(`#ebene-${b.dataset.springe}`)?.scrollIntoView({ behavior: 'smooth' });
+  }));
 }
 
 async function sucheSeite(el: HTMLElement, q: string): Promise<void> {
@@ -118,33 +183,62 @@ export async function unterforumSeite(el: HTMLElement, p: Params): Promise<void>
     el.innerHTML = '<div class="seite"><h1>Dieses Forum gibt es nicht.</h1><p><a href="#/discover/forum">Zur Forum-Übersicht</a></p></div>';
     return;
   }
+  const pfad = brotkrumen([{ text: 'Forum', link: '#/discover/forum' }, { text: bereich.titel, link: '#/discover/forum' }, { text: u.titel }]);
+
+  // Geschlossener Workshop-Raum: erst Zugangscode
+  if (u.geschlossen && !(await daten.forumRaumOffen(u.id))) {
+    el.innerHTML = `
+      <div class="seite schmal">
+        ${pfad}
+        <h1 class="seiten-titel">${esc(u.titel)}</h1>
+        <p class="einleitung">${esc(u.beschreibung)}</p>
+        <form class="forum-schreiben" data-code-form>
+          <h2>Zugangscode</h2>
+          <label class="feld"><span>Code von der Workshop-Leitung</span><input maxlength="30" autocomplete="off" data-code required></label>
+          <button class="knopf">Raum öffnen</button>
+          <p class="klein">Im Prototyp lautet der Beispielcode: WORKSHOP</p>
+        </form>
+      </div>`;
+    el.querySelector<HTMLFormElement>('[data-code-form]')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ok = await daten.forumRaumOeffnen(u.id, el.querySelector<HTMLInputElement>('[data-code]')!.value);
+      if (ok) unterforumSeite(el, p);
+      else meldung('Dieser Code passt nicht. Frag die Workshop-Leitung.');
+    });
+    return;
+  }
+
+  const archiviert = !!bereich.projekt?.archiviert;
   const themen = await daten.forumThemen(u.id);
   el.innerHTML = `
     <div class="seite">
-      ${brotkrumen([{ text: 'Forum', link: '#/discover/forum' }, { text: bereich.titel, link: '#/discover/forum' }, { text: u.titel }])}
+      ${pfad}
       <div class="forum-kopfzeile">
         <h1 class="seiten-titel">${esc(u.titel)}</h1>
         ${suchfeld()}
       </div>
       <p class="einleitung">${esc(u.beschreibung)}</p>
       ${u.zumBild ? '<div class="forum-bild-platz">Hier erscheint das Bild zum Projekt „Schubladendenken“.</div>' : ''}
+      ${archiviert ? '<p class="hinweis">Dieses Projekt ist abgeschlossen. Du kannst alles lesen, aber nicht mehr antworten.</p>' : ''}
       <div class="forum-tabelle">
         <div class="forum-kopf" aria-hidden="true"><span>Thema</span><span>Letzter Beitrag</span></div>
         ${themenZeilen(themen)}
       </div>
-      <p><button class="knopf" data-neues-thema>+ Neues Thema starten</button></p>
+      ${archiviert ? '' : `
+      <p><button class="knopf knopf-zweit" data-neues-thema>+ Neues Thema starten</button></p>
       <form class="forum-schreiben" data-thema-form hidden>
         <h2>Neues Thema in „${esc(u.titel)}“</h2>
         <label class="feld"><span>Titel</span><input maxlength="100" data-titel required></label>
         <label class="feld"><span>Dein Beitrag</span><textarea rows="5" maxlength="2000" data-text></textarea></label>
         <div data-anhang></div>
         <div class="knopf-reihe">
-          <button class="knopf">Zur Moderation schicken</button>
+          <button class="knopf">Absenden zur Moderation</button>
           <button type="button" class="knopf knopf-zweit" data-abbrechen>Abbrechen</button>
         </div>
-      </form>
+      </form>`}
     </div>`;
   sucheAktivieren(el);
+  if (archiviert) return;
   const form = el.querySelector<HTMLFormElement>('[data-thema-form]')!;
   const anhang = await anhangFeld(form.querySelector('[data-anhang]')!);
   el.querySelector('[data-neues-thema]')!.addEventListener('click', () => { form.hidden = false; form.querySelector<HTMLInputElement>('[data-titel]')!.focus(); });
@@ -164,15 +258,18 @@ export async function unterforumSeite(el: HTMLElement, p: Params): Promise<void>
 
 // ---------- Thema ----------
 
-function beitragHtml(b: ForumBeitrag): string {
+const istSticker = (b: ForumBeitrag) => b.werk?.werkzeug === 'sticker' && !!b.antwortAuf;
+
+function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean): string {
   const zeilen = b.text.split('\n').filter((z) => z.trim());
+  const bezug = b.antwortAuf ? alle.find((x) => x.id === b.antwortAuf) : undefined;
+  const sticker = alle.filter((x) => istSticker(x) && x.antwortAuf === b.id);
   return `
     <article class="forum-beitrag ${b.inPruefung ? 'in-pruefung' : ''}" id="beitrag-${esc(b.id)}">
       <header class="forum-beitrag-meta">
         <span>${datum(b.zeit)}</span>
         <span class="forum-aktionen">
-          ${b.inPruefung ? '<span class="forum-pruefung">Wartet auf Moderation</span>' : `<button class="knopf-text" data-antworten>Antworten</button>
-          <button class="knopf-text" data-melden="${esc(b.id)}">Melden</button>`}
+          ${b.inPruefung ? '<span class="forum-pruefung">Wartet auf Moderation</span>' : `<button class="knopf-text" data-melden="${esc(b.id)}">Melden</button>`}
         </span>
       </header>
       <div class="forum-beitrag-inhalt">
@@ -182,6 +279,7 @@ function beitragHtml(b: ForumBeitrag): string {
           ${b.team ? '<span class="forum-rolle">Team</span>' : ''}
         </div>
         <div class="forum-text">
+          ${bezug && bezug.id !== alle[0]?.id ? `<p class="forum-bezug"><a href="#/discover/forum/thema/${esc(b.themaId)}" data-zu="${esc(bezug.id)}">Antwort an ${esc(bezug.pseudonym)}</a></p>` : ''}
           ${b.ueberschrift ? `<p><strong>${esc(b.ueberschrift)}</strong></p>` : ''}
           ${zeilen.map((z) => `<p>${esc(z)}</p>`).join('')}
           ${b.werk ? `
@@ -190,6 +288,11 @@ function beitragHtml(b: ForumBeitrag): string {
               ${b.werk.audio ? `<audio controls src="${esc(b.werk.audio)}" class="audio-spieler"></audio>` : ''}
               <figcaption>${esc(b.werk.titel)} · ${esc(werkzeugName(b.werk.werkzeug))}</figcaption>
             </figure>` : ''}
+          ${sticker.length ? `<div class="forum-sticker" aria-label="Sticker als Reaktion">
+            ${sticker.map((x) => `<span class="forum-sticker-eins ${x.inPruefung ? 'in-pruefung' : ''}" title="Sticker von ${esc(x.pseudonym)}${x.inPruefung ? ' (wartet auf Moderation)' : ''}">
+              <img src="${esc(x.werk!.bild)}" alt="Sticker von ${esc(x.pseudonym)}"><small>${esc(x.pseudonym)}</small></span>`).join('')}
+          </div>` : ''}
+          ${b.inPruefung || archiviert ? '' : `<p class="forum-antworten-zeile"><button class="knopf knopf-klein" data-antworten="${esc(b.id)}">Antworten</button></p>`}
         </div>
       </div>
     </article>`;
@@ -202,11 +305,12 @@ function werkzeugName(id: string): string {
 export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
   const a = await daten.forumThema(p.id);
   if (!a) {
-    el.innerHTML = '<div class="seite"><h1>Dieses Thema gibt es nicht.</h1><p><a href="#/discover/forum">Zur Forum-Übersicht</a></p></div>';
+    el.innerHTML = '<div class="seite"><h1>Dieses Thema gibt es nicht.</h1><p>Vielleicht liegt es in einem geschlossenen Raum.</p><p><a href="#/discover/forum">Zur Forum-Übersicht</a></p></div>';
     return;
   }
   const { bereich, unterforum, thema, beitraege } = a;
-  const werkzeuge = ANTWORT_WERKZEUGE.map((id) => WERKZEUGE.find((w) => w.id === id)!).filter(Boolean);
+  const archiviert = !!bereich.projekt?.archiviert;
+  const sichtbar = beitraege.filter((b) => !istSticker(b));
   el.innerHTML = `
     <div class="seite">
       ${brotkrumen([
@@ -216,56 +320,151 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
         { text: thema.titel },
       ])}
       <h1 class="seiten-titel">${esc(thema.titel)}</h1>
-      ${thema.schlagwoerter?.length ? `<p class="forum-schlagwoerter">Schlagwörter: ${thema.schlagwoerter.map((s) => `<a href="#/discover/forum?suche=${encodeURIComponent(s)}">${esc(s)}</a>`).join(', ')}</p>` : ''}
+      <div class="forum-thema-leiste">
+        ${thema.schlagwoerter?.length ? `<p class="forum-schlagwoerter">Schlagwörter: ${thema.schlagwoerter.map((s) => `<a href="#/discover/forum?suche=${encodeURIComponent(s)}">${esc(s)}</a>`).join(', ')}</p>` : '<span></span>'}
+        ${sichtbar.length > 1 ? '<button class="knopf knopf-zweit knopf-klein" data-baum>⑂ Antwort-Baum</button>' : ''}
+      </div>
       <div class="forum-tabelle">
         <div class="forum-kopf forum-kopf-beitrag" aria-hidden="true"><span>Autor</span><span>Beitrag</span></div>
-        ${beitraege.map(beitragHtml).join('')}
+        ${sichtbar.map((b) => beitragHtml(b, beitraege, archiviert)).join('')}
       </div>
-
-      <form class="forum-schreiben" data-antwort-form id="antworten">
-        <h2>Antworten</h2>
-        <label class="feld"><span>Deine Antwort</span><textarea rows="5" maxlength="2000" data-text placeholder="Schreib hier … Nenne keine Namen von anderen Menschen."></textarea></label>
-        <div data-anhang></div>
-        <button class="knopf">Zur Moderation schicken</button>
-      </form>
-
-      <section class="forum-werkzeuge">
-        <h2>Mit einem Werkzeug antworten</h2>
-        <p class="klein">Gestalte deine Antwort als Collage, Gegenbild, Stimme, Hörstück oder Farbpalette. Am Ende tippst du auf „Als Antwort ins Forum“.</p>
-        <div class="forum-werkzeug-raster">
-          ${werkzeuge.map((w) => `<a class="forum-werkzeug" href="${esc(w.ziel ?? '#')}" data-werkzeug>
-              <span class="forum-werkzeug-symbol" aria-hidden="true">${w.symbol}</span>
-              <strong>${esc(w.name)}</strong><small>${esc(w.auchGenannt)}</small></a>`).join('')}
-        </div>
-      </section>
+      ${archiviert ? '<p class="hinweis">Dieses Projekt ist abgeschlossen. Du kannst lesen, aber nicht mehr antworten.</p>' : ''}
     </div>`;
 
-  el.querySelectorAll<HTMLAnchorElement>('[data-werkzeug]').forEach((l) => l.addEventListener('click', () => {
-    forumZielSetzen({ themaId: thema.id, titel: thema.titel });
-  }));
   el.querySelectorAll<HTMLButtonElement>('[data-antworten]').forEach((b) => b.addEventListener('click', () => {
-    el.querySelector('#antworten')!.scrollIntoView({ behavior: 'smooth' });
-    el.querySelector<HTMLTextAreaElement>('[data-antwort-form] [data-text]')!.focus({ preventScroll: true });
+    const ziel = beitraege.find((x) => x.id === b.dataset.antworten)!;
+    antwortStarten(a, ziel);
+  }));
+  el.querySelectorAll<HTMLAnchorElement>('[data-zu]').forEach((l) => l.addEventListener('click', (e) => {
+    e.preventDefault();
+    el.querySelector(`#beitrag-${CSS.escape(l.dataset.zu!)}`)?.scrollIntoView({ behavior: 'smooth' });
   }));
   el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', async () => {
     await daten.melden('forum-beitrag', b.dataset.melden!);
     meldung('Danke. Die Moderation schaut sich das an.');
   }));
-  const form = el.querySelector<HTMLFormElement>('[data-antwort-form]')!;
-  const anhang = await anhangFeld(form.querySelector('[data-anhang]')!);
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      await daten.forumAntworten(thema.id, form.querySelector<HTMLTextAreaElement>('[data-text]')!.value, anhang());
-      meldung('Danke! Deine Antwort geht zuerst zur Moderation. Bis dahin siehst nur du sie.');
-      await themaSeite(el, p);
-    } catch (fehler) {
-      meldung((fehler as Error).message);
-    }
+  el.querySelector('[data-baum]')?.addEventListener('click', () => antwortBaum(sichtbar));
+}
+
+/** Roots im Forum: Wer hat auf wen geantwortet? Ohne Angabe gilt die Antwort dem Eröffnungsbeitrag. */
+function antwortBaum(beitraege: ForumBeitrag[]): void {
+  const start = beitraege[0];
+  const liste = beitraege.map((b, i) => ({ ...b, eltern: i === 0 ? undefined : (b.antwortAuf && beitraege.some((x) => x.id === b.antwortAuf) ? b.antwortAuf : start.id) }));
+  const k = baum(liste, start.id)!;
+  sheet('⑂ Antwort-Baum', `
+    <p class="klein">So sind die Antworten gewachsen. Tippe auf einen Beitrag, um hinzuspringen.</p>
+    <div class="baum-huelle">${baumHtml(k, (b) => `<a href="#beitrag-${esc(b.id)}" data-sprung="${esc(b.id)}">
+      ${b.werk ? `<img src="${esc(b.werk.bild)}" alt="">` : '<span class="baum-text" aria-hidden="true">Aa</span>'}
+      <span><strong>${esc(b.pseudonym)}</strong><small>${esc((b.text || b.werk?.titel || '').slice(0, 40))}${(b.text || '').length > 40 ? ' …' : ''}</small></span></a>`)}</div>`,
+  (s, zu) => {
+    s.querySelectorAll<HTMLAnchorElement>('[data-sprung]').forEach((l) => l.addEventListener('click', (e) => {
+      e.preventDefault();
+      zu();
+      document.querySelector(`#beitrag-${CSS.escape(l.dataset.sprung!)}`)?.scrollIntoView({ behavior: 'smooth' });
+    }));
   });
 }
 
-/** „Werk aus dem Atelier anhängen“: Auswahl der eigenen Werke. Gibt eine Funktion zurück, die die Wahl liefert. */
+// ---------- Antworten: Art → Werkzeug → Vorschau → Moderation ----------
+
+const WERKZEUG_TEXT: Record<string, { name: string; text: string; symbol: string; ziel?: string }> = {
+  text: { name: 'Selbst schreiben', text: 'Ein paar Sätze in deinen Worten', symbol: '✎' },
+  echo: { name: 'Echo', text: 'Einen verletzenden Satz entschärft zurückgeben', symbol: '◌', ziel: '#/werkzeug/echo' },
+  atelier: { name: 'Aus deinem Atelier', text: 'Ein fertiges Werk anhängen', symbol: '▤' },
+};
+
+function antwortWerkzeug(id: string): { name: string; text: string; symbol: string; ziel?: string } {
+  if (WERKZEUG_TEXT[id]) return WERKZEUG_TEXT[id];
+  const w = WERKZEUGE.find((x) => x.id === id)!;
+  return { name: w.name, text: w.kurz, symbol: w.symbol, ziel: w.ziel };
+}
+
+/** Öffnet den Antwort-Ablauf für einen Beitrag. */
+export function antwortStarten(a: ForumThemaAnsicht, auf: ForumBeitrag): void {
+  const ziel: ForumZiel = {
+    themaId: a.thema.id, titel: a.thema.titel, antwortAuf: auf.id, antwortAufWer: auf.pseudonym,
+    ...(auf.werk && !auf.werk.audio ? { vorlage: { bild: auf.werk.bild, titel: auf.werk.titel, pseudonym: auf.pseudonym, werkId: auf.werk.link?.match(/werk\/([^/?]+)/)?.[1] } } : {}),
+  };
+  sheet('Antworten', '<div data-schritt></div>', (s, zu) => {
+    const box = s.querySelector<HTMLElement>('[data-schritt]')!;
+    const kopf = `<p class="klein">Du antwortest ${auf.team ? 'auf' : `${esc(auf.pseudonym)} auf`}: <strong>${esc(a.thema.titel)}</strong></p>`;
+
+    const artWaehlen = () => {
+      box.innerHTML = `${kopf}
+        <h3>Wie möchtest du antworten?</h3>
+        <div class="antwort-arten">
+          ${ANTWORT_ARTEN.map((x) => `<button class="antwort-art" data-art="${x.id}">
+            <span class="antwort-symbol" aria-hidden="true">${x.symbol}</span><strong>${esc(x.titel)}</strong><small>${esc(x.text)}</small></button>`).join('')}
+        </div>`;
+      box.querySelectorAll<HTMLButtonElement>('[data-art]').forEach((b) => b.addEventListener('click', () => werkzeugWaehlen(b.dataset.art!)));
+    };
+
+    const werkzeugWaehlen = (artId: string) => {
+      const art = ANTWORT_ARTEN.find((x) => x.id === artId)!;
+      const liste = art.werkzeuge.filter((id) => id !== 'remix' || ziel.vorlage);
+      if (liste.length === 1 && artId === 'klang') { los(liste[0]); return; }
+      box.innerHTML = `${kopf}
+        <p><button class="knopf-text" data-zurueck>← Andere Art</button></p>
+        <h3>${esc(art.titel)}: womit?</h3>
+        <div class="antwort-werkzeuge">
+          ${liste.map((id) => {
+            const w = antwortWerkzeug(id);
+            const extra = id === 'remix' ? `Das Bild von ${auf.pseudonym} weitermalen` : id === 'sticker' ? 'Dein Zeichen als Reaktion, statt eines Likes' : w.text;
+            const beta = WERKZEUGE.find((x) => x.id === id)?.beta;
+            return `<button class="forum-werkzeug" data-wz="${id}">
+              <span class="forum-werkzeug-symbol" aria-hidden="true">${w.symbol}</span>
+              <strong>${esc(w.name)} ${beta ? '<span class="marke marke-beta">Beta</span>' : ''}</strong><small>${esc(extra)}</small></button>`;
+          }).join('')}
+        </div>`;
+      box.querySelector('[data-zurueck]')!.addEventListener('click', artWaehlen);
+      box.querySelectorAll<HTMLButtonElement>('[data-wz]').forEach((b) => b.addEventListener('click', () => los(b.dataset.wz!)));
+    };
+
+    const los = async (id: string) => {
+      if (id === 'text') return textSchreiben();
+      if (id === 'atelier') return atelierWaehlen();
+      forumZielSetzen(ziel);
+      zu();
+      location.hash = id === 'remix' ? '#/werkzeug/remix?ausforum=1' : antwortWerkzeug(id).ziel ?? '#/st-art';
+    };
+
+    const textSchreiben = () => {
+      box.innerHTML = `${kopf}
+        <p><button class="knopf-text" data-zurueck>← Andere Art</button></p>
+        <label class="feld"><span>Deine Antwort</span><textarea rows="6" maxlength="2000" data-text placeholder="Schreib hier … Nenne keine Namen von anderen Menschen."></textarea></label>
+        <p class="klein">Merkst du, dass du wütend bist? Probier <a href="#/werkzeug/echo" data-echo>Echo</a>: Es hilft, scharfe Sätze zu entschärfen.</p>
+        <button class="knopf" data-weiter>Weiter zur Vorschau</button>`;
+      box.querySelector('[data-zurueck]')!.addEventListener('click', artWaehlen);
+      box.querySelector('[data-echo]')!.addEventListener('click', () => { forumZielSetzen(ziel); zu(); });
+      const ta = box.querySelector<HTMLTextAreaElement>('[data-text]')!;
+      ta.focus();
+      box.querySelector('[data-weiter]')!.addEventListener('click', () => {
+        if (!ta.value.trim()) { meldung('Schreib zuerst etwas.'); return; }
+        zu();
+        antwortVorschau(ziel, { text: ta.value.trim() });
+      });
+    };
+
+    const atelierWaehlen = async () => {
+      const werke: Werk[] = await daten.meineWerke();
+      box.innerHTML = `${kopf}
+        <p><button class="knopf-text" data-zurueck>← Andere Art</button></p>
+        ${werke.length ? `<div class="forum-anhang-raster">${werke.slice(0, 18).map((w) => `
+          <button type="button" class="forum-anhang-werk" data-werk="${esc(w.id)}"><img src="${esc(w.vorschau)}" alt=""><span>${esc(w.titel)}</span></button>`).join('')}</div>`
+          : '<p>Dein Atelier ist noch leer.</p>'}`;
+      box.querySelector('[data-zurueck]')!.addEventListener('click', artWaehlen);
+      box.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', () => {
+        const w = werke.find((x) => x.id === b.dataset.werk)!;
+        zu();
+        antwortVorschau(ziel, { werkId: w.id, titel: w.titel, bild: w.vorschau, audio: (w.daten as { audio?: string } | null)?.audio });
+      }));
+    };
+
+    artWaehlen();
+  });
+}
+
+/** „Werk aus dem Atelier anhängen“ beim neuen Thema. Gibt eine Funktion zurück, die die Wahl liefert. */
 async function anhangFeld(el: HTMLElement): Promise<() => string | undefined> {
   const werke: Werk[] = await daten.meineWerke();
   let gewaehlt: string | undefined;

@@ -1,0 +1,169 @@
+// Flashback (Beta): der Zeitraffer. Läuft automatisch: Jedes Werkzeug merkt sich unterwegs,
+// wie das Werk entsteht (Zwischenstände oder Striche). Flashback spielt das ab.
+// Neu: Tempo wählen, mit dem Regler springen und als kleines Video speichern.
+import { daten } from '../daten';
+import type { Werk } from '../daten/typen';
+import type { Params } from '../router';
+import { esc, meldung } from '../ui/hilfen';
+import type { Strich } from './collab/striche';
+import type { Collage } from './cutup/modell';
+import { ladeBilder, zeichneCollage } from './cutup/zeichnen';
+import { herunterladen, szeneMalen, type StrichSzene } from './gemeinsam';
+import { werkzeugKopf } from './output';
+import { symmetrisch, type Symmetrie } from './sticker/symmetrie';
+
+export interface FlashbackQuelle {
+  breite: number;
+  hoehe: number;
+  schritte: number;
+  malen: (ctx: CanvasRenderingContext2D, i: number) => void;
+}
+
+/** Daten, die Strich-Werkzeuge (Remix, Sticker, Ping-Pong) speichern. */
+interface StrichDaten {
+  striche?: Strich[];
+  breite?: number;
+  hoehe?: number;
+  basis?: { x: number; y: number; b: number; h: number; deckkraft: number };
+  symmetrie?: Symmetrie;
+  rand?: boolean;
+}
+
+const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
+
+/** Hat dieses Werk einen Zeitraffer? */
+export function hatFlashback(w: Werk): boolean {
+  if (istCollage(w)) return w.verlauf.length > 1;
+  return ((w.daten as StrichDaten | null)?.striche?.length ?? 0) > 1;
+}
+
+/** Jeder Strich in drei Teilschritten, damit man das Zeichnen sieht. */
+function teilschritte(striche: Strich[]): { strich: number; punkte: number }[] {
+  const aus: { strich: number; punkte: number }[] = [];
+  striche.forEach((s, i) => {
+    for (const anteil of [1 / 3, 2 / 3, 1]) aus.push({ strich: i + 1, punkte: Math.max(1, Math.round(s.punkte.length * anteil)) });
+  });
+  return aus;
+}
+
+export async function flashbackQuelle(w: Werk): Promise<FlashbackQuelle | null> {
+  if (istCollage(w)) {
+    const staende = (w.verlauf.length ? w.verlauf : [JSON.stringify(w.daten)]).map((s) => JSON.parse(s) as Collage);
+    const bilder = await ladeBilder(w.bilder);
+    return {
+      breite: staende[0].breite, hoehe: staende[0].hoehe, schritte: staende.length,
+      malen: (ctx, i) => zeichneCollage(ctx, staende[i], bilder),
+    };
+  }
+  const d = (w.daten ?? {}) as StrichDaten;
+  if (!d.striche?.length) return null;
+  let basis: StrichSzene['basis'];
+  if (d.basis && w.bilder.basis) {
+    const img = new Image();
+    img.src = w.bilder.basis;
+    await img.decode();
+    basis = { bild: img, ...d.basis };
+  }
+  const breite = d.breite ?? 900;
+  const hoehe = d.hoehe ?? 900;
+  const szene: StrichSzene = { breite, hoehe, hintergrund: d.symmetrie ? undefined : '#ffffff', basis, striche: d.striche, rand: d.rand };
+  const mitte = { x: breite / 2, y: hoehe / 2 };
+  const kopien = d.symmetrie && d.symmetrie > 1
+    ? (s: Strich) => symmetrisch(s.punkte, d.symmetrie!, mitte).map((punkte) => ({ ...s, punkte }))
+    : undefined;
+  const schritte = [{ strich: 0, punkte: 0 }, ...teilschritte(d.striche)];
+  return {
+    breite, hoehe, schritte: schritte.length,
+    malen: (ctx, i) => szeneMalen(ctx, szene, schritte[i].strich, schritte[i].punkte, kopien),
+  };
+}
+
+const TEMPI = [{ wert: 1, text: '1×' }, { wert: 2, text: '2×' }, { wert: 4, text: '4×' }];
+
+/** Der Abspieler: Leinwand, Regler, Tempo, Video. Gibt eine Aufräum-Funktion zurück. */
+export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: string): () => void {
+  const kannVideo = typeof MediaRecorder !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
+  el.innerHTML = `
+    <canvas class="flashback" width="${q.breite}" height="${q.hoehe}" aria-label="Zeitraffer von ${esc(titel)}"></canvas>
+    <input type="range" min="0" max="${q.schritte - 1}" value="0" aria-label="Zeitpunkt" class="flashback-regler">
+    <div class="knopf-reihe">
+      <button class="knopf" data-play>⏵ Abspielen</button>
+      <span class="tempo" role="group" aria-label="Tempo">${TEMPI.map((t, i) => `<button class="chip" data-tempo="${t.wert}" aria-pressed="${i === 0}">${t.text}</button>`).join('')}</span>
+      ${kannVideo ? '<button class="knopf knopf-zweit" data-video>Als Video speichern</button>' : ''}
+    </div>`;
+  const cv = el.querySelector('canvas')!;
+  const ctx = cv.getContext('2d')!;
+  const regler = el.querySelector<HTMLInputElement>('.flashback-regler')!;
+  let tempo = 1;
+  let timer = 0;
+  const malen = (i: number) => { q.malen(ctx, i); regler.value = String(i); };
+  const abspielen = (ende?: () => void) => {
+    clearInterval(timer);
+    let i = 0;
+    const takt = Math.max(40, Math.min(400, 5000 / q.schritte)) / tempo;
+    timer = window.setInterval(() => {
+      malen(i);
+      if (++i >= q.schritte) { clearInterval(timer); ende?.(); }
+    }, takt);
+  };
+  regler.addEventListener('input', () => { clearInterval(timer); malen(Number(regler.value)); });
+  el.querySelector('[data-play]')!.addEventListener('click', () => abspielen());
+  el.querySelectorAll<HTMLButtonElement>('[data-tempo]').forEach((b) => b.addEventListener('click', () => {
+    tempo = Number(b.dataset.tempo);
+    el.querySelectorAll('[data-tempo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  el.querySelector('[data-video]')?.addEventListener('click', () => {
+    const typ = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!typ) { meldung('Dein Browser kann leider kein Video speichern.'); return; }
+    const rec = new MediaRecorder(cv.captureStream(30), { mimeType: typ });
+    const teile: Blob[] = [];
+    rec.ondataavailable = (e) => teile.push(e.data);
+    rec.onstop = () => {
+      const url = URL.createObjectURL(new Blob(teile, { type: typ }));
+      herunterladen(url, `flashback.${typ.includes('mp4') ? 'mp4' : 'webm'}`);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      meldung('Video gespeichert.');
+    };
+    rec.start();
+    meldung('Video wird aufgenommen …');
+    abspielen(() => setTimeout(() => rec.stop(), 600));
+  });
+  malen(0);
+  abspielen();
+  return () => clearInterval(timer);
+}
+
+/** #/atelier/flashback/:id */
+export async function flashbackSeite(el: HTMLElement, p: Params): Promise<() => void> {
+  const w = await daten.werk(p.id);
+  const q = w ? await flashbackQuelle(w) : null;
+  if (!w || !q) {
+    el.innerHTML = '<div class="seite"><h1>Kein Flashback</h1><p>Zu diesem Werk gibt es keinen Zeitraffer.</p><p><a href="#/atelier">Zum Atelier</a></p></div>';
+    return () => {};
+  }
+  el.innerHTML = `
+    <div class="seite schmal">
+      <p class="zurueck"><a href="#/atelier">← Atelier</a></p>
+      <h1 class="seiten-titel">Flashback</h1>
+      <p class="einleitung">So ist „${esc(w.titel)}“ entstanden.</p>
+      <div data-spieler></div>
+    </div>`;
+  return flashbackSpieler(el.querySelector('[data-spieler]')!, q, w.titel);
+}
+
+/** #/werkzeug/flashback: Übersicht aller eigenen Zeitraffer. */
+export async function flashbackWerkzeugSeite(el: HTMLElement): Promise<void> {
+  const werke = (await daten.meineWerke()).filter(hatFlashback);
+  el.innerHTML = `
+    <div class="seite">
+      ${werkzeugKopf('Flashback')}
+      <h1 class="seiten-titel">Flashback</h1>
+      <p class="einleitung">Flashback läuft von selbst: CutUp, Flip, Remix, Sticker und Ping-Pong merken sich, wie dein Werk entsteht. Hier spielst du es als Zeitraffer ab.</p>
+      ${werke.length ? `<div class="werk-raster">${werke.map((w) => `
+        <a class="werk-kachel" href="#/atelier/flashback/${esc(w.id)}">
+          <img src="${esc(w.vorschau)}" alt="">
+          <span class="werk-titel">⏵ ${esc(w.titel)}</span>
+        </a>`).join('')}</div>` : `
+        <div class="leer"><p>Noch hast du kein Werk mit Zeitraffer.</p><a class="knopf" href="#/werkzeug/cutup">Mit CutUp anfangen</a></div>`}
+    </div>`;
+}

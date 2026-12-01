@@ -18,7 +18,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Hier fängst du etwas Neues an.',
       'Create: allein gestalten. Collaborate: zu zweit oder in der Gruppe. Collect: sammeln.',
-      'Werkzeuge mit „bald“ sind geplant und kommen später dazu.',
+      'Raus damit: Bilder an die Wand bringen (Rastara) oder mit QR-Code erzählen (Backstage). Läuft von selbst: Flashback und Roots.',
+      'Werkzeuge mit „Beta“ sind erste Testfassungen. Sag uns im Forum unter Treffpunkt, was dir auffällt.',
     ],
   },
   discover: {
@@ -95,10 +96,11 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   forum: {
     titel: 'Forum',
     text: [
-      'Das Forum ist aufgebaut wie auf abatehate.art: Schubladendenken, darin vier Bereiche, darin die Themen.',
-      'Tippe auf ein Thema, lies die Beiträge und schreib eine Antwort. Mit „Neues Thema starten“ eröffnest du selbst eins.',
-      'Du kannst auch mit einem Werk antworten: aus deinem Atelier oder direkt mit CutUp, Flip, ShoutOut, Soundmixer, Colorado und anderen Werkzeugen.',
-      'Alles prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym, es gibt keine Likes und keine Zahlen.',
+      'Das Forum hat fünf Bereiche: Treffpunkt (für alle), Projekte (z. B. Schubladendenken), Werkstatt (Unfertiges, Remix-Ketten, Challenges), Gruppen und Orte, Aktionen. Die Hausregeln stehen fest oben.',
+      'Jeder Beitrag hat einen roten Knopf: „Antworten“. Danach wählst du, wie: Text, Bild, Stimme oder Klang. Dann das passende Werkzeug.',
+      'Am Ende siehst du immer eine Vorschau und tippst auf „Absenden zur Moderation“. Erst nach der Prüfung sehen andere deine Antwort.',
+      'Statt Likes gibt es Sticker: dein eigenes Zeichen als Reaktion, ohne Zähler. „Antwort-Baum“ zeigt, wer auf wen geantwortet hat.',
+      'Workshop-Räume sind geschlossen. Den Zugangscode bekommst du von der Workshop-Leitung.',
     ],
   },
   swap: {
@@ -142,7 +144,63 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   },
   flashback: {
     titel: 'Flashback',
-    text: ['Flashback spielt im Zeitraffer ab, wie ein Werk entstanden ist. Das passiert automatisch, du musst nichts dafür tun.'],
+    text: [
+      'Flashback spielt im Zeitraffer ab, wie ein Werk entstanden ist. Das passiert automatisch, du musst nichts dafür tun.',
+      'Mit dem Regler springst du an jede Stelle. 1×, 2× und 4× ändern das Tempo.',
+      '„Als Video speichern“ macht daraus einen kurzen Film, zum Beispiel für eine Präsentation.',
+    ],
+  },
+  remix: {
+    titel: 'Remix',
+    text: [
+      'Such dir ein Werk aus, das zum Weitermalen freigegeben ist, und mal mit dem Finger darauf weiter.',
+      'Das Original bleibt unverändert darunter. „Original“ macht es durchsichtiger, damit deine Striche besser zu sehen sind.',
+      '„Rahmen“ macht die Fläche größer: Du kannst über den Rand des Bildes hinaus weitermalen.',
+      'Dein Remix erscheint im Stammbaum (Roots) des Originals.',
+    ],
+  },
+  rastara: {
+    titel: 'Rastara',
+    text: [
+      'Rastara legt ein Raster über dein Bild. So kannst du es groß an eine Wand übertragen.',
+      'Gib die Wandbreite ein und wähle, wie viele Kästchen pro Zeile. Rastara rechnet aus, wie groß jedes Kästchen an der Wand wird.',
+      '„Umriss“ zeigt nur die Linien. Das ist leichter abzuzeichnen.',
+      'Tippe auf ein Kästchen: Es erscheint groß. Hake es ab, wenn es an der Wand ist. Dein Stand wird im Atelier gespeichert.',
+    ],
+  },
+  roots: {
+    titel: 'Roots',
+    text: [
+      'Roots zeigt den Stammbaum eines Werks: woraus es entstanden ist und was andere daraus gemacht haben.',
+      'Das passiert von selbst, wenn jemand ein Werk mit Remix weitermalt. Den Knopf ⑂ findest du an jedem Werk.',
+      'Es gibt keine Zahlen und keine Rangliste, nur die Wege, die ein Werk gegangen ist.',
+    ],
+  },
+  backstage: {
+    titel: 'Backstage',
+    text: [
+      'Backstage hängt die Geschichte hinter deinem Werk als QR-Code an: an die Wand, aufs Plakat, in die Ausstellung.',
+      'Schreib oder sprich die Geschichte. Deine Stimme wird verfremdet.',
+      'AR-Probe: Halte dein Handy auf eine Wand und sieh, wie dein Werk dort wirkt. Ohne Kamera geht es mit einem Foto der Wand.',
+      'Beta: Solange es keinen Server gibt, öffnet der QR-Code die Geschichte nur auf diesem Gerät.',
+    ],
+  },
+  echo: {
+    titel: 'Echo',
+    text: [
+      'Du hast einen Satz gehört oder gelesen, der verletzt? Gib ihn ein.',
+      'Echo markiert, was ihn scharf macht: Verallgemeinerungen, Verstärker und Abwertungen.',
+      'Dann wählst du eins von fünf Echos und kannst es noch ändern. Geteilt wird nur dein Echo, nie der Originalsatz.',
+      'Mit „Satz für Flip vorschlagen“ können andere mit einem Gegenbild antworten. Die Moderation prüft vorher.',
+    ],
+  },
+  sticker: {
+    titel: 'Sticker',
+    text: [
+      'Zeichne dein eigenes Zeichen. Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop.',
+      '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
+      'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',
+    ],
   },
   bald: {
     titel: 'Geplantes Werkzeug',

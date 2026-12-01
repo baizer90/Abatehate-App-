@@ -3,8 +3,9 @@ import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
-import type { Collage } from '../werkzeuge/cutup/modell';
-import { ladeBilder, zeichneCollage } from '../werkzeuge/cutup/zeichnen';
+import { hatFlashback } from '../werkzeuge/flashback';
+import { WERKZEUGE } from '../werkzeuge/register';
+import { rootsZeigen } from '../werkzeuge/roots/roots';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
   { wert: 'alle', text: 'Alle', passt: () => true },
@@ -19,15 +20,12 @@ const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
 const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed' };
 
 /** Paletten und Stimmen sind Material; gemeinsame Werke sind Mitwirkungen. */
-const MATERIAL = ['colorado', 'soundmixer', 'shoutout'];
+const MATERIAL = ['colorado', 'soundmixer', 'shoutout', 'sticker'];
 const MITWIRKUNG = ['ping-pong', 'match'];
-const NAME: Record<string, string> = {
-  cutup: 'CutUp', flip: 'Flip', colorado: 'Colorado', soundmixer: 'Soundmixer', shoutout: 'ShoutOut',
-  swap: 'Swap', 'ping-pong': 'Ping-Pong', match: 'Match',
-};
+const NAME: Record<string, string> = Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name]));
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
-const hatFlashback = (w: Werk) => istCollage(w) && w.verlauf.length > 1;
-const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}` : `#/atelier/werk/${w.id}`);
+const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
+  : w.werkzeug === 'rastara' ? `#/werkzeug/rastara?werk=${w.id}` : `#/atelier/werk/${w.id}`);
 
 export async function atelierSeite(el: HTMLElement): Promise<void> {
   el.innerHTML = `
@@ -76,14 +74,7 @@ export async function atelierSeite(el: HTMLElement): Promise<void> {
         });
       });
     }));
-    liste.querySelectorAll<HTMLButtonElement>('[data-roots]').forEach((b) => b.addEventListener('click', async () => {
-      const w = werke.find((x) => x.id === b.dataset.roots)!;
-      const eltern = w.elternId ? await daten.werkVorschau(w.elternId) : null;
-      sheet('⑂ Roots', eltern
-        ? `<ol class="roots"><li><img src="${esc(eltern.bild)}" alt=""><span><strong>${esc(eltern.titel)}</strong><br>${esc(eltern.pseudonym)}</span></li>
-             <li class="hier"><img src="${w.vorschau}" alt=""><span><strong>${esc(w.titel)}</strong><br>du</span></li></ol>`
-        : '<p>Dieses Werk ist ein Ursprung. Wenn jemand es remixt, wächst hier der Stammbaum.</p>');
-    }));
+    liste.querySelectorAll<HTMLButtonElement>('[data-roots]').forEach((b) => b.addEventListener('click', () => rootsZeigen(b.dataset.roots!)));
   };
 
   el.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => {
@@ -93,49 +84,6 @@ export async function atelierSeite(el: HTMLElement): Promise<void> {
   await zeigen('alle');
 }
 
-/** Flashback: spielt die gespeicherten Zwischenstände als Zeitraffer ab. */
-export async function flashbackSeite(el: HTMLElement, p: Params): Promise<() => void> {
-  const w = await daten.werk(p.id);
-  if (!w) {
-    el.innerHTML = '<div class="seite"><h1>Werk nicht gefunden</h1></div>';
-    return () => {};
-  }
-  const staende = w.verlauf.length ? w.verlauf : [JSON.stringify(w.daten)];
-  const bilder = await ladeBilder(w.bilder);
-  el.innerHTML = `
-    <div class="seite schmal">
-      <p class="zurueck"><a href="#/atelier">← Atelier</a></p>
-      <h1 class="seiten-titel">Flashback</h1>
-      <p class="einleitung">So ist „${esc(w.titel)}“ entstanden.</p>
-      <canvas class="flashback"></canvas>
-      <input type="range" min="0" max="${staende.length - 1}" value="0" aria-label="Zeitpunkt" class="flashback-regler">
-      <div class="knopf-reihe"><button class="knopf" data-play>⏵ Abspielen</button></div>
-    </div>`;
-  const cv = el.querySelector('canvas')!;
-  const ctx = cv.getContext('2d')!;
-  const regler = el.querySelector<HTMLInputElement>('.flashback-regler')!;
-  const malen = (i: number) => {
-    const c = JSON.parse(staende[i]) as Collage;
-    cv.width = c.breite;
-    cv.height = c.hoehe;
-    zeichneCollage(ctx, c, bilder);
-    regler.value = String(i);
-  };
-  let timer = 0;
-  const abspielen = () => {
-    clearInterval(timer);
-    let i = 0;
-    timer = window.setInterval(() => {
-      malen(i);
-      if (++i >= staende.length) clearInterval(timer);
-    }, Math.max(120, 4000 / staende.length));
-  };
-  regler.addEventListener('input', () => { clearInterval(timer); malen(Number(regler.value)); });
-  el.querySelector('[data-play]')!.addEventListener('click', abspielen);
-  abspielen();
-  return () => clearInterval(timer);
-}
-
 /** Ansicht für Werke, die nicht mit CutUp entstanden sind (Stimme, Palette, Swap, Ping-Pong). */
 export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void> {
   const w = await daten.werk(p.id);
@@ -143,8 +91,9 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     el.innerHTML = '<div class="seite"><h1>Werk nicht gefunden</h1></div>';
     return;
   }
-  const d = (w.daten ?? {}) as { audio?: string; farben?: string[]; situation?: string; ich?: string; andere?: string; jetzt?: string; partner?: string };
+  const d = (w.daten ?? {}) as { audio?: string; farben?: string[]; situation?: string; ich?: string; andere?: string; jetzt?: string; partner?: string; echo?: string; geschichte?: string; link?: string };
   let inhalt = '';
+  let extra = '';
   if (d.audio) inhalt = `<audio controls src="${d.audio}" class="audio-spieler"></audio>`;
   if (d.farben) inhalt = `<div class="palette">${d.farben.map((f) => `<span class="farbfeld" style="background:${esc(f)}">${esc(f)}</span>`).join('')}</div>`;
   if (d.situation) inhalt = `
@@ -152,12 +101,24 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     ${d.ich ? `<h2>So habe ich es erlebt</h2><p>${esc(d.ich)}</p>` : ''}
     ${d.andere ? `<h2>So hat es die andere Person vielleicht erlebt</h2><p>${esc(d.andere)}</p>` : ''}
     ${d.jetzt ? `<h2>Was ich jetzt anders sehe</h2><p>${esc(d.jetzt)}</p>` : ''}`;
+  if (d.echo) inhalt = `<p class="karte-marke">Echo</p><blockquote class="satz-gross">${esc(d.echo)}</blockquote>`;
+  if (w.werkzeug === 'backstage') {
+    extra = `<p class="klein">Dieser QR-Code führt zu: <a href="#/backstage/${esc(w.id)}">deiner Geschichte</a></p>${d.geschichte ? `<p>${esc(d.geschichte)}</p>` : ''}`;
+  }
+  if (w.werkzeug === 'sticker') inhalt = `<figure class="werk-gross sticker-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
   el.innerHTML = `
     <div class="seite schmal">
       <p class="zurueck"><a href="#/atelier">← Atelier</a></p>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
       ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}
-      <p><a class="knopf" href="${esc(w.vorschau)}" download="${esc(w.titel)}.jpg">Als Bild herunterladen</a></p>
+      ${extra}
+      <div class="knopf-reihe">
+        <a class="knopf" href="${esc(w.vorschau)}" download="${esc(w.titel)}.${w.vorschau.startsWith('data:image/png') ? 'png' : 'jpg'}">Als Bild herunterladen</a>
+        ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">⏵ Flashback</a>` : ''}
+        <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
+      </div>
+      ${d.audio || d.farben || d.echo || d.situation ? '' : `<p class="klein">Weitermachen: <a href="#/werkzeug/remix?eigen=${esc(w.id)}">weitermalen (Remix)</a> · <a href="#/werkzeug/rastara?werk=${esc(w.id)}">an die Wand bringen (Rastara)</a> · <a href="#/werkzeug/backstage?werk=${esc(w.id)}">Geschichte als QR-Code (Backstage)</a></p>`}
     </div>`;
+  el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
 }

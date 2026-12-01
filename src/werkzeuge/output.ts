@@ -17,6 +17,10 @@ export interface OutputDaten {
   download?: { url: string; name: string; text?: string };
   teilen: { ziel: TeilZiel; text: string }[];
   vorschauHtml?: string; // statt Bild, z. B. ein Audio-Spieler
+  /** Remix: aus welchem Werk ist es entstanden? (für Roots) */
+  elternId?: string;
+  /** Wird statt Keep/Share-Kopf über allem angezeigt, z. B. bei Sticker. */
+  hinweis?: string;
 }
 
 export const ZIEL_NAME: Record<TeilZiel, string> = {
@@ -28,6 +32,7 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
   let werkId = o.werkId;
   sheet('Fertig!', `
     ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
+    ${o.hinweis ? `<p class="klein">${esc(o.hinweis)}</p>` : ''}
     <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
     ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
@@ -55,6 +60,7 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
         bilder: o.bilder ?? {},
         verlauf: o.verlauf ?? [],
         geteilt: alt?.geteilt ?? [],
+        ...(o.elternId ? { elternId: o.elternId } : {}),
       });
       werkId = w.id;
       gespeichert?.(w.id);

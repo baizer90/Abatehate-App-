@@ -28,7 +28,12 @@ export interface Datenquelle {
   forumThemen(unterforumId: string): Promise<ForumThema[]>;
   forumThema(themaId: string): Promise<ForumThemaAnsicht | null>;
   forumSuchen(text: string): Promise<ForumThema[]>;
-  forumAntworten(themaId: string, text: string, werkId?: string): Promise<ForumBeitrag>;
+  /** antwortAuf = ID des Beitrags, auf den man antwortet (für den Antwort-Baum). */
+  forumAntworten(themaId: string, text: string, werkId?: string, antwortAuf?: string): Promise<ForumBeitrag>;
+  /** Geschlossene Räume (Workshops): Ist der Raum auf diesem Gerät schon geöffnet? */
+  forumRaumOffen(unterforumId: string): Promise<boolean>;
+  /** Mit Zugangscode öffnen. Gibt false zurück, wenn der Code nicht passt. */
+  forumRaumOeffnen(unterforumId: string, code: string): Promise<boolean>;
   forumThemaStarten(unterforumId: string, titel: string, text: string, werkId?: string): Promise<ForumThema>;
 
   // Flip

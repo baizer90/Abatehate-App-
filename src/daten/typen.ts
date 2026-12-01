@@ -48,10 +48,21 @@ export interface WerkVorschau {
 // Aufbau wie im WordPress-Forum: Bereich (z. B. „Schubladendenken“) > Unterforum > Thema > Beiträge.
 // Bewusst OHNE Zähler (keine Teilnehmer- oder Beitragszahlen) und ohne IP-Adressen.
 
+/** Die oberste Ebene des Forums (Strukturbaum, von Andy am 01.12.2026 bestätigt). */
+export type ForumEbene = 'treffpunkt' | 'projekte' | 'werkstatt' | 'gruppen' | 'aktionen';
+
 export interface ForumBereich {
   id: string;
+  ebene: ForumEbene;
   titel: string;
   beschreibung: string;
+  /** Nur bei Projekten (z. B. Schubladendenken): Eröffnungsfrage, Zeitraum, Archiv. */
+  projekt?: {
+    frage: string;
+    zeitraum: string;
+    /** Abgeschlossen: bleibt lesbar, man kann aber nicht mehr antworten. */
+    archiviert?: boolean;
+  };
   unterforen: ForumUnterforum[];
 }
 
@@ -61,6 +72,8 @@ export interface ForumUnterforum {
   beschreibung: string;
   /** Unterforum bezieht sich auf das Bild des Leuchtturmprojekts. */
   zumBild?: boolean;
+  /** Geschlossener Raum (z. B. Workshop): nur mit Zugangscode lesbar. */
+  geschlossen?: boolean;
   letzter?: { pseudonym: string; zeit: string; themaId: string };
 }
 
@@ -86,6 +99,8 @@ export interface ForumBeitrag {
   text: string;
   werk?: { titel: string; bild: string; werkzeug: string; link?: string; audio?: string };
   inPruefung?: boolean; // nur für die Person selbst sichtbar, bis die Moderation freigibt
+  /** Auf welchen Beitrag geantwortet wird (für den Antwort-Baum mit Roots). */
+  antwortAuf?: string;
 }
 
 export interface ForumThemaAnsicht {

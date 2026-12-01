@@ -1,0 +1,156 @@
+// Remix (Beta): ein freigegebenes Werk weitermalen.
+// Das Original liegt fest darunter und kann nicht verändert werden. Neu:
+//  - „Rahmen erweitern“: das Bild über seinen Rand hinaus weitermalen
+//  - „Original“: das Original durchscheinen lassen (ganz, halb, schwach)
+// Der Remix landet im Stammbaum (Roots) des Originals. Flashback läuft automatisch mit.
+import { daten } from '../daten';
+import type { Params } from '../router';
+import { esc, meldung, sheet } from '../ui/hilfen';
+import type { Strich } from './collab/striche';
+import { forumZiel } from './forumziel';
+import { bildVerkleinern, stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, type StrichSzene } from './gemeinsam';
+import { outputZeigen, werkzeugKopf } from './output';
+
+interface Vorlage { bild: string; titel: string; pseudonym: string; elternId?: string }
+
+const DECKKRAFT = [1, 0.5, 0.2];
+const MAX_ERWEITERUNG = 2; // je Seite
+
+async function vorlageFinden(p: Params): Promise<Vorlage | null> {
+  if (p.werk) {
+    const w = await daten.werkVorschau(p.werk);
+    return w ? { bild: w.bild, titel: w.titel, pseudonym: w.pseudonym, elternId: w.id } : null;
+  }
+  if (p.eigen) {
+    const w = await daten.werk(p.eigen);
+    return w ? { bild: w.vorschau, titel: w.titel, pseudonym: 'dir', elternId: w.id } : null;
+  }
+  const v = forumZiel()?.vorlage;
+  return v && p.ausforum ? { bild: v.bild, titel: v.titel, pseudonym: v.pseudonym, elternId: v.werkId } : null;
+}
+
+export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void> {
+  const vorlage = await vorlageFinden(p);
+  if (!vorlage) { await auswahl(el); return () => {}; }
+
+  const basis = await bildVerkleinern(vorlage.bild, 900);
+  const sz: StrichSzene = {
+    breite: basis.breite, hoehe: basis.hoehe, hintergrund: '#ffffff',
+    basis: { bild: basis.bild, x: 0, y: 0, b: basis.breite, h: basis.hoehe, deckkraft: 1 },
+    striche: [],
+  };
+  const erweitert = { links: 0, rechts: 0, oben: 0, unten: 0 };
+  let farbe = '#ff3333';
+  let dicke = 12;
+  let deckIndex = 0;
+
+  el.innerHTML = `
+    <div class="werkzeug">
+      ${werkzeugKopf('Remix', '<button class="knopf" data-fertig>Fertig</button>')}
+      <p class="wz-aufgabe">Du malst „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weiter. Das Original bleibt unverändert.</p>
+      <div class="wz-flaeche"><canvas aria-label="Remix-Fläche: Original mit deinen Strichen"></canvas></div>
+      <div class="wz-leiste" role="toolbar" aria-label="Stift und Rahmen">
+        ${stiftLeisteHtml(farbe, dicke)}
+        <button class="wz-knopf" data-rueck><span>↶</span>Zurück</button>
+        <button class="wz-knopf" data-rahmen><span>⛶</span>Rahmen</button>
+        <button class="wz-knopf" data-original><span>◐</span>Original</button>
+      </div>
+    </div>`;
+  const cv = el.querySelector('canvas')!;
+  const ctx = cv.getContext('2d')!;
+  const zeichnen = (entwurf?: Strich) => {
+    cv.width = sz.breite;
+    cv.height = sz.hoehe;
+    szeneMalen(ctx, entwurf ? { ...sz, striche: [...sz.striche, entwurf] } : sz);
+    // Rand des Originals zeigen, wenn erweitert wurde
+    if (sz.breite !== basis.breite || sz.hoehe !== basis.hoehe) {
+      ctx.save();
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = '#8a8a8a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sz.basis!.x, sz.basis!.y, sz.basis!.b, sz.basis!.h);
+      ctx.restore();
+    }
+  };
+  stiftLeisteAktivieren(el, (f) => (farbe = f), (d) => (dicke = d));
+  stiftAnbinden(cv, {
+    neu: (pt) => ({ von: 'ich', farbe, dicke, punkte: [pt] }),
+    zeigen: (s) => zeichnen(s),
+    fertig: (s) => { sz.striche.push(s); zeichnen(); },
+  });
+  el.querySelector('[data-rueck]')!.addEventListener('click', () => { sz.striche.pop(); zeichnen(); });
+  el.querySelector('[data-original]')!.addEventListener('click', () => {
+    deckIndex = (deckIndex + 1) % DECKKRAFT.length;
+    sz.basis!.deckkraft = DECKKRAFT[deckIndex];
+    meldung(['Original ganz sichtbar', 'Original halb durchsichtig', 'Original nur noch schwach'][deckIndex]);
+    zeichnen();
+  });
+  el.querySelector('[data-rahmen]')!.addEventListener('click', () => {
+    sheet('Rahmen erweitern', `
+      <p>Male über den Rand hinaus: Die Fläche wird auf der gewählten Seite größer. Was du dort malst, gehört ganz dir.</p>
+      <div class="rahmen-kreuz">
+        <button class="knopf knopf-zweit" data-seite="oben">↑ Oben</button>
+        <button class="knopf knopf-zweit" data-seite="links">← Links</button>
+        <button class="knopf knopf-zweit" data-seite="rechts">Rechts →</button>
+        <button class="knopf knopf-zweit" data-seite="unten">↓ Unten</button>
+      </div>`, (s, zu) => {
+      s.querySelectorAll<HTMLButtonElement>('[data-seite]').forEach((b) => b.addEventListener('click', () => {
+        const seite = b.dataset.seite as keyof typeof erweitert;
+        if (erweitert[seite] >= MAX_ERWEITERUNG) { meldung('Weiter geht es auf dieser Seite nicht.'); return; }
+        erweitert[seite]++;
+        const dx = Math.round(basis.breite / 4);
+        const dy = Math.round(basis.hoehe / 4);
+        const schiebe = (x: number, y: number) => {
+          sz.basis!.x += x; sz.basis!.y += y;
+          sz.striche.forEach((st) => st.punkte.forEach((pt) => { pt.x += x; pt.y += y; }));
+        };
+        if (seite === 'links') { sz.breite += dx; schiebe(dx, 0); }
+        if (seite === 'rechts') sz.breite += dx;
+        if (seite === 'oben') { sz.hoehe += dy; schiebe(0, dy); }
+        if (seite === 'unten') sz.hoehe += dy;
+        zeichnen();
+        zu();
+      }));
+    });
+  });
+  el.querySelector('[data-fertig]')!.addEventListener('click', () => {
+    if (!sz.striche.length) { meldung('Mal zuerst etwas dazu.'); return; }
+    sz.basis!.deckkraft = 1;
+    zeichnen();
+    const bild = cv.toDataURL('image/jpeg', 0.85);
+    outputZeigen({
+      titel: `Remix von „${vorlage.titel}“`,
+      werkzeug: 'remix',
+      vorschau: bild,
+      elternId: vorlage.elternId,
+      inhalt: { striche: sz.striche, breite: sz.breite, hoehe: sz.hoehe, basis: { x: sz.basis!.x, y: sz.basis!.y, b: sz.basis!.b, h: sz.basis!.h, deckkraft: 1 } },
+      bilder: { basis: basis.daten },
+      download: { url: bild, name: 'remix.jpg', text: 'Als Bild herunterladen' },
+      teilen: [{ ziel: 'galerie', text: 'In der Galerie zeigen' }, { ziel: 'remix', text: 'Selbst zum Weitermalen freigeben' }],
+      hinweis: vorlage.elternId ? `Dein Remix wächst im Stammbaum (Roots) von „${vorlage.titel}“.` : undefined,
+    });
+  });
+  zeichnen();
+  return () => {};
+}
+
+/** Ohne Vorlage: aussuchen, was weitergemalt werden soll. */
+async function auswahl(el: HTMLElement): Promise<void> {
+  const [frei, eigene] = await Promise.all([daten.remixWerke(), daten.meineWerke()]);
+  const kachel = (href: string, bild: string, titel: string, von: string) => `
+    <a class="werk-kachel" href="${esc(href)}">
+      <img src="${esc(bild)}" alt="" loading="lazy">
+      <span class="werk-titel">${esc(titel)}</span>
+      <span class="werk-von">${esc(von)}</span>
+    </a>`;
+  el.innerHTML = `
+    <div class="seite">
+      ${werkzeugKopf('Remix')}
+      <h1 class="seiten-titel">Remix</h1>
+      <p class="einleitung">Such dir ein Werk aus und mal es weiter. Du kannst sogar über den Rand hinaus malen.</p>
+      <h2>Zum Weitermalen freigegeben</h2>
+      <div class="werk-raster">${frei.map((w) => kachel(`#/werkzeug/remix?werk=${w.id}`, w.bild, w.titel, w.pseudonym)).join('')}</div>
+      ${eigene.length ? `<h2>Eigene Werke weitermalen</h2>
+        <div class="werk-raster">${eigene.slice(0, 12).map((w) => kachel(`#/werkzeug/remix?eigen=${w.id}`, w.vorschau, w.titel, 'du')).join('')}</div>` : ''}
+    </div>`;
+}
