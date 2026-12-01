@@ -15,7 +15,7 @@ die Einstiegstour, ein Fragebogen ohne Anmeldung und zwei echte Werkzeuge: **Cut
 | Bereich | Was geht | Was noch fehlt |
 |---|---|---|
 | **Startseite** (Klick aufs Logo) | Spark des Tages, Karten mit je einem Knopf, Filter Alle/Kontakte/Gruppen/Region, „Du bist auf dem Laufenden“ nach max. 20 Karten | echte Daten |
-| **St-art** | alle 14 Werkzeuge nach Create / Collaborate / Collect, „bald“-Seiten für Geplantes, Stencla öffnet den Templenator | 9 Werkzeuge sind noch Platzhalter |
+| **St-art** | alle 14 Werkzeuge nach Create / Collaborate / Collect, „bald“-Seiten für Geplantes, Stencla (Templenator) ist eingebettet | 9 Werkzeuge sind noch Platzhalter |
 | **CutUp** | Foto (wird verkleinert, Standortdaten fallen weg), Text in 4 Schriften, Formen (u. a. Schublade, Papierriss, Klebeband), verschieben, drehen, vergrößern (auch mit zwei Fingern), frei mit dem Finger ausschneiden, Zuschnitt Kreis/Rechteck/Riss, Ebenen, Deckkraft, Rückgängig, automatisches Zwischenspeichern | Freistellen, Gesichter verpixeln |
 | **Flip** | Sätze wählen, Gegenbild mit CutUp gestalten (Satz liegt schon auf der Fläche), Galerie je Satz ohne Zahlen, eigenen Satz vorschlagen | Moderation |
 | **Output** (am Ende jedes Werkzeugs) | Keep: im Atelier speichern, als PNG herunterladen, an Stencla übergeben · Share: Galerie, Flip-Galerie, Remix, Forum (→ „wird geprüft“) | echte Veröffentlichung |

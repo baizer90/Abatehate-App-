@@ -34,6 +34,6 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - **Alle Datenzugriffe nur über `src/daten/datenquelle.ts`.** Neue Daten → Methode im Interface ergänzen, in `beispiel.ts` umsetzen, in `supabase.ts` als Platzhalter.
 - Backend später: Supabase, Region Frankfurt, Projekte `abatehate-test` und `abatehate-live`. Tabellen-Entwurf: `supabase/schema.sql`.
 - Neues Werkzeug: Status in `src/werkzeuge/register.ts`, Route in `src/main.ts`, Hilfetext in `src/guide/guide.ts`.
-- Stencla wird nicht nachgebaut, sondern verlinkt (eigenes Repo baizer90/templenator).
+- Stencla wird nicht nachgebaut, sondern per iframe eingebettet (src/werkzeuge/stencla.ts, eigenes Repo baizer90/templenator). Später als Modul.
 - Vor jedem PR: `npm test` und `npm run build` müssen durchlaufen.
 - Lizenz GPL-3.0-or-later.

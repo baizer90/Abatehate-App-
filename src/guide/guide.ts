@@ -63,6 +63,15 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Du kannst auch einen eigenen Satz vorschlagen. Die Moderation prüft ihn vorher.',
     ],
   },
+  stencla: {
+    titel: 'Stencla',
+    text: [
+      'Stencla macht aus einem Foto Sprühschablonen in mehreren Ebenen.',
+      'Foto laden, zuschneiden, Tonstufen wählen, dann als PDF oder SVG herunterladen.',
+      'Alles bleibt auf deinem Gerät, es wird nichts hochgeladen.',
+      'Mit „In eigenem Fenster“ öffnest du Stencla groß, zum Beispiel am Computer.',
+    ],
+  },
   fragebogen: {
     titel: 'Fragebogen',
     text: ['Der Fragebogen ist anonym. Du musst dich nicht anmelden.', 'Jede Frage kannst du auch überspringen.'],

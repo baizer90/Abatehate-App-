@@ -8,7 +8,7 @@ Für die Arbeit mit Claude kann jede Beschreibung hier als eigene Datei `docs/we
 |---|---|---|---|
 | CutUp | Collage | St-art · Create | **läuft** (MVP-Kern) |
 | Flip | Gegenbild | St-art · Create | **läuft** (mit CutUp) |
-| Stencla | Schablonen (intern Templenator) | St-art · Create | eigenes Programm, verlinkt |
+| Stencla | Schablonen (intern Templenator) | St-art · Create | **eingebettet** (eigenes Repo, iframe) |
 | Swap | Perspektivwechsel | St-art · Create | geplant (Pilot 2027) |
 | Soundmixer | Stimmverfremder | St-art · Create | geplant (Pilot 2027) |
 | Remix | Weitermalen | Discover | **läuft** einfach (Werk in CutUp weiterbearbeiten) |
