@@ -5,15 +5,17 @@
 
 import type { Datenquelle } from './datenquelle';
 import type {
-  Bereich, Einladung, FeedKarte, ForumThema, FragebogenAntworten, Gruppe, Kontakt,
+  Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
+import { FORUM_BEREICHE, forumDaten } from './forum-beispiel';
 
 const SCHLUESSEL = {
   werke: 'abate.werke',
   profil: 'abate.profil',
   fragebogen: 'abate.fragebogen',
   vorschlaege: 'abate.satzvorschlaege',
+  forum: 'abate.forum', // eigene Forumsbeiträge (warten auf Moderation)
 };
 
 /** Zeitpunkt vor x Stunden als ISO-Text. */
@@ -113,13 +115,98 @@ export class BeispielDatenquelle implements Datenquelle {
   async werkVorschau(id: string): Promise<WerkVorschau | null> {
     return oeffentlicheWerke(this.uhr()).find((w) => w.id === id) ?? null;
   }
-  async forum(): Promise<ForumThema[]> {
-    const t = this.uhr();
-    return [
-      { id: 't1', titel: 'Wie schneidet ihr am Handy am saubersten aus?', pseudonym: 'Mondschaf', zeit: vor(3, t), auszug: 'Ich habe es mit dem Finger probiert, aber …' },
-      { id: 't2', titel: 'Ideen für die Aktion Schubladendenken', pseudonym: 'Rheinlicht', zeit: vor(12, t), auszug: 'Lasst uns Begriffe sammeln, die wir zerschneiden wollen.' },
-      { id: 't3', titel: 'Treffen im Jugendzentrum Nord', pseudonym: 'Funkenflug', zeit: vor(40, t), auszug: 'Donnerstag 17 Uhr, Material ist da.' },
-    ];
+  // ---------- Forum ----------
+  /** Beispiel-Inhalte plus eigene Beiträge von diesem Gerät. */
+  private forumAlles(): { themen: ForumThema[]; beitraege: ForumBeitrag[] } {
+    const jetzt = this.uhr();
+    const basis = forumDaten(jetzt, (id) => {
+      const w = oeffentlicheWerke(jetzt).find((x) => x.id === id);
+      return w ? { titel: w.titel, bild: w.bild, werkzeug: w.werkzeug } : null;
+    });
+    const eigen = this.lies<{ themen: ForumThema[]; beitraege: ForumBeitrag[] }>(SCHLUESSEL.forum, { themen: [], beitraege: [] });
+    const themen = [...basis.themen, ...eigen.themen];
+    const beitraege = [...basis.beitraege, ...eigen.beitraege];
+    // „Letzter Beitrag“ aus den Beiträgen bestimmen (nur Datum und Pseudonym, keine Zähler)
+    for (const t of themen) {
+      const b = beitraege.filter((x) => x.themaId === t.id).sort((x, y) => y.zeit.localeCompare(x.zeit))[0];
+      if (b) t.letzter = { pseudonym: b.pseudonym, zeit: b.zeit };
+    }
+    return { themen, beitraege };
+  }
+  async forumBereiche(): Promise<ForumBereich[]> {
+    const { themen } = this.forumAlles();
+    return FORUM_BEREICHE.map((b) => ({
+      ...b,
+      unterforen: b.unterforen.map((u) => {
+        const t = themen.filter((x) => x.unterforumId === u.id).sort((x, y) => y.letzter.zeit.localeCompare(x.letzter.zeit))[0];
+        return { ...u, letzter: t ? { pseudonym: t.letzter.pseudonym, zeit: t.letzter.zeit, themaId: t.id } : undefined };
+      }),
+    }));
+  }
+  async forumThemen(unterforumId: string): Promise<ForumThema[]> {
+    // neueste Aktivität zuerst (chronologisch, keine Rangliste)
+    return this.forumAlles().themen.filter((t) => t.unterforumId === unterforumId)
+      .sort((a, b) => b.letzter.zeit.localeCompare(a.letzter.zeit));
+  }
+  async forumThema(themaId: string): Promise<ForumThemaAnsicht | null> {
+    const { themen, beitraege } = this.forumAlles();
+    const thema = themen.find((t) => t.id === themaId);
+    if (!thema) return null;
+    const bereich = FORUM_BEREICHE.find((b) => b.unterforen.some((u) => u.id === thema.unterforumId))!;
+    const unterforum = bereich.unterforen.find((u) => u.id === thema.unterforumId)!;
+    return {
+      bereich, unterforum, thema,
+      beitraege: beitraege.filter((b) => b.themaId === themaId).sort((a, b) => a.zeit.localeCompare(b.zeit)),
+    };
+  }
+  async forumSuchen(text: string): Promise<ForumThema[]> {
+    const q = text.trim().toLowerCase();
+    if (!q) return [];
+    const { themen, beitraege } = this.forumAlles();
+    return themen.filter((t) => t.titel.toLowerCase().includes(q)
+      || beitraege.some((b) => b.themaId === t.id && b.text.toLowerCase().includes(q)));
+  }
+  private async forumAutor(): Promise<string> {
+    const p = await this.profil();
+    if (!p) throw new Error('Zum Schreiben brauchst du ein Pseudonym. Melde dich unter Profil an.');
+    return p.pseudonym;
+  }
+  private async werkAnhang(werkId?: string): Promise<ForumBeitrag['werk']> {
+    if (!werkId) return undefined;
+    const w = await this.werk(werkId);
+    if (!w) return undefined;
+    await this.werkTeilen(werkId, 'forum');
+    const audio = (w.daten as { audio?: string } | null)?.audio;
+    return { titel: w.titel, bild: w.vorschau, werkzeug: w.werkzeug, ...(audio ? { audio } : {}) };
+  }
+  async forumAntworten(themaId: string, text: string, werkId?: string): Promise<ForumBeitrag> {
+    const pseudonym = await this.forumAutor();
+    if (!text.trim() && !werkId) throw new Error('Schreib etwas oder hänge ein Werk an.');
+    const eigen = this.lies<{ themen: ForumThema[]; beitraege: ForumBeitrag[] }>(SCHLUESSEL.forum, { themen: [], beitraege: [] });
+    const b: ForumBeitrag = {
+      id: `eigen-${Date.now().toString(36)}`, themaId, pseudonym, zeit: new Date(this.uhr()).toISOString(),
+      text: text.trim().slice(0, 2000), werk: await this.werkAnhang(werkId), inPruefung: true,
+    };
+    eigen.beitraege.push(b);
+    this.schreib(SCHLUESSEL.forum, eigen);
+    return b;
+  }
+  async forumThemaStarten(unterforumId: string, titel: string, text: string, werkId?: string): Promise<ForumThema> {
+    const pseudonym = await this.forumAutor();
+    if (!titel.trim()) throw new Error('Bitte gib deinem Thema einen Titel.');
+    const zeit = new Date(this.uhr()).toISOString();
+    const t: ForumThema = {
+      id: `eigen-thema-${Date.now().toString(36)}`, unterforumId, titel: titel.trim().slice(0, 100), pseudonym, zeit,
+      letzter: { pseudonym, zeit }, inPruefung: true,
+    };
+    const eigen = this.lies<{ themen: ForumThema[]; beitraege: ForumBeitrag[] }>(SCHLUESSEL.forum, { themen: [], beitraege: [] });
+    eigen.themen.push(t);
+    eigen.beitraege.push({
+      id: `${t.id}-1`, themaId: t.id, pseudonym, zeit, text: text.trim().slice(0, 2000),
+      werk: await this.werkAnhang(werkId), inPruefung: true,
+    });
+    this.schreib(SCHLUESSEL.forum, eigen);
+    return t;
   }
 
   // ---------- Flip ----------

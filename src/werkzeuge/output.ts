@@ -4,6 +4,7 @@
 import { daten } from '../daten';
 import type { TeilZiel, Werk } from '../daten/typen';
 import { esc, meldung, neueId, sheet } from '../ui/hilfen';
+import { forumAbgeben, forumKnopfHtml } from './forumziel';
 
 export interface OutputDaten {
   werkId?: string;
@@ -28,6 +29,7 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
   sheet('Fertig!', `
     ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
     <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
+    ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
     <div class="knopf-reihe">
       <button class="knopf" data-out="speichern">Im Atelier speichern</button>
@@ -58,6 +60,9 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
       gespeichert?.(w.id);
       return w;
     };
+    s.querySelector('[data-forum-antwort]')?.addEventListener('click', async () => {
+      try { await forumAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
+    });
     s.querySelector('[data-out="speichern"]')!.addEventListener('click', async () => {
       try { await speichern(); meldung('Im Atelier gespeichert.'); } catch (e) { meldung((e as Error).message); }
     });

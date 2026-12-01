@@ -68,3 +68,19 @@ Code: `src/werkzeuge/soundmixer/` (`klaenge.ts`, `mixer.ts`, `soundmixer.ts`).
 - **Eigene Dateien**: mit Stimme nur verfremdet; ohne Stimme als Geräusch, nach Bestätigung.
 - **Ergebnis**: Download als Stereo-WAV (16 Bit). Im Atelier wird eine kleine Mono-Fassung gespeichert,
   dazu nur die Einstellungen der Spuren, nie eine Originalaufnahme.
+
+## Forum
+
+Code: `src/seiten/forum.ts`, Beispielinhalte `src/daten/forum-beispiel.ts`, Werkzeug-Antworten `src/werkzeuge/forumziel.ts`.
+
+- Aufbau wie das WordPress-Forum auf abatehate.art: **Schubladendenken** mit den Unterforen
+  *Deine Sicht auf das Bild*, *Erfahrungen*, *Positives Durchbrechen von Schubladen*, *Ideen & Mitmachen*
+  und den 13 Themen mit den Eröffnungstexten von dort.
+- Gestaltung wie dort: Pfad oben (rot), Suche mit rotem Knopf, rote Tabellenköpfe in Großbuchstaben,
+  eckige Kästen mit schwarzem Rahmen, Hover: roter Rahmen und rote Schrift.
+- Anders als in WordPress (App-Regeln): keine Teilnehmer- oder Beitragszähler, keine IP-Adressen,
+  nur Pseudonyme, alles Eigene wartet zuerst auf die Moderation („Wartet auf Moderation“).
+- **Antworten mit Werk**: ein Werk aus dem Atelier anhängen oder direkt mit CutUp, Flip, Swap,
+  ShoutOut, Soundmixer, Colorado oder Ping-Pong antworten. Am Ende des Werkzeugs erscheint
+  „Als Antwort ins Forum“. Stencla hat (noch) kein Fertig-Fenster in der App.
+- Tabellen-Entwurf für später: `supabase/schema.sql` (forum_unterforen, forum_themen, forum_beitraege).

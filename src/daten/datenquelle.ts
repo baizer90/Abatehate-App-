@@ -6,7 +6,7 @@
 // die Seiten und Werkzeuge müssen dafür nicht geändert werden.
 
 import type {
-  Bereich, Einladung, FeedKarte, ForumThema, FragebogenAntworten, Gruppe, Kontakt,
+  Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 
@@ -22,7 +22,14 @@ export interface Datenquelle {
   galerie(): Promise<WerkVorschau[]>;
   remixWerke(): Promise<WerkVorschau[]>;
   werkVorschau(id: string): Promise<WerkVorschau | null>;
-  forum(): Promise<ForumThema[]>;
+
+  // Forum (Bereich > Unterforum > Thema > Beiträge). Eigenes geht immer erst zur Moderation.
+  forumBereiche(): Promise<ForumBereich[]>;
+  forumThemen(unterforumId: string): Promise<ForumThema[]>;
+  forumThema(themaId: string): Promise<ForumThemaAnsicht | null>;
+  forumSuchen(text: string): Promise<ForumThema[]>;
+  forumAntworten(themaId: string, text: string, werkId?: string): Promise<ForumBeitrag>;
+  forumThemaStarten(unterforumId: string, titel: string, text: string, werkId?: string): Promise<ForumThema>;
 
   // Flip
   flipSaetze(): Promise<Satz[]>;

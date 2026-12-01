@@ -6,7 +6,8 @@ import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
 import { daten } from './daten';
 import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
-import { discoverSeite, forumSeite, remixSeite, werkSeite } from './seiten/discover';
+import { discoverSeite, remixSeite, werkSeite } from './seiten/discover';
+import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
 import { atelierSeite, flashbackSeite, werkAnsichtSeite } from './seiten/atelier';
 import { profilSeite, profilBereichSeite } from './seiten/profil';
 import { fragebogenSeite } from './seiten/fragebogen';
@@ -27,7 +28,9 @@ const ROUTEN: Route[] = [
   { muster: '/st-art', seite: startArtSeite, reiter: 'st-art', hilfe: 'st-art' },
   { muster: '/discover', seite: discoverSeite, reiter: 'discover', hilfe: 'discover' },
   { muster: '/discover/remix', seite: remixSeite, reiter: 'discover', hilfe: 'discover' },
-  { muster: '/discover/forum', seite: forumSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover/forum', seite: forumSeite, reiter: 'discover', hilfe: 'forum' },
+  { muster: '/discover/forum/thema/:id', seite: themaSeite, reiter: 'discover', hilfe: 'forum' },
+  { muster: '/discover/forum/:unterforum', seite: unterforumSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/werk/:id', seite: werkSeite, reiter: 'discover', hilfe: 'discover' },
   { muster: '/atelier', seite: atelierSeite, reiter: 'atelier', hilfe: 'atelier' },
   { muster: '/atelier/werk/:id', seite: werkAnsichtSeite, reiter: 'atelier', hilfe: 'atelier' },

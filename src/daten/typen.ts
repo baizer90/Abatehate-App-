@@ -44,12 +44,55 @@ export interface WerkVorschau {
   elternId?: string; // für Roots: aus welchem Werk ist es entstanden?
 }
 
+// ---------- Forum ----------
+// Aufbau wie im WordPress-Forum: Bereich (z. B. „Schubladendenken“) > Unterforum > Thema > Beiträge.
+// Bewusst OHNE Zähler (keine Teilnehmer- oder Beitragszahlen) und ohne IP-Adressen.
+
+export interface ForumBereich {
+  id: string;
+  titel: string;
+  beschreibung: string;
+  unterforen: ForumUnterforum[];
+}
+
+export interface ForumUnterforum {
+  id: string;
+  titel: string;
+  beschreibung: string;
+  /** Unterforum bezieht sich auf das Bild des Leuchtturmprojekts. */
+  zumBild?: boolean;
+  letzter?: { pseudonym: string; zeit: string; themaId: string };
+}
+
 export interface ForumThema {
   id: string;
+  unterforumId: string;
   titel: string;
   pseudonym: string;
   zeit: string;
-  auszug: string;
+  schlagwoerter?: string[];
+  letzter: { pseudonym: string; zeit: string };
+  /** Eigenes Thema, das noch bei der Moderation liegt. */
+  inPruefung?: boolean;
+}
+
+export interface ForumBeitrag {
+  id: string;
+  themaId: string;
+  pseudonym: string;
+  team?: boolean; // vom abatehate-Team (Moderation)
+  zeit: string;
+  ueberschrift?: string;
+  text: string;
+  werk?: { titel: string; bild: string; werkzeug: string; link?: string; audio?: string };
+  inPruefung?: boolean; // nur für die Person selbst sichtbar, bis die Moderation freigibt
+}
+
+export interface ForumThemaAnsicht {
+  bereich: ForumBereich;
+  unterforum: ForumUnterforum;
+  thema: ForumThema;
+  beitraege: ForumBeitrag[];
 }
 
 /** Ein eigenes Werk im Atelier. */

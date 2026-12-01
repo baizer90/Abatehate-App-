@@ -364,3 +364,78 @@ body.vollbild .fuss { display: none; }
   .zl-titel { flex-basis: 100%; padding: 0 0 2px; font-size: 0.78rem; }
   .zl-mini { width: 26px; height: 24px; }
 }
+
+/* Forum: wie das WordPress-Forum auf abatehate.art.
+   Roter Tabellenkopf mit weißer Großschrift, eckige Kästen mit schwarzem Rahmen,
+   Hover: roter Rahmen und rote Schrift. Keine Zähler. */
+.forum-pfad { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 700; font-size: 1.05rem; margin: 4px 0 8px; }
+.forum-pfad a { color: var(--rot); text-decoration: none; }
+.forum-pfad a:hover { text-decoration: underline; }
+.forum-pfad-trenner { color: var(--schwarz); }
+.forum-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.forum-suche { display: flex; gap: 0; min-width: min(100%, 360px); }
+.forum-suche input { flex: 1; min-width: 0; padding: 10px 12px; border: 2px solid var(--schwarz); border-right: 0; border-radius: var(--ecke); background: var(--weiss); }
+.forum-suche .knopf { text-transform: uppercase; letter-spacing: 0.03em; }
+.forum-bereich h2 { margin-top: 1.2em; }
+.forum-tabelle { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.forum-kopf {
+  display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: center;
+  background: var(--rot); color: var(--weiss); border: 3px solid var(--schwarz); border-radius: var(--ecke);
+  padding: 14px 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.9rem;
+}
+.forum-kopf-beitrag { grid-template-columns: 150px 1fr; }
+.forum-zeile {
+  display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: start;
+  border: 3px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
+  padding: 18px 20px; text-decoration: none;
+}
+.forum-zeile:hover, .forum-zeile:focus-visible { border-color: var(--rot); outline: none; }
+.forum-zeile:hover .forum-titel, .forum-zeile:focus-visible .forum-titel { color: var(--rot); }
+.forum-zelle-haupt { display: flex; flex-direction: column; gap: 4px; }
+.forum-titel { font-size: 1.15rem; }
+.forum-beschreibung { color: var(--grau); }
+.forum-zelle-letzter { display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.forum-wann { color: var(--rot); font-weight: 700; }
+.forum-wer { color: var(--rot); font-weight: 500; }
+.forum-pruefung { display: inline-block; background: var(--schwarz); color: var(--weiss); padding: 1px 8px; font-size: 0.8rem; font-weight: 700; }
+.forum-schlagwoerter { text-align: right; }
+.forum-schlagwoerter a { color: var(--rot); font-weight: 500; text-decoration: none; }
+.forum-bild-platz { border: 3px dashed var(--schwarz); padding: 40px 20px; text-align: center; color: var(--grau); margin: 12px 0; background: var(--flaeche); }
+.forum-beitrag { border: 1px solid var(--linie); background: #fafafa; }
+.forum-beitrag.in-pruefung { border: 2px dashed var(--schwarz); }
+.forum-beitrag-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 16px; background: var(--flaeche); border-bottom: 1px solid var(--linie); }
+.forum-aktionen { display: flex; gap: 12px; }
+.forum-aktionen .knopf-text { color: var(--rot); text-transform: uppercase; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.03em; }
+.forum-beitrag-inhalt { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 20px 16px; }
+.forum-autor { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; word-break: break-word; }
+.forum-avatar { width: 72px; height: 72px; display: grid; place-items: center; background: var(--schwarz); color: var(--weiss); font-size: 2rem; font-weight: 700; }
+.forum-avatar.team { background: var(--rot); }
+.forum-rolle { font-style: italic; font-size: 0.85rem; }
+.forum-text p { margin: 0 0 6px; }
+.forum-werk { margin: 12px 0 0; max-width: 360px; }
+.forum-werk img { display: block; width: 100%; border: 2px solid var(--schwarz); }
+.forum-werk a:hover img { border-color: var(--rot); }
+.forum-werk figcaption { font-size: 0.85rem; color: var(--grau); margin-top: 4px; }
+.forum-schreiben { border: 3px solid var(--schwarz); padding: 4px 20px 16px; margin: 24px 0; }
+.forum-anhang summary { cursor: pointer; font-weight: 700; color: var(--rot); margin: 8px 0; }
+.forum-anhang-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+.forum-anhang-werk { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
+.forum-anhang-werk img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.forum-anhang-werk:hover { border-color: var(--rot); color: var(--rot); }
+.forum-anhang-werk[aria-pressed='true'] { border-color: var(--rot); background: var(--rot); color: var(--weiss); }
+.forum-werkzeug-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.forum-werkzeug { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 2px solid var(--schwarz); border-radius: var(--ecke); color: var(--schwarz); text-decoration: none; background: var(--weiss); }
+.forum-werkzeug small { color: var(--grau); }
+.forum-werkzeug-symbol { font-size: 1.4rem; }
+.forum-werkzeug:hover, .forum-werkzeug:hover small { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.forum-ziel { border-left: 5px solid var(--rot); background: var(--flaeche); padding: 4px 12px 12px; margin: 12px 0; }
+@media (max-width: 640px) {
+  .forum-kopf { grid-template-columns: 1fr; }
+  .forum-kopf span:last-child { display: none; }
+  .forum-zeile { grid-template-columns: 1fr; gap: 8px; padding: 14px; }
+  .forum-zelle-letzter { flex-direction: row; gap: 8px; text-align: left; font-size: 0.85rem; }
+  .forum-beitrag-inhalt { grid-template-columns: 1fr; }
+  .forum-autor { flex-direction: row; text-align: left; }
+  .forum-avatar { width: 40px; height: 40px; font-size: 1.2rem; }
+  .forum-schlagwoerter { text-align: left; }
+}
