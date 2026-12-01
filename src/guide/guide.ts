@@ -76,7 +76,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'ShoutOut',
     text: [
       'Tippe auf „Aufnehmen“ und erzähl bis zu 30 Sekunden. Die Zeit läuft rückwärts.',
-      'Wähle eine Verfremdung (Tief, Hoch, Roboter, Flüstern), damit dich niemand an der Stimme erkennt.',
+      'Wähle eine von neun Verfremdungen, damit dich niemand an der Stimme erkennt. Am sichersten sind die mit ★: Roboter, Flüstern und Chor.',
+      'Mit „Stärke“ machst du die Verfremdung noch extremer.',
       'Mit den Reglern schneidest du Anfang und Ende ab. „Anhören“ spielt die verfremdete Fassung.',
       'Nenne keine Namen und keine Orte. Geteiltes hört sich die Moderation vorher an.',
     ],
@@ -84,9 +85,11 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   soundmixer: {
     titel: 'Soundmixer',
     text: [
-      'Nimm etwas auf oder lade eine eigene Aufnahme.',
-      'Verfremde sie, kürze Anfang und Ende und hör sie dir an.',
-      'Gespeichert wird nur die verfremdete Fassung, nie das Original.',
+      'Am leichtesten startest du mit einem Schnellstart, zum Beispiel „Mein Viertel klingt so“. Dann sprichst du deine Geschichte dazu.',
+      'Mit „Hinzufügen“ legst du Stimmen, Klänge (Regen, Herzschlag, Beat …) oder eigene Geräusche in die Zeitleiste.',
+      'Verschiebe die Blöcke mit dem Finger. Tippe auf einen Block, um Lautstärke, Links/Rechts, Ein- und Ausblenden oder die Schleife einzustellen.',
+      'M schaltet eine Spur stumm, S spielt nur diese Spur. Tippe ins Lineal, um ab dort abzuspielen.',
+      'Stimmen kommen nur verfremdet in den Mix. Gespeichert wird nur das fertige Hörstück, nie eine Originalaufnahme.',
     ],
   },
   swap: {

@@ -15,7 +15,7 @@ import { flipSeite, flipSatzSeite } from './werkzeuge/flip';
 import { cutupSeite } from './werkzeuge/cutup/cutup';
 import { stenclaSeite } from './werkzeuge/stencla';
 import { shoutoutSeite } from './werkzeuge/shoutout';
-import { soundmixerSeite } from './werkzeuge/soundmixer';
+import { soundmixerSeite } from './werkzeuge/soundmixer/soundmixer';
 import { swapSeite } from './werkzeuge/swap';
 import { coloradoSeite } from './werkzeuge/colorado/colorado';
 import { matchSeite } from './werkzeuge/collab/match';
