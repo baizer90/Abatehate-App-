@@ -1,0 +1,134 @@
+// Output am Ende jedes Werkzeugs: Keep (für dich) und Share (mit anderen).
+// Teilen geht immer erst zur Moderation. Wird von allen neueren Werkzeugen benutzt
+// (CutUp hat seinen eigenen, weil es zusätzlich an Stencla übergibt).
+import { daten } from '../daten';
+import type { TeilZiel, Werk } from '../daten/typen';
+import { esc, meldung, neueId, sheet } from '../ui/hilfen';
+
+export interface OutputDaten {
+  werkId?: string;
+  titel: string;
+  werkzeug: string;
+  vorschau: string; // Bild (data-URL)
+  inhalt: unknown; // werkzeugeigene Daten
+  bilder?: Record<string, string>;
+  verlauf?: string[];
+  download?: { url: string; name: string; text?: string };
+  teilen: { ziel: TeilZiel; text: string }[];
+  vorschauHtml?: string; // statt Bild, z. B. ein Audio-Spieler
+}
+
+export const ZIEL_NAME: Record<TeilZiel, string> = {
+  galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed',
+};
+
+/** Zeigt das Output-Fenster. "gespeichert" meldet die Werk-ID zurück. */
+export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void): void {
+  let werkId = o.werkId;
+  sheet('Fertig!', `
+    ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
+    <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
+    <h3>Keep: für dich</h3>
+    <div class="knopf-reihe">
+      <button class="knopf" data-out="speichern">Im Atelier speichern</button>
+      ${o.download ? `<button class="knopf knopf-zweit" data-out="laden">${esc(o.download.text ?? 'Herunterladen')}</button>` : ''}
+    </div>
+    ${o.teilen.length ? `
+      <h3>Share: mit anderen</h3>
+      <p class="klein">Alles Geteilte prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym.</p>
+      <div class="knopf-reihe">${o.teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}`,
+  (s) => {
+    const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
+    const speichern = async (): Promise<Werk> => {
+      const jetzt = new Date().toISOString();
+      const alt = werkId ? await daten.werk(werkId) : null;
+      const w = await daten.werkSpeichern({
+        id: werkId ?? neueId('werk'),
+        titel: titelEl.value.trim() || 'Ohne Titel',
+        werkzeug: o.werkzeug,
+        erstellt: alt?.erstellt ?? jetzt,
+        geaendert: jetzt,
+        vorschau: o.vorschau,
+        daten: o.inhalt,
+        bilder: o.bilder ?? {},
+        verlauf: o.verlauf ?? [],
+        geteilt: alt?.geteilt ?? [],
+      });
+      werkId = w.id;
+      gespeichert?.(w.id);
+      return w;
+    };
+    s.querySelector('[data-out="speichern"]')!.addEventListener('click', async () => {
+      try { await speichern(); meldung('Im Atelier gespeichert.'); } catch (e) { meldung((e as Error).message); }
+    });
+    s.querySelector('[data-out="laden"]')?.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = o.download!.url;
+      a.download = o.download!.name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+    });
+    s.querySelectorAll<HTMLButtonElement>('[data-teilen]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        const w = await speichern();
+        if (!(await daten.profil())) {
+          meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
+          return;
+        }
+        await daten.werkTeilen(w.id, b.dataset.teilen as TeilZiel);
+        meldung('Danke! Die Moderation prüft deinen Beitrag, dann wird er sichtbar.');
+      } catch (e) {
+        meldung((e as Error).message);
+      }
+    }));
+  });
+}
+
+/** Text auf eine Karte (Bild) setzen, z. B. für Swap. */
+export function textKarte(titel: string, zeilen: string[], hintergrund = '#ffffff'): string {
+  const cv = document.createElement('canvas');
+  cv.width = 720;
+  cv.height = 900;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = hintergrund;
+  g.fillRect(0, 0, 720, 900);
+  g.fillStyle = '#ff3333';
+  g.fillRect(0, 0, 720, 14);
+  g.fillStyle = '#111111';
+  g.font = "700 40px 'Space Grotesk', sans-serif";
+  let y = 90;
+  for (const z of umbrechen(g, titel, 640)) { g.fillText(z, 40, y); y += 48; }
+  y += 20;
+  g.font = "400 28px 'Space Grotesk', sans-serif";
+  for (const absatz of zeilen) {
+    for (const z of umbrechen(g, absatz, 640)) {
+      if (y > 860) break;
+      g.fillText(z, 40, y);
+      y += 38;
+    }
+    y += 22;
+  }
+  return cv.toDataURL('image/jpeg', 0.85);
+}
+
+function umbrechen(g: CanvasRenderingContext2D, text: string, breite: number): string[] {
+  const aus: string[] = [];
+  let zeile = '';
+  for (const wort of text.split(/\s+/)) {
+    const probe = zeile ? `${zeile} ${wort}` : wort;
+    if (g.measureText(probe).width > breite && zeile) { aus.push(zeile); zeile = wort; } else zeile = probe;
+  }
+  if (zeile) aus.push(zeile);
+  return aus;
+}
+
+/** Gemeinsamer Kopf aller Werkzeuge. */
+export function werkzeugKopf(name: string, rechts = ''): string {
+  return `
+    <div class="wz-kopf">
+      <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
+      <strong class="wz-name">${esc(name)} <span class="marke">Beta</span></strong>
+      ${rechts}
+    </div>`;
+}

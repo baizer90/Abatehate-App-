@@ -72,6 +72,58 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Mit „In eigenem Fenster“ öffnest du Stencla groß, zum Beispiel am Computer.',
     ],
   },
+  shoutout: {
+    titel: 'ShoutOut',
+    text: [
+      'Tippe auf „Aufnehmen“ und erzähl bis zu 30 Sekunden. Die Zeit läuft rückwärts.',
+      'Wähle eine Verfremdung (Tief, Hoch, Roboter, Flüstern), damit dich niemand an der Stimme erkennt.',
+      'Mit den Reglern schneidest du Anfang und Ende ab. „Anhören“ spielt die verfremdete Fassung.',
+      'Nenne keine Namen und keine Orte. Geteiltes hört sich die Moderation vorher an.',
+    ],
+  },
+  soundmixer: {
+    titel: 'Soundmixer',
+    text: [
+      'Nimm etwas auf oder lade eine eigene Aufnahme.',
+      'Verfremde sie, kürze Anfang und Ende und hör sie dir an.',
+      'Gespeichert wird nur die verfremdete Fassung, nie das Original.',
+    ],
+  },
+  swap: {
+    titel: 'Swap',
+    text: [
+      'Wähle eine Alltagssituation oder beschreibe eine eigene.',
+      'Erzähl sie zweimal: einmal so, wie du sie erlebt hast, und einmal aus der Sicht der anderen Person.',
+      'Die Hilfsfragen helfen beim zweiten Schritt. Du kannst schreiben oder sprechen.',
+      'Das Ergebnis wird eine Text-Karte, die du behalten oder im Forum teilen kannst.',
+    ],
+  },
+  colorado: {
+    titel: 'Colorado',
+    text: [
+      'Wähle ein Foto. Colorado findet die 5 bis 8 wichtigsten Farben.',
+      'Tippe ins Foto, um eine Farbe direkt aufzunehmen. Ist ein Farbfeld ausgewählt, wird es ersetzt.',
+      'Gespeicherte Paletten findest du im Atelier unter „Material“ und in CutUp bei den Farben.',
+    ],
+  },
+  match: {
+    titel: 'Match',
+    text: [
+      'Du bekommst ein Gegenüber, das du nicht kennst. Ihr habt dieselbe Aufgabe und 48 Stunden Zeit.',
+      'Erst wenn beide fertig sind, seht ihr beide Werke nebeneinander.',
+      'Danach entscheidet ihr: Danke, Kontakt anfragen oder gemeinsam teilen. Kontakt und Teilen nur, wenn beide zustimmen.',
+      'In der Beta ist das Gegenüber noch simuliert.',
+    ],
+  },
+  'ping-pong': {
+    titel: 'Ping-Pong',
+    text: [
+      'Ihr zeichnet abwechselnd: Jede Person setzt einen Strich, dann ist die andere dran.',
+      'Wähle Farbe und Dicke, zeichne einen Strich und tippe auf „Zug abgeben“.',
+      'Nach 10 Zügen oder mit „Fertig“ ist euer Bild fertig. Dann siehst du, wie es Strich für Strich entstanden ist.',
+      'In der Beta ist das Gegenüber noch simuliert.',
+    ],
+  },
   fragebogen: {
     titel: 'Fragebogen',
     text: ['Der Fragebogen ist anonym. Du musst dich nicht anmelden.', 'Jede Frage kannst du auch überspringen.'],

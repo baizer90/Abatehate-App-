@@ -33,7 +33,7 @@ create policy "Eigene Werke ändern" on werke for all using (auth.uid() = eigent
 create table freigaben (
   id uuid primary key default gen_random_uuid(),
   werk_id uuid not null references werke on delete cascade,
-  ziel text not null check (ziel in ('galerie','forum','remix','flip-galerie')),
+  ziel text not null check (ziel in ('galerie','forum','remix','flip-galerie','newsfeed')),
   status text not null default 'in_pruefung' check (status in ('in_pruefung','veroeffentlicht','abgelehnt')),
   erstellt timestamptz default now()
 );

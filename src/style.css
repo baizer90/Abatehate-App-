@@ -263,3 +263,37 @@ body.vollbild .fuss { display: none; }
 .wz-knopf span { font-size: 1.4rem; line-height: 1.1; }
 .wz-knopf:hover { background: var(--rot); color: var(--weiss); }
 .wz-einbettung { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--weiss); }
+
+/* ---------- Beta-Werkzeuge ---------- */
+.marke-beta { background: var(--rot); color: var(--weiss); }
+.wz-kopf .marke { margin-left: 6px; background: var(--rot); color: var(--weiss); }
+.seite > .wz-kopf { margin: -16px -16px 12px; }
+.stimme { margin: 12px 0; }
+.stimme-aufnahme { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.aufnahme-knopf.laeuft { background: var(--schwarz); border-color: var(--schwarz); }
+.stimme-zeit { font-size: 1.6rem; font-weight: 700; min-width: 3.5em; }
+.welle { width: 100%; height: 90px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--ecke); }
+.regler-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.regler-paar input { width: 100%; accent-color: var(--rot); border: 0; padding: 0; }
+.audio-spieler { width: 100%; margin: 8px 0; }
+.colorado-bild { display: block; width: 100%; height: auto; margin: 16px 0 4px; cursor: crosshair; touch-action: none; border: 1px solid var(--linie); }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 12px 0; }
+.farbfeld {
+  display: flex; align-items: flex-end; min-height: 80px; padding: 8px; border: 2px solid transparent; border-radius: var(--ecke);
+  font: 700 0.85rem 'Space Grotesk', monospace; text-transform: uppercase; cursor: pointer;
+}
+.farbfeld[aria-pressed='true'] { border-color: var(--rot); outline: 3px solid var(--schwarz); outline-offset: -5px; }
+.swap-schritt { border: 0; border-top: 1px solid var(--linie); padding: 16px 0; margin: 0; }
+.swap-schritt legend { font-weight: 700; font-size: 1.1rem; padding: 0; margin-bottom: 8px; }
+.swap-schritt textarea { width: 100%; padding: 10px; border: 2px solid var(--schwarz); border-radius: var(--ecke); }
+.hilfsfragen { color: var(--grau); margin: 0 0 8px; padding-left: 20px; }
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.paar figure { margin: 0; }
+.paar img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--linie); border-radius: var(--ecke); background: var(--flaeche); }
+.paar figcaption { font-weight: 700; margin-top: 4px; }
+.warten::after { content: ''; display: block; width: 40px; height: 6px; background: var(--rot); margin-top: 16px; animation: warten 1s infinite alternate; }
+@keyframes warten { from { width: 40px; } to { width: 160px; } }
+.wz-leiste .farbe { flex: none; align-self: center; }
+.wz-knopf[aria-pressed='true'] { background: var(--schwarz); color: var(--weiss); }
+.wz-leiste .knopf { flex: none; align-self: center; margin-left: 8px; }
+.wz-leiste .knopf:disabled { opacity: 0.4; cursor: default; }
