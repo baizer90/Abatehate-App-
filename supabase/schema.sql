@@ -77,6 +77,8 @@ create policy "Jeder darf melden" on meldungen for insert with check (true);
 create table forum_unterforen (
   id text primary key,                -- z. B. 'erfahrungen'
   bereich text not null,              -- z. B. 'Schubladendenken'
+  ebene text not null default 'projekte' check (ebene in ('treffpunkt','projekte','werkstatt','gruppen','aktionen')),
+  geschlossen boolean not null default false, -- Workshop-Raum: nur mit Zugangscode
   titel text not null,
   beschreibung text,
   reihenfolge int not null default 0
@@ -99,6 +101,7 @@ create table forum_beitraege (
   ueberschrift text,
   text text check (length(text) <= 2000),
   werk_id uuid references werke on delete set null, -- angehängtes Werk (CutUp, ShoutOut …)
+  antwort_auf uuid references forum_beitraege on delete set null, -- für den Antwort-Baum (Roots)
   status text not null default 'in-pruefung' check (status in ('in-pruefung','veroeffentlicht','abgelehnt')),
   erstellt timestamptz not null default now()
 );

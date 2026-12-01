@@ -2,7 +2,8 @@
 import { daten } from '../daten';
 import type { WerkVorschau } from '../daten/typen';
 import type { Params } from '../router';
-import { esc, meldung, sheet, wann } from '../ui/hilfen';
+import { esc, meldung, wann } from '../ui/hilfen';
+import { rootsZeigen } from '../werkzeuge/roots/roots';
 
 function werkKachel(w: WerkVorschau): string {
   return `
@@ -50,7 +51,7 @@ export async function remixSeite(el: HTMLElement): Promise<void> {
             <img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">
             <span class="werk-titel">${esc(w.titel)}</span>
             <span class="werk-von">${esc(w.pseudonym)}</span>
-            <a class="knopf" href="#/werkzeug/cutup?remix=${esc(w.id)}">Remixen</a>
+            <a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermalen</a>
           </div>`).join('')}
       </div>
     </div>`;
@@ -73,35 +74,17 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       <div class="knopf-reihe">
         <button class="knopf knopf-zweit" data-flashback>⏵ Flashback</button>
         <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
-        ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/cutup?remix=${esc(w.id)}">Remixen</a>` : ''}
+        ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermalen</a>` : ''}
       </div>
       <p><button class="knopf-text" data-melden>Melden</button></p>
     </div>`;
 
-  el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w));
+  el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
   el.querySelector('[data-flashback]')!.addEventListener('click', () => svgFlashback(el.querySelector('#werk-bild')!, w.bild));
   el.querySelector('[data-melden]')!.addEventListener('click', async () => {
     await daten.melden('werk', w.id);
     meldung('Danke. Die Moderation schaut sich das an.');
   });
-}
-
-/** Roots: woraus ist das Werk entstanden, und was ist daraus entstanden? */
-async function rootsZeigen(w: WerkVorschau): Promise<void> {
-  const alle = await daten.galerie();
-  const kette: WerkVorschau[] = [];
-  let aktuell: WerkVorschau | undefined = w;
-  while (aktuell) {
-    kette.unshift(aktuell);
-    aktuell = alle.find((x) => x.id === aktuell!.elternId);
-  }
-  const kinder = alle.filter((x) => x.elternId === w.id);
-  const knoten = (x: WerkVorschau, hier = false) =>
-    `<li class="${hier ? 'hier' : ''}"><img src="${esc(x.bild)}" alt=""><span><strong>${esc(x.titel)}</strong><br>${esc(x.pseudonym)}</span></li>`;
-  sheet('⑂ Roots', `
-    <p>So ist dieses Werk gewachsen:</p>
-    <ol class="roots">${kette.map((x) => knoten(x, x.id === w.id)).join('')}</ol>
-    ${kinder.length ? `<p>Daraus entstanden:</p><ol class="roots">${kinder.map((x) => knoten(x)).join('')}</ol>` : '<p>Noch hat niemand daran weitergemalt.</p>'}`);
 }
 
 /** Flashback für Beispielwerke: die Bausteine des Bildes erscheinen nacheinander. */

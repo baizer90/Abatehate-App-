@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { echoVorschlaege, genauer, markieren } from '../src/werkzeuge/echo/regeln';
+import { baum, familie, vorfahren, wurzeln } from '../src/werkzeuge/roots/baum';
+import { rasterMasse, umriss, zellName } from '../src/werkzeuge/rastara/raster';
+import { symmetrisch } from '../src/werkzeuge/sticker/symmetrie';
+
+describe('Echo: Satz entschärfen', () => {
+  it('markiert Verallgemeinerungen, Verstärker und Abwertungen', () => {
+    const arten = markieren('Die sind doch alle faul.').filter((s) => s.art).map((s) => `${s.text}:${s.art}`);
+    expect(arten).toEqual(['doch:verstaerker', 'alle:verallgemeinerung', 'faul:abwertung']);
+  });
+
+  it('macht Verallgemeinerungen weicher und Abwertungen zur Lücke', () => {
+    expect(genauer('Die aus dem Viertel sind doch alle gleich!')).toBe('Die aus dem Viertel sind manche gleich.');
+    expect(genauer('Mädchen können das eben nie.')).toBe('Mädchen können das selten.');
+    expect(genauer('Alle sind faul')).toBe('Manche sind […].');
+  });
+
+  it('liefert fünf Echos und wiederholt den Originalsatz nie wörtlich', () => {
+    const satz = 'Die sind alle kriminell.';
+    const v = echoVorschlaege(satz);
+    expect(v.map((x) => x.art)).toEqual(['genauer', 'ich', 'frage', 'umdrehen', 'gefuehl']);
+    v.forEach((x) => expect(x.text).not.toContain(satz.replace('.', '')));
+    v.forEach((x) => expect(x.text).not.toMatch(/kriminell/));
+  });
+});
+
+describe('Roots: Stammbaum', () => {
+  const liste = [
+    { id: 'a' }, { id: 'b', eltern: 'a' }, { id: 'c', eltern: 'a' }, { id: 'd', eltern: 'b' }, { id: 'x' },
+  ];
+
+  it('findet die Kette nach oben', () => {
+    expect(vorfahren(liste, 'd').map((x) => x.id)).toEqual(['a', 'b', 'd']);
+  });
+
+  it('baut den ganzen Baum vom Ursprung aus, Kinder in Listen-Reihenfolge', () => {
+    const f = familie(liste, 'd')!;
+    expect(f.wert.id).toBe('a');
+    expect(f.kinder.map((k) => k.wert.id)).toEqual(['b', 'c']);
+    expect(f.kinder[0].kinder[0].wert.id).toBe('d');
+    expect(f.kinder[0].kinder[0].tiefe).toBe(2);
+  });
+
+  it('übersteht Kreise und findet Wurzeln', () => {
+    const kreis = [{ id: 'p', eltern: 'q' }, { id: 'q', eltern: 'p' }];
+    expect(vorfahren(kreis, 'p').length).toBe(2);
+    expect(baum(kreis, 'p')).not.toBeNull();
+    expect(wurzeln(liste).map((x) => x.id)).toEqual(['a', 'x']);
+  });
+});
+
+describe('Rastara: Raster', () => {
+  it('benennt Kästchen wie einen Stadtplan', () => {
+    expect(zellName(0, 0)).toBe('A1');
+    expect(zellName(2, 4)).toBe('C5');
+    expect(zellName(26, 0)).toBe('AA1');
+  });
+
+  it('rechnet Wand- und Kästchengröße aus', () => {
+    const m = rasterMasse(1200, 900, 4, 200);
+    expect(m.zeilen).toBe(3);
+    expect(m.zelleCm).toBe(50);
+    expect(m.wandHoeheCm).toBe(150);
+    expect(rasterMasse(1000, 1100, 4, 100).zeilen).toBe(5);
+  });
+
+  it('Umriss findet Kanten', () => {
+    // 4x3-Bild: linke Hälfte schwarz, rechte weiß
+    const b = 4; const h = 3;
+    const d = new Uint8ClampedArray(b * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) d.set(x < 2 ? [0, 0, 0, 255] : [255, 255, 255, 255], (y * b + x) * 4);
+    const u = umriss(d, b, h);
+    expect(u[(1 * b + 1) * 4]).toBe(17); // Kante
+    expect(u[0]).toBe(255); // Rand bleibt weiß
+  });
+});
+
+describe('Sticker: Symmetrie', () => {
+  const strich = [{ x: 300, y: 100 }, { x: 350, y: 150 }];
+  const mitte = { x: 256, y: 256 };
+
+  it('liefert die richtige Zahl an Kopien', () => {
+    expect(symmetrisch(strich, 1, mitte).length).toBe(1);
+    expect(symmetrisch(strich, 2, mitte).length).toBe(2);
+    expect(symmetrisch(strich, 4, mitte).length).toBe(4);
+    expect(symmetrisch(strich, 8, mitte).length).toBe(8);
+  });
+
+  it('spiegelt an der senkrechten Mitte', () => {
+    const [, gespiegelt] = symmetrisch(strich, 2, mitte);
+    expect(gespiegelt[0]).toEqual({ x: 212, y: 100 });
+  });
+
+  it('alle Kopien haben denselben Abstand zur Mitte', () => {
+    const r = (p: { x: number; y: number }) => Math.hypot(p.x - mitte.x, p.y - mitte.y);
+    for (const k of symmetrisch(strich, 8, mitte)) expect(r(k[0])).toBeCloseTo(r(strich[0]), 6);
+  });
+});

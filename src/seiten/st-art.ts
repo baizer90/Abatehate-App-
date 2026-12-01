@@ -6,6 +6,8 @@ const GRUPPEN = [
   { bereich: 'create', titel: 'Create', text: 'Allein gestalten' },
   { bereich: 'collaborate', titel: 'Collaborate', text: 'Gemeinsam gestalten' },
   { bereich: 'collect', titel: 'Collect', text: 'Sammeln' },
+  { bereich: 'output', titel: 'Raus damit', text: 'An die Wand und in die Welt' },
+  { bereich: 'automatisch', titel: 'Läuft von selbst', text: 'An jedem Werk' },
 ] as const;
 
 export function startArtSeite(el: HTMLElement): void {

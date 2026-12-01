@@ -8,7 +8,7 @@ import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
 import { discoverSeite, remixSeite, werkSeite } from './seiten/discover';
 import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
-import { atelierSeite, flashbackSeite, werkAnsichtSeite } from './seiten/atelier';
+import { atelierSeite, werkAnsichtSeite } from './seiten/atelier';
 import { profilSeite, profilBereichSeite } from './seiten/profil';
 import { fragebogenSeite } from './seiten/fragebogen';
 import { baldSeite } from './seiten/bald';
@@ -21,6 +21,13 @@ import { swapSeite } from './werkzeuge/swap';
 import { coloradoSeite } from './werkzeuge/colorado/colorado';
 import { matchSeite } from './werkzeuge/collab/match';
 import { pingpongSeite } from './werkzeuge/collab/pingpong';
+import { remixSeite as remixWerkzeug } from './werkzeuge/remix';
+import { rastaraSeite } from './werkzeuge/rastara/rastara';
+import { rootsSeite } from './werkzeuge/roots/roots';
+import { flashbackSeite, flashbackWerkzeugSeite } from './werkzeuge/flashback';
+import { backstageAnsicht, backstageSeite } from './werkzeuge/backstage';
+import { echoSeite } from './werkzeuge/echo/echo';
+import { stickerSeite } from './werkzeuge/sticker/sticker';
 
 // ---------- Alle Adressen der App ----------
 const ROUTEN: Route[] = [
@@ -48,6 +55,14 @@ const ROUTEN: Route[] = [
   { muster: '/werkzeug/ping-pong', seite: pingpongSeite, reiter: 'st-art', hilfe: 'ping-pong', vollbild: true },
   { muster: '/werkzeug/flip', seite: flipSeite, reiter: 'st-art', hilfe: 'flip' },
   { muster: '/werkzeug/flip/:satz', seite: flipSatzSeite, reiter: 'st-art', hilfe: 'flip' },
+  { muster: '/werkzeug/remix', seite: remixWerkzeug, reiter: 'st-art', hilfe: 'remix', vollbild: true },
+  { muster: '/werkzeug/rastara', seite: rastaraSeite, reiter: 'st-art', hilfe: 'rastara' },
+  { muster: '/werkzeug/roots', seite: rootsSeite, reiter: 'st-art', hilfe: 'roots' },
+  { muster: '/werkzeug/flashback', seite: flashbackWerkzeugSeite, reiter: 'st-art', hilfe: 'flashback' },
+  { muster: '/werkzeug/backstage', seite: backstageSeite, reiter: 'st-art', hilfe: 'backstage' },
+  { muster: '/werkzeug/echo', seite: echoSeite, reiter: 'st-art', hilfe: 'echo' },
+  { muster: '/werkzeug/sticker', seite: stickerSeite, reiter: 'st-art', hilfe: 'sticker', vollbild: true },
+  { muster: '/backstage/:id', seite: backstageAnsicht, hilfe: 'backstage' },
   { muster: '/werkzeug/:id', seite: baldSeite, reiter: 'st-art', hilfe: 'bald' },
 ];
 
@@ -82,6 +97,8 @@ document.querySelector('.hilfe-knopf')!.addEventListener('click', () => hilfeZei
 async function zeigen(): Promise<void> {
   if (typeof aufraeumen === 'function') aufraeumen();
   aufraeumen = undefined;
+  // Offene Fenster (Sheets) gehören zur alten Seite und werden beim Seitenwechsel geschlossen.
+  document.querySelectorAll('.sheet-huelle').forEach((h) => h.remove());
 
   const treffer = finde(ROUTEN, location.hash) ?? finde(ROUTEN, '#/')!;
   const { route, params } = treffer;

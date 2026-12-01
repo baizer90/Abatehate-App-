@@ -8,7 +8,7 @@ import type {
   Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
-import { FORUM_BEREICHE, forumDaten } from './forum-beispiel';
+import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
 
 const SCHLUESSEL = {
   werke: 'abate.werke',
@@ -16,6 +16,7 @@ const SCHLUESSEL = {
   fragebogen: 'abate.fragebogen',
   vorschlaege: 'abate.satzvorschlaege',
   forum: 'abate.forum', // eigene Forumsbeiträge (warten auf Moderation)
+  raeume: 'abate.forum-raeume', // geöffnete Workshop-Räume auf diesem Gerät
 };
 
 /** Zeitpunkt vor x Stunden als ISO-Text. */
@@ -124,8 +125,12 @@ export class BeispielDatenquelle implements Datenquelle {
       return w ? { titel: w.titel, bild: w.bild, werkzeug: w.werkzeug } : null;
     });
     const eigen = this.lies<{ themen: ForumThema[]; beitraege: ForumBeitrag[] }>(SCHLUESSEL.forum, { themen: [], beitraege: [] });
-    const themen = [...basis.themen, ...eigen.themen];
-    const beitraege = [...basis.beitraege, ...eigen.beitraege];
+    // Themen aus geschlossenen Räumen nur zeigen, wenn der Raum auf diesem Gerät geöffnet wurde.
+    const offen = this.lies<string[]>(SCHLUESSEL.raeume, []);
+    const zu = new Set(FORUM_BEREICHE.flatMap((b) => b.unterforen).filter((u) => u.geschlossen && !offen.includes(u.id)).map((u) => u.id));
+    const themen = [...basis.themen, ...eigen.themen].filter((t) => !zu.has(t.unterforumId));
+    const sichtbar = new Set(themen.map((t) => t.id));
+    const beitraege = [...basis.beitraege, ...eigen.beitraege].filter((b) => sichtbar.has(b.themaId));
     // „Letzter Beitrag“ aus den Beiträgen bestimmen (nur Datum und Pseudonym, keine Zähler)
     for (const t of themen) {
       const b = beitraege.filter((x) => x.themaId === t.id).sort((x, y) => y.zeit.localeCompare(x.zeit))[0];
@@ -179,13 +184,20 @@ export class BeispielDatenquelle implements Datenquelle {
     const audio = (w.daten as { audio?: string } | null)?.audio;
     return { titel: w.titel, bild: w.vorschau, werkzeug: w.werkzeug, ...(audio ? { audio } : {}) };
   }
-  async forumAntworten(themaId: string, text: string, werkId?: string): Promise<ForumBeitrag> {
+  private archiviert(unterforumId: string): boolean {
+    return !!FORUM_BEREICHE.find((b) => b.unterforen.some((u) => u.id === unterforumId))?.projekt?.archiviert;
+  }
+  async forumAntworten(themaId: string, text: string, werkId?: string, antwortAuf?: string): Promise<ForumBeitrag> {
     const pseudonym = await this.forumAutor();
     if (!text.trim() && !werkId) throw new Error('Schreib etwas oder hänge ein Werk an.');
+    const thema = this.forumAlles().themen.find((t) => t.id === themaId);
+    if (!thema) throw new Error('Dieses Thema gibt es nicht.');
+    if (this.archiviert(thema.unterforumId)) throw new Error('Dieses Projekt ist abgeschlossen. Du kannst noch lesen, aber nicht mehr antworten.');
     const eigen = this.lies<{ themen: ForumThema[]; beitraege: ForumBeitrag[] }>(SCHLUESSEL.forum, { themen: [], beitraege: [] });
     const b: ForumBeitrag = {
       id: `eigen-${Date.now().toString(36)}`, themaId, pseudonym, zeit: new Date(this.uhr()).toISOString(),
       text: text.trim().slice(0, 2000), werk: await this.werkAnhang(werkId), inPruefung: true,
+      ...(antwortAuf ? { antwortAuf } : {}),
     };
     eigen.beitraege.push(b);
     this.schreib(SCHLUESSEL.forum, eigen);
@@ -194,6 +206,7 @@ export class BeispielDatenquelle implements Datenquelle {
   async forumThemaStarten(unterforumId: string, titel: string, text: string, werkId?: string): Promise<ForumThema> {
     const pseudonym = await this.forumAutor();
     if (!titel.trim()) throw new Error('Bitte gib deinem Thema einen Titel.');
+    if (this.archiviert(unterforumId)) throw new Error('Dieses Projekt ist abgeschlossen.');
     const zeit = new Date(this.uhr()).toISOString();
     const t: ForumThema = {
       id: `eigen-thema-${Date.now().toString(36)}`, unterforumId, titel: titel.trim().slice(0, 100), pseudonym, zeit,
@@ -207,6 +220,18 @@ export class BeispielDatenquelle implements Datenquelle {
     });
     this.schreib(SCHLUESSEL.forum, eigen);
     return t;
+  }
+
+  async forumRaumOffen(unterforumId: string): Promise<boolean> {
+    const u = FORUM_BEREICHE.flatMap((b) => b.unterforen).find((x) => x.id === unterforumId);
+    return !!u && (!u.geschlossen || this.lies<string[]>(SCHLUESSEL.raeume, []).includes(unterforumId));
+  }
+  async forumRaumOeffnen(unterforumId: string, code: string): Promise<boolean> {
+    // Im Betrieb prüft der Server den Code der Workshop-Leitung. Hier gibt es einen Beispielcode.
+    if (code.trim().toUpperCase() !== BEISPIEL_RAUMCODE) return false;
+    const offen = this.lies<string[]>(SCHLUESSEL.raeume, []);
+    if (!offen.includes(unterforumId)) this.schreib(SCHLUESSEL.raeume, [...offen, unterforumId]);
+    return true;
   }
 
   // ---------- Flip ----------

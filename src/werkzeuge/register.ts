@@ -1,4 +1,4 @@
-// Der Baukasten: alle 14 Werkzeuge an einer Stelle.
+// Der Baukasten: alle Werkzeuge an einer Stelle (14 geplante + 2 neue Ideen: Echo und Sticker).
 //
 // Jedes Werkzeug ist ein Baustein. "status" sagt, ob er im Prototyp schon läuft.
 // Ein neues Werkzeug einbauen = hier den Status ändern und in src/main.ts
@@ -32,18 +32,20 @@ export const WERKZEUGE: Werkzeug[] = [
   { id: 'stencla', name: 'Stencla', auchGenannt: 'Schablonen', kurz: 'Foto rein, Sprühschablonen raus.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/stencla', phase: 'v1.0 Mai 2027', symbol: '◧' },
   { id: 'swap', name: 'Swap', auchGenannt: 'Perspektivwechsel', kurz: 'Ein Motiv aus einem anderen Blickwinkel neu gestalten.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/swap', phase: 'Pilot 2027', symbol: '⟲' },
   { id: 'soundmixer', name: 'Soundmixer', auchGenannt: 'Stimmverfremder', kurz: 'Hörstück aus Stimme, Geräuschen und Musik mischen.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/soundmixer', phase: 'Pilot 2027 (Verfremdung)', symbol: '♫' },
-  { id: 'remix', name: 'Remix', auchGenannt: 'Weitermalen', kurz: 'Ein freigegebenes Werk weitermalen.', bereich: 'create', status: 'aktiv', ziel: '#/discover/remix', phase: 'Ausbau', symbol: '↻' },
+  { id: 'remix', name: 'Remix', auchGenannt: 'Weitermalen', kurz: 'Ein freigegebenes Werk weitermalen, auch über den Rand hinaus.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/remix', phase: 'Ausbau', symbol: '↻' },
+  { id: 'echo', name: 'Echo', auchGenannt: 'Satz entschärfen', kurz: 'Einen verletzenden Satz anonym entschärft zurückgeben.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/echo', phase: 'neue Idee', symbol: '◌' },
   // Collaborate: gemeinsam
   { id: 'match', name: 'Match', auchGenannt: 'Kunst-Tandem', kurz: 'Zu zweit an einem Werk arbeiten.', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/match', phase: 'Ausbau', symbol: '⚭' },
   { id: 'ping-pong', name: 'Ping-Pong', auchGenannt: 'Linie zur Linie', kurz: 'Abwechselnd eine Linie zeichnen.', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/ping-pong', phase: 'Ausbau', symbol: '⌇' },
   // Collect: sammeln
   { id: 'shoutout', name: 'ShoutOut', auchGenannt: '30 Sekunden Stimme', kurz: 'Eine kurze Sprachnachricht zu deinem Werk.', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/shoutout', phase: 'Pilot 2027', symbol: '◉' },
   { id: 'colorado', name: 'Colorado', auchGenannt: 'Farbpalette', kurz: 'Farben aus Fotos sammeln.', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/colorado', phase: 'ab 2028', symbol: '◐' },
+  { id: 'sticker', name: 'Sticker', auchGenannt: 'Eigenes Zeichen', kurz: 'Dein Zeichen als Reaktion im Forum, statt eines Likes.', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/sticker', phase: 'neue Idee', symbol: '✺' },
   // Output und automatische Bausteine
-  { id: 'rastara', name: 'Rastara', auchGenannt: 'Raster', kurz: 'Ein Bild mit Raster auf die Wand übertragen.', bereich: 'output', status: 'bald', phase: 'ab 2028', symbol: '▦' },
-  { id: 'backstage', name: 'Backstage', auchGenannt: 'QR und AR', kurz: 'QR-Code am Werk führt zur Geschichte dahinter.', bereich: 'output', status: 'bald', phase: 'ab 2028', symbol: '⌗' },
-  { id: 'flashback', name: 'Flashback', auchGenannt: 'Zeitraffer', kurz: 'Zeigt automatisch, wie ein Werk entstanden ist.', bereich: 'automatisch', status: 'aktiv', ziel: '#/atelier', phase: 'automatisch', symbol: '⏵' },
-  { id: 'roots', name: 'Roots', auchGenannt: 'Versionsbaum', kurz: 'Stammbaum: woraus ein Werk entstanden ist.', bereich: 'automatisch', status: 'aktiv', ziel: '#/discover', phase: 'Knopf an jedem Werk', symbol: '⑂' },
+  { id: 'rastara', name: 'Rastara', auchGenannt: 'Raster', kurz: 'Ein Bild mit Raster Kästchen für Kästchen auf die Wand bringen.', bereich: 'output', status: 'aktiv', beta: true, ziel: '#/werkzeug/rastara', phase: 'ab 2028', symbol: '▦' },
+  { id: 'backstage', name: 'Backstage', auchGenannt: 'QR und AR', kurz: 'QR-Code am Werk führt zur Geschichte dahinter. Mit AR-Probe an der Wand.', bereich: 'output', status: 'aktiv', beta: true, ziel: '#/werkzeug/backstage', phase: 'ab 2028', symbol: '⌗' },
+  { id: 'flashback', name: 'Flashback', auchGenannt: 'Zeitraffer', kurz: 'Zeigt automatisch, wie ein Werk entstanden ist. Auch als Video.', bereich: 'automatisch', status: 'aktiv', beta: true, ziel: '#/werkzeug/flashback', phase: 'automatisch', symbol: '⏵' },
+  { id: 'roots', name: 'Roots', auchGenannt: 'Versionsbaum', kurz: 'Stammbaum: woraus ein Werk entstanden ist und was daraus wächst.', bereich: 'automatisch', status: 'aktiv', beta: true, ziel: '#/werkzeug/roots', phase: 'Knopf an jedem Werk', symbol: '⑂' },
 ];
 
 export function werkzeug(id: string): Werkzeug | undefined {
