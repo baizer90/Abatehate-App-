@@ -1,56 +1,418 @@
-// Platzhalter für die spätere Anbindung an Supabase (Frankfurt).
+// Datenquelle mit Supabase (Projekt in Frankfurt, Tabellen: supabase/migrations/).
 //
-// So geht es weiter (ab ca. Januar 2027, Umsetzungsplan Schritt 2.1):
-//   1. In Supabase das Projekt "abatehate-test" anlegen, Region Central EU (Frankfurt).
-//   2. supabase/schema.sql im SQL-Editor von Supabase ausführen.
-//   3. npm install @supabase/supabase-js
-//   4. Hier jede Methode mit einer Abfrage füllen, z. B.:
-//        const { data } = await this.db.from('werke').select('*').eq('eigentuemer', uid);
-//   5. Adresse und Schlüssel in die Datei .env.local eintragen (siehe README).
-//
-// Bis dahin meldet jede Methode einen verständlichen Fehler.
+// So funktioniert es:
+// - Anmeldung per E-Mail: Man bekommt einen Code und einen Link. Kein Passwort.
+//   Nach außen sieht man nur das Pseudonym. Die E-Mail steht nur bei Supabase (auth.users).
+// - Eigene Werke, Teilen, Forum, Flip-Sätze, Fragebogen und Meldungen gehen in die Datenbank.
+// - Alles, was es noch nicht in der Datenbank gibt (Newsfeed, Nachrichten, Kontakte,
+//   Gruppen, Beispiel-Werke in der Galerie), kommt weiter aus den Beispieldaten.
+// - Ist Supabase nicht erreichbar (kein Netz, Tabellen fehlen noch), springt die App
+//   von selbst auf die Beispieldaten auf dem Gerät um. Nichts geht kaputt.
 
-import type { Datenquelle } from './datenquelle';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { BeispielDatenquelle } from './beispiel';
+import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
+import {
+  fehlerText, istNichtErreichbar, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
+} from './supabase-hilfen';
+import type {
+  AnmeldeErgebnis, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau,
+} from './typen';
 
-const NOCH_NICHT = 'Supabase ist noch nicht angeschlossen. Siehe src/daten/supabase.ts.';
+/** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
+export type ClientFabrik = () => Promise<SupabaseClient>;
 
-function fehlt(): never {
-  throw new Error(NOCH_NICHT);
+const WUNSCH_PSEUDONYM = 'abate.pseudonym-wunsch';
+/** Nach so vielen Millisekunden ohne Antwort gilt Supabase als nicht erreichbar. */
+const WARTEZEIT = 10_000;
+/** Nach einem Ausfall wird es nach einer Minute wieder versucht. */
+const NEUER_VERSUCH = 60_000;
+
+const BEITRAG_FELDER = 'id, thema_id, team, ueberschrift, text, status, erstellt, antwort_auf, werk_id, '
+  + 'profil:profile(pseudonym), werk:werke(titel, vorschau, werkzeug, audio:daten->>audio)';
+const THEMA_FELDER = 'id, unterforum_id, titel, team, schlagwoerter, status, erstellt, profil:profile(pseudonym), '
+  + 'forum_beitraege(erstellt, team, status, profil:profile(pseudonym))';
+const VORSCHAU_FELDER = 'id, titel, werkzeug, vorschau, erstellt, satz_id, eltern_id, profil:profile(pseudonym), freigaben!inner(ziel, status)';
+
+/** Antwort von Supabase prüfen: Fehler werden zu verständlichen deutschen Meldungen. */
+function pruef<T>(antwort: { data: T; error: { code?: string; message: string } | null }): T {
+  if (antwort.error) throw new SupabaseFehler(antwort.error.code, antwort.error.message);
+  return antwort.data;
 }
 
-export class SupabaseDatenquelle implements Datenquelle {
-  readonly name = 'Supabase';
+export class SupabaseDatenquelle extends BeispielDatenquelle {
+  override readonly echteAnmeldung = true;
+  private client?: Promise<SupabaseClient>;
+  private ausfallSeit = 0;
+  private profilMerker?: { uid: string; profil: Profil };
 
-  constructor(readonly url: string, readonly schluessel: string) {}
+  constructor(readonly url: string, readonly schluessel: string, speicher: Storage, private fabrik?: ClientFabrik, uhr: () => number = Date.now) {
+    super(speicher, uhr);
+  }
 
-  sparkDesTages = fehlt;
-  feed = fehlt;
-  galerie = fehlt;
-  remixWerke = fehlt;
-  werkVorschau = fehlt;
-  forumBereiche = fehlt;
-  forumThemen = fehlt;
-  forumThema = fehlt;
-  forumSuchen = fehlt;
-  forumAntworten = fehlt;
-  forumThemaStarten = fehlt;
-  forumRaumOffen = fehlt;
-  forumRaumOeffnen = fehlt;
-  flipSaetze = fehlt;
-  flipGalerie = fehlt;
-  satzVorschlagen = fehlt;
-  meineWerke = fehlt;
-  werk = fehlt;
-  werkSpeichern = fehlt;
-  werkLoeschen = fehlt;
-  werkTeilen = fehlt;
-  profil = fehlt;
-  anmelden = fehlt;
-  abmelden = fehlt;
-  nachrichten = fehlt;
-  einladungen = fehlt;
-  kontakte = fehlt;
-  gruppen = fehlt;
-  melden = fehlt;
-  fragebogenSenden = fehlt;
+  override get name(): string {
+    return this.offline() ? 'Beispieldaten (Supabase gerade nicht erreichbar)' : 'Supabase';
+  }
+
+  private offline(): boolean {
+    return this.ausfallSeit > 0 && this.uhr() - this.ausfallSeit < NEUER_VERSUCH;
+  }
+
+  // ---------- Verbindung ----------
+  private db(): Promise<SupabaseClient> {
+    if (!this.client) {
+      this.client = (this.fabrik ?? (() => this.echterClient()))();
+      this.client.catch(() => { this.client = undefined; });
+    }
+    return this.client;
+  }
+
+  private async echterClient(): Promise<SupabaseClient> {
+    // Erst laden, wenn es gebraucht wird: Die Beispieldaten-App bleibt klein.
+    const { createClient } = await import('@supabase/supabase-js');
+    const hatteCode = new URLSearchParams(location.search).has('code');
+    const client = createClient(this.url, this.schluessel, {
+      auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'abate.anmeldung' },
+      db: { retry: false }, // kein langes Warten: bei Ausfall gleich die Beispieldaten
+      global: {
+        fetch: (eingabe, init) => fetch(eingabe, { ...init, signal: init?.signal ?? AbortSignal.timeout(WARTEZEIT) }),
+      },
+    });
+    if (hatteCode) {
+      // Man kommt über den Link aus der E-Mail: Anmeldung abschließen, Adresse aufräumen, zum Profil.
+      await client.auth.getSession();
+      history.replaceState(null, '', location.pathname + '#/profil');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    }
+    return client;
+  }
+
+  /**
+   * Erst Supabase versuchen. Ist es nicht erreichbar, die Beispieldaten nehmen.
+   * Andere Fehler (z. B. "Das darfst du nicht") werden als Meldung weitergegeben.
+   */
+  private async mit<T>(online: (db: SupabaseClient) => Promise<T>, ersatz: () => Promise<T>): Promise<T> {
+    if (this.offline()) return ersatz();
+    try {
+      const ergebnis = await online(await this.db());
+      this.ausfallSeit = 0;
+      return ergebnis;
+    } catch (fehler) {
+      if (istNichtErreichbar(fehler)) {
+        if (!this.ausfallSeit) console.warn('Supabase nicht erreichbar, nutze Beispieldaten.', fehler);
+        this.ausfallSeit = this.uhr();
+        return ersatz();
+      }
+      throw new Error(fehlerText(fehler));
+    }
+  }
+
+  /** ID der angemeldeten Person oder null. Fragt nicht im Netz nach (liest die gespeicherte Sitzung). */
+  private async uid(db: SupabaseClient): Promise<string | null> {
+    const { data } = await db.auth.getSession();
+    return data.session?.user.id ?? null;
+  }
+
+  private async mussAngemeldetSein(db: SupabaseClient): Promise<string> {
+    const uid = await this.uid(db);
+    if (!uid || !(await this.profil())) throw new Error('Zum Schreiben brauchst du ein Pseudonym. Melde dich unter Profil an.');
+    return uid;
+  }
+
+  // ---------- Profil und Anmeldung ----------
+  override async profil(): Promise<Profil | null> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return null;
+      if (this.profilMerker?.uid === uid) return this.profilMerker.profil;
+      let zeile = pruef(await db.from('profile').select('pseudonym, erstellt').eq('id', uid).maybeSingle()) as { pseudonym: string; erstellt: string } | null;
+      if (!zeile) zeile = await this.profilAnlegen(db);
+      const profil: Profil = { pseudonym: zeile.pseudonym, angemeldetSeit: zeile.erstellt };
+      this.profilMerker = { uid, profil };
+      return profil;
+    }, async () => null);
+  }
+
+  /** Beim ersten Anmelden: Profil mit dem gewünschten Pseudonym anlegen (ist es vergeben, mit Zahl dahinter). */
+  private async profilAnlegen(db: SupabaseClient): Promise<{ pseudonym: string; erstellt: string }> {
+    const wunsch = this.lies<string | null>(WUNSCH_PSEUDONYM, null) ?? `Mitglied${Math.floor(Math.random() * 9000 + 1000)}`;
+    for (let versuch = 0; versuch < 5; versuch++) {
+      const pseudonym = versuch === 0 ? wunsch : pseudonymVariante(wunsch);
+      const antwort = await db.from('profile').insert({ pseudonym }).select('pseudonym, erstellt').single();
+      if (!antwort.error) {
+        this.speicher.removeItem(WUNSCH_PSEUDONYM);
+        return antwort.data as { pseudonym: string; erstellt: string };
+      }
+      if (antwort.error.code !== '23505') pruef(antwort); // anderer Fehler als "schon vergeben"
+    }
+    throw new Error('Wir konnten kein freies Pseudonym finden. Bitte wähle ein anderes.');
+  }
+
+  override async anmelden(pseudonym: string, emailOderCode: string): Promise<AnmeldeErgebnis> {
+    const name = pseudonym.trim();
+    const email = emailOderCode.trim();
+    const problem = pseudonymPruefen(name);
+    if (problem) throw new Error(problem);
+    if (!email.includes('@')) {
+      throw new Error('Zugangscodes vom Partnerort kommen bald. Bitte melde dich vorerst mit deiner E-Mail-Adresse an.');
+    }
+    if (this.offline()) throw new Error('Die Anmeldung ist gerade nicht erreichbar. Gestalten geht trotzdem, gespeichert wird auf diesem Gerät.');
+    this.schreib(WUNSCH_PSEUDONYM, name);
+    try {
+      const db = await this.db();
+      const { error } = await db.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname },
+      });
+      if (error) throw new SupabaseFehler(error.code, error.message, error.status);
+    } catch (fehler) {
+      if (istNichtErreichbar(fehler)) throw new Error('Die Anmeldung ist gerade nicht erreichbar. Bitte versuch es später noch einmal.');
+      throw new Error(fehlerText(fehler));
+    }
+    return { art: 'code-gesendet' };
+  }
+
+  override async codePruefen(email: string, code: string): Promise<Profil> {
+    const db = await this.db();
+    const { error } = await db.auth.verifyOtp({ email: email.trim(), token: code.replace(/\s/g, ''), type: 'email' });
+    if (error) throw new Error(istNichtErreichbar(error) ? 'Keine Verbindung. Bitte versuch es gleich noch einmal.' : 'Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen schicken.');
+    const profil = await this.profil();
+    if (!profil) throw new Error('Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.');
+    return profil;
+  }
+
+  override async abmelden(): Promise<void> {
+    this.profilMerker = undefined;
+    try {
+      await (await this.db()).auth.signOut({ scope: 'local' });
+    } catch {
+      // Ohne Netz: die gespeicherte Sitzung trotzdem vergessen.
+    }
+    this.speicher.removeItem('abate.anmeldung');
+    await super.abmelden();
+  }
+
+  // ---------- Eigene Werke (Atelier) ----------
+  override async meineWerke(): Promise<Werk[]> {
+    const lokal = await super.meineWerke();
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return lokal;
+      const zeilen = pruef(await db.from('werke').select('*, freigaben(ziel, status)').eq('eigentuemer', uid)) as WerkZeile[];
+      const online = zeilen.map(zuWerk);
+      const ids = new Set(online.map((w) => w.id));
+      return [...online, ...lokal.filter((w) => !ids.has(w.id))].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
+    }, async () => lokal);
+  }
+
+  override async werk(id: string): Promise<Werk | null> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (uid) {
+        const zeile = pruef(await db.from('werke').select('*, freigaben(ziel, status)').eq('id', id).eq('eigentuemer', uid).maybeSingle()) as WerkZeile | null;
+        if (zeile) return zuWerk(zeile);
+      }
+      return super.werk(id);
+    }, () => super.werk(id));
+  }
+
+  override async werkSpeichern(werk: Werk): Promise<Werk> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid || !(await this.profil())) return super.werkSpeichern(werk); // nicht angemeldet: auf dem Gerät
+      const geaendert = new Date(this.uhr()).toISOString();
+      const felder = {
+        titel: werk.titel.slice(0, 120), werkzeug: werk.werkzeug, daten: werk.daten ?? null, bilder: werk.bilder ?? {},
+        verlauf: werk.verlauf ?? [], vorschau: werk.vorschau || null, satz_id: werk.satzId ?? null, eltern_id: werk.elternId ?? null, geaendert,
+      };
+      const geaendertZeilen = pruef(await db.from('werke').update(felder).eq('id', werk.id).eq('eigentuemer', uid).select('id')) as { id: string }[];
+      if (!geaendertZeilen.length) pruef(await db.from('werke').insert({ id: werk.id, ...felder }).select('id'));
+      await super.werkLoeschen(werk.id); // liegt jetzt sicher in der Datenbank
+      return { ...werk, geaendert };
+    }, () => super.werkSpeichern(werk));
+  }
+
+  override async werkLoeschen(id: string): Promise<void> {
+    await super.werkLoeschen(id);
+    await this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (uid) pruef(await db.from('werke').delete().eq('id', id).eq('eigentuemer', uid));
+    }, async () => undefined);
+  }
+
+  /** Teilen = Freigabe "in Prüfung". Sichtbar wird es erst, wenn die Moderation es freigibt. */
+  override async werkTeilen(id: string, ziel: TeilZiel): Promise<void> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.werkTeilen(id, ziel);
+      await this.insDatenbank(db, id);
+      const antwort = await db.from('freigaben').insert({ werk_id: id, ziel });
+      if (antwort.error && antwort.error.code !== '23505') pruef(antwort); // schon geteilt: in Ordnung
+    }, () => super.werkTeilen(id, ziel));
+  }
+
+  /** Ein Werk, das noch nur auf dem Gerät liegt, in die Datenbank übernehmen. */
+  private async insDatenbank(db: SupabaseClient, id: string): Promise<void> {
+    const vorhanden = pruef(await db.from('werke').select('id').eq('id', id).maybeSingle());
+    if (vorhanden) return;
+    const lokal = await super.werk(id);
+    if (!lokal) throw new Error('Werk nicht gefunden.');
+    await this.werkSpeichern(lokal);
+  }
+
+  // ---------- Öffentliche Werke (nur freigegebene, nur Pseudonym) ----------
+  private async freigegebeneWerke(db: SupabaseClient): Promise<WerkVorschau[]> {
+    const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
+      .eq('freigaben.status', 'veroeffentlicht').order('erstellt', { ascending: false }).limit(60)) as unknown as VorschauZeile[];
+    return zeilen.map(zuWerkVorschau);
+  }
+
+  override async galerie(): Promise<WerkVorschau[]> {
+    const beispiele = await super.galerie();
+    return this.mit(async (db) => [...(await this.freigegebeneWerke(db)), ...beispiele]
+      .sort((a, b) => b.zeit.localeCompare(a.zeit)), async () => beispiele);
+  }
+
+  override async werkVorschau(id: string): Promise<WerkVorschau | null> {
+    return this.mit(async (db) => {
+      const zeile = pruef(await db.from('werke').select(VORSCHAU_FELDER.replace('!inner', ''))
+        .eq('id', id).maybeSingle()) as unknown as VorschauZeile | null;
+      return zeile ? zuWerkVorschau(zeile) : super.werkVorschau(id);
+    }, () => super.werkVorschau(id));
+  }
+
+  // ---------- Forum ----------
+  private async alleThemen(db: SupabaseClient, unterforumId?: string): Promise<ForumThema[]> {
+    let abfrage = db.from('forum_themen').select(THEMA_FELDER);
+    if (unterforumId) abfrage = abfrage.eq('unterforum_id', unterforumId);
+    const zeilen = pruef(await abfrage) as unknown as ThemaZeile[];
+    return zeilen.filter((z) => z.status !== 'abgelehnt').map((z) => zuThema(z, TEAM))
+      .sort((a, b) => b.letzter.zeit.localeCompare(a.letzter.zeit)); // neueste Aktivität zuerst, keine Rangliste
+  }
+
+  override async forumBereiche(): Promise<ForumBereich[]> {
+    return this.mit(async (db) => {
+      const themen = await this.alleThemen(db);
+      return FORUM_BEREICHE.map((b) => ({
+        ...b,
+        unterforen: b.unterforen.map((u) => {
+          const t = themen.find((x) => x.unterforumId === u.id);
+          return { ...u, letzter: t ? { pseudonym: t.letzter.pseudonym, zeit: t.letzter.zeit, themaId: t.id } : undefined };
+        }),
+      }));
+    }, () => super.forumBereiche());
+  }
+
+  override async forumThemen(unterforumId: string): Promise<ForumThema[]> {
+    return this.mit((db) => this.alleThemen(db, unterforumId), () => super.forumThemen(unterforumId));
+  }
+
+  override async forumThema(themaId: string): Promise<ForumThemaAnsicht | null> {
+    return this.mit(async (db) => {
+      const zeile = pruef(await db.from('forum_themen').select(THEMA_FELDER).eq('id', themaId).maybeSingle()) as unknown as ThemaZeile | null;
+      if (!zeile || zeile.status === 'abgelehnt') return null;
+      const thema = zuThema(zeile, TEAM);
+      const bereich = FORUM_BEREICHE.find((b) => b.unterforen.some((u) => u.id === thema.unterforumId));
+      const unterforum = bereich?.unterforen.find((u) => u.id === thema.unterforumId);
+      if (!bereich || !unterforum) return null;
+      const beitraege = (pruef(await db.from('forum_beitraege').select(BEITRAG_FELDER).eq('thema_id', themaId)
+        .order('erstellt', { ascending: true })) as unknown as BeitragZeile[])
+        .filter((b) => b.status !== 'abgelehnt').map((b) => zuBeitrag(b, TEAM));
+      return { bereich, unterforum, thema, beitraege };
+    }, () => super.forumThema(themaId));
+  }
+
+  override async forumSuchen(text: string): Promise<ForumThema[]> {
+    const q = text.trim().replace(/[%_\\,()]/g, ' ').trim();
+    if (!q) return [];
+    return this.mit(async (db) => {
+      const treffer = pruef(await db.from('forum_beitraege').select('thema_id').ilike('text', `%${q}%`).limit(100)) as { thema_id: string }[];
+      const ids = new Set(treffer.map((t) => t.thema_id));
+      const klein = q.toLowerCase();
+      return (await this.alleThemen(db)).filter((t) => ids.has(t.id) || t.titel.toLowerCase().includes(klein));
+    }, () => super.forumSuchen(text));
+  }
+
+  private istArchiviert(unterforumId: string): boolean {
+    return !!FORUM_BEREICHE.find((b) => b.unterforen.some((u) => u.id === unterforumId))?.projekt?.archiviert;
+  }
+
+  override async forumAntworten(themaId: string, text: string, werkId?: string, antwortAuf?: string): Promise<ForumBeitrag> {
+    return this.mit(async (db) => {
+      await this.mussAngemeldetSein(db);
+      if (!text.trim() && !werkId) throw new Error('Schreib etwas oder hänge ein Werk an.');
+      if (werkId) await this.werkTeilen(werkId, 'forum');
+      const zeile = pruef(await db.from('forum_beitraege').insert({
+        thema_id: themaId, text: text.trim().slice(0, 2000), werk_id: werkId ?? null, antwort_auf: antwortAuf ?? null,
+      }).select(BEITRAG_FELDER).single()) as unknown as BeitragZeile;
+      return zuBeitrag(zeile, TEAM);
+    }, () => super.forumAntworten(themaId, text, werkId, antwortAuf));
+  }
+
+  override async forumThemaStarten(unterforumId: string, titel: string, text: string, werkId?: string): Promise<ForumThema> {
+    return this.mit(async (db) => {
+      await this.mussAngemeldetSein(db);
+      if (!titel.trim()) throw new Error('Bitte gib deinem Thema einen Titel.');
+      if (this.istArchiviert(unterforumId)) throw new Error('Dieses Projekt ist abgeschlossen.');
+      const neu = pruef(await db.from('forum_themen').insert({ unterforum_id: unterforumId, titel: titel.trim().slice(0, 100) })
+        .select('id').single()) as { id: string };
+      if (werkId) await this.werkTeilen(werkId, 'forum');
+      pruef(await db.from('forum_beitraege').insert({ thema_id: neu.id, text: text.trim().slice(0, 2000), werk_id: werkId ?? null }));
+      const zeile = pruef(await db.from('forum_themen').select(THEMA_FELDER).eq('id', neu.id).single()) as unknown as ThemaZeile;
+      return zuThema(zeile, TEAM);
+    }, () => super.forumThemaStarten(unterforumId, titel, text, werkId));
+  }
+
+  override async forumRaumOffen(unterforumId: string): Promise<boolean> {
+    const u = FORUM_BEREICHE.flatMap((b) => b.unterforen).find((x) => x.id === unterforumId);
+    if (!u) return false;
+    if (!u.geschlossen) return true;
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return false;
+      const zeile = pruef(await db.from('forum_raum_zugang').select('unterforum_id').eq('unterforum_id', unterforumId).maybeSingle());
+      return !!zeile;
+    }, () => super.forumRaumOffen(unterforumId));
+  }
+
+  override async forumRaumOeffnen(unterforumId: string, code: string): Promise<boolean> {
+    return this.mit(async (db) => {
+      await this.mussAngemeldetSein(db);
+      return pruef(await db.rpc('forum_raum_oeffnen', { unterforum: unterforumId, code })) === true;
+    }, () => super.forumRaumOeffnen(unterforumId, code));
+  }
+
+  // ---------- Flip ----------
+  override async flipSaetze(): Promise<Satz[]> {
+    return this.mit(async (db) => {
+      const zeilen = pruef(await db.from('saetze').select('id, text, kategorie').eq('status', 'aktiv').order('erstellt')) as { id: string; text: string; kategorie: string | null }[];
+      if (!zeilen.length) return super.flipSaetze();
+      return zeilen.map((z) => ({ id: z.id, text: z.text, kategorie: z.kategorie ?? '' }));
+    }, () => super.flipSaetze());
+  }
+
+  override async flipGalerie(satzId: string): Promise<WerkVorschau[]> {
+    return (await this.galerie()).filter((w) => w.satzId === satzId);
+  }
+
+  override async satzVorschlagen(text: string): Promise<void> {
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return super.satzVorschlagen(text);
+      pruef(await db.from('saetze').insert({ text: text.trim().slice(0, 200) }));
+    }, () => super.satzVorschlagen(text));
+  }
+
+  // ---------- Melden und Fragebogen (ohne Anmeldung, ohne Personendaten) ----------
+  override async melden(was: string, id: string): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.from('meldungen').insert({ was: was.slice(0, 40), ziel_id: id.slice(0, 80) }));
+    }, () => super.melden(was, id));
+  }
+
+  override async fragebogenSenden(antworten: FragebogenAntworten): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.from('fragebogen').insert({ antworten }));
+    }, () => super.fragebogenSenden(antworten));
+  }
 }

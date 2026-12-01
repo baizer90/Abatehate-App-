@@ -32,8 +32,9 @@ Hinweise für Claude (und alle, die mitarbeiten).
 
 ## Technik
 - TypeScript + Vite, kein Framework. Routen mit `#` (src/router.ts, Liste in src/main.ts).
-- **Alle Datenzugriffe nur über `src/daten/datenquelle.ts`.** Neue Daten → Methode im Interface ergänzen, in `beispiel.ts` umsetzen, in `supabase.ts` als Platzhalter.
-- Backend später: Supabase, Region Frankfurt, Projekte `abatehate-test` und `abatehate-live`. Tabellen-Entwurf: `supabase/schema.sql`.
+- **Alle Datenzugriffe nur über `src/daten/datenquelle.ts`.** Neue Daten → Methode im Interface ergänzen, in `beispiel.ts` umsetzen und in `supabase.ts` mit Supabase (über `mit(online, ersatz)`, damit es ohne Netz auf Beispieldaten zurückfällt).
+- Backend: Supabase, Region Frankfurt, Projekt `abatehate-test` angeschlossen (später `abatehate-live`). Adresse + Publishable key in `src/daten/konfig.ts` (öffentlich, okay). Nie den secret/service_role-Schlüssel ins Repo.
+- Datenbank-Änderungen nur als NEUE Datei in `supabase/migrations/` (wiederholbar: `if not exists`, `drop policy if exists`), dann `npm run supabase:sql` (erzeugt `supabase/einrichten.sql`). Jede Tabelle: RLS an, Rechte ausdrücklich per `grant` (automatische Rechte sind im Projekt aus). Hilfsfunktionen ins Schema `privat`. Andy führt SQL selbst im SQL Editor aus (iPad, keine Kommandozeile) → Anleitung in `supabase/ANLEITUNG.md` pflegen.
 - Neues Werkzeug: Status in `src/werkzeuge/register.ts`, Route in `src/main.ts`, Hilfetext in `src/guide/guide.ts`.
 - Stencla wird nicht nachgebaut, sondern per iframe eingebettet (src/werkzeuge/stencla.ts, eigenes Repo baizer90/templenator). Später als Modul.
 - Vor jedem PR: `npm test` und `npm run build` müssen durchlaufen.

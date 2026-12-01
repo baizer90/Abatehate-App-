@@ -133,6 +133,9 @@ export interface Profil {
   angemeldetSeit: string;
 }
 
+/** Ergebnis der Anmeldung: gleich fertig, oder es wurde ein Code per E-Mail geschickt. */
+export type AnmeldeErgebnis = { art: 'fertig'; profil: Profil } | { art: 'code-gesendet' };
+
 export interface Nachricht {
   id: string;
   von: string; // Pseudonym
