@@ -17,6 +17,11 @@ import {
 } from './modell';
 import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from './zeichnen';
 import { Verlauf, ausduennen } from './verlauf';
+import { letztePalette } from '../colorado/colorado';
+import { matchAbgeben, matchLesen } from '../collab/match';
+
+/** Farben aus der zuletzt in Colorado gespeicherten Palette. */
+let paletteFarben: string[] = [];
 
 const ENTWURF = 'abate.cutup.entwurf';
 
@@ -70,6 +75,9 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       bilder[id] = url.daten;
       collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
     }
+  } else if (p.match) {
+    // Match: neues Werk zur gemeinsamen Aufgabe
+    meta = { titel: 'Mein Match-Werk', werkzeug: 'cutup', aufgabe: matchLesen()?.aufgabe };
   } else {
     const e = entwurfLaden();
     if (e) {
@@ -81,6 +89,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     }
   }
   await ladeBilder(bilder, bilderGeladen);
+  paletteFarben = await letztePalette();
   verlauf.merke(JSON.stringify(collage));
 
   // ---------- 2. Oberfläche ----------
@@ -539,6 +548,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     sheet('Fertig!', `
       <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
+      ${p.match && matchLesen() ? '<p><button class="knopf" data-out="match">Für Match abgeben</button></p>' : ''}
       <h3>Keep: für dich</h3>
       <div class="knopf-reihe">
         <button class="knopf" data-out="speichern">Im Atelier speichern</button>
@@ -568,6 +578,12 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
             return;
           }
           const werk = await speichern();
+          if (was === 'match') {
+            matchAbgeben(werk.id);
+            document.querySelector('.sheet-huelle')?.remove();
+            location.hash = '#/werkzeug/match';
+            return;
+          }
           if (was === 'speichern') {
             meldung('Im Atelier gespeichert.');
             return;
@@ -685,7 +701,9 @@ function entwurfLaden(): Entwurf | null {
 }
 
 function farbFelder(aktiv: string): string {
-  return `<div class="farben">${FARBEN.map((f) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === aktiv}"></button>`).join('')}</div>`;
+  const feld = (f: string) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === aktiv}"></button>`;
+  return `<div class="farben">${FARBEN.map(feld).join('')}</div>` +
+    (paletteFarben.length ? `<p class="klein">Deine Palette aus Colorado</p><div class="farben">${paletteFarben.map(feld).join('')}</div>` : '');
 }
 
 function farbFelderAktivieren(el: HTMLElement, gewaehlt: (f: string) => void): void {

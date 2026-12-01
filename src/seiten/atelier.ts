@@ -8,15 +8,26 @@ import { ladeBilder, zeichneCollage } from '../werkzeuge/cutup/zeichnen';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
   { wert: 'alle', text: 'Alle', passt: () => true },
-  { wert: 'projekte', text: 'Projekte', passt: (w) => !w.elternId },
-  { wert: 'flashbacks', text: 'Flashbacks', passt: (w) => w.verlauf.length > 1 },
+  { wert: 'projekte', text: 'Projekte', passt: (w) => !w.elternId && !MATERIAL.includes(w.werkzeug) && !MITWIRKUNG.includes(w.werkzeug) },
+  { wert: 'flashbacks', text: 'Flashbacks', passt: (w) => hatFlashback(w) },
   { wert: 'remixe', text: 'Remixe', passt: (w) => !!w.elternId },
   { wert: 'geteilt', text: 'Geteilt', passt: (w) => w.geteilt.length > 0 },
-  { wert: 'material', text: 'Material', passt: () => false },
-  { wert: 'mitwirkungen', text: 'Mitwirkungen', passt: () => false },
+  { wert: 'material', text: 'Material', passt: (w) => MATERIAL.includes(w.werkzeug) },
+  { wert: 'mitwirkungen', text: 'Mitwirkungen', passt: (w) => MITWIRKUNG.includes(w.werkzeug) },
 ];
 
-const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie' };
+const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed' };
+
+/** Paletten und Stimmen sind Material; gemeinsame Werke sind Mitwirkungen. */
+const MATERIAL = ['colorado', 'soundmixer', 'shoutout'];
+const MITWIRKUNG = ['ping-pong', 'match'];
+const NAME: Record<string, string> = {
+  cutup: 'CutUp', flip: 'Flip', colorado: 'Colorado', soundmixer: 'Soundmixer', shoutout: 'ShoutOut',
+  swap: 'Swap', 'ping-pong': 'Ping-Pong', match: 'Match',
+};
+const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
+const hatFlashback = (w: Werk) => istCollage(w) && w.verlauf.length > 1;
+const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}` : `#/atelier/werk/${w.id}`);
 
 export async function atelierSeite(el: HTMLElement): Promise<void> {
   el.innerHTML = `
@@ -45,11 +56,11 @@ export async function atelierSeite(el: HTMLElement): Promise<void> {
       <article class="werk-kachel">
         <img src="${w.vorschau}" alt="${esc(w.titel)}">
         <span class="werk-titel">${esc(w.titel)}</span>
-        <span class="werk-von">${w.werkzeug === 'flip' ? 'Flip' : 'CutUp'} · ${wann(w.geaendert)}</span>
+        <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
         ${w.geteilt.map((g) => `<span class="marke">${ZIEL[g.ziel]}: ${g.status === 'in-pruefung' ? 'wird geprüft' : 'sichtbar'}</span>`).join(' ')}
         <div class="knopf-reihe klein">
-          <a class="knopf" href="#/werkzeug/cutup?werk=${esc(w.id)}">Öffnen</a>
-          <a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}" aria-label="Flashback abspielen">⏵</a>
+          <a class="knopf" href="${esc(oeffnen(w))}">Öffnen</a>
+          ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}" aria-label="Flashback abspielen">⏵</a>` : ''}
           <button class="knopf knopf-zweit" data-roots="${esc(w.id)}" aria-label="Roots ansehen">⑂</button>
           <button class="knopf knopf-zweit" data-loeschen="${esc(w.id)}" aria-label="Löschen">🗑</button>
         </div>
@@ -123,4 +134,30 @@ export async function flashbackSeite(el: HTMLElement, p: Params): Promise<() => 
   el.querySelector('[data-play]')!.addEventListener('click', abspielen);
   abspielen();
   return () => clearInterval(timer);
+}
+
+/** Ansicht für Werke, die nicht mit CutUp entstanden sind (Stimme, Palette, Swap, Ping-Pong). */
+export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void> {
+  const w = await daten.werk(p.id);
+  if (!w) {
+    el.innerHTML = '<div class="seite"><h1>Werk nicht gefunden</h1></div>';
+    return;
+  }
+  const d = (w.daten ?? {}) as { audio?: string; farben?: string[]; situation?: string; ich?: string; andere?: string; jetzt?: string; partner?: string };
+  let inhalt = '';
+  if (d.audio) inhalt = `<audio controls src="${d.audio}" class="audio-spieler"></audio>`;
+  if (d.farben) inhalt = `<div class="palette">${d.farben.map((f) => `<span class="farbfeld" style="background:${esc(f)}">${esc(f)}</span>`).join('')}</div>`;
+  if (d.situation) inhalt = `
+    <blockquote class="satz-gross">${esc(d.situation)}</blockquote>
+    ${d.ich ? `<h2>So habe ich es erlebt</h2><p>${esc(d.ich)}</p>` : ''}
+    ${d.andere ? `<h2>So hat es die andere Person vielleicht erlebt</h2><p>${esc(d.andere)}</p>` : ''}
+    ${d.jetzt ? `<h2>Was ich jetzt anders sehe</h2><p>${esc(d.jetzt)}</p>` : ''}`;
+  el.innerHTML = `
+    <div class="seite schmal">
+      <p class="zurueck"><a href="#/atelier">← Atelier</a></p>
+      <h1 class="seiten-titel">${esc(w.titel)}</h1>
+      <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
+      ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}
+      <p><a class="knopf" href="${esc(w.vorschau)}" download="${esc(w.titel)}.jpg">Als Bild herunterladen</a></p>
+    </div>`;
 }

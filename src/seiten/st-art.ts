@@ -26,7 +26,7 @@ export function startArtSeite(el: HTMLElement): void {
 export function kachel(w: Werkzeug): string {
   const ziel = w.status === 'bald' ? `#/werkzeug/${w.id}` : w.ziel!;
   const extern = w.status === 'extern';
-  const marke = w.status === 'bald' ? '<span class="marke">bald</span>' : extern ? '<span class="marke marke-extern">öffnet extra</span>' : '';
+  const marke = w.status === 'bald' ? '<span class="marke">bald</span>' : extern ? '<span class="marke marke-extern">öffnet extra</span>' : w.beta ? '<span class="marke marke-beta">Beta</span>' : '';
   return `
     <a class="kachel ${w.status === 'bald' ? 'kachel-bald' : ''}" href="${esc(ziel)}" ${extern ? 'target="_blank" rel="noopener"' : ''}>
       <span class="kachel-symbol" aria-hidden="true">${w.symbol}</span>

@@ -68,7 +68,7 @@ export interface Werk {
   geteilt: { ziel: TeilZiel; status: 'in-pruefung' | 'veroeffentlicht' }[];
 }
 
-export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'flip-galerie';
+export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'flip-galerie' | 'newsfeed';
 
 export interface Profil {
   pseudonym: string;

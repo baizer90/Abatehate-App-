@@ -7,13 +7,19 @@ import { daten } from './daten';
 import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
 import { discoverSeite, forumSeite, remixSeite, werkSeite } from './seiten/discover';
-import { atelierSeite, flashbackSeite } from './seiten/atelier';
+import { atelierSeite, flashbackSeite, werkAnsichtSeite } from './seiten/atelier';
 import { profilSeite, profilBereichSeite } from './seiten/profil';
 import { fragebogenSeite } from './seiten/fragebogen';
 import { baldSeite } from './seiten/bald';
 import { flipSeite, flipSatzSeite } from './werkzeuge/flip';
 import { cutupSeite } from './werkzeuge/cutup/cutup';
 import { stenclaSeite } from './werkzeuge/stencla';
+import { shoutoutSeite } from './werkzeuge/shoutout';
+import { soundmixerSeite } from './werkzeuge/soundmixer';
+import { swapSeite } from './werkzeuge/swap';
+import { coloradoSeite } from './werkzeuge/colorado/colorado';
+import { matchSeite } from './werkzeuge/collab/match';
+import { pingpongSeite } from './werkzeuge/collab/pingpong';
 
 // ---------- Alle Adressen der App ----------
 const ROUTEN: Route[] = [
@@ -24,12 +30,19 @@ const ROUTEN: Route[] = [
   { muster: '/discover/forum', seite: forumSeite, reiter: 'discover', hilfe: 'discover' },
   { muster: '/discover/werk/:id', seite: werkSeite, reiter: 'discover', hilfe: 'discover' },
   { muster: '/atelier', seite: atelierSeite, reiter: 'atelier', hilfe: 'atelier' },
+  { muster: '/atelier/werk/:id', seite: werkAnsichtSeite, reiter: 'atelier', hilfe: 'atelier' },
   { muster: '/atelier/flashback/:id', seite: flashbackSeite, reiter: 'atelier', hilfe: 'flashback' },
   { muster: '/profil', seite: profilSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/profil/:bereich', seite: profilBereichSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/fragebogen', seite: fragebogenSeite, hilfe: 'fragebogen' },
   { muster: '/werkzeug/cutup', seite: cutupSeite, reiter: 'st-art', hilfe: 'cutup', vollbild: true },
   { muster: '/werkzeug/stencla', seite: stenclaSeite, reiter: 'st-art', hilfe: 'stencla', vollbild: true },
+  { muster: '/werkzeug/shoutout', seite: shoutoutSeite, reiter: 'st-art', hilfe: 'shoutout' },
+  { muster: '/werkzeug/soundmixer', seite: soundmixerSeite, reiter: 'st-art', hilfe: 'soundmixer' },
+  { muster: '/werkzeug/swap', seite: swapSeite, reiter: 'st-art', hilfe: 'swap' },
+  { muster: '/werkzeug/colorado', seite: coloradoSeite, reiter: 'st-art', hilfe: 'colorado' },
+  { muster: '/werkzeug/match', seite: matchSeite, reiter: 'st-art', hilfe: 'match' },
+  { muster: '/werkzeug/ping-pong', seite: pingpongSeite, reiter: 'st-art', hilfe: 'ping-pong', vollbild: true },
   { muster: '/werkzeug/flip', seite: flipSeite, reiter: 'st-art', hilfe: 'flip' },
   { muster: '/werkzeug/flip/:satz', seite: flipSatzSeite, reiter: 'st-art', hilfe: 'flip' },
   { muster: '/werkzeug/:id', seite: baldSeite, reiter: 'st-art', hilfe: 'bald' },
