@@ -7,6 +7,7 @@ import type { Params } from '../../router';
 import { esc, meldung, sheet } from '../../ui/hilfen';
 import { bildVerkleinern } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
+import { grossDrucken } from './grossdruck';
 import { rasterMasse, umriss, zellName } from './raster';
 
 interface Zustand {
@@ -63,6 +64,9 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
           <p class="rastara-masse" data-masse></p>
           <p class="klein">Tippe auf ein Kästchen: Es erscheint groß, und du kannst es abhaken, wenn es an der Wand ist.</p>
           <p class="klein">Tipp: Zeichne das Raster mit Kreide oder Schnur an die Wand, gleiche Kästchengröße wie hier angegeben.</p>
+          <h2>Groß drucken</h2>
+          <p class="klein">Lieber ausdrucken? Mach dein Bild bis A0 groß und drucke es auf A4-Blättern, die du zusammenklebst.</p>
+          <button class="knopf knopf-zweit" data-gross>Groß drucken (A3 bis A0)</button>
         </div>
       </div>
     </div>`;
@@ -130,6 +134,8 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
     el.querySelectorAll('[data-ansicht]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     zeichnen();
   }));
+
+  el.querySelector('[data-gross]')!.addEventListener('click', () => grossDrucken(quelle, bild.bild, titel, z.ansicht));
 
   // Kästchen-Modus
   cv.addEventListener('click', (e) => {

@@ -554,6 +554,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .rastara-einstellungen input[type='number'] { width: 100%; padding: 10px 12px; border: 2px solid var(--schwarz); border-radius: var(--ecke); }
 .rastara-masse { border-left: 5px solid var(--rot); padding: 8px 12px; background: var(--flaeche); }
 .rastara-zelle { display: block; width: 100%; height: auto; border: 3px solid var(--schwarz); }
+.kachel-vorschau { display: block; max-width: 100%; height: auto; margin: 8px 0; border: 2px solid var(--schwarz); }
 .rastara-zelle-name { font-weight: 700; font-size: 1.3rem; margin: 0 0 8px; }
 
 /* ---------- Backstage ---------- */
