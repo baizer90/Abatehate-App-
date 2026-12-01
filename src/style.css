@@ -555,10 +555,6 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .rastara-masse { border-left: 5px solid var(--rot); padding: 8px 12px; background: var(--flaeche); }
 .rastara-zelle { display: block; width: 100%; height: auto; border: 3px solid var(--schwarz); }
 .kachel-vorschau { display: block; max-width: 100%; height: auto; margin: 8px 0; border: 2px solid var(--schwarz); }
-.rastara-wege { display: grid; gap: 16px; margin: 16px 0; }
-@media (min-width: 700px) { .rastara-wege { grid-template-columns: 1fr 1fr; } }
-.rastara-weg { border: 2px solid var(--schwarz); padding: 16px; }
-.rastara-weg h2 { margin-top: 0; }
 .format-wahl .chip { font-weight: 700; }
 .kachel-galerie-titel { font-weight: 700; margin: 12px 0 4px; }
 .kachel-galerie-raster { display: grid; gap: 6px; margin: 8px 0; }

@@ -166,7 +166,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Gib die Wandbreite ein und wähle, wie viele Kästchen pro Zeile. Rastara rechnet aus, wie groß jedes Kästchen an der Wand wird.',
       '„Umriss“ zeigt nur die Linien. Das ist leichter abzuzeichnen.',
       'Tippe auf ein Kästchen: Es erscheint groß. Hake es ab, wenn es an der Wand ist. Dein Stand wird im Atelier gespeichert.',
-      '„Groß drucken“ macht dein Bild A3, A2, A1, A0 oder so groß, wie du willst, und verteilt es auf A4-Blätter. Du bekommst ein PDF mit Lageplan: drucken, an der Klebekante zusammenkleben, fertig.',
+      'Am Ende kannst du unter „Fertig“ dein Bild als Vorlage groß drucken (A3 bis A0, auf A4-Blättern). Standard sind nur die Umrisse: zum Abpausen und selbst Ausmalen.',
     ],
   },
   roots: {
