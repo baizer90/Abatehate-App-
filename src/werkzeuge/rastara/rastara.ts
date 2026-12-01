@@ -31,26 +31,39 @@ export async function rastaraSeite(el: HTMLElement, p: Params): Promise<void> {
     <div class="seite">
       ${werkzeugKopf('Rastara')}
       <h1 class="seiten-titel">Rastara</h1>
-      <p class="einleitung">Bring dein Bild groß an die Wand: Ein Raster teilt es in Kästchen. Du zeichnest ein Kästchen nach dem anderen ab.</p>
-      <label class="knopf">Foto wählen<input type="file" accept="image/*" hidden data-foto></label>
+      <p class="einleitung">Bring dein Bild groß an die Wand. Du hast zwei Wege:</p>
+      <div class="rastara-wege">
+        <div class="rastara-weg">
+          <h2>An die Wand malen</h2>
+          <p class="klein">Ein Raster teilt dein Bild in Kästchen. Du zeichnest ein Kästchen nach dem anderen ab.</p>
+          <label class="knopf">Foto wählen<input type="file" accept="image/*" hidden data-foto></label>
+        </div>
+        <div class="rastara-weg">
+          <h2>Groß drucken: DIN A3, A2, A1, A0</h2>
+          <p class="klein">Dein Bild wird auf A4-Blätter verteilt. Mit Vorschau aller Seiten und PDF zum Herunterladen.</p>
+          <label class="knopf">Foto groß drucken<input type="file" accept="image/*" hidden data-foto-druck></label>
+        </div>
+      </div>
       ${eigene.length ? `<h2>Oder ein Werk aus deinem Atelier</h2>
         <div class="werk-raster">${eigene.slice(0, 12).map((w) => `
           <a class="werk-kachel" href="#/werkzeug/rastara?werk=${esc(w.id)}"><img src="${esc(w.vorschau)}" alt=""><span class="werk-titel">${esc(w.titel)}</span></a>`).join('')}</div>` : ''}
     </div>`;
-  el.querySelector<HTMLInputElement>('[data-foto]')!.addEventListener('change', async (e) => {
-    const datei = (e.target as HTMLInputElement).files?.[0];
-    if (datei) editor(el, URL.createObjectURL(datei), datei.name.replace(/\.[^.]+$/, '') || 'Mein Rasterbild');
-  });
+  for (const [feld, drucken] of [['[data-foto]', false], ['[data-foto-druck]', true]] as const) {
+    el.querySelector<HTMLInputElement>(feld)!.addEventListener('change', async (e) => {
+      const datei = (e.target as HTMLInputElement).files?.[0];
+      if (datei) editor(el, URL.createObjectURL(datei), datei.name.replace(/\.[^.]+$/, '') || 'Mein Rasterbild', undefined, undefined, drucken);
+    });
+  }
 }
 
-async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zustand, werkId?: string): Promise<void> {
+async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zustand, werkId?: string, druckSofort = false): Promise<void> {
   let bild;
   try { bild = await bildVerkleinern(quelle, 1200); } catch { meldung('Dieses Bild konnte nicht geladen werden.'); return; }
   const z: Zustand = alt ?? { spalten: 6, breiteCm: 200, ansicht: 'foto', erledigt: [] };
 
   el.innerHTML = `
     <div class="seite">
-      ${werkzeugKopf('Rastara', '<button class="knopf" data-fertig>Fertig</button>')}
+      ${werkzeugKopf('Rastara', '<button class="knopf knopf-zweit" data-gross-kopf>Groß drucken</button> <button class="knopf" data-fertig>Fertig</button>')}
       <div class="rastara">
         <div class="rastara-bild"><canvas aria-label="Bild mit Raster. Tippe auf ein Kästchen, um es groß zu sehen."></canvas></div>
         <div class="rastara-einstellungen">
@@ -135,7 +148,9 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
     zeichnen();
   }));
 
-  el.querySelector('[data-gross]')!.addEventListener('click', () => grossDrucken(quelle, bild.bild, titel, z.ansicht));
+  const druckenOeffnen = () => grossDrucken(quelle, bild.bild, titel, z.ansicht);
+  el.querySelector('[data-gross]')!.addEventListener('click', druckenOeffnen);
+  el.querySelector('[data-gross-kopf]')!.addEventListener('click', druckenOeffnen);
 
   // Kästchen-Modus
   cv.addEventListener('click', (e) => {
@@ -213,4 +228,5 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
     });
   });
   zeichnen();
+  if (druckSofort) druckenOeffnen();
 }
