@@ -47,6 +47,7 @@ button, input, textarea, select { font: inherit; }
   display: flex; align-items: center; gap: 12px;
   padding: 10px 16px; background: var(--weiss); border-bottom: 1px solid var(--linie);
 }
+.logo { flex: none; }
 .logo img { display: block; height: var(--logo-hoehe); width: auto; }
 .hilfe-knopf {
   margin-left: auto; width: 40px; height: 40px; border-radius: var(--ecke);
@@ -57,7 +58,7 @@ button, input, textarea, select { font: inherit; }
 
 /* Handy: Reiter unten, nur Symbole */
 .reiter {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; height: var(--reiter-hoehe);
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; height: calc(var(--reiter-hoehe) + env(safe-area-inset-bottom));
   display: grid; grid-template-columns: repeat(4, 1fr);
   background: var(--weiss); border-top: 1px solid var(--linie);
   padding-bottom: env(safe-area-inset-bottom);
@@ -94,7 +95,8 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
   /* Hochgestellt neben PROF!L, wie eine Hochzahl */
   .reiter .zaehler { position: static; align-self: flex-start; margin: 1px -4px 0 -2px; --akzent: inherit; }
   .reiter .zaehler .ziffern { height: 20px; }
-  .hilfe-knopf { margin-left: auto; margin-right: 8px; }
+  /* „?“ mit Luft zum Menü, so hoch wie ein Menü-Reiter */
+  .hilfe-knopf { flex: none; margin-left: auto; margin-right: 18px; width: 44px; height: 44px; font-size: 1.25rem; }
   main { padding-bottom: 48px; }
   .fuss { padding-bottom: 24px; }
   main + .fuss { margin-top: 0; }
@@ -885,4 +887,31 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   .profil-gruss .gruss { align-items: flex-start; }
   .profil-satz { margin-top: 16px; }
   .profil-steuer { margin-bottom: 12px; }
+}
+
+/* ---------- Web-App: Hinweis „als App“ (nur im Browser) und Update-Hinweis ---------- */
+.install-hinweis {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 12px 0 4px; padding: 12px 12px 12px 16px;
+  border: var(--rahmen) solid var(--schwarz); border-left: var(--akzent-linie) solid var(--rot); background: var(--weiss);
+}
+.install-text { flex: 1 1 220px; display: flex; flex-direction: column; }
+.install-text span { color: var(--grau); font-size: 0.92rem; }
+.install-hinweis .knopf { min-height: 40px; padding: 6px 16px; }
+.install-schritte { flex-basis: 100%; margin: 4px 0 0; padding-left: 22px; }
+.install-schritte li { margin: 4px 0; }
+.install-symbol { display: inline-grid; place-items: center; vertical-align: -3px; }
+.update-hinweis {
+  position: fixed; left: 12px; right: 12px; z-index: 80; bottom: calc(var(--reiter-hoehe) + env(safe-area-inset-bottom) + 12px);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px;
+  background: var(--schwarz); color: var(--weiss); font-weight: 500;
+}
+.update-hinweis .knopf { flex: none; min-height: 38px; padding: 4px 14px; white-space: nowrap; }
+@media (min-width: 800px) { .update-hinweis { bottom: 20px; left: 50%; right: auto; transform: translateX(-50%); width: max-content; } }
+
+/* Mittlere Breite (z. B. iPad hochkant): alles etwas kleiner, damit Logo, „?“ und Menü Platz haben */
+@media (min-width: 800px) and (max-width: 1099px) {
+  :root { --schriftzug-hoehe: 24px; }
+  .kopf { padding: 12px 20px; }
+  .reiter a { padding: 8px 9px; }
+  .hilfe-knopf { width: 40px; height: 40px; margin-right: 12px; }
 }

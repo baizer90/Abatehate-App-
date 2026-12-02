@@ -3,6 +3,7 @@ import './style.css';
 import { finde, type Route } from './router';
 import { SYMBOL } from './ui/symbole';
 import { SCHRIFTZUG, ziffern } from './ui/schriftzuege';
+import { serviceWorkerStarten } from './ui/webapp';
 import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
 import { daten } from './daten';
 import { startSeite } from './seiten/start';
@@ -139,7 +140,5 @@ window.addEventListener('hashchange', zeigen);
 zeigen();
 if (tourNoetig()) tourStarten();
 
-// Offline-Modus und "Zum Startbildschirm hinzufügen" (nicht beim Entwickeln).
-if ('serviceWorker' in navigator && !import.meta.env.DEV) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-}
+// Offline-Modus und Update-Hinweis (nicht beim Entwickeln).
+if (!import.meta.env.DEV) serviceWorkerStarten();

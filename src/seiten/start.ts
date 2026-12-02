@@ -3,6 +3,7 @@
 import { daten } from '../daten';
 import type { Bereich, FeedKarte } from '../daten/typen';
 import { esc, wann } from '../ui/hilfen';
+import { installHinweisEinbauen } from '../ui/webapp';
 
 const FILTER: { wert: Bereich; text: string }[] = [
   { wert: 'alle', text: 'Alle' },
@@ -26,6 +27,12 @@ export async function startSeite(el: HTMLElement): Promise<void> {
       </div>
       <div class="feed" aria-live="polite"></div>
     </div>`;
+
+  // Nur im Browser: Hinweis, wie man abate! als App auf den Home-Bildschirm legt
+  const filterEl = el.querySelector<HTMLElement>('.filter')!;
+  const platz = document.createElement('div');
+  filterEl.before(platz);
+  installHinweisEinbauen(platz);
 
   const feedEl = el.querySelector<HTMLElement>('.feed')!;
   const laden = async (bereich: Bereich) => {
