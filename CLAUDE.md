@@ -21,6 +21,9 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Hauptseiten St-art, Discover, Atelier ohne sichtbare große Überschrift (der rote Reiter zeigt, wo man ist; `h1.nur-vorlesen`).
 - Werkzeug-Symbole eckig wie die Menü-Symbole: `src/ui/werkzeug-symbole.ts`. St-art zeigt nur Create/Collaborate/Collect mit dem Spark des Tages oben und einem Beta-Hinweis (kein Beta-Schild pro Karte). Ausblenden eines Werkzeugs: `versteckt: true` in register.ts (z. B. Backstage).
 - Startbilder iPhone/iPad: alle Größen hoch und quer in index.html; fehlt ein Gerät, zeigt iOS ein verzerrtes Bild. Nach Änderungen App vom Home-Bildschirm löschen und neu hinzufügen (iOS merkt sich das Startbild).
+- Spark des Tages als Plakat (`src/ui/spark.ts`): Stichwort in Andys Handschrift (`handschrift()`, nur Buchstaben aus `src/ui/schriftzuege.ts`), darunter die Aufgabe kleiner.
+- Newsfeed-Karten: Werk als kleines Hochformat links, ohne Werk nur Text. Zeitangaben grau/schwarz, Rot nur für Aktionen.
+- Filter und Unter-Reiter immer `.chip` (gleiche Größe überall). Leere Zustände immer mit `leer()` aus `src/ui/leer.ts` (Zeichnung + ein erster Schritt).
 - Zähler „neu“: Andys Handschrift-Ziffern (`ziffern()` in `src/ui/schriftzuege.ts`), hochgestellt ohne Kasten, ab 10 „9+“.
 
 ## Interface (fest, Andy-Entscheidungen)

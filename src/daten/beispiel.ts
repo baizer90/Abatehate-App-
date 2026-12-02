@@ -29,12 +29,14 @@ function vor(stunden: number, jetzt = Date.now()): string {
   return new Date(jetzt - stunden * 3600_000).toISOString();
 }
 
-const SPARKS: string[] = [
-  'Schneide ein Wort aus, mit dem du schon mal in eine Schublade gesteckt wurdest, und kleb es neu zusammen.',
-  'Mach aus einer Schlagzeile ein Bild, das das Gegenteil erzählt.',
-  'Zeig mit drei Formen und einer Farbe, wie sich Zusammenhalt anfühlt.',
-  'Nimm ein Foto von deinem Weg heute und füge etwas hinzu, das dort fehlt.',
-  'Antworte mit einem Gegenbild auf einen Satz aus der Flip-Sammlung.',
+// Stichwort fürs Plakat: nur Buchstaben, die es in Andys Handschrift gibt
+// (S t A R T D ! C O V E L F P und Ziffern), „!“ steht auch für „i“.
+const SPARKS: { aufgabe: string; stichwort: string }[] = [
+  { aufgabe: 'Schneide ein Wort aus, mit dem du schon mal in eine Schublade gesteckt wurdest, und kleb es neu zusammen.', stichwort: 'LOS!' },
+  { aufgabe: 'Mach aus einer Schlagzeile ein Bild, das das Gegenteil erzählt.', stichwort: 'STOP!' },
+  { aufgabe: 'Zeig mit drei Formen und einer Farbe, wie sich Zusammenhalt anfühlt.', stichwort: 'ALLE!' },
+  { aufgabe: 'Nimm ein Foto von deinem Weg heute und füge etwas hinzu, das dort fehlt.', stichwort: 'FOTO!' },
+  { aufgabe: 'Antworte mit einem Gegenbild auf einen Satz aus der Flip-Sammlung.', stichwort: 'FL!P' },
 ];
 
 export const SAETZE: Satz[] = [
@@ -101,7 +103,7 @@ export class BeispielDatenquelle implements Datenquelle {
     return {
       id: `spark-${tag}`,
       datum: heute.toISOString().slice(0, 10),
-      aufgabe: SPARKS[tag % SPARKS.length],
+      ...SPARKS[tag % SPARKS.length],
       werkzeug: 'cutup',
     };
   }

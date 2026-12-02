@@ -9,6 +9,8 @@ export interface Spark {
   id: string;
   datum: string; // ISO-Datum, z. B. "2026-12-01"
   aufgabe: string;
+  /** Ein Stichwort fürs Plakat in Andys Handschrift, z. B. „FL!P“ (nur Buchstaben aus src/ui/schriftzuege.ts) */
+  stichwort?: string;
   werkzeug: string; // Werkzeug-ID, mit dem man mitmacht
 }
 

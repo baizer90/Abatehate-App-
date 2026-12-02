@@ -108,6 +108,15 @@ export function schriftzug(
 const w = (s: string, rotAb = Infinity): Teil[] =>
   [...s].map((zeichen, i) => ({ zeichen, rot: i >= rotAb }));
 
+/**
+ * Ein beliebiges Wort in Andys Handschrift (z. B. fürs Spark-Plakat).
+ * Unbekannte Zeichen werden weggelassen. Farben frei wählbar.
+ */
+export function handschrift(wort: string, farben = { schwarz: 'currentColor', rot: 'var(--akzent, #ff3333)' }): string {
+  const teile = [...wort].filter((z) => z in Z).map((zeichen) => ({ zeichen }));
+  return teile.length ? schriftzug(teile, farben, 'aria-hidden="true"') : '';
+}
+
 /** Die vier Schriftzüge. Bei St-ART ist „ART“ rot, sonst ist nur das „!“ rot. */
 export const WOERTER: Record<'start' | 'discover' | 'atelier' | 'profil', Teil[]> = {
   start: w('StART', 2),

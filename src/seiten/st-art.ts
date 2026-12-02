@@ -2,6 +2,7 @@
 import { WERKZEUGE, type Werkzeug } from '../werkzeuge/register';
 import { esc } from '../ui/hilfen';
 import { daten } from '../daten';
+import { sparkKarte } from '../ui/spark';
 
 const GRUPPEN = [
   { bereich: 'create', titel: 'Create', text: 'Allein gestalten' },
@@ -15,11 +16,7 @@ export async function startArtSeite(el: HTMLElement): Promise<void> {
   el.innerHTML = `
     <div class="seite">
       <h1 class="nur-vorlesen">St-art</h1>
-      <section class="spark" aria-labelledby="st-art-spark">
-        <p class="spark-marke">Spark des Tages</p>
-        <h2 id="st-art-spark">${esc(spark.aufgabe)}</h2>
-        <a class="knopf knopf-hell" href="#/werkzeug/cutup?spark=1">Mitmachen</a>
-      </section>
+      ${sparkKarte(spark, 'h2', 'st-art-spark')}
       <p class="einleitung">Oder such dir selbst ein Werkzeug aus.</p>
       <p class="beta-hinweis"><span class="marke marke-beta">Beta</span> Alle Werkzeuge sind Testfassungen. Sag uns im Forum unter Treffpunkt, was dir auffällt.</p>
       ${GRUPPEN.map((g) => `

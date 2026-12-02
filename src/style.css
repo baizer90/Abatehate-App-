@@ -9,7 +9,7 @@
   --rot-dunkel: #d91f1f;
   --schwarz: #111;
   --weiss: #fff;
-  --grau: #555;
+  --grau: #3a3a3a; /* dunkel genug für gute Lesbarkeit (Kontrast über 10:1 auf Weiß) */
   --linie: #e6e6e6;
   --flaeche: #f6f6f4;
   --reiter-hoehe: 64px;
@@ -17,7 +17,7 @@
   --logo-hoehe: 48px; /* Handy; am Computer doppelt so hoch wie die Menü-Schriftzüge (siehe unten) */
   --ecke: 0; /* eckig wie das Logo. Für Rundungen z. B. 8px eintragen */
   /* Einheitliche Rahmen: jeder Kasten, Knopf und jedes Feld hat dieselbe Strichstärke.
-     Rote Flächen bekommen keinen zusätzlichen schwarzen Rand. */
+     Schwarzer Rand = klickbar, rote Fläche ohne Rand = nur Information. */
   --rahmen: 2px;
   --akzent-linie: 5px; /* rote Markierungslinie links oder oben (Hinweise, Ungelesen) */
   color-scheme: light;
@@ -116,7 +116,10 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 .zurueck a { color: var(--schwarz); text-decoration: none; font-weight: 500; }
 .klein { font-size: 0.85rem; color: var(--grau); }
 .hinweis { background: #ffe5e5; border-left: var(--akzent-linie) solid var(--rot); padding: 12px 16px; margin: 16px 0; }
-.leer { text-align: center; padding: 40px 16px; color: var(--grau); }
+.leer { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 32px 16px; color: var(--grau); }
+.leer-bild { font-size: 72px; color: var(--rot); line-height: 1; margin-bottom: 8px; }
+.leer-bild .wz-symbol { stroke-width: 1.6; }
+.leer p { margin: 0 0 12px; max-width: 28em; }
 code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke); }
 
 /* ---------- Knöpfe ---------- */
@@ -140,10 +143,11 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .knopf-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .knopf-reihe.klein .knopf { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
 .chip {
-  display: inline-block; padding: 7px 14px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
-  background: var(--weiss); color: var(--schwarz); font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap;
+  /* Einheitlich für alle Filter und Unter-Reiter (Startseite, Discover, Forum, Atelier, Profil) */
+  display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
+  background: var(--weiss); color: var(--schwarz); font: inherit; font-size: 0.95rem; font-weight: 500; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap;
 }
-.chip:hover { border-color: var(--rot); color: var(--rot); }
+.chip:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .chip[aria-pressed='true'], .chip[aria-current='page'] { background: var(--schwarz); color: var(--weiss); }
 .marke { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   background: var(--flaeche); color: var(--grau); padding: 2px 8px; border-radius: var(--ecke); vertical-align: middle; }
@@ -151,18 +155,23 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 
 /* ---------- Startseite ---------- */
 .spark { background: var(--rot); color: var(--weiss); padding: 24px; border-radius: var(--ecke); margin: 8px 0 20px; }
-.spark h1, .spark h2 { font-size: clamp(1.4rem, 4.5vw, 2rem); margin: 0.2em 0 0.8em; }
+.spark h1, .spark h2 { font-size: clamp(1.05rem, 2.6vw, 1.3rem); font-weight: 500; line-height: 1.35; margin: 0.6em 0 1em; max-width: 36em; }
+/* Plakat: ein Stichwort groß in Andys Handschrift, weiß auf Rot, das „!“ schwarz */
+.spark-wort { display: block; margin: 12px 0 0; }
+.spark-wort .schriftzug { display: block; height: clamp(56px, 12vw, 96px); width: auto; max-width: 100%; }
 .spark-marke { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; }
 .filter, .unter-nav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
 .feed { display: grid; gap: 16px; }
 @media (min-width: 800px) { .feed { grid-template-columns: repeat(2, 1fr); } }
-.karte { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); overflow: hidden; background: var(--weiss); display: flex; flex-direction: column; }
-.karte-bild { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--flaeche); }
+.karte { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); overflow: hidden; background: var(--weiss); display: flex; }
+/* Mit Werk: das ganze Werk als Vorschau links, Text rechts. Ohne Werk: nur Text, kompakt. */
+.karte-bild { flex: none; align-self: flex-start; width: 112px; aspect-ratio: 4 / 5; object-fit: cover; margin: 16px 0 16px 16px; border: 1px solid var(--linie); background: var(--weiss); }
+@media (min-width: 800px) { .karte-bild { width: 132px; } }
 .karte-text { padding: 16px; display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
 .karte-text h2 { margin: 0.2em 0 0.3em; font-size: 1.2rem; }
 .karte-text p { margin: 0 0 12px; }
 .karte-text .knopf { margin-top: auto; }
-.karte-marke { color: var(--rot); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.karte-marke { color: var(--grau); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
 .karte-flach { margin: 12px 0; }
 .karte.ungelesen { border-left: var(--akzent-linie) solid var(--rot); }
 .feed-ende { grid-column: 1 / -1; text-align: center; padding: 24px; border-top: var(--akzent-linie) solid var(--rot); margin-top: 8px; }
@@ -420,8 +429,8 @@ body.vollbild .fuss { display: none; }
 .forum-titel { font-size: 1.15rem; }
 .forum-beschreibung { color: var(--grau); }
 .forum-zelle-letzter { display: flex; flex-direction: column; gap: 2px; text-align: center; }
-.forum-wann { color: var(--rot); font-weight: 700; }
-.forum-wer { color: var(--rot); font-weight: 500; }
+.forum-wann { color: var(--schwarz); font-weight: 700; }
+.forum-wer { color: var(--grau); font-weight: 500; }
 .forum-pruefung { display: inline-block; background: var(--schwarz); color: var(--weiss); padding: 1px 8px; font-size: 0.8rem; font-weight: 700; }
 .forum-schlagwoerter { text-align: right; }
 .forum-schlagwoerter a { color: var(--rot); font-weight: 500; text-decoration: none; }
@@ -473,7 +482,6 @@ body.vollbild .fuss { display: none; }
 .forum-regeln li { margin: 6px 0; }
 .forum-regeln p { padding: 0 16px; }
 .forum-ebenen { margin-top: 8px; }
-.forum-ebenen .chip:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .forum-ebene { scroll-margin-top: 80px; }
 .forum-ebene > h2 { display: flex; align-items: center; gap: 4px; margin-top: 1.6em; }
 .forum-ebene > .einleitung { margin-bottom: 4px; }
@@ -532,7 +540,7 @@ body.vollbild .fuss { display: none; }
 
 /* ---------- Flashback-Spieler ---------- */
 .tempo { display: inline-flex; gap: 4px; align-items: center; }
-.tempo .chip { padding: 7px 10px; }
+.tempo .chip { padding: 6px 10px; }
 
 /* ---------- Remix ---------- */
 .rahmen-kreuz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 360px; margin: 12px auto; }
@@ -778,7 +786,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   display: inline-flex; flex-direction: column; padding: 10px 16px; border: var(--rahmen) solid var(--schwarz); outline: 1px solid var(--schwarz); outline-offset: 3px;
   font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; transform: rotate(var(--dreh, 0deg)); background: var(--weiss);
 }
-.stempel small { font-size: 0.68rem; color: var(--rot); letter-spacing: 0.04em; }
+.stempel small { font-size: 0.68rem; color: var(--grau); letter-spacing: 0.04em; }
 
 /* Tandems: zwei Quadrate, die sich überlappen, und das gemeinsame Werk */
 .tandems { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
