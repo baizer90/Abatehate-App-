@@ -39,6 +39,18 @@ const Z: Record<string, Zeichen | typeof AUSRUF> = {
   P: { breite: 64, striche: [[[0, 22], [58, 0], [62, 50], [20, 58]], [[20, 14], [16, 100]]] },
   // Großes L am Ende von PROF!L: etwas höher als die anderen Buchstaben, wie gezeichnet
   Lg: { breite: 60, striche: [[[8, -10], [4, 102], [60, 84]]] },
+  // --- Ziffern (nach Andys Zeichnung vom 02.12.2026, die 0 passend ergänzt) ---
+  '0': { breite: 50, striche: [], zu: [[[4, 2], [44, 0], [50, 100], [2, 98]]] },
+  '1': { breite: 20, striche: [[[16, 6], [8, 100]]] },
+  '2': { breite: 52, striche: [[[4, 10], [44, 0], [46, 26], [4, 98], [52, 90]]] },
+  '3': { breite: 50, striche: [[[4, 4], [48, 0], [20, 44], [50, 60], [4, 100]]] },
+  '4': { breite: 58, striche: [[[22, 0], [2, 66], [58, 58]], [[40, -4], [38, 100]]] },
+  '5': { breite: 52, striche: [[[48, 0], [6, 6], [4, 48], [48, 40], [50, 86], [2, 100]]] },
+  '6': { breite: 54, striche: [[[12, -4], [4, 100]]], zu: [[[6, 52], [50, 44], [54, 96], [4, 100]]] },
+  '7': { breite: 56, striche: [[[0, 4], [56, 0], [12, 100]], [[20, 44], [46, 60]]] },
+  '8': { breite: 52, striche: [], zu: [[[6, 2], [46, 0], [46, 46], [6, 48]], [[2, 48], [50, 46], [52, 100], [2, 100]]] },
+  '9': { breite: 52, striche: [[[48, 48], [50, 90], [4, 100]]], zu: [[[4, 2], [48, 0], [48, 48], [6, 52]]] },
+  '+': { breite: 44, striche: [[[0, 52], [44, 52]], [[22, 30], [22, 74]]] },
 };
 
 const ABSTAND = 15; // Platz zwischen zwei Buchstaben
@@ -111,3 +123,23 @@ export const SCHRIFTZUG = {
   atelier: schriftzug(WOERTER.atelier, undefined, 'aria-hidden="true"'),
   profil: schriftzug(WOERTER.profil, undefined, 'aria-hidden="true"'),
 };
+
+/**
+ * Eine Zahl in Andys Handschrift-Ziffern, z. B. für den Zähler am PROF!L-Reiter.
+ * Ab 10 steht „9+“, damit das Zeichen klein bleibt. Ohne Farbangabe nimmt es --akzent (Rot).
+ */
+export function ziffern(zahl: number, farbe = 'var(--akzent, #ff3333)', extra = 'aria-hidden="true"'): string {
+  const text = zahl > 9 ? '9+' : String(Math.max(0, Math.floor(zahl)));
+  const teile: Teil[] = [...text].map((zeichen) => ({ zeichen }));
+  let x = RAND;
+  const pfade: string[] = [];
+  const strich = `fill="none" stroke="${farbe}" stroke-width="${STRICH * 1.25}" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="4"`;
+  for (const t of teile) {
+    const z = Z[t.zeichen] as Zeichen;
+    for (const s of z.striche) pfade.push(`<polyline ${strich} points="${punkte(s, x)}"/>`);
+    for (const s of z.zu ?? []) pfade.push(`<polygon ${strich} points="${punkte(s, x)}"/>`);
+    x += z.breite + ABSTAND;
+  }
+  const breite = x - ABSTAND + RAND;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="ziffern" viewBox="0 -14 ${breite} 128" ${extra}>${pfade.join('')}</svg>`;
+}

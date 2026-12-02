@@ -3,6 +3,7 @@
 import { daten } from '../daten';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
+import { ziffern } from '../ui/schriftzuege';
 import { tourStarten } from '../guide/guide';
 
 const TIERE = ['Kranich', 'Fuchs', 'Mondschaf', 'Tintenfisch', 'Specht', 'Igel', 'Wal', 'Falter'];
@@ -21,7 +22,7 @@ export async function profilSeite(el: HTMLElement): Promise<void> {
   const [nachrichten, einladungen, kontakte, gruppen] = await Promise.all([
     daten.nachrichten(), daten.einladungen(), daten.kontakte(), daten.gruppen(),
   ]);
-  const neu = (n: number) => (n ? `<b class="zaehler">${n}</b>` : '');
+  const neu = (n: number) => (n ? `<b class="zaehler" role="img" aria-label="${n} neu">${ziffern(n)}</b>` : '');
   el.innerHTML = `
     <div class="seite schmal">
       <h1 class="seiten-titel">${esc(profil.pseudonym)}</h1>

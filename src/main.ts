@@ -2,7 +2,7 @@
 import './style.css';
 import { finde, type Route } from './router';
 import { SYMBOL } from './ui/symbole';
-import { SCHRIFTZUG } from './ui/schriftzuege';
+import { SCHRIFTZUG, ziffern } from './ui/schriftzuege';
 import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
 import { daten } from './daten';
 import { startSeite } from './seiten/start';
@@ -127,8 +127,9 @@ async function zaehlerAktualisieren(): Promise<void> {
   if (!(await daten.profil())) { el.hidden = true; return; }
   const neu = (await daten.nachrichten()).filter((n) => n.neu).length + (await daten.einladungen()).filter((e) => e.neu).length;
   el.hidden = neu === 0;
-  el.textContent = String(neu);
+  el.innerHTML = ziffern(neu); // handgezeichnete Ziffern, ab 10 „9+“
   el.setAttribute('aria-label', `${neu} neu`);
+  el.setAttribute('role', 'img');
 }
 
 window.addEventListener('hashchange', zeigen);

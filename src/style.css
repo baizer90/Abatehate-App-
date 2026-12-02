@@ -35,6 +35,8 @@ h2 { font-size: 1.3rem; margin: 1.6em 0 0.6em; }
 button, input, textarea, select { font: inherit; }
 :focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
 
+/* Unsichtbar, aber für Vorleseprogramme da (z. B. Seitenname der Hauptreiter – den zeigt schon der rote Reiter) */
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 .sprung { position: absolute; left: -999px; }
 .sprung:focus { left: 8px; top: 8px; background: var(--weiss); padding: 8px; z-index: 99; }
 
@@ -66,11 +68,11 @@ button, input, textarea, select { font: inherit; }
 .reiter .schriftzug { display: none; }
 .reiter a[aria-current='page'] { color: var(--rot); }
 .reiter a[aria-current='page']::after { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--rot); }
-.zaehler {
-  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--ecke);
-  background: var(--rot); color: var(--weiss); font-size: 0.75rem; font-weight: 700;
-}
-.reiter .zaehler { position: absolute; top: 8px; left: calc(50% + 6px); }
+/* Zähler „neu“: Andys handgezeichnete Ziffern in Rot, ohne Kasten (src/ui/schriftzuege.ts → ziffern) */
+.zaehler { display: inline-flex; align-items: flex-start; line-height: 0; --akzent: var(--rot); }
+.zaehler .ziffern { display: block; height: 18px; width: auto; }
+.reiter .zaehler { position: absolute; top: 9px; left: calc(50% + 15px); }
+.reiter .zaehler .ziffern { height: 19px; }
 main { padding-bottom: calc(var(--reiter-hoehe) + 24px); min-height: 70vh; }
 .fuss { padding: 16px 16px calc(var(--reiter-hoehe) + 24px); color: var(--grau); font-size: 0.85rem; text-align: center; border-top: 1px solid var(--linie); }
 main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
@@ -88,7 +90,9 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
   /* Hover und aktiver Reiter: rote Fläche, Schwarz wird Weiß, das rote „!“ wird Schwarz */
   .reiter a:hover, .reiter a[aria-current='page'] { background: var(--rot); color: var(--weiss); --akzent: var(--schwarz); }
   .reiter a[aria-current='page']::after { display: none; }
-  .reiter .zaehler { position: static; }
+  /* Hochgestellt neben PROF!L, wie eine Hochzahl */
+  .reiter .zaehler { position: static; align-self: flex-start; margin: 1px -4px 0 -2px; --akzent: inherit; }
+  .reiter .zaehler .ziffern { height: 20px; }
   .hilfe-knopf { margin-left: auto; margin-right: 8px; }
   main { padding-bottom: 48px; }
   .fuss { padding-bottom: 24px; }
