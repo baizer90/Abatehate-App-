@@ -22,7 +22,7 @@ die Einstiegstour, ein Fragebogen ohne Anmeldung und zwei echte Werkzeuge: **Cut
 | **Output** (am Ende jedes Werkzeugs) | Keep: im Atelier speichern, als PNG herunterladen, an Stencla übergeben · Share: Galerie, Flip-Galerie, Remix, Forum (→ „wird geprüft“) | echte Veröffentlichung |
 | **Discover** | Galerie, Flip-Galerie, Werke zum Remixen (Remix öffnet CutUp mit dem Werk), Forum lesen, Roots-Stammbaum, Flashback, Melden | Forum schreiben |
 | **Atelier** | eigene Werke mit Filtern, öffnen, Flashback (Zeitraffer), Roots, löschen | Material, Mitwirkungen |
-| **Profil** | Anmeldung mit Pseudonym-Vorschlag (nur Attrappe), Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen, Zähler bei Neuem am Reiter | echte Anmeldung per Einmal-Code |
+| **Profil** | Registrieren mit Pseudonym, E-Mail und Passwort (Supabase), Passwort vergessen, Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen, Zähler bei Neuem am Reiter | Zugangscode vom Partnerort |
 | **Guide** | „?“ oben auf jeder Seite, Einstiegstour beim ersten Besuch | |
 
 Feste Regeln, die im Code eingehalten werden: **keine Likes, Bewertungen oder Zähler** (der Zähler am Profil zeigt nur, dass es Neues gibt) · nach außen **nur Pseudonym** · Geteiltes geht **immer erst zur Moderation** · Fragebogen **ohne Anmeldung**.
@@ -83,7 +83,7 @@ supabase/                   Datenbank: migrations/ (Tabellen + Regeln), einricht
 Die App holt sich Daten **nur** über die „Steckdose“ `src/daten/datenquelle.ts`.
 Seit Dezember 2026 steckt dort **Supabase** (Projekt *abatehate-test*, Frankfurt, `src/daten/supabase.ts`):
 
-- **Anmeldung** per E-Mail-Code (kein Passwort). Nach außen nur das Pseudonym.
+- **Anmeldung** mit E-Mail und Passwort (E-Mail einmal bestätigen, Passwort vergessen geht). Nach außen nur das Pseudonym.
 - **In der Datenbank:** Profile, eigene Werke, Teilen (immer erst Moderation), Forum, Flip-Sätze, Fragebogen (anonym), Meldungen, Sticker.
 - **Noch Beispieldaten:** Newsfeed, Nachrichten, Einladungen, Kontakte, Gruppen und die Beispiel-Werke in der Galerie.
 - **Ohne Netz** oder wenn die Tabellen fehlen, schaltet die App von selbst auf die Beispieldaten auf dem Gerät um.

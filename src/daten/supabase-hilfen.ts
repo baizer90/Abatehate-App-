@@ -61,7 +61,7 @@ export function linkHinweis(fehlerCode: string | null, angemeldet: boolean): str
   if (angemeldet && !fehlerCode) return null;
   if (fehlerCode === 'otp_expired') return 'Dieser Link ist abgelaufen oder wurde schon benutzt. Melde dich bitte noch einmal an, dann bekommst du einen neuen.';
   if (fehlerCode) return 'Der Link hat nicht geklappt. Melde dich bitte noch einmal an, dann bekommst du einen neuen.';
-  return 'Der Link hat in diesem Browser nicht geklappt. Öffne ihn bitte im selben Browser, in dem du auf „Anmelden“ getippt hast (z. B. Safari). Oder melde dich hier noch einmal an.';
+  return 'Falls du gerade deine E-Mail bestätigt hast: Melde dich jetzt einfach mit E-Mail und Passwort an.';
 }
 
 /** Prüft ein Pseudonym wie die Datenbank. Gibt eine Meldung zurück oder null, wenn es passt. */
@@ -70,6 +70,26 @@ export function pseudonymPruefen(p: string): string | null {
   if (p.length < 3 || p.length > 24) return 'Dein Pseudonym braucht 3 bis 24 Zeichen.';
   if (!/^[A-Za-zÄÖÜäöüß0-9_.-]+$/.test(p)) return 'Im Pseudonym gehen nur Buchstaben, Zahlen und _ . - (keine Leerzeichen, kein @).';
   return null;
+}
+
+/** Prüft ein Passwort. Gibt eine Meldung zurück oder null, wenn es passt. */
+export function passwortPruefen(pw: string): string | null {
+  if (pw.length < 8) return 'Dein Passwort braucht mindestens 8 Zeichen.';
+  if (pw.length > 72) return 'Dein Passwort ist zu lang (höchstens 72 Zeichen).';
+  return null;
+}
+
+/** Meldungen speziell für Registrieren und Anmelden. */
+export function anmeldeFehlerText(fehler: unknown): string {
+  const f = (fehler ?? {}) as { code?: string; message?: string };
+  switch (f.code) {
+    case 'invalid_credentials': return 'E-Mail-Adresse oder Passwort stimmen nicht.';
+    case 'email_not_confirmed': return 'Bitte bestätige zuerst deine E-Mail-Adresse. Tippe dazu auf den Link in der E-Mail, die wir dir geschickt haben.';
+    case 'user_already_exists': return 'Mit dieser E-Mail-Adresse bist du schon dabei. Melde dich unter „Ich bin schon dabei“ an.';
+    case 'weak_password': return 'Dieses Passwort ist zu leicht zu erraten. Nimm bitte ein längeres.';
+    case 'same_password': return 'Das ist dein bisheriges Passwort. Bitte wähle ein neues.';
+  }
+  return fehlerText(fehler);
 }
 
 /** Ist das Pseudonym vergeben, hängen wir zwei Ziffern an (höchstens 24 Zeichen). */

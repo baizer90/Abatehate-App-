@@ -81,8 +81,9 @@ describe('Supabase-Datenquelle', () => {
 
   it('Anmeldung: prüft Pseudonym und verlangt eine E-Mail-Adresse', async () => {
     const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => ({ data: null, error: null })));
-    await expect(d.anmelden('a', 'x@y.de')).rejects.toThrow('3 bis 24');
-    await expect(d.anmelden('Kreide42', 'WORKSHOP')).rejects.toThrow('E-Mail');
+    await expect(d.registrieren('a', 'x@y.de', 'geheim123')).rejects.toThrow('3 bis 24');
+    await expect(d.registrieren('Kreide42', 'WORKSHOP', 'geheim123')).rejects.toThrow('E-Mail');
+    await expect(d.registrieren('Kreide42', 'x@y.de', 'kurz')).rejects.toThrow('8 Zeichen');
     expect(d.echteAnmeldung).toBe(true);
   });
 });
@@ -151,6 +152,6 @@ describe('Link aus der E-Mail', () => {
   });
   it('erklärt abgelaufene Links und den falschen Browser', () => {
     expect(linkHinweis('otp_expired', false)).toContain('abgelaufen');
-    expect(linkHinweis(null, false)).toContain('selben Browser');
+    expect(linkHinweis(null, false)).toContain('E-Mail und Passwort');
   });
 });

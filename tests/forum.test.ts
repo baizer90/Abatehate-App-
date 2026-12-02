@@ -55,7 +55,7 @@ describe('Forum', () => {
     const s = speicher();
     const d = new BeispielDatenquelle(s);
     await expect(d.forumAntworten('kurzer-gedanke', 'Hallo')).rejects.toThrow(/Pseudonym/);
-    await d.anmelden('Testkatze', 'code123');
+    await d.registrieren('Testkatze', 'x@y.de', 'geheim123');
     const b = await d.forumAntworten('kurzer-gedanke', 'Ich wurde unterschätzt, weil ich leise bin.');
     expect(b.inPruefung).toBe(true);
     const a = await d.forumThema('kurzer-gedanke');
@@ -65,7 +65,7 @@ describe('Forum', () => {
 
   it('Antwort mit Werk aus dem Atelier, neues Thema, Suche', async () => {
     const d = new BeispielDatenquelle(speicher());
-    await d.anmelden('Testkatze', 'code123');
+    await d.registrieren('Testkatze', 'x@y.de', 'geheim123');
     const w: Werk = { id: 'w-test', titel: 'Meine Schublade', werkzeug: 'cutup', erstellt: '', geaendert: '', vorschau: 'data:image/png;base64,AA', daten: {}, bilder: {}, verlauf: [], geteilt: [] };
     await d.werkSpeichern(w);
     const b = await d.forumAntworten('haltung', '', 'w-test');
@@ -79,7 +79,7 @@ describe('Forum', () => {
 
   it('Antwort auf einen bestimmten Beitrag (für den Antwort-Baum)', async () => {
     const d = new BeispielDatenquelle(speicher());
-    await d.anmelden('Testkatze', 'code123');
+    await d.registrieren('Testkatze', 'x@y.de', 'geheim123');
     const b = await d.forumAntworten('hallo', 'Hallo zurück!', undefined, 'antwort-6');
     expect(b.antwortAuf).toBe('antwort-6');
     const a = await d.forumThema('hallo');
