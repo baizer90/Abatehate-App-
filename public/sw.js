@@ -1,7 +1,7 @@
 // Offline-Modus: Alles, was die App einmal geladen hat, wird zwischengespeichert.
 // Seiten: erst Netz, bei Offline aus dem Speicher. Dateien (JS, CSS, Schrift, Bilder):
 // sofort aus dem Speicher, im Hintergrund aktualisieren.
-const CACHE = 'abatehate-v5'; // Nummer erhöhen, wenn sich Symbole o. Ä. ändern
+const CACHE = 'abatehate-v6'; // Nummer erhöhen, wenn sich Symbole o. Ä. ändern
 const START = ['./', './index.html', './manifest.webmanifest', './abate-logo.svg', './icon.svg', './favicon.svg', './icon-192.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

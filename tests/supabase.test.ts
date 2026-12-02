@@ -56,6 +56,24 @@ describe('Supabase-Datenquelle', () => {
     expect(await d.profil()).toBeNull();
   });
 
+  it('Anmelden klappt, auch wenn vorher eine Abfrage gescheitert ist (z. B. direkt nach dem SQL)', async () => {
+    let kaputt = true;
+    let sitzung: { user: { id: string } } | null = null;
+    const client = falscherClient((t) => (kaputt ? { data: null, error: { code: 'PGRST002', message: 'Schema-Cache lädt', status: 503 } }
+      : t === 'profile' ? { data: { pseudonym: 'Andy' }, error: null } : { data: [], error: null }), null);
+    (client as unknown as { auth: object }).auth = {
+      getSession: async () => ({ data: { session: sitzung } }),
+      signInWithPassword: async () => { sitzung = { user: { id: 'u1' } }; return { data: {}, error: null }; },
+    };
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => client);
+    await d.flipSaetze(); // scheitert → App merkt sich „nicht erreichbar“
+    expect(d.name).toContain('PGRST002');
+    kaputt = false;
+    const p = await d.anmelden('a@b.de', 'geheim123');
+    expect(p.pseudonym).toBe('Andy');
+    expect(d.name).toBe('Supabase');
+  });
+
   it('springt um, wenn die Tabellen noch fehlen', async () => {
     const fehlt = { data: null, error: { code: 'PGRST205', message: 'Could not find the table' } };
     const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => fehlt));
