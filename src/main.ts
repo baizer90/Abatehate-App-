@@ -138,7 +138,8 @@ async function zaehlerAktualisieren(): Promise<void> {
 
 window.addEventListener('hashchange', zeigen);
 zeigen();
-if (tourNoetig()) tourStarten();
+// Kurz warten, damit das Startbild der installierten App erst ausgeblendet ist
+if (tourNoetig()) setTimeout(tourStarten, 900);
 
 // Offline-Modus und Update-Hinweis (nicht beim Entwickeln).
 if (!import.meta.env.DEV) serviceWorkerStarten();
