@@ -2,6 +2,7 @@
 // 1 Profilbild · 2 Titelbild · 3 Satz · 4 Gruß · 5 Wand · 6 Wer sieht was.
 // Jede Änderung wird sofort gespeichert, oben sieht man den Kopf so, wie er gleich aussieht.
 import { daten } from '../daten';
+import { vorPruefen } from '../ui/ampel-hinweis';
 import { BEREICHE, BEREICH_TEXT, SICHT_TEXT, satzPruefen, standardSicht, wandAbhaengen, wandAufhaengen } from '../daten/profil-regeln';
 import type { GestaltungAenderung, ProfilGestaltung, Sichtbarkeit, Werk } from '../daten/typen';
 import type { Params } from '../router';
@@ -112,8 +113,9 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
       const problem = satzPruefen(satzFeld.value);
       satzFeld.setCustomValidity(problem ?? '');
     });
-    satzForm?.addEventListener('submit', (e) => {
+    satzForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!(await vorPruefen(satzFeld!.value))) return;
       aendern({ satz: satzFeld!.value }, satzFeld!.value.trim() ? 'Gespeichert. Andere sehen deinen Satz nach der Moderation.' : 'Satz gelöscht.');
     });
     // 4 Gruß

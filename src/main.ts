@@ -13,6 +13,7 @@ import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
 import { atelierSeite, werkAnsichtSeite } from './seiten/atelier';
 import { leuteSeite, profilSeite, profilBereichSeite } from './seiten/profil';
 import { profilGestaltenSeite } from './seiten/profil-gestalten';
+import { moderationSeite } from './seiten/moderation';
 import { fragebogenSeite } from './seiten/fragebogen';
 import { baldSeite } from './seiten/bald';
 import { flipSeite, flipSatzSeite } from './werkzeuge/flip';
@@ -48,6 +49,7 @@ const ROUTEN: Route[] = [
   { muster: '/atelier/flashback/:id', seite: flashbackSeite, reiter: 'atelier', hilfe: 'flashback' },
   { muster: '/profil', seite: profilSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/profil/gestalten', seite: profilGestaltenSeite, reiter: 'profil', hilfe: 'profil-gestalten' },
+  { muster: '/profil/moderation', seite: moderationSeite, reiter: 'profil', hilfe: 'moderation' },
   { muster: '/profil/:bereich', seite: profilBereichSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/fragebogen', seite: fragebogenSeite, hilfe: 'fragebogen' },
   { muster: '/werkzeug/cutup', seite: cutupSeite, reiter: 'st-art', hilfe: 'cutup', vollbild: true },

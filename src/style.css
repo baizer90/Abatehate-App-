@@ -956,3 +956,31 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   .reiter a { padding: 8px 9px; }
   .hilfe-knopf { width: 40px; height: 40px; margin-right: 12px; }
 }
+
+/* ---------- Moderation (nur Team) ---------- */
+/* Sechste Kachel „Moderation“ unter „Nur für dich“ */
+.nur-du-kacheln.mit-team { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 700px) { .nur-du-kacheln.mit-team { grid-template-columns: repeat(2, 1fr); } .nur-du-kacheln.mit-team .nur-du-kachel:last-child { grid-column: 1 / -1; } }
+/* Ampel als Schild: rote Fläche ohne Rand = Information. Gelb in Schwarz (keine weiteren UI-Farben). */
+.ampel-marke { display: inline-block; padding: 2px 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.ampel-rot { background: var(--rot); color: var(--weiss); }
+.ampel-gelb { background: var(--schwarz); color: var(--weiss); }
+.ampel-gruen { background: var(--flaeche); color: var(--grau); }
+.mod-eintrag { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 14px 16px; margin: 16px 0; background: var(--weiss); }
+.mod-eintrag.ampel-rand-rot { border-left: var(--akzent-linie) solid var(--rot); }
+.mod-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.mod-grund { margin: 8px 0 0; font-weight: 700; }
+.mod-text { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.05rem; }
+.mod-bild { display: block; max-width: min(260px, 100%); margin: 10px 0; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); }
+.mod-meldung { margin: 10px 0 0; padding-left: 12px; border-left: var(--akzent-linie) solid var(--rot); }
+.mod-begruendung { margin: 8px 0 0; }
+.mod-begruendung summary { cursor: pointer; color: var(--grau); text-decoration: underline; }
+.mod-begruendung .filter { margin-top: 8px; }
+.mod-verlauf { list-style: none; padding: 0; }
+.mod-verlauf li { padding: 10px 0; border-bottom: 1px solid var(--linie); }
+.mod-modi { display: grid; gap: 8px; }
+.mod-modus[aria-pressed='true'] { background: var(--schwarz); color: var(--weiss); }
+.mod-modus[aria-pressed='true'] small { color: var(--weiss); }
+.melde-gruende { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
+.melde-gruende .filter, .mod-begruendung .filter { flex-wrap: wrap; overflow: visible; }
+.mod-begruendung .chip { white-space: normal; text-align: left; }

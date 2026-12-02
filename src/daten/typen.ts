@@ -289,3 +289,52 @@ export interface GestaltungAenderung {
 }
 
 export type FragebogenAntworten = Record<string, string | string[]>;
+
+// ---------- Moderation (nur für das Team sichtbar) ----------
+// Die Ampel sortiert vor, ein Mensch entscheidet. Nichts wird automatisch gelöscht.
+
+export type AmpelStufe = 'gruen' | 'gelb' | 'rot';
+
+/** Was in der Warteschlange liegt. */
+export type ModerationsArt = 'beitrag' | 'thema' | 'satz' | 'werk' | 'sticker' | 'profil-satz' | 'profil-foto' | 'titel-foto' | 'meldung';
+
+/** Freigeben/Ablehnen; bei Meldungen: erledigt (alles in Ordnung) oder zurückziehen (wieder unsichtbar). */
+export type Entscheidung = 'freigeben' | 'ablehnen' | 'wieder-oeffnen' | 'erledigt' | 'zurueckziehen';
+
+export interface ModerationsEintrag {
+  art: ModerationsArt;
+  id: string;
+  /** Text, Titel oder Beschreibung (z. B. „Profilfoto“). */
+  text: string;
+  bild?: string;
+  audio?: string;
+  /** Wer es geschrieben hat (nur Pseudonym). Bei Meldungen: wessen Inhalt gemeldet wurde. Wer meldet, bleibt unbekannt. */
+  pseudonym?: string;
+  zeit: string;
+  ampel: AmpelStufe;
+  /** Warum markiert (Schlüssel aus src/daten/ampel.ts, z. B. „beleidigung“). */
+  gruende: string[];
+  /** Wo es erscheinen soll, z. B. „Forum · Erster Eindruck“. */
+  ort: string;
+  /** Adresse in der App, um es im Zusammenhang anzusehen. */
+  link?: string;
+  /** Nur bei Meldungen: was gemeldet wurde, Grund und Anmerkung der meldenden Person. */
+  meldung?: { was: string; zielId: string; grund?: MeldeGrund; anmerkung?: string };
+}
+
+export interface VerlaufEintrag {
+  id: string;
+  art: ModerationsArt;
+  zielId: string;
+  entscheidung: Entscheidung;
+  begruendung?: string;
+  ampel?: AmpelStufe;
+  gruende: string[];
+  vorschau?: string;
+  zeit: string;
+}
+
+/** alles-pruefen: alles wartet auf einen Menschen. gruen-sofort: grüne Texte gehen sofort online. */
+export type ModerationsModus = 'alles-pruefen' | 'gruen-sofort';
+
+export type MeldeGrund = 'beleidigung' | 'hass' | 'drohung' | 'daten' | 'spam' | 'krise' | 'sonstiges';
