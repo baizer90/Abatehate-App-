@@ -13,7 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import {
-  fehlerText, istNichtErreichbar, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  ANMELDE_HINWEIS, fehlerText, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
@@ -71,7 +71,12 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   private async echterClient(): Promise<SupabaseClient> {
     // Erst laden, wenn es gebraucht wird: Die Beispieldaten-App bleibt klein.
     const { createClient } = await import('@supabase/supabase-js');
-    const hatteCode = new URLSearchParams(location.search).has('code');
+    // Kommt man über den Link aus der E-Mail, steht ?code=… in der Adresse
+    // (oder ?error=… / #error=…, wenn der Link abgelaufen ist).
+    const suche = new URLSearchParams(location.search);
+    const raute = new URLSearchParams(location.hash.replace(/^#\/?/, ''));
+    const hatteCode = suche.has('code');
+    const linkFehler = suche.get('error_code') ?? raute.get('error_code') ?? (suche.has('error') || raute.has('error') ? 'unbekannt' : null);
     const client = createClient(this.url, this.schluessel, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'abate.anmeldung' },
       db: { retry: false }, // kein langes Warten: bei Ausfall gleich die Beispieldaten
@@ -79,9 +84,13 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         fetch: (eingabe, init) => fetch(eingabe, { ...init, signal: init?.signal ?? AbortSignal.timeout(WARTEZEIT) }),
       },
     });
-    if (hatteCode) {
-      // Man kommt über den Link aus der E-Mail: Anmeldung abschließen, Adresse aufräumen, zum Profil.
-      await client.auth.getSession();
+    if (hatteCode || linkFehler) {
+      // Anmeldung abschließen (Supabase tauscht den Code gegen eine Sitzung), Adresse aufräumen, zum Profil.
+      const { data } = await client.auth.getSession();
+      const hinweis = linkHinweis(linkFehler, !!data.session);
+      try {
+        if (hinweis) sessionStorage.setItem(ANMELDE_HINWEIS, hinweis);
+      } catch { /* ohne Speicher eben ohne Hinweis */ }
       history.replaceState(null, '', location.pathname + '#/profil');
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     }

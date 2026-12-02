@@ -37,11 +37,24 @@ export async function profilSeite(el: HTMLElement): Promise<void> {
     </div>`;
 }
 
+/** Hinweis nach einem E-Mail-Link, der nicht geklappt hat (einmal anzeigen). */
+function linkHinweisHolen(): string | null {
+  try {
+    const h = sessionStorage.getItem('abate.anmeldehinweis');
+    sessionStorage.removeItem('abate.anmeldehinweis');
+    return h;
+  } catch {
+    return null;
+  }
+}
+
 function anmeldung(el: HTMLElement): void {
   const echt = daten.echteAnmeldung;
+  const hinweis = linkHinweisHolen();
   el.innerHTML = `
     <div class="seite schmal">
       <h1 class="seiten-titel">Mitmachen</h1>
+      ${hinweis ? `<p class="hinweis" role="alert"><strong>${esc(hinweis)}</strong></p>` : ''}
       <p class="einleitung">Zum Gestalten brauchst du keine Anmeldung. Zum Teilen, für Nachrichten und Gruppen schon.</p>
       <form class="anmeldung">
         <label class="feld"><span>Dein Pseudonym</span>
