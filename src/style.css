@@ -15,6 +15,10 @@
   --reiter-hoehe: 64px;
   --schriftzug-hoehe: 32px; /* Höhe der handgezeichneten Menü-Schriftzüge am Computer */
   --ecke: 0; /* eckig wie das Logo. Für Rundungen z. B. 8px eintragen */
+  /* Einheitliche Rahmen: jeder Kasten, Knopf und jedes Feld hat dieselbe Strichstärke.
+     Rote Flächen bekommen keinen zusätzlichen schwarzen Rand. */
+  --rahmen: 2px;
+  --akzent-linie: 5px; /* rote Markierungslinie links oder oben (Hinweise, Ungelesen) */
   color-scheme: light;
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: 17px;
@@ -43,7 +47,7 @@ button, input, textarea, select { font: inherit; }
 .logo img { display: block; height: 34px; width: auto; }
 .hilfe-knopf {
   margin-left: auto; width: 40px; height: 40px; border-radius: var(--ecke);
-  border: 2px solid var(--schwarz); background: var(--weiss); font-weight: 700; font-size: 1.1rem; cursor: pointer;
+  border: var(--rahmen) solid var(--schwarz); background: var(--weiss); font-weight: 700; font-size: 1.1rem; cursor: pointer;
   color: var(--rot); /* rotes „?“ im schwarzen Rahmen (sonst färbt z. B. Safari es blau) */
 }
 .hilfe-knopf:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
@@ -100,14 +104,14 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 .zurueck { margin: 0; }
 .zurueck a { color: var(--schwarz); text-decoration: none; font-weight: 500; }
 .klein { font-size: 0.85rem; color: var(--grau); }
-.hinweis { background: #ffe5e5; border-left: 5px solid var(--rot); padding: 12px 16px; margin: 16px 0; }
+.hinweis { background: #ffe5e5; border-left: var(--akzent-linie) solid var(--rot); padding: 12px 16px; margin: 16px 0; }
 .leer { text-align: center; padding: 40px 16px; color: var(--grau); }
 code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke); }
 
 /* ---------- Knöpfe ---------- */
 .knopf {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 10px 20px; border: 2px solid var(--rot); border-radius: var(--ecke);
+  min-height: 44px; padding: 10px 20px; border: var(--rahmen) solid var(--rot); border-radius: var(--ecke);
   background: var(--rot); color: var(--weiss); font-weight: 700; text-decoration: none; cursor: pointer;
 }
 .knopf:hover { background: var(--rot-dunkel); border-color: var(--rot-dunkel); }
@@ -125,7 +129,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .knopf-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .knopf-reihe.klein .knopf { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
 .chip {
-  display: inline-block; padding: 7px 14px; border: 2px solid var(--schwarz); border-radius: var(--ecke);
+  display: inline-block; padding: 7px 14px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
   background: var(--weiss); color: var(--schwarz); font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .chip:hover { border-color: var(--rot); color: var(--rot); }
@@ -141,7 +145,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .filter, .unter-nav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
 .feed { display: grid; gap: 16px; }
 @media (min-width: 800px) { .feed { grid-template-columns: repeat(2, 1fr); } }
-.karte { border: 1px solid var(--linie); border-radius: var(--ecke); overflow: hidden; background: var(--weiss); display: flex; flex-direction: column; }
+.karte { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); overflow: hidden; background: var(--weiss); display: flex; flex-direction: column; }
 .karte-bild { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--flaeche); }
 .karte-text { padding: 16px; display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
 .karte-text h2 { margin: 0.2em 0 0.3em; font-size: 1.2rem; }
@@ -149,18 +153,18 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .karte-text .knopf { margin-top: auto; }
 .karte-marke { color: var(--rot); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .karte-flach { margin: 12px 0; }
-.karte.ungelesen { border-left: 5px solid var(--rot); }
-.feed-ende { grid-column: 1 / -1; text-align: center; padding: 24px; border-top: 3px solid var(--rot); margin-top: 8px; }
+.karte.ungelesen { border-left: var(--akzent-linie) solid var(--rot); }
+.feed-ende { grid-column: 1 / -1; text-align: center; padding: 24px; border-top: var(--akzent-linie) solid var(--rot); margin-top: 8px; }
 
 /* ---------- St-art ---------- */
 .werkzeug-gruppe h2 small { font-weight: 400; color: var(--grau); font-size: 0.9rem; margin-left: 6px; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .kachel {
-  display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 2px solid var(--schwarz); border-radius: var(--ecke);
+  display: flex; flex-direction: column; gap: 4px; padding: 16px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
   color: var(--schwarz); text-decoration: none; min-height: 140px;
 }
 .kachel:hover { border-color: var(--rot); }
-.kachel-bald { border-style: dashed; border-color: #aaa; color: var(--grau); }
+.kachel-bald { border-style: dashed; border-color: var(--grau); color: var(--grau); }
 .kachel-symbol { font-size: 1.8rem; line-height: 1; color: var(--rot); }
 .kachel-symbol.gross { font-size: 3rem; margin: 16px 0 0; }
 .kachel-name { font-weight: 700; font-size: 1.1rem; }
@@ -178,7 +182,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .liste { padding-left: 20px; }
 .liste li { margin: 8px 0; }
 .roots { list-style: none; padding: 0; margin: 0 0 16px; }
-.roots li { display: flex; gap: 12px; align-items: center; padding: 8px; border-left: 3px solid var(--linie); margin-left: 12px; }
+.roots li { display: flex; gap: 12px; align-items: center; padding: 8px; border-left: var(--rahmen) solid var(--linie); margin-left: 12px; }
 .roots li.hier { border-left-color: var(--rot); background: #fff0f0; }
 .roots img { width: 56px; height: 70px; object-fit: cover; border-radius: var(--ecke); }
 .flashback { width: 100%; border-radius: var(--ecke); border: 1px solid var(--linie); }
@@ -186,19 +190,19 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 
 /* ---------- Flip ---------- */
 .satz-liste { list-style: none; padding: 0; }
-.satz-liste a { display: block; padding: 16px; margin: 10px 0; border: 2px solid var(--schwarz); border-radius: var(--ecke); color: var(--schwarz); text-decoration: none; }
+.satz-liste a { display: block; padding: 16px; margin: 10px 0; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); color: var(--schwarz); text-decoration: none; }
 .satz-liste a:hover { border-color: var(--rot); }
 .satz-liste q { display: block; font-size: 1.2rem; font-weight: 700; margin-top: 6px; }
-.satz-gross { font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 700; margin: 16px 0; padding-left: 16px; border-left: 6px solid var(--rot); }
+.satz-gross { font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 700; margin: 16px 0; padding-left: 16px; border-left: var(--akzent-linie) solid var(--rot); }
 
 /* ---------- Formulare ---------- */
 .feld { display: block; margin: 12px 0; }
 .feld > span:first-child, .feld-titel { display: block; font-weight: 700; margin-bottom: 4px; }
-.feld input, .feld textarea, .feld-zeile input { width: 100%; padding: 10px 12px; border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); }
+.feld input, .feld textarea, .feld-zeile input { width: 100%; padding: 10px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); }
 .feld-zeile { display: flex; gap: 8px; }
 .fragebogen fieldset { border: 0; border-top: 1px solid var(--linie); padding: 16px 0; margin: 0; }
 .fragebogen legend { font-weight: 700; font-size: 1.1rem; padding: 0; margin-bottom: 8px; }
-.fragebogen textarea { width: 100%; padding: 10px; border: 2px solid var(--schwarz); border-radius: var(--ecke); }
+.fragebogen textarea { width: 100%; padding: 10px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); }
 .nummer { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--ecke); background: var(--rot); color: var(--weiss); font-size: 0.9rem; margin-right: 6px; }
 .option { display: flex; gap: 10px; align-items: center; padding: 8px 0; cursor: pointer; }
 .option input { width: 20px; height: 20px; accent-color: var(--rot); }
@@ -223,7 +227,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .sheet-kopf h2 { margin: 0.4em 0; }
 .sheet h3 { margin: 1.2em 0 0.3em; color: var(--rot); }
 .tour-huelle { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 16px; }
-.tour { background: var(--weiss); border-radius: var(--ecke); padding: 24px; max-width: 420px; border-top: 8px solid var(--rot); }
+.tour { background: var(--weiss); border-radius: var(--ecke); padding: 24px; max-width: 420px; border-top: var(--akzent-linie) solid var(--rot); }
 .tour h2 { margin-top: 0.4em; }
 .tour-punkte { display: flex; gap: 6px; }
 .tour-punkte span { width: 8px; height: 8px; border-radius: var(--ecke); background: var(--linie); }
@@ -236,7 +240,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 }
 #toast.sichtbar { opacity: 1; transform: translate(-50%, 0); }
 .farben { display: flex; flex-wrap: wrap; gap: 10px; }
-.farbe { width: 40px; height: 40px; border-radius: var(--ecke); border: 2px solid #ccc; cursor: pointer; }
+.farbe { width: 40px; height: 40px; border-radius: var(--ecke); border: var(--rahmen) solid var(--linie); cursor: pointer; }
 .farbe[aria-pressed='true'] { outline: 3px solid var(--rot); outline-offset: 2px; }
 .auswahl-reihe, .form-raster { display: flex; flex-wrap: wrap; gap: 8px; }
 .output-vorschau { display: block; max-height: 40vh; margin: 0 auto; border-radius: var(--ecke); border: 1px solid var(--linie); }
@@ -252,7 +256,7 @@ body.vollbild .fuss { display: none; }
 .wz-kopf { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--linie); }
 .wz-name { flex: 1; font-size: 1.05rem; }
 .wz-kopf .knopf { min-height: 38px; padding: 6px 16px; margin-left: 6px; }
-.wz-aufgabe { margin: 0; padding: 8px 16px; background: #fff0f0; border-left: 5px solid var(--rot); font-weight: 500; }
+.wz-aufgabe { margin: 0; padding: 8px 16px; background: #fff0f0; border-left: var(--akzent-linie) solid var(--rot); font-weight: 500; }
 .wz-flaeche { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; background: var(--flaeche); }
 .wz-flaeche canvas {
   max-width: 100%; max-height: 100%; width: auto; height: auto; touch-action: none;
@@ -286,13 +290,13 @@ body.vollbild .fuss { display: none; }
 .colorado-bild { display: block; width: 100%; height: auto; margin: 16px 0 4px; cursor: crosshair; touch-action: none; border: 1px solid var(--linie); }
 .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 12px 0; }
 .farbfeld {
-  display: flex; align-items: flex-end; min-height: 80px; padding: 8px; border: 2px solid transparent; border-radius: var(--ecke);
+  display: flex; align-items: flex-end; min-height: 80px; padding: 8px; border: var(--rahmen) solid transparent; border-radius: var(--ecke);
   font: 700 0.85rem 'Space Grotesk', monospace; text-transform: uppercase; cursor: pointer;
 }
-.farbfeld[aria-pressed='true'] { border-color: var(--rot); outline: 3px solid var(--schwarz); outline-offset: -5px; }
+.farbfeld[aria-pressed='true'] { border-color: var(--rot); outline: var(--rahmen) solid var(--schwarz); outline-offset: -5px; }
 .swap-schritt { border: 0; border-top: 1px solid var(--linie); padding: 16px 0; margin: 0; }
 .swap-schritt legend { font-weight: 700; font-size: 1.1rem; padding: 0; margin-bottom: 8px; }
-.swap-schritt textarea { width: 100%; padding: 10px; border: 2px solid var(--schwarz); border-radius: var(--ecke); }
+.swap-schritt textarea { width: 100%; padding: 10px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); }
 .hilfsfragen { color: var(--grau); margin: 0 0 8px; padding-left: 20px; }
 .paar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .paar figure { margin: 0; }
@@ -310,7 +314,7 @@ body.vollbild .fuss { display: none; }
 @media (max-width: 600px) { .verfremdung-raster { grid-template-columns: repeat(2, 1fr); } }
 .verfremdung-feld {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px;
-  border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
   font: inherit; text-align: left; cursor: pointer;
 }
 .verfremdung-feld small { font-size: 0.8rem; color: var(--grau); }
@@ -324,19 +328,19 @@ body.vollbild .fuss { display: none; }
 .rezept-raster, .klang-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
 .rezept {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px;
-  border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
   font: inherit; text-align: left; cursor: pointer;
 }
 .rezept small { color: var(--grau); font-size: 0.82rem; }
 .rezept:hover, .rezept:hover small { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
 .rezept[aria-pressed='true'], .rezept[aria-pressed='true'] small { background: var(--schwarz); color: var(--weiss); }
-.mixer-panel { border: 2px solid var(--schwarz); border-radius: var(--ecke); padding: 4px 16px 8px; margin-top: 12px; }
+.mixer-panel { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 4px 16px 8px; margin-top: 12px; }
 .klang { display: flex; align-items: center; gap: 6px; border: 1px solid var(--linie); padding: 6px 8px; }
 .klang-name { flex: 1; font-weight: 500; }
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
 .transport-zeit { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 7em; }
-.transport-laenge select { margin-left: 6px; padding: 6px 8px; border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); }
-.zeitleiste { --zl-name: 190px; position: relative; border: 2px solid var(--schwarz); background: var(--weiss); user-select: none; }
+.transport-laenge select { margin-left: 6px; padding: 6px 8px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); }
+.zeitleiste { --zl-name: 190px; position: relative; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); user-select: none; }
 .zl-lineal { position: relative; height: 26px; margin-left: var(--zl-name); border-bottom: 1px solid var(--linie); background: var(--flaeche); cursor: pointer; }
 .zl-lineal span { position: absolute; top: 3px; font-size: 0.72rem; color: var(--grau); transform: translateX(3px); border-left: 1px solid var(--grau); padding-left: 2px; }
 .zl-spur { display: flex; border-bottom: 1px solid var(--linie); min-height: 48px; }
@@ -345,7 +349,7 @@ body.vollbild .fuss { display: none; }
 .zl-name { width: var(--zl-name); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px; border-right: 1px solid var(--linie); }
 .zl-titel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border: 0; background: none; font: inherit; font-size: 0.85rem; cursor: pointer; padding: 4px; color: var(--schwarz); }
 .zl-spur.gewaehlt .zl-titel { color: var(--rot); font-weight: 700; }
-.zl-mini { flex: none; width: 28px; height: 28px; border: 1px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; padding: 0; }
+.zl-mini { flex: none; width: 28px; height: 28px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; padding: 0; }
 .zl-mini:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
 .zl-mini[aria-pressed='true'] { background: var(--schwarz); color: var(--weiss); }
 .zl-bahn { position: relative; flex: 1; }
@@ -357,7 +361,7 @@ body.vollbild .fuss { display: none; }
 .zl-block:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
 .zl-schleife { position: absolute; top: 14px; bottom: 14px; background: repeating-linear-gradient(90deg, var(--linie) 0 6px, transparent 6px 10px); }
 .zl-kopf { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--rot); pointer-events: none; }
-.spur-einstellung { border-left: 5px solid var(--rot); padding: 4px 16px; margin-top: 14px; background: var(--flaeche); }
+.spur-einstellung { border-left: var(--akzent-linie) solid var(--rot); padding: 4px 16px; margin-top: 14px; background: var(--flaeche); }
 .spur-einstellung h3 small { color: var(--grau); font-weight: 400; }
 .regler-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 16px; }
 .regler-raster input[type='range'] { width: 100%; accent-color: var(--rot); border: 0; padding: 0; }
@@ -381,19 +385,19 @@ body.vollbild .fuss { display: none; }
 .forum-pfad-trenner { color: var(--schwarz); }
 .forum-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .forum-suche { display: flex; gap: 0; min-width: min(100%, 360px); }
-.forum-suche input { flex: 1; min-width: 0; padding: 10px 12px; border: 2px solid var(--schwarz); border-right: 0; border-radius: var(--ecke); background: var(--weiss); }
+.forum-suche input { flex: 1; min-width: 0; padding: 10px 12px; border: var(--rahmen) solid var(--schwarz); border-right: 0; border-radius: var(--ecke); background: var(--weiss); }
 .forum-suche .knopf { text-transform: uppercase; letter-spacing: 0.03em; }
 .forum-bereich h2 { margin-top: 1.2em; }
 .forum-tabelle { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
 .forum-kopf {
   display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: center;
-  background: var(--rot); color: var(--weiss); border: 3px solid var(--schwarz); border-radius: var(--ecke);
+  background: var(--rot); color: var(--weiss); border: var(--rahmen) solid var(--rot); border-radius: var(--ecke);
   padding: 14px 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.9rem;
 }
 .forum-kopf-beitrag { grid-template-columns: 150px 1fr; }
 .forum-zeile {
   display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: start;
-  border: 3px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
   padding: 18px 20px; text-decoration: none;
 }
 .forum-zeile:hover, .forum-zeile:focus-visible { border-color: var(--rot); outline: none; }
@@ -407,9 +411,9 @@ body.vollbild .fuss { display: none; }
 .forum-pruefung { display: inline-block; background: var(--schwarz); color: var(--weiss); padding: 1px 8px; font-size: 0.8rem; font-weight: 700; }
 .forum-schlagwoerter { text-align: right; }
 .forum-schlagwoerter a { color: var(--rot); font-weight: 500; text-decoration: none; }
-.forum-bild-platz { border: 3px dashed var(--schwarz); padding: 40px 20px; text-align: center; color: var(--grau); margin: 12px 0; background: var(--flaeche); }
-.forum-beitrag { border: 1px solid var(--linie); background: #fafafa; }
-.forum-beitrag.in-pruefung { border: 2px dashed var(--schwarz); }
+.forum-bild-platz { border: var(--rahmen) dashed var(--schwarz); padding: 40px 20px; text-align: center; color: var(--grau); margin: 12px 0; background: var(--flaeche); }
+.forum-beitrag { border: var(--rahmen) solid var(--schwarz); background: var(--weiss); }
+.forum-beitrag.in-pruefung { border: var(--rahmen) dashed var(--schwarz); }
 .forum-beitrag-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 16px; background: var(--flaeche); border-bottom: 1px solid var(--linie); }
 .forum-aktionen { display: flex; gap: 12px; }
 .forum-aktionen .knopf-text { color: var(--rot); text-transform: uppercase; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.03em; }
@@ -420,22 +424,22 @@ body.vollbild .fuss { display: none; }
 .forum-rolle { font-style: italic; font-size: 0.85rem; }
 .forum-text p { margin: 0 0 6px; }
 .forum-werk { margin: 12px 0 0; max-width: 360px; }
-.forum-werk img { display: block; width: 100%; border: 2px solid var(--schwarz); }
+.forum-werk img { display: block; width: 100%; border: var(--rahmen) solid var(--schwarz); }
 .forum-werk a:hover img { border-color: var(--rot); }
 .forum-werk figcaption { font-size: 0.85rem; color: var(--grau); margin-top: 4px; }
-.forum-schreiben { border: 3px solid var(--schwarz); padding: 4px 20px 16px; margin: 24px 0; }
+.forum-schreiben { border: var(--rahmen) solid var(--schwarz); padding: 4px 20px 16px; margin: 24px 0; }
 .forum-anhang summary { cursor: pointer; font-weight: 700; color: var(--rot); margin: 8px 0; }
 .forum-anhang-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
-.forum-anhang-werk { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
+.forum-anhang-werk { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
 .forum-anhang-werk img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 .forum-anhang-werk:hover { border-color: var(--rot); color: var(--rot); }
 .forum-anhang-werk[aria-pressed='true'] { border-color: var(--rot); background: var(--rot); color: var(--weiss); }
 .forum-werkzeug-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.forum-werkzeug { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 2px solid var(--schwarz); border-radius: var(--ecke); color: var(--schwarz); text-decoration: none; background: var(--weiss); }
+.forum-werkzeug { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); color: var(--schwarz); text-decoration: none; background: var(--weiss); }
 .forum-werkzeug small { color: var(--grau); }
 .forum-werkzeug-symbol { font-size: 1.4rem; }
 .forum-werkzeug:hover, .forum-werkzeug:hover small { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
-.forum-ziel { border-left: 5px solid var(--rot); background: var(--flaeche); padding: 4px 12px 12px; margin: 12px 0; }
+.forum-ziel { border-left: var(--akzent-linie) solid var(--rot); background: var(--flaeche); padding: 4px 12px 12px; margin: 12px 0; }
 @media (max-width: 640px) {
   .forum-kopf { grid-template-columns: 1fr; }
   .forum-kopf span:last-child { display: none; }
@@ -448,7 +452,7 @@ body.vollbild .fuss { display: none; }
 }
 
 /* ---------- Forum: Strukturbaum (Treffpunkt, Projekte, Werkstatt, Gruppen, Aktionen) ---------- */
-.forum-regeln { border: 3px solid var(--rot); margin: 12px 0 8px; background: var(--weiss); }
+.forum-regeln { border: var(--rahmen) solid var(--rot); margin: 12px 0 8px; background: var(--weiss); }
 .forum-regeln summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 16px; cursor: pointer; font-weight: 700; background: var(--rot); color: var(--weiss); }
 .forum-regeln summary .klein { color: var(--weiss); font-weight: 400; }
 .forum-regeln ol { margin: 12px 0; padding: 0 16px 0 40px; }
@@ -459,19 +463,19 @@ body.vollbild .fuss { display: none; }
 .forum-ebene { scroll-margin-top: 80px; }
 .forum-ebene > h2 { display: flex; align-items: center; gap: 4px; margin-top: 1.6em; }
 .forum-ebene > .einleitung { margin-bottom: 4px; }
-.forum-projekt { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; border-left: 6px solid var(--rot); padding: 12px 16px; background: var(--flaeche); margin: 12px 0 0; }
+.forum-projekt { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; border-left: var(--akzent-linie) solid var(--rot); padding: 12px 16px; background: var(--flaeche); margin: 12px 0 0; }
 .forum-projekt h3 { margin: 0.1em 0 0.3em; font-size: 1.4rem; }
-.forum-projekt-bild { aspect-ratio: 4 / 5; display: grid; place-items: center; border: 3px dashed var(--schwarz); color: var(--grau); font-size: 0.8rem; background: var(--weiss); }
+.forum-projekt-bild { aspect-ratio: 4 / 5; display: grid; place-items: center; border: var(--rahmen) dashed var(--schwarz); color: var(--grau); font-size: 0.8rem; background: var(--weiss); }
 .forum-projekt.archiviert { border-left-color: var(--grau); }
 .forum-frage { font-weight: 700; font-size: 1.15rem; margin: 0 0 6px; }
-.forum-archiv { margin: 12px 0; border: 2px solid var(--schwarz); padding: 0 16px; }
+.forum-archiv { margin: 12px 0; border: var(--rahmen) solid var(--schwarz); padding: 0 16px; }
 .forum-archiv summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
 .forum-schloss { color: var(--rot); }
 .forum-thema-leiste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .knopf.knopf-klein { min-height: 36px; padding: 4px 14px; font-size: 0.9rem; }
 .forum-antworten-zeile { margin: 14px 0 0 !important; }
 .forum-bezug { font-size: 0.85rem; margin-bottom: 8px !important; }
-.forum-bezug a { color: var(--grau); text-decoration: none; border-left: 3px solid var(--rot); padding-left: 8px; }
+.forum-bezug a { color: var(--grau); text-decoration: none; border-left: var(--akzent-linie) solid var(--rot); padding-left: 8px; }
 .forum-bezug a:hover { color: var(--rot); }
 .forum-sticker { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .forum-sticker-eins { display: flex; flex-direction: column; align-items: center; width: 64px; }
@@ -481,7 +485,7 @@ body.vollbild .fuss { display: none; }
 .antwort-arten { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .antwort-art {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; min-height: 120px;
-  border: 3px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; text-align: left; cursor: pointer;
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; text-align: left; cursor: pointer;
 }
 .antwort-art strong { font-size: 1.2rem; }
 .antwort-art small { color: var(--grau); }
@@ -496,12 +500,12 @@ body.vollbild .fuss { display: none; }
 /* ---------- Roots: Stammbaum, eckige Linien ---------- */
 .baum-huelle { overflow-x: auto; padding: 8px 0 12px; }
 .baum, .baum ul { list-style: none; margin: 0; padding: 0; }
-.baum ul { margin-left: 22px; padding-left: 18px; border-left: 3px solid var(--schwarz); }
+.baum ul { margin-left: 22px; padding-left: 18px; border-left: var(--rahmen) solid var(--schwarz); }
 .baum li { position: relative; padding: 6px 0; }
-.baum ul > li::before { content: ''; position: absolute; left: -18px; top: 34px; width: 16px; border-top: 3px solid var(--schwarz); }
+.baum ul > li::before { content: ''; position: absolute; left: -18px; top: 34px; width: 16px; border-top: var(--rahmen) solid var(--schwarz); }
 .baum ul > li:last-child::after { content: ''; position: absolute; left: -21px; top: 36px; bottom: 0; width: 3px; background: var(--weiss); }
 .sheet .baum ul > li:last-child::after { background: var(--weiss); }
-.baum-knoten a { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border: 2px solid var(--schwarz); background: var(--weiss); color: var(--schwarz); text-decoration: none; max-width: 320px; }
+.baum-knoten a { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); color: var(--schwarz); text-decoration: none; max-width: 320px; }
 .baum-knoten a:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
 .baum-knoten a:hover small { color: var(--weiss); }
 .baum-knoten.hier a { border-color: var(--rot); box-shadow: 0 0 0 3px var(--rot); }
@@ -527,14 +531,14 @@ body.vollbild .fuss { display: none; }
 .sticker-flaeche { background: repeating-conic-gradient(var(--linie) 0 25%, var(--weiss) 0 50%) 50% / 24px 24px; }
 .sticker-flaeche canvas { background: transparent; box-shadow: none; outline: 2px dashed var(--grau); }
 .sticker-reihe { display: flex; align-items: center; gap: 6px; padding: 6px 12px; overflow-x: auto; border-bottom: 1px solid var(--linie); }
-.sticker-mini { flex: none; width: 48px; height: 48px; padding: 2px; border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); cursor: pointer; }
+.sticker-mini { flex: none; width: 48px; height: 48px; padding: 2px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); cursor: pointer; }
 .sticker-mini:hover { border-color: var(--rot); background: var(--rot); }
 .sticker-mini img { width: 100%; height: 100%; object-fit: contain; }
 .sticker-vorschau, .sticker-gross img { background: repeating-conic-gradient(var(--linie) 0 25%, var(--weiss) 0 50%) 50% / 20px 20px; }
 .sticker-gross img { max-width: 320px; margin: 0 auto; }
 
 /* ---------- Echo ---------- */
-.echo-markiert { font-size: 1.3rem; font-weight: 700; padding: 12px 16px; border-left: 6px solid var(--schwarz); background: var(--flaeche); margin: 8px 0; }
+.echo-markiert { font-size: 1.3rem; font-weight: 700; padding: 12px 16px; border-left: var(--akzent-linie) solid var(--schwarz); background: var(--flaeche); margin: 8px 0; }
 .echo-markiert mark, .echo-legende mark { background: none; color: inherit; padding: 0 2px; }
 mark.echo-verallgemeinerung { box-shadow: inset 0 -0.35em 0 var(--rot); }
 mark.echo-verstaerker { text-decoration: underline wavy var(--grau); }
@@ -544,7 +548,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .echo-liste { display: grid; gap: 8px; }
 .echo-karte {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 16px; text-align: left;
-  border: 2px solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; cursor: pointer;
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; cursor: pointer;
   animation: echo-ein 0.4s both;
 }
 .echo-karte strong { color: var(--rot); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.04em; }
@@ -556,12 +560,12 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* ---------- Rastara ---------- */
 .rastara { display: grid; gap: 16px; }
 @media (min-width: 800px) { .rastara { grid-template-columns: 1fr 300px; align-items: start; } }
-.rastara-bild canvas { display: block; width: 100%; height: auto; border: 2px solid var(--schwarz); cursor: zoom-in; }
+.rastara-bild canvas { display: block; width: 100%; height: auto; border: var(--rahmen) solid var(--schwarz); cursor: zoom-in; }
 .rastara-einstellungen .regler, input.regler { width: 100%; accent-color: var(--rot); }
-.rastara-einstellungen input[type='number'] { width: 100%; padding: 10px 12px; border: 2px solid var(--schwarz); border-radius: var(--ecke); }
-.rastara-masse { border-left: 5px solid var(--rot); padding: 8px 12px; background: var(--flaeche); }
-.rastara-zelle { display: block; width: 100%; height: auto; border: 3px solid var(--schwarz); }
-.kachel-vorschau { display: block; max-width: 100%; height: auto; margin: 8px 0; border: 2px solid var(--schwarz); }
+.rastara-einstellungen input[type='number'] { width: 100%; padding: 10px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); }
+.rastara-masse { border-left: var(--akzent-linie) solid var(--rot); padding: 8px 12px; background: var(--flaeche); }
+.rastara-zelle { display: block; width: 100%; height: auto; border: var(--rahmen) solid var(--schwarz); }
+.kachel-vorschau { display: block; max-width: 100%; height: auto; margin: 8px 0; border: var(--rahmen) solid var(--schwarz); }
 .format-wahl .chip { font-weight: 700; }
 .kachel-galerie-titel { font-weight: 700; margin: 12px 0 4px; }
 .kachel-galerie-raster { display: grid; gap: 6px; margin: 8px 0; }
@@ -569,18 +573,18 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .kachel-seite:hover { border-color: var(--rot); outline: 2px solid var(--rot); }
 .kachel-seite canvas { display: block; width: 100%; height: auto; }
 .kachel-seite span { display: block; font-size: 0.8rem; font-weight: 700; padding: 2px 0; }
-.kachel-gross { border: 2px solid var(--schwarz); border-radius: var(--ecke); padding: 12px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); background: var(--weiss); }
+.kachel-gross { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 12px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); background: var(--weiss); }
 .kachel-gross::backdrop { background: rgba(17, 17, 17, 0.6); }
 .kachel-gross canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--grau); margin: 8px auto; }
 .kachel-gross-kopf, .kachel-gross-fuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.kachel-gross button { font: inherit; background: var(--weiss); border: 2px solid var(--schwarz); border-radius: var(--ecke); padding: 6px 10px; cursor: pointer; }
+.kachel-gross button { font: inherit; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 6px 10px; cursor: pointer; }
 .kachel-gross button:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
 .rastara-zelle-name { font-weight: 700; font-size: 1.3rem; margin: 0 0 8px; }
 
 /* ---------- Backstage ---------- */
 .backstage-kopf { display: flex; gap: 16px; align-items: center; margin: 8px 0 16px; }
-.backstage-kopf img { width: 90px; height: 110px; object-fit: cover; border: 2px solid var(--schwarz); }
+.backstage-kopf img { width: 90px; height: 110px; object-fit: cover; border: var(--rahmen) solid var(--schwarz); }
 .backstage-kopf h1 { margin: 0; font-size: 1.6rem; }
-.ar-buehne { position: relative; overflow: hidden; background: var(--schwarz); border: 2px solid var(--schwarz); margin: 12px 0; touch-action: none; }
+.ar-buehne { position: relative; overflow: hidden; background: var(--schwarz); border: var(--rahmen) solid var(--schwarz); margin: 12px 0; touch-action: none; }
 .ar-buehne video, .ar-wand { display: block; width: 100%; height: auto; }
 .ar-werk { position: absolute; cursor: grab; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); touch-action: none; }
