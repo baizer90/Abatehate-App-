@@ -6,6 +6,7 @@
 import { daten } from '../../daten';
 import { esc, meldung, sheet } from '../../ui/hilfen';
 import { werkzeugKopf } from '../output';
+import { leer } from '../../ui/leer';
 
 const SCHLUESSEL = 'abate.match';
 
@@ -106,7 +107,7 @@ export async function matchSeite(el: HTMLElement): Promise<() => void> {
       const werke = (await daten.meineWerke()).filter((w) => w.vorschau);
       sheet('Welches Werk gibst du ab?', werke.length
         ? `<div class="werk-raster">${werke.map((w) => `<button class="werk-kachel knopf-text" data-werk="${esc(w.id)}"><img src="${w.vorschau}" alt=""><span class="werk-titel">${esc(w.titel)}</span></button>`).join('')}</div>`
-        : '<p>Dein Atelier ist noch leer. Gestalte mit CutUp etwas Neues.</p>',
+        : leer('atelier', 'Dein Atelier ist noch leer. Gestalte mit CutUp etwas Neues.', { text: 'Mit CutUp anfangen', ziel: '#/werkzeug/cutup' }),
       (s, zu) => s.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', () => {
         zu();
         matchAbgeben(b.dataset.werk!);

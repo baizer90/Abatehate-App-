@@ -4,6 +4,7 @@ import { daten } from '../daten';
 import type { Bereich, FeedKarte } from '../daten/typen';
 import { esc, wann } from '../ui/hilfen';
 import { installHinweisEinbauen } from '../ui/webapp';
+import { sparkKarte } from '../ui/spark';
 
 const FILTER: { wert: Bereich; text: string }[] = [
   { wert: 'alle', text: 'Alle' },
@@ -16,11 +17,7 @@ export async function startSeite(el: HTMLElement): Promise<void> {
   const spark = await daten.sparkDesTages();
   el.innerHTML = `
     <div class="seite">
-      <section class="spark" aria-labelledby="spark-titel">
-        <p class="spark-marke">Spark des Tages</p>
-        <h1 id="spark-titel">${esc(spark.aufgabe)}</h1>
-        <a class="knopf knopf-hell" href="#/werkzeug/cutup?spark=1">Mitmachen</a>
-      </section>
+      ${sparkKarte(spark, 'h1', 'spark-titel')}
 
       <div class="filter" role="group" aria-label="Was möchtest du sehen?">
         ${FILTER.map((f, i) => `<button class="chip" data-filter="${f.wert}" aria-pressed="${i === 0}">${f.text}</button>`).join('')}

@@ -24,6 +24,7 @@ import { WERKZEUGE } from '../werkzeuge/register';
 import { baum } from '../werkzeuge/roots/baum';
 import { baumHtml } from '../werkzeuge/roots/roots';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
+import { leer } from '../ui/leer';
 
 /**
  * Antwort-Arten und die Werkzeuge dazu. Reihenfolge = Reihenfolge auf dem Bildschirm.
@@ -454,7 +455,7 @@ export function antwortStarten(a: ForumThemaAnsicht, auf: ForumBeitrag): void {
         <p><button class="knopf-text" data-zurueck>← Andere Art</button></p>
         ${werke.length ? `<div class="forum-anhang-raster">${werke.slice(0, 18).map((w) => `
           <button type="button" class="forum-anhang-werk" data-werk="${esc(w.id)}"><img src="${esc(w.vorschau)}" alt=""><span>${esc(w.titel)}</span></button>`).join('')}</div>`
-          : '<p>Dein Atelier ist noch leer.</p>'}`;
+          : leer('atelier', 'Dein Atelier ist noch leer. Antworte lieber mit einem neuen Werk.')}`;
       box.querySelector('[data-zurueck]')!.addEventListener('click', artWaehlen);
       box.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', () => {
         const w = werke.find((x) => x.id === b.dataset.werk)!;

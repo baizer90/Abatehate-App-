@@ -7,6 +7,7 @@ import { esc, meldung, sheet, wann } from '../ui/hilfen';
 import { hatFlashback } from '../werkzeuge/flashback';
 import { WERKZEUGE, werkzeug } from '../werkzeuge/register';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
+import { leer } from '../ui/leer';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
   { wert: 'alle', text: 'Alle', passt: () => true },
@@ -44,11 +45,7 @@ export async function atelierSeite(el: HTMLElement): Promise<void> {
     const werke = (await daten.meineWerke()).filter(f.passt);
     if (!werke.length) {
       liste.innerHTML = `
-        <div class="leer">
-          <p>${filter === 'alle' ? 'Dein Atelier ist noch leer.' : 'Hier ist noch nichts.'}</p>
-          ${filter === 'material' || filter === 'mitwirkungen' ? '<p class="klein">Material und Mitwirkungen kommen mit späteren Werkzeugen.</p>' : ''}
-          <a class="knopf" href="#/st-art">Etwas Neues anfangen</a>
-        </div>`;
+        ${leer('atelier', filter === 'alle' ? 'Dein Atelier ist noch leer. Hier landet alles, was du gestaltest.' : filter === 'material' || filter === 'mitwirkungen' ? 'Hier ist noch nichts. Material und Mitwirkungen kommen mit späteren Werkzeugen.' : 'Hier ist noch nichts.', { text: 'Etwas Neues anfangen', ziel: '#/st-art' })}`;
       return;
     }
     liste.innerHTML = `<div class="werk-raster">${werke.map((w) => `

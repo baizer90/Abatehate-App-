@@ -13,6 +13,7 @@ import { esc, meldung, neueId } from '../ui/hilfen';
 import { stimmWerkzeug, type StimmWerkzeug } from './audio/stimme';
 import { bildVerkleinern, herunterladen } from './gemeinsam';
 import { outputZeigen, werkzeugKopf } from './output';
+import { leer } from '../ui/leer';
 
 interface BackstageDaten { werkId: string; geschichte: string; audio?: string; link: string }
 
@@ -68,7 +69,7 @@ export async function backstageSeite(el: HTMLElement, p: Params): Promise<() => 
         ${werke.length ? `<h2>Welches Werk bekommt eine Geschichte?</h2>
           <div class="werk-raster">${werke.slice(0, 16).map((w) => `
             <a class="werk-kachel" href="#/werkzeug/backstage?werk=${esc(w.id)}"><img src="${esc(w.vorschau)}" alt=""><span class="werk-titel">${esc(w.titel)}</span></a>`).join('')}</div>`
-          : '<div class="leer"><p>Du brauchst zuerst ein Werk in deinem Atelier.</p><a class="knopf" href="#/werkzeug/cutup">Mit CutUp anfangen</a></div>'}
+          : leer('qr', 'Du brauchst zuerst ein Werk in deinem Atelier.', { text: 'Mit CutUp anfangen', ziel: '#/werkzeug/cutup' })}
       </div>`;
     return () => {};
   }

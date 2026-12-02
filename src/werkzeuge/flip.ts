@@ -4,6 +4,7 @@ import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
 import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
+import { leer } from '../ui/leer';
 
 export async function flipSeite(el: HTMLElement): Promise<void> {
   const saetze = await daten.flipSaetze();
@@ -57,6 +58,6 @@ export async function flipSatzSeite(el: HTMLElement, p: Params): Promise<void> {
           <img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">
           <span class="werk-titel">${esc(w.titel)}</span>
           <span class="werk-von">${esc(w.pseudonym)} · ${wann(w.zeit)}</span>
-        </a>`).join('')}</div>` : '<p>Noch kein Gegenbild. Mach das erste!</p>'}
+        </a>`).join('')}</div>` : leer('flip', 'Noch kein Gegenbild. Mach das erste!')}
     </div>`;
 }

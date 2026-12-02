@@ -10,6 +10,7 @@ import { ziffern, reiterWort } from '../ui/schriftzuege';
 import { paletteTitel, zeichenAvatar, zeichenTitel } from '../ui/zeichen';
 import { bildVerkleinern } from '../werkzeuge/gemeinsam';
 import { avatarHtml, titelHtml } from './profil-ansicht';
+import { leer } from '../ui/leer';
 
 const nr = (n: number) => `<span class="raum-nr" aria-hidden="true">${ziffern(n, 'currentColor')}</span>`;
 const VARIANTEN = 8;
@@ -209,7 +210,7 @@ function grussTeil(g: ProfilGestaltung, werke: Werk[]): string {
         <li><strong>${esc(w.titel)}</strong><audio controls preload="none" src="${esc((w.daten as { audio: string }).audio)}"></audio>
           <button class="knopf ${g.gruss?.werkId === w.id ? '' : 'knopf-zweit'}" data-gruss-werk="${esc(w.id)}" aria-pressed="${g.gruss?.werkId === w.id}">${g.gruss?.werkId === w.id ? 'Ist dein Gruß' : 'Als Gruß nehmen'}</button></li>`).join('')}
         </ul>${g.gruss ? '<button class="knopf-text" data-gruss-werk="">Keinen Gruß zeigen</button>' : ''}`
-    : '<p>Noch kein ShoutOut im Atelier.</p>'}
+    : leer('stimme', 'Noch kein ShoutOut im Atelier. Nimm unten deinen ersten auf.')}
       <p><a class="knopf knopf-zweit" href="#/werkzeug/shoutout">Neuen ShoutOut aufnehmen</a></p>
     </section>`;
 }
@@ -221,7 +222,7 @@ function wandTeil(g: ProfilGestaltung, werke: Werk[]): string {
       <h2>${nr(5)} Wand</h2>
       <p class="klein">Häng Werke aus deinem Atelier auf. Reihenfolge und Größe änderst du direkt an deiner Wand mit „Umhängen“.</p>
       ${bilder.length ? `<div class="werk-wahl">${bilder.map((w) => werkKnopf(w, 'data-wand', g.wand.some((p) => p.werkId === w.id))).join('')}</div>`
-    : '<p>Dein Atelier ist noch leer. <a href="#/st-art">Fang etwas an</a>.</p>'}
+    : leer('wand', 'Dein Atelier ist noch leer. Gestalte etwas, dann kannst du es hier aufhängen.', { text: 'Etwas Neues anfangen', ziel: '#/st-art' })}
     </section>`;
 }
 

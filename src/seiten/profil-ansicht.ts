@@ -16,6 +16,7 @@ import { paletteTitel, streuwert, zeichenAvatar, zeichenTitel } from '../ui/zeic
 import { flashbackQuelle, flashbackSpieler, hatFlashback } from '../werkzeuge/flashback';
 import { werkzeug } from '../werkzeuge/register';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
+import { leer } from '../ui/leer';
 
 export type Beziehung = ProfilAnsicht['beziehung'];
 
@@ -185,7 +186,7 @@ function tandemsHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
           <p><strong>${x.werkzeug === 'match' ? 'Match' : 'Ping-Pong'} mit <a href="${leuteLink(x.pseudonym)}">${esc(x.pseudonym)}</a></strong>
             <span>„${esc(x.titel)}“ · ${esc(monat(x.zeit))}</span></p>
         </li>`).join('')}</ul>`
-    : '<p class="klein">Noch kein Tandem. <a href="#/werkzeug/match">Match ausprobieren</a> oder <a href="#/werkzeug/ping-pong">Ping-Pong</a>.</p>'}
+    : leer('tandem', 'Noch kein Tandem. Gestalte zu zweit an einem Werk.', { text: 'Match ausprobieren', ziel: '#/werkzeug/match' })}
     </section>`;
 }
 
@@ -201,7 +202,7 @@ function stickerHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
         const h = streuwert(x.id);
         return `<a class="sticker-klebt" href="${leuteLink(x.von)}" style="--dreh:${(h % 25) - 12}deg;--hoch:${(h >> 5) % 14}px" title="von ${esc(x.von)}">
           <img src="${esc(x.bild)}" alt="Sticker von ${esc(x.von)}" loading="lazy"><span>${esc(x.von)}</span></a>`;
-      }).join('')}</div>` : '<p class="klein">Noch keine Sticker. Sie kommen, wenn andere auf deine Werke oder Beiträge reagieren.</p>'}
+      }).join('')}</div>` : leer('sticker', 'Noch keine Sticker. Sie kommen, wenn andere auf deine Werke oder Beiträge reagieren.', { text: 'Eigenen Sticker gestalten', ziel: '#/werkzeug/sticker' })}
     </section>`;
 }
 

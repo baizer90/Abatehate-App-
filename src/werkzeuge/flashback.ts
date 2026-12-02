@@ -12,6 +12,7 @@ import { ladeBilder, zeichneCollage } from './cutup/zeichnen';
 import { herunterladen, szeneMalen, type StrichSzene } from './gemeinsam';
 import { werkzeugKopf } from './output';
 import { symmetrisch, type Symmetrie } from './sticker/symmetrie';
+import { leer } from '../ui/leer';
 
 export interface FlashbackQuelle {
   breite: number;
@@ -165,6 +166,6 @@ export async function flashbackWerkzeugSeite(el: HTMLElement): Promise<void> {
           <img src="${esc(w.vorschau)}" alt="">
           <span class="werk-titel">⏵ ${esc(w.titel)}</span>
         </a>`).join('')}</div>` : `
-        <div class="leer"><p>Noch hast du kein Werk mit Zeitraffer.</p><a class="knopf" href="#/werkzeug/cutup">Mit CutUp anfangen</a></div>`}
+        ${leer('flashback', 'Noch hast du kein Werk mit Zeitraffer. Jedes Werk aus CutUp nimmt ihn automatisch auf.', { text: 'Mit CutUp anfangen', ziel: '#/werkzeug/cutup' })}`}
     </div>`;
 }
