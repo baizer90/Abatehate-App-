@@ -4,7 +4,7 @@
 // Unterschiede zu WordPress, passend zu den Regeln der App:
 //  - keine Zähler (keine Teilnehmer- oder Beitragszahlen), keine IP-Adressen
 //  - nach außen nur Pseudonyme
-//  - Eigenes geht immer erst zur Moderation
+//  - Ampel: unauffällige Text-Antworten erscheinen sofort, alles andere geht erst zur Moderation
 //  - Antworten auch mit einem Werk: Jeder Beitrag hat genau EINEN roten Knopf „Antworten“.
 //    Danach: Text, Bild, Stimme oder Klang wählen, dann das Werkzeug, dann Vorschau und
 //    „Absenden zur Moderation“. So sieht man nie alle Werkzeuge auf einmal.
@@ -153,7 +153,7 @@ export async function forumSeite(el: HTMLElement, p: Params): Promise<void> {
               <p class="klein">Neue Projekte bekommen dasselbe Muster: Projektbild, Eröffnungsfrage, Themen und Zeitraum.</p>
             </details>` : ''}
         </section>`).join('')}
-      <p class="klein">Alle Beiträge prüft vorher die Moderation. Zu sehen ist nur dein Pseudonym.</p>
+      <p class="klein">Unauffällige Antworten erscheinen sofort. Bilder, neue Themen und fragliche Texte prüft vorher das Team. Zu sehen ist nur dein Pseudonym.</p>
     </div>`;
   sucheAktivieren(el);
   el.querySelector('[data-forum-hilfe]')?.addEventListener('click', () => hilfeZeigen('forum'));

@@ -61,7 +61,7 @@ export async function forumAbgeben(werkId: string): Promise<void> {
  */
 export function antwortVorschau(z: ForumZiel, inhalt: { text?: string; werkId?: string; titel?: string; bild?: string; audio?: string }): void {
   sheet('Vorschau', `
-    <p class="klein">So sieht deine Antwort aus. Sichtbar wird sie erst, wenn die Moderation sie freigibt.</p>
+    <p class="klein">${inhalt.werkId ? 'So sieht deine Antwort aus. Sichtbar wird sie, wenn das Team sie freigibt.' : 'So sieht deine Antwort aus. Ist sie unauffällig, erscheint sie sofort. Sonst schaut das Team sie sich zuerst an.'}</p>
     <article class="forum-beitrag in-pruefung vorschau-beitrag">
       <div class="forum-beitrag-inhalt">
         <div class="forum-text">
@@ -74,7 +74,7 @@ export function antwortVorschau(z: ForumZiel, inhalt: { text?: string; werkId?: 
     </article>
     ${inhalt.werkId ? '<label class="feld"><span>Ein Satz dazu (freiwillig)</span><textarea rows="2" maxlength="400" data-dazu placeholder="Nenne keine Namen von anderen Menschen."></textarea></label>' : ''}
     <div class="knopf-reihe">
-      <button class="knopf" data-absenden>Absenden zur Moderation</button>
+      <button class="knopf" data-absenden>${inhalt.werkId ? 'Absenden zur Moderation' : 'Absenden'}</button>
       <button class="knopf knopf-zweit" data-zurueck>Abbrechen</button>
     </div>`,
   (s, zu) => {
@@ -87,15 +87,16 @@ export function antwortVorschau(z: ForumZiel, inhalt: { text?: string; werkId?: 
       const dazu = s.querySelector<HTMLTextAreaElement>('[data-dazu]')?.value ?? '';
       // Ampel: bei gelb/rot freundlich nachfragen („Willst du es anders sagen?“)
       if (!(await vorPruefen(inhalt.werkId ? dazu : (inhalt.text ?? '')))) return;
+      let wartet = true;
       try {
-        await daten.forumAntworten(z.themaId, inhalt.werkId ? dazu : (inhalt.text ?? ''), inhalt.werkId, z.antwortAuf);
+        wartet = (await daten.forumAntworten(z.themaId, inhalt.werkId ? dazu : (inhalt.text ?? ''), inhalt.werkId, z.antwortAuf)).inPruefung === true;
       } catch (e) {
         meldung((e as Error).message);
         return;
       }
       forumZielLoeschen();
       zu();
-      meldung('Danke! Deine Antwort geht zuerst zur Moderation. Bis dahin siehst nur du sie.');
+      meldung(wartet ? 'Danke! Das Team schaut sich deine Antwort kurz an. Bis dahin siehst nur du sie.' : 'Danke! Deine Antwort ist jetzt im Forum zu sehen.');
       const ziel = `#/discover/forum/thema/${z.themaId}`;
       if (location.hash === ziel) window.dispatchEvent(new HashChangeEvent('hashchange'));
       else location.hash = ziel;

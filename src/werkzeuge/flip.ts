@@ -26,7 +26,7 @@ export async function flipSeite(el: HTMLElement): Promise<void> {
     sheet('Satz vorschlagen', `
       <p>Hast du einen Satz gehört, der Menschen in eine Schublade steckt? Schreib ihn ohne Namen auf.</p>
       <label class="feld"><span>Der Satz</span><textarea rows="3" maxlength="200" data-satz></textarea></label>
-      <p class="klein">Die Moderation prüft jeden Vorschlag und formuliert ihn bei Bedarf um. Keine Sätze über echte, erkennbare Personen.</p>
+      <p class="klein">Das Team prüft jeden Vorschlag, bevor er erscheint, und formuliert ihn bei Bedarf um. Keine Sätze über echte, erkennbare Personen.</p>
       <p><button class="knopf" data-senden>Vorschlagen</button></p>`,
     (s, zu) => {
       s.querySelector('[data-senden]')!.addEventListener('click', async () => {

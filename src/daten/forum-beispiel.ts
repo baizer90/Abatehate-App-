@@ -20,7 +20,7 @@ export const HAUSREGELN: string[] = [
   'Kein Hass, keine Beleidigungen, keine Drohungen. Auch nicht „nur als Witz“.',
   'Antworte lieber mit einem Bild, einer Frage oder einem Gegenbild als mit Streit.',
   'Feedback gibst du in Worten. Es gibt keine Likes, keine Punkte und keine Ranglisten.',
-  'Alles geht zuerst zur Moderation. Was nicht passt, wird nicht veröffentlicht oder umformuliert.',
+  'Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Fragliches, Bilder und neue Themen schaut sich zuerst das Team an. Verletzendes wird zurückgehalten, und du kannst es anders sagen. Gelöscht wird nichts automatisch.',
   'Siehst du etwas, das nicht in Ordnung ist? Tippe auf „Melden“. Niemand erfährt, dass du es warst.',
 ];
 
