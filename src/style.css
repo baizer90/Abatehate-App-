@@ -165,7 +165,8 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 @media (min-width: 800px) { .feed { grid-template-columns: repeat(2, 1fr); } }
 .karte { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); overflow: hidden; background: var(--weiss); display: flex; }
 /* Mit Werk: das ganze Werk als Vorschau links, Text rechts. Ohne Werk: nur Text, kompakt. */
-.karte-bild { flex: none; align-self: flex-start; width: 112px; aspect-ratio: 4 / 5; object-fit: cover; margin: 16px 0 16px 16px; border: 1px solid var(--linie); background: var(--weiss); }
+.karte-bild-link { flex: none; align-self: flex-start; margin: 16px 0 16px 16px; display: block; }
+.karte-bild { display: block; width: 112px; aspect-ratio: 4 / 5; object-fit: cover; background: var(--weiss); }
 @media (min-width: 800px) { .karte-bild { width: 132px; } }
 .karte-text { padding: 16px; display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
 .karte-text h2 { margin: 0.2em 0 0.3em; font-size: 1.2rem; }
@@ -196,7 +197,20 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 /* ---------- Werke (Galerie, Atelier) ---------- */
 .werk-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
 .werk-kachel { display: flex; flex-direction: column; gap: 2px; color: var(--schwarz); text-decoration: none; }
-.werk-kachel img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--ecke); background: var(--flaeche); border: 1px solid var(--linie); }
+.werk-kachel img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--ecke); background: var(--weiss); }
+/* Werke wie in einer Galerie: einheitlich 2px schwarz gerahmt (= klickbar).
+   Drüberfahren, Antippen oder Fokus: roter Druckversatz wie beim Profilbild. Titel bleibt außerhalb. */
+.werk-kachel img, .karte-bild, .forum-werk img, .forum-anhang-werk img, .werk-wahl-eins img {
+  border: var(--rahmen) solid var(--schwarz); transition: box-shadow 0.12s, transform 0.12s;
+}
+.werk-kachel:hover img, .werk-kachel:focus-visible img, .werk-kachel:active img,
+.karte-bild-link:hover .karte-bild, .karte-bild-link:focus-visible .karte-bild, .karte-bild-link:active .karte-bild,
+.forum-werk a:hover img, .forum-werk a:focus-visible img, .forum-werk a:active img,
+.forum-anhang-werk:hover img, .forum-anhang-werk:focus-visible img,
+.werk-wahl-eins:hover img, .werk-wahl-eins:focus-visible img {
+  box-shadow: 8px 8px 0 var(--rot); transform: translate(-2px, -2px);
+}
+.werk-kachel:focus-visible { outline: none; }
 .werk-titel { font-weight: 700; margin-top: 4px; }
 .werk-von { font-size: 0.85rem; color: var(--grau); }
 .werk-kachel .knopf { margin-top: 6px; }
@@ -447,8 +461,7 @@ body.vollbild .fuss { display: none; }
 .forum-rolle { font-style: italic; font-size: 0.85rem; }
 .forum-text p { margin: 0 0 6px; }
 .forum-werk { margin: 12px 0 0; max-width: 360px; }
-.forum-werk img { display: block; width: 100%; border: var(--rahmen) solid var(--schwarz); }
-.forum-werk a:hover img { border-color: var(--rot); }
+.forum-werk img { display: block; width: 100%; }
 .forum-werk figcaption { font-size: 0.85rem; color: var(--grau); margin-top: 4px; }
 .forum-schreiben { border: var(--rahmen) solid var(--schwarz); padding: 4px 20px 16px; margin: 24px 0; }
 .forum-anhang summary { cursor: pointer; font-weight: 700; color: var(--rot); margin: 8px 0; }
@@ -739,7 +752,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   box-shadow: 10px 10px 0 rgba(17, 17, 17, 0.08);
 }
 .wand-rahmen img { display: block; width: 100%; height: auto; }
-.wand-rahmen:hover { border-color: var(--rot); box-shadow: 10px 10px 0 var(--rot); }
+.wand-rahmen:hover, .wand-rahmen:focus-visible, .wand-rahmen:active { box-shadow: 10px 10px 0 var(--rot); }
 .schild { display: flex; flex-direction: column; gap: 1px; margin-top: 10px; padding-left: 10px; border-left: var(--akzent-linie) solid var(--rot); font-size: 0.85rem; }
 .schild strong { font-size: 0.95rem; }
 .schild span { color: var(--grau); }
