@@ -32,6 +32,7 @@ body { overflow-x: hidden; }
 a { color: var(--rot); }
 img, canvas { max-width: 100%; }
 h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
+h1 { font-size: 1.6rem; }
 h2 { font-size: 1.3rem; margin: 1.6em 0 0.6em; }
 button, input, textarea, select { font: inherit; }
 :focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
@@ -57,7 +58,7 @@ button, input, textarea, select { font: inherit; }
   border: var(--rahmen) solid var(--schwarz); background: var(--weiss); font-weight: 700; font-size: 1.1rem; cursor: pointer;
   color: var(--rot); /* rotes „?“ im schwarzen Rahmen (sonst färbt z. B. Safari es blau) */
 }
-.hilfe-knopf:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.hilfe-knopf:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 
 /* Handy: Reiter unten, nur Symbole */
 .reiter {
@@ -89,11 +90,11 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
   .reiter { position: static; height: auto; display: flex; gap: 6px; border: 0; padding: 0; background: none; }
   /* Am Computer: nur die handgezeichneten Schriftzüge, keine Symbole.
      Der Name steht weiter unsichtbar im Text (für Vorleseprogramme). */
-  .reiter a { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--ecke); --akzent: var(--rot); }
+  .reiter a { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: var(--rahmen) solid transparent; border-radius: var(--ecke); --akzent: var(--rot); }
   .reiter .symbol { display: none; }
   .reiter .schriftzug { display: block; height: var(--schriftzug-hoehe); width: auto; }
   /* Hover und aktiver Reiter: rote Fläche, Schwarz wird Weiß, das rote „!“ wird Schwarz */
-  .reiter a:hover, .reiter a[aria-current='page'] { background: var(--rot); color: var(--weiss); --akzent: var(--schwarz); }
+  .reiter a:hover, .reiter a[aria-current='page'] { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); --akzent: var(--schwarz); }
   .reiter a[aria-current='page']::after { display: none; }
   /* Hochgestellt neben PROF!L, wie eine Hochzahl */
   .reiter .zaehler { position: static; align-self: flex-start; margin: 1px -4px 0 -2px; --akzent: inherit; }
@@ -108,8 +109,8 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 /* ---------- Seiten ---------- */
 .seite { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .seite.schmal { max-width: 680px; }
-.seiten-titel { font-size: clamp(2rem, 7vw, 3rem); margin: 0.3em 0 0.2em; }
-.seiten-titel::after { content: ''; display: block; width: 56px; height: 5px; background: var(--rot); margin-top: 10px; }
+.seiten-titel { font-size: 1.6rem; margin: 0.4em 0 0.3em; }
+.seiten-titel::after { content: ''; display: block; width: 32px; height: 4px; background: var(--rot); margin-top: 6px; }
 .einleitung { color: var(--grau); font-size: 1.1rem; margin-top: 0; }
 .zurueck { margin: 0; }
 .zurueck a { color: var(--schwarz); text-decoration: none; font-weight: 500; }
@@ -121,20 +122,20 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 /* ---------- Knöpfe ---------- */
 .knopf {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 10px 20px; border: var(--rahmen) solid var(--rot); border-radius: var(--ecke);
+  min-height: 44px; padding: 10px 20px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
   background: var(--rot); color: var(--weiss); font-weight: 700; text-decoration: none; cursor: pointer;
 }
-.knopf:hover { background: var(--rot-dunkel); border-color: var(--rot-dunkel); }
+.knopf:hover { background: var(--schwarz); border-color: var(--schwarz); }
 .knopf-zweit { background: var(--weiss); color: var(--schwarz); border-color: var(--schwarz); }
-.knopf-zweit:hover { background: var(--rot); color: var(--weiss); border-color: var(--rot); }
-.knopf-hell { background: var(--weiss); color: var(--schwarz); border-color: var(--weiss); }
+.knopf-zweit:hover { background: var(--rot); color: var(--weiss); border-color: var(--schwarz); }
+.knopf-hell { background: var(--weiss); color: var(--schwarz); border-color: var(--schwarz); }
 .knopf-hell:hover { background: var(--schwarz); color: var(--weiss); border-color: var(--schwarz); }
 .knopf-text { background: none; border: 0; padding: 6px 0; color: var(--grau); text-decoration: underline; cursor: pointer; }
 .knopf-icon {
   display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--ecke);
   background: none; color: var(--schwarz); font-size: 1.3rem; text-decoration: none; cursor: pointer;
 }
-.knopf-icon:hover { background: var(--rot); color: var(--weiss); }
+.knopf-icon:hover { background: var(--rot); color: var(--weiss); box-shadow: inset 0 0 0 var(--rahmen) var(--schwarz); }
 .knopf-icon:disabled { opacity: 0.3; cursor: default; background: none; }
 .knopf-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .knopf-reihe.klein .knopf { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
@@ -331,7 +332,7 @@ body.vollbild .fuss { display: none; }
   font: inherit; text-align: left; cursor: pointer;
 }
 .verfremdung-feld small { font-size: 0.8rem; color: var(--grau); }
-.verfremdung-feld:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.verfremdung-feld:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .verfremdung-feld:hover small { color: var(--weiss); }
 .verfremdung-feld[aria-pressed='true'] { background: var(--schwarz); color: var(--weiss); }
 .verfremdung-feld[aria-pressed='true'] small { color: var(--weiss); }
@@ -345,7 +346,7 @@ body.vollbild .fuss { display: none; }
   font: inherit; text-align: left; cursor: pointer;
 }
 .rezept small { color: var(--grau); font-size: 0.82rem; }
-.rezept:hover, .rezept:hover small { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.rezept:hover, .rezept:hover small { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .rezept[aria-pressed='true'], .rezept[aria-pressed='true'] small { background: var(--schwarz); color: var(--weiss); }
 .mixer-panel { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 4px 16px 8px; margin-top: 12px; }
 .klang { display: flex; align-items: center; gap: 6px; border: 1px solid var(--linie); padding: 6px 8px; }
@@ -363,7 +364,7 @@ body.vollbild .fuss { display: none; }
 .zl-titel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border: 0; background: none; font: inherit; font-size: 0.85rem; cursor: pointer; padding: 4px; color: var(--schwarz); }
 .zl-spur.gewaehlt .zl-titel { color: var(--rot); font-weight: 700; }
 .zl-mini { flex: none; width: 28px; height: 28px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; padding: 0; }
-.zl-mini:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.zl-mini:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .zl-mini[aria-pressed='true'] { background: var(--schwarz); color: var(--weiss); }
 .zl-bahn { position: relative; flex: 1; }
 .zl-block { position: absolute; top: 6px; bottom: 6px; background: var(--schwarz); color: var(--weiss); cursor: grab; touch-action: none; overflow: hidden; }
@@ -446,12 +447,12 @@ body.vollbild .fuss { display: none; }
 .forum-anhang-werk { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
 .forum-anhang-werk img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 .forum-anhang-werk:hover { border-color: var(--rot); color: var(--rot); }
-.forum-anhang-werk[aria-pressed='true'] { border-color: var(--rot); background: var(--rot); color: var(--weiss); }
+.forum-anhang-werk[aria-pressed='true'] { border-color: var(--schwarz); background: var(--rot); color: var(--weiss); }
 .forum-werkzeug-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .forum-werkzeug { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); color: var(--schwarz); text-decoration: none; background: var(--weiss); }
 .forum-werkzeug small { color: var(--grau); }
 .forum-werkzeug-symbol { font-size: 1.4rem; }
-.forum-werkzeug:hover, .forum-werkzeug:hover small { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.forum-werkzeug:hover, .forum-werkzeug:hover small { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .forum-ziel { border-left: var(--akzent-linie) solid var(--rot); background: var(--flaeche); padding: 4px 12px 12px; margin: 12px 0; }
 @media (max-width: 640px) {
   .forum-kopf { grid-template-columns: 1fr; }
@@ -465,14 +466,14 @@ body.vollbild .fuss { display: none; }
 }
 
 /* ---------- Forum: Strukturbaum (Treffpunkt, Projekte, Werkstatt, Gruppen, Aktionen) ---------- */
-.forum-regeln { border: var(--rahmen) solid var(--rot); margin: 12px 0 8px; background: var(--weiss); }
+.forum-regeln { border: var(--rahmen) solid var(--schwarz); margin: 12px 0 8px; background: var(--weiss); }
 .forum-regeln summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 16px; cursor: pointer; font-weight: 700; background: var(--rot); color: var(--weiss); }
 .forum-regeln summary .klein { color: var(--weiss); font-weight: 400; }
 .forum-regeln ol { margin: 12px 0; padding: 0 16px 0 40px; }
 .forum-regeln li { margin: 6px 0; }
 .forum-regeln p { padding: 0 16px; }
 .forum-ebenen { margin-top: 8px; }
-.forum-ebenen .chip:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.forum-ebenen .chip:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .forum-ebene { scroll-margin-top: 80px; }
 .forum-ebene > h2 { display: flex; align-items: center; gap: 4px; margin-top: 1.6em; }
 .forum-ebene > .einleitung { margin-bottom: 4px; }
@@ -503,7 +504,7 @@ body.vollbild .fuss { display: none; }
 .antwort-art strong { font-size: 1.2rem; }
 .antwort-art small { color: var(--grau); }
 .antwort-symbol { font-size: 1.6rem; font-weight: 700; color: var(--rot); line-height: 1.1; }
-.antwort-art:hover, .antwort-art:hover small, .antwort-art:hover .antwort-symbol { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.antwort-art:hover, .antwort-art:hover small, .antwort-art:hover .antwort-symbol { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .antwort-werkzeuge { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .antwort-werkzeuge .forum-werkzeug { font: inherit; text-align: left; cursor: pointer; }
 .forum-werkzeug:hover .marke-beta { background: var(--weiss); color: var(--rot); }
@@ -519,7 +520,7 @@ body.vollbild .fuss { display: none; }
 .baum ul > li:last-child::after { content: ''; position: absolute; left: -21px; top: 36px; bottom: 0; width: 3px; background: var(--weiss); }
 .sheet .baum ul > li:last-child::after { background: var(--weiss); }
 .baum-knoten a { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); color: var(--schwarz); text-decoration: none; max-width: 320px; }
-.baum-knoten a:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.baum-knoten a:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .baum-knoten a:hover small { color: var(--weiss); }
 .baum-knoten.hier a { border-color: var(--rot); box-shadow: 0 0 0 3px var(--rot); }
 .baum-knoten img { width: 48px; height: 56px; object-fit: cover; background: var(--flaeche); flex: none; }
@@ -545,7 +546,7 @@ body.vollbild .fuss { display: none; }
 .sticker-flaeche canvas { background: transparent; box-shadow: none; outline: 2px dashed var(--grau); }
 .sticker-reihe { display: flex; align-items: center; gap: 6px; padding: 6px 12px; overflow-x: auto; border-bottom: 1px solid var(--linie); }
 .sticker-mini { flex: none; width: 48px; height: 48px; padding: 2px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); cursor: pointer; }
-.sticker-mini:hover { border-color: var(--rot); background: var(--rot); }
+.sticker-mini:hover { border-color: var(--schwarz); background: var(--rot); }
 .sticker-mini img { width: 100%; height: 100%; object-fit: contain; }
 .sticker-vorschau, .sticker-gross img { background: repeating-conic-gradient(var(--linie) 0 25%, var(--weiss) 0 50%) 50% / 20px 20px; }
 .sticker-gross img { max-width: 320px; margin: 0 auto; }
@@ -565,7 +566,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   animation: echo-ein 0.4s both;
 }
 .echo-karte strong { color: var(--rot); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.04em; }
-.echo-karte:hover, .echo-karte:hover strong { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.echo-karte:hover, .echo-karte:hover strong { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .echo-karte[aria-pressed='true'] { background: var(--schwarz); border-color: var(--schwarz); color: var(--weiss); }
 @keyframes echo-ein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .echo-karte { animation: none; } }
@@ -591,7 +592,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .kachel-gross canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--grau); margin: 8px auto; }
 .kachel-gross-kopf, .kachel-gross-fuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .kachel-gross button { font: inherit; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 6px 10px; cursor: pointer; }
-.kachel-gross button:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.kachel-gross button:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .rastara-zelle-name { font-weight: 700; font-size: 1.3rem; margin: 0 0 8px; }
 
 /* ---------- Backstage ---------- */
@@ -660,7 +661,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .gruss { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .gruss small { color: var(--grau); font-size: 0.78rem; }
 .gruss-knopf {
-  display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 18px; border: 0; border-radius: var(--ecke);
+  display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 18px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
   background: var(--rot); color: var(--weiss); font-weight: 700; cursor: pointer;
 }
 .gruss-knopf:hover, .gruss-knopf[aria-pressed='true'] { background: var(--schwarz); }
@@ -680,7 +681,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   font: 700 0.72rem 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
 }
 .sicht-schild.sicht-oeffentlich { background: var(--schwarz); color: var(--weiss); }
-.sicht-schild:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.sicht-schild:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .sicht-wahl { display: grid; gap: 8px; margin: 12px 0; }
 .sicht-option {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; text-align: left;
@@ -689,7 +690,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .sicht-option small { color: var(--grau); }
 .sicht-option[aria-checked='true'] { background: var(--schwarz); color: var(--weiss); }
 .sicht-option[aria-checked='true'] small { color: var(--weiss); }
-.sicht-option:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.sicht-option:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .sicht-option:hover small { color: var(--weiss); }
 
 /* Nur für dich */
@@ -703,7 +704,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 .nur-du-kachel::after { content: '›'; position: absolute; top: 6px; right: 10px; color: var(--rot); font-size: 1.3rem; }
 .nur-du-kachel .zaehler { position: absolute; top: 8px; left: 12px; }
-.nur-du-kachel:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.nur-du-kachel:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .nur-du-kachel:hover::after { color: var(--weiss); }
 .nur-du-kachel:hover .zaehler { --akzent: var(--weiss); }
 
@@ -742,7 +743,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 .wand-frei span { font-size: 2rem; color: var(--rot); line-height: 1; }
 .wand-frei.gross { grid-column: 1 / -1; min-height: 240px; font-size: 1.2rem; }
-.wand-frei:hover { border-style: solid; border-color: var(--rot); background: var(--rot); color: var(--weiss); }
+.wand-frei:hover { border-style: solid; border-color: var(--schwarz); background: var(--rot); color: var(--weiss); }
 .wand-frei:hover span { color: var(--weiss); }
 .wand.umhaengen .wand-werk { margin-top: 0; }
 .wand.umhaengen .wand-rahmen { cursor: grab; touch-action: none; }
@@ -822,7 +823,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .gestalten-vorschau .profil-name strong { font-size: 1.4rem; letter-spacing: -0.03em; }
 .gestalten-sprung { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 0; scrollbar-width: none; }
 .gestalten-sprung a { flex: none; padding: 6px 12px; border: var(--rahmen) solid var(--schwarz); color: var(--schwarz); text-decoration: none; font-weight: 500; }
-.gestalten-sprung a:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+.gestalten-sprung a:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .gestalten-teil { padding: 28px 0; border-bottom: 1px solid var(--linie); scroll-margin-top: 230px; }
 .gestalten-teil h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 1.6rem; }
 .gestalten-teil h3 { margin: 22px 0 8px; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; }
