@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "supabase:sql": "node supabase/zusammenfuegen.mjs"
+    "supabase:sql": "node supabase/zusammenfuegen.mjs",
+    "schriftzuege": "node scripts/schriftzuege.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
