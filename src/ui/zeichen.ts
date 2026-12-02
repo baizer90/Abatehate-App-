@@ -80,23 +80,21 @@ export function zeichenAvatar(pseudonym: string, saat = 0, extra = 'aria-hidden=
   return `<svg xmlns="http://www.w3.org/2000/svg" class="zeichen" viewBox="0 0 100 100" shape-rendering="crispEdges" ${extra}>${teile.join('')}</svg>`;
 }
 
-/** Titelbild-Zeichen (breit, 3:1): Balken, Keil und Blöcke wie ein Plakat. */
+/**
+ * Titelbild-Zeichen (breit, 3:1), bewusst ruhig und hell (Andy, 02.12.):
+ * viel Weiß, wenige feine Schnittkanten, ein schmaler roter Streifen. Der Name soll vorne stehen.
+ */
 export function zeichenTitel(pseudonym: string, saat = 0, extra = 'aria-hidden="true"'): string {
   const z = zufall(streuwert(`titel:${pseudonym.toLowerCase()}#${saat}`));
   const teile: string[] = [rechteck(0, 0, 600, 200, WEISS)];
-  // dünne schwarze Balken (wie Schnittkanten)
-  const balken = 5 + Math.floor(z() * 6);
-  for (let i = 0; i < balken; i++) {
-    const x = z() * 600;
-    teile.push(rechteck(x, 0, 2 + z() * 10, 200, SCHWARZ));
-  }
-  // großer roter Keil
-  const a = 150 + z() * 250;
-  teile.push(vieleck([[a, 0], [a + 120 + z() * 160, 0], [a + 40 + z() * 80, 200], [a - 80 - z() * 80, 200]], ROT));
-  // schwarze Blöcke
-  for (let i = 0; i < 3; i++) teile.push(rechteck(z() * 560, z() * 160, 20 + z() * 90, 14 + z() * 40, SCHWARZ));
-  // eine weiße Aussparung im Rot
-  teile.push(rechteck(a + z() * 60, 60 + z() * 80, 26, 26, WEISS));
+  // wenige feine schwarze Linien (wie Schnittkanten), nur rechts, damit links Ruhe ist
+  const balken = 3 + Math.floor(z() * 3);
+  for (let i = 0; i < balken; i++) teile.push(rechteck(300 + z() * 290, 0, 1.5 + z() * 2, 200, SCHWARZ));
+  // ein schmaler, schräger roter Streifen
+  const a = 380 + z() * 160;
+  teile.push(vieleck([[a, 0], [a + 14 + z() * 12, 0], [a - 30 + z() * 12, 200], [a - 44, 200]], ROT));
+  // ein kleiner schwarzer Block
+  teile.push(rechteck(320 + z() * 240, 30 + z() * 120, 14 + z() * 20, 8 + z() * 10, SCHWARZ));
   return `<svg xmlns="http://www.w3.org/2000/svg" class="zeichen-titel" viewBox="0 0 600 200" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" ${extra}>${teile.join('')}</svg>`;
 }
 

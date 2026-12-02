@@ -25,6 +25,7 @@ import { baum } from '../werkzeuge/roots/baum';
 import { baumHtml } from '../werkzeuge/roots/roots';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { leer } from '../ui/leer';
+import { handschrift } from '../ui/schriftzuege';
 
 /**
  * Antwort-Arten und die Werkzeuge dazu. Reihenfolge = Reihenfolge auf dem Bildschirm.
@@ -83,7 +84,7 @@ function themenZeilen(themen: ForumThema[]): string {
 function hausregelnHtml(): string {
   return `
     <details class="forum-regeln">
-      <summary><span>Hausregeln und Moderation</span><span class="klein">fest oben · bitte lesen</span></summary>
+      <summary><span class="forum-regeln-titel"><span class="forum-regeln-ausruf" aria-hidden="true">${handschrift('!')}</span>Hausregeln und Moderation</span><span class="klein">fest oben · bitte lesen</span></summary>
       <ol>${HAUSREGELN.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
       <p><button class="knopf knopf-zweit" data-forum-hilfe>? So funktioniert das Forum</button></p>
     </details>`;
