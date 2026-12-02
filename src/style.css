@@ -740,8 +740,12 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* Nur für dich */
 .nur-du { margin: 8px 0 40px; }
 .nur-du-titel { margin: 0 0 8px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--grau); }
-.nur-du-kacheln { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-@media (max-width: 700px) { .nur-du-kacheln { grid-template-columns: repeat(2, 1fr); } .nur-du-kachel:first-child { grid-column: 1 / -1; } }
+/* Kacheln brechen sauber um: Handy 2 Spalten, Tablet hochkant 3 Spalten, Computer alle in einer Reihe.
+   minmax(0, 1fr) verhindert, dass lange Wörter die Reihe über den Rand schieben. */
+.nur-du-kacheln { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.nur-du-kachel { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 1099px) { .nur-du-kacheln, .nur-du-kacheln.mit-team { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .nur-du-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nur-du-kachel:first-child { grid-column: 1 / -1; } }
 .nur-du-kachel {
   /* Ohne „›“: der schwarze Rand sagt schon „klickbar“. Name groß und mittig. */
   position: relative; display: flex; align-items: center; justify-content: center; min-height: 80px; padding: 14px 10px;
@@ -971,8 +975,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 
 /* ---------- Moderation (nur Team) ---------- */
 /* Sechste Kachel „Moderation“ unter „Nur für dich“ */
-.nur-du-kacheln.mit-team { grid-template-columns: repeat(6, 1fr); }
-@media (max-width: 700px) { .nur-du-kacheln.mit-team { grid-template-columns: repeat(2, 1fr); } .nur-du-kacheln.mit-team .nur-du-kachel:last-child { grid-column: 1 / -1; } }
+.nur-du-kacheln.mit-team { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1099px) { .nur-du-kacheln.mit-team { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .nur-du-kacheln.mit-team { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nur-du-kacheln.mit-team .nur-du-kachel:first-child { grid-column: auto; } }
 /* Ampel als Schild: rote Fläche ohne Rand = Information. Gelb in Schwarz (keine weiteren UI-Farben). */
 .ampel-marke { display: inline-block; padding: 2px 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .ampel-rot { background: var(--rot); color: var(--weiss); }
