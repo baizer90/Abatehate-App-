@@ -5,7 +5,7 @@ import type { Werk } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
 import { hatFlashback } from '../werkzeuge/flashback';
-import { WERKZEUGE } from '../werkzeuge/register';
+import { WERKZEUGE, werkzeug } from '../werkzeuge/register';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
@@ -119,7 +119,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
         ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">⏵ Flashback</a>` : ''}
         <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
       </div>
-      ${d.audio || d.farben || d.echo || d.situation ? '' : `<p class="klein">Weitermachen: <a href="#/werkzeug/remix?eigen=${esc(w.id)}">weitermalen (Remix)</a> · <a href="#/werkzeug/rastara?werk=${esc(w.id)}">an die Wand bringen (Rastara)</a> · <a href="#/werkzeug/backstage?werk=${esc(w.id)}">Geschichte als QR-Code (Backstage)</a></p>`}
+      ${d.audio || d.farben || d.echo || d.situation ? '' : `<p class="klein">Weitermachen: <a href="#/werkzeug/remix?eigen=${esc(w.id)}">weitermalen (Remix)</a> · <a href="#/werkzeug/rastara?werk=${esc(w.id)}">an die Wand bringen (Rastara)</a> ${werkzeug('backstage')?.versteckt ? '' : `· <a href="#/werkzeug/backstage?werk=${esc(w.id)}">Geschichte als QR-Code (Backstage)</a>`}</p>`}
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
 }

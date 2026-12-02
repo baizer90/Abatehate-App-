@@ -150,7 +150,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 
 /* ---------- Startseite ---------- */
 .spark { background: var(--rot); color: var(--weiss); padding: 24px; border-radius: var(--ecke); margin: 8px 0 20px; }
-.spark h1 { font-size: clamp(1.4rem, 4.5vw, 2rem); margin: 0.2em 0 0.8em; }
+.spark h1, .spark h2 { font-size: clamp(1.4rem, 4.5vw, 2rem); margin: 0.2em 0 0.8em; }
 .spark-marke { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; }
 .filter, .unter-nav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
 .feed { display: grid; gap: 16px; }
@@ -175,7 +175,10 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 }
 .kachel:hover { border-color: var(--rot); }
 .kachel-bald { border-style: dashed; border-color: var(--grau); color: var(--grau); }
-.kachel-symbol { font-size: 1.8rem; line-height: 1; color: var(--rot); }
+.kachel-symbol { font-size: 2rem; line-height: 1; color: var(--rot); }
+.wz-symbol { display: block; }
+.beta-hinweis { display: flex; align-items: center; gap: 8px; color: var(--grau); font-size: 0.85rem; margin: -4px 0 20px; }
+.beta-hinweis .marke { flex: none; }
 .kachel-symbol.gross { font-size: 3rem; margin: 16px 0 0; }
 .kachel-name { font-weight: 700; font-size: 1.1rem; }
 .kachel-kurz { font-size: 0.85rem; color: var(--grau); }
