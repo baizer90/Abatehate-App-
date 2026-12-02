@@ -49,6 +49,21 @@ export function fehlerText(fehler: unknown): string {
   return `Das hat nicht geklappt${f.message ? ` (${f.message})` : ''}.`;
 }
 
+/** Schlüssel im sessionStorage für einen Hinweis nach dem Tippen auf den E-Mail-Link. */
+export const ANMELDE_HINWEIS = 'abate.anmeldehinweis';
+
+/**
+ * Hinweis, wenn der Link aus der E-Mail nicht geklappt hat. null = alles gut.
+ * Häufigster Grund: Der Link wurde in einem anderen Browser geöffnet als die Anmeldung
+ * (z. B. in der Mail-App statt in Safari). Dann fehlt der Schlüssel, der nur im ersten Browser liegt.
+ */
+export function linkHinweis(fehlerCode: string | null, angemeldet: boolean): string | null {
+  if (angemeldet && !fehlerCode) return null;
+  if (fehlerCode === 'otp_expired') return 'Dieser Link ist abgelaufen oder wurde schon benutzt. Melde dich bitte noch einmal an, dann bekommst du einen neuen.';
+  if (fehlerCode) return 'Der Link hat nicht geklappt. Melde dich bitte noch einmal an, dann bekommst du einen neuen.';
+  return 'Der Link hat in diesem Browser nicht geklappt. Öffne ihn bitte im selben Browser, in dem du auf „Anmelden“ getippt hast (z. B. Safari). Oder melde dich hier noch einmal an.';
+}
+
 /** Prüft ein Pseudonym wie die Datenbank. Gibt eine Meldung zurück oder null, wenn es passt. */
 export function pseudonymPruefen(p: string): string | null {
   if (!p) return 'Bitte wähle ein Pseudonym.';

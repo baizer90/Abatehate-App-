@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseDatenquelle } from '../src/daten/supabase';
 import {
-  fehlerText, istNichtErreichbar, pseudonymPruefen, pseudonymVariante, zuBeitrag, zuThema, zuWerkVorschau,
+  fehlerText, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, zuBeitrag, zuThema, zuWerkVorschau,
 } from '../src/daten/supabase-hilfen';
 // @ts-expect-error: Hilfsskript ohne Typen
 import { zusammenfuegen } from '../supabase/zusammenfuegen.mjs';
@@ -142,5 +142,15 @@ describe('SQL für Supabase', () => {
   it('keine Likes, Zähler oder IP-Adressen', () => {
     const ohneKommentare = sql.split('\n').filter((z) => !z.trim().startsWith('--')).join('\n');
     expect(ohneKommentare).not.toMatch(/\blikes?\b|zaehler|anzahl|ip_adresse|inet\b|count\(/i);
+  });
+});
+
+describe('Link aus der E-Mail', () => {
+  it('meldet nichts, wenn die Anmeldung geklappt hat', () => {
+    expect(linkHinweis(null, true)).toBeNull();
+  });
+  it('erklärt abgelaufene Links und den falschen Browser', () => {
+    expect(linkHinweis('otp_expired', false)).toContain('abgelaufen');
+    expect(linkHinweis(null, false)).toContain('selben Browser');
   });
 });
