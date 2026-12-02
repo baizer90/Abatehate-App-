@@ -8,7 +8,8 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Arbeite immer auf einem Branch und öffne einen Pull Request. Nie direkt auf `main`.
 
 ## Gestaltung (fest)
-- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite).
+- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite), am Computer doppelt so hoch wie die Menü-Schriftzüge (`--logo-hoehe`).
+- App-Symbol: `public/icon.svg` (Logo auf Weiß, daraus icon-192/512.png, apple-touch-icon.png), Browser-Tab: `public/favicon.svg` („a!“ aus dem Logo). Nach Änderungen Cache-Nummer in `public/sw.js` erhöhen.
 - Schrift **Space Grotesk** (lokal über @fontsource, keine Google-Fonts-Anfrage).
 - **Eckig, nicht abgerundet** (wie das Logo): `--ecke: 0` in src/style.css. Hover = Rot #ff3333 mit weißer Schrift.
 - Farben **Rot #ff3333, Schwarz, Weiß** (Grau nur für Nebentext/Linien). Keine weiteren UI-Farben.
