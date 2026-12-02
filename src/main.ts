@@ -6,6 +6,7 @@ import { SCHRIFTZUG, ziffern } from './ui/schriftzuege';
 import { serviceWorkerStarten } from './ui/webapp';
 import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
 import { daten } from './daten';
+import { nurBeispieldaten } from './daten/konfig';
 import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
 import { discoverSeite, remixSeite, werkSeite } from './seiten/discover';
@@ -73,10 +74,23 @@ const ROUTEN: Route[] = [
   { muster: '/werkzeug/:id', seite: baldSeite, reiter: 'st-art', hilfe: 'bald' },
 ];
 
+// ---------- Vorschau-Leiste ----------
+// Wer die App mit ?beispiel öffnet, sieht nur Beispieldaten (nichts geht zu Supabase).
+// Das ? bleibt in der Adresse, auch wenn man weiterklickt. Darum zeigen wir es deutlich an
+// und bieten einen Weg zurück zur echten App (Anmeldung, Datenbank).
+function vorschauLeiste(): string {
+  if (!new URLSearchParams(location.search).has('beispiel') || !nurBeispieldaten()) return '';
+  return `<div class="vorschau-leiste" role="status">
+    <span>Vorschau mit Beispieldaten. Anmelden geht hier nicht, nichts wird gespeichert.</span>
+    <a class="knopf" href="${location.pathname}${location.hash}" data-vorschau-ende>Vorschau beenden</a>
+  </div>`;
+}
+
 // ---------- Rahmen ----------
 const app = document.getElementById('app')!;
 app.innerHTML = `
   <a class="sprung" href="#seite">Zum Inhalt springen</a>
+  ${vorschauLeiste()}
   <header class="kopf">
     <a class="logo" href="#/" aria-label="abate! – zur Startseite">
       <img src="abate-logo.svg" alt="abate!" width="150" height="40">
