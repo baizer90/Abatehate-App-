@@ -1,4 +1,5 @@
 // Discover: entdecken, was andere geteilt haben. Keine Likes, keine Zahlen.
+import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
 import type { WerkVorschau } from '../daten/typen';
 import type { Params } from '../router';
@@ -69,7 +70,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       <p class="zurueck"><a href="#/discover">← Discover</a></p>
       <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
-      <p class="einleitung">von ${esc(w.pseudonym)} · ${wann(w.zeit)}</p>
+      <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>
       ${satz ? `<p>Gegenbild zu: <a href="#/werkzeug/flip/${satz.id}">„${esc(satz.text)}“</a></p>` : ''}
       <div class="knopf-reihe">
         <button class="knopf knopf-zweit" data-flashback>⏵ Flashback</button>

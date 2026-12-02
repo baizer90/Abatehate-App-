@@ -10,7 +10,8 @@ import { startArtSeite } from './seiten/st-art';
 import { discoverSeite, remixSeite, werkSeite } from './seiten/discover';
 import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
 import { atelierSeite, werkAnsichtSeite } from './seiten/atelier';
-import { profilSeite, profilBereichSeite } from './seiten/profil';
+import { leuteSeite, profilSeite, profilBereichSeite } from './seiten/profil';
+import { profilGestaltenSeite } from './seiten/profil-gestalten';
 import { fragebogenSeite } from './seiten/fragebogen';
 import { baldSeite } from './seiten/bald';
 import { flipSeite, flipSatzSeite } from './werkzeuge/flip';
@@ -40,10 +41,12 @@ const ROUTEN: Route[] = [
   { muster: '/discover/forum/thema/:id', seite: themaSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/forum/:unterforum', seite: unterforumSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/werk/:id', seite: werkSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover/leute/:pseudonym', seite: leuteSeite, reiter: 'discover', hilfe: 'leute' },
   { muster: '/atelier', seite: atelierSeite, reiter: 'atelier', hilfe: 'atelier' },
   { muster: '/atelier/werk/:id', seite: werkAnsichtSeite, reiter: 'atelier', hilfe: 'atelier' },
   { muster: '/atelier/flashback/:id', seite: flashbackSeite, reiter: 'atelier', hilfe: 'flashback' },
   { muster: '/profil', seite: profilSeite, reiter: 'profil', hilfe: 'profil' },
+  { muster: '/profil/gestalten', seite: profilGestaltenSeite, reiter: 'profil', hilfe: 'profil-gestalten' },
   { muster: '/profil/:bereich', seite: profilBereichSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/fragebogen', seite: fragebogenSeite, hilfe: 'fragebogen' },
   { muster: '/werkzeug/cutup', seite: cutupSeite, reiter: 'st-art', hilfe: 'cutup', vollbild: true },

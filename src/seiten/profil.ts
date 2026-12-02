@@ -1,10 +1,13 @@
-// Profil: ganz rechts. Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen.
+// Profil: ganz rechts. Oben das Profil als kleine Ausstellung (profil-ansicht.ts),
+// darunter „Nur für dich“: Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen.
 // Nach außen nur Pseudonym. Keine Glocke: Neues zeigt der Zähler am Reiter.
 import { daten } from '../daten';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
 import { ziffern } from '../ui/schriftzuege';
 import { tourStarten } from '../guide/guide';
+import { fuerBetrachter } from '../daten/profil-regeln';
+import { profilAktivieren, profilHtml, leuteLink, type Beziehung, type ProfilOptionen } from './profil-ansicht';
 
 const TIERE = ['Kranich', 'Fuchs', 'Mondschaf', 'Tintenfisch', 'Specht', 'Igel', 'Wal', 'Falter'];
 const DINGE = ['Funken', 'Rhein', 'Pinsel', 'Schere', 'Kreide', 'Leise', 'Laut', 'Bunt'];
@@ -15,27 +18,61 @@ export function pseudonymVorschlag(zufall = Math.random): string {
   return `${a}${b}${Math.floor(zufall() * 90 + 10)}`;
 }
 
-export async function profilSeite(el: HTMLElement): Promise<void> {
-  const profil = await daten.profil();
-  if (!profil) return anmeldung(el);
+export async function profilSeite(el: HTMLElement, params: Params = {}): Promise<void> {
+  if (!(await daten.profil())) return anmeldung(el);
+  let als: Beziehung = params.als === 'kontakt' || params.als === 'besucher' ? params.als : 'ich';
+  let umhaengen = false;
+  const zeigen = async (): Promise<void> => {
+    const [a, nachrichten, einladungen] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen()]);
+    if (!a) return anmeldung(el);
+    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length) };
+    el.innerHTML = `<div class="seite profil-seite">${profilHtml(fuerBetrachter(a, als), o)}</div>`;
+    profilAktivieren(el, a, o, {
+      neu: zeigen,
+      als: (b) => { als = b; umhaengen = false; zeigen(); },
+      umhaengen: (an) => { umhaengen = an; zeigen(); },
+    });
+  };
+  await zeigen();
+}
 
-  const [nachrichten, einladungen, kontakte, gruppen] = await Promise.all([
-    daten.nachrichten(), daten.einladungen(), daten.kontakte(), daten.gruppen(),
-  ]);
+/** Nur für dich: Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen. Neues zeigt der Zähler (Handschrift-Ziffern). */
+function nurFuerDichHtml(nachrichten: number, einladungen: number): string {
   const neu = (n: number) => (n ? `<b class="zaehler" role="img" aria-label="${n} neu">${ziffern(n)}</b>` : '');
+  const k = (ziel: string, name: string, n = 0) => `<a class="nur-du-kachel" href="#/profil/${ziel}"><span>${name}</span>${neu(n)}</a>`;
+  return `
+    <nav class="nur-du" aria-label="Nur für dich">
+      <p class="nur-du-titel">Nur für dich</p>
+      <div class="nur-du-kacheln">
+        ${k('nachrichten', 'Nachrichten', nachrichten)}${k('einladungen', 'Einladungen', einladungen)}${k('kontakte', 'Kontakte')}${k('gruppen', 'Gruppen')}${k('einstellungen', 'Einstellungen')}
+      </div>
+    </nav>`;
+}
+
+/** Das Profil eines anderen Menschen (#/discover/leute/:pseudonym). Nur, was die Person zeigt. */
+export async function leuteSeite(el: HTMLElement, p: Params): Promise<void> {
+  const ich = await daten.profil();
+  if (ich && ich.pseudonym.toLowerCase() === (p.pseudonym ?? '').toLowerCase()) {
+    location.hash = '#/profil';
+    return;
+  }
+  const a = await daten.profilAnsehen(p.pseudonym);
+  if (!a) {
+    el.innerHTML = `<div class="seite schmal"><p class="zurueck"><a href="#/discover">← Discover</a></p><h1 class="seiten-titel">Nicht gefunden</h1><p>Dieses Pseudonym gibt es (noch) nicht.</p></div>`;
+    return;
+  }
+  const o: ProfilOptionen = { eigen: false, als: a.beziehung };
   el.innerHTML = `
-    <div class="seite schmal">
-      <h1 class="seiten-titel">${esc(profil.pseudonym)}</h1>
-      <p class="einleitung">Dabei seit ${new Date(profil.angemeldetSeit).toLocaleDateString('de-DE')}</p>
-      <nav class="menue">
-        <a href="#/profil/nachrichten">Nachrichten ${neu(nachrichten.filter((x) => x.neu).length)}</a>
-        <a href="#/profil/einladungen">Einladungen ${neu(einladungen.filter((x) => x.neu).length)}</a>
-        <a href="#/profil/kontakte">Kontakte</a>
-        <a href="#/profil/gruppen">Gruppen</a>
-        <a href="#/profil/einstellungen">Einstellungen</a>
-      </nav>
-      <p class="klein">${kontakte.length} Kontakte und ${gruppen.length} Gruppen sind Beispieldaten.</p>
+    <div class="seite profil-seite">
+      <p class="zurueck"><a href="#/discover">← Discover</a></p>
+      ${profilHtml(a, o)}
+      <p class="profil-fuss"><button class="knopf-text" data-melden>Profil melden oder blockieren</button></p>
     </div>`;
+  profilAktivieren(el, a, o, { neu: () => leuteSeite(el, p) });
+  el.querySelector('[data-melden]')!.addEventListener('click', async () => {
+    await daten.melden('profil', a.pseudonym);
+    meldung('Gemeldet. Die Moderation schaut es sich an. Niemand erfährt, dass du es warst.');
+  });
 }
 
 /** Hinweis nach einem E-Mail-Link, der nicht geklappt hat (einmal anzeigen). */
@@ -179,7 +216,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
       const k = await daten.kontakte();
       inhalt = kopf('Kontakte') + `
         <p class="klein">Kontakte entstehen nur, wenn ihr beide zustimmt, zum Beispiel nach einem Match, Ping-Pong oder Remix.</p>
-        <ul class="liste">${k.map((x) => `<li><strong>${esc(x.pseudonym)}</strong> · über ${esc(x.ueber)} seit ${new Date(x.seit).toLocaleDateString('de-DE')}</li>`).join('')}</ul>`;
+        <ul class="liste">${k.map((x) => `<li><a class="leute-link" href="${leuteLink(x.pseudonym)}"><strong>${esc(x.pseudonym)}</strong></a> · über ${esc(x.ueber)} seit ${new Date(x.seit).toLocaleDateString('de-DE')}</li>`).join('')}</ul>`;
       break;
     }
     case 'gruppen': {

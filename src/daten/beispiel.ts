@@ -5,10 +5,14 @@
 
 import type { Datenquelle } from './datenquelle';
 import type {
-  AnmeldeErgebnis, Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
+import { beispielProfile, beispielSticker, beispielTandems } from './profil-beispiel';
+import {
+  farbenPruefen, fuerBetrachter, satzPruefen, spurForum, spurGruppe, spurRemix, standardGestaltung, standardSicht, wandSortieren,
+} from './profil-regeln';
 
 const SCHLUESSEL = {
   werke: 'abate.werke',
@@ -17,6 +21,7 @@ const SCHLUESSEL = {
   vorschlaege: 'abate.satzvorschlaege',
   forum: 'abate.forum', // eigene Forumsbeiträge (warten auf Moderation)
   raeume: 'abate.forum-raeume', // geöffnete Workshop-Räume auf diesem Gerät
+  gestaltung: 'abate.profil-gestaltung', // Profilbild, Titelbild, Satz, Wand, Sichtbarkeit
 };
 
 /** Zeitpunkt vor x Stunden als ISO-Text. */
@@ -331,6 +336,142 @@ export class BeispielDatenquelle implements Datenquelle {
   }
   async melden(_was: string, _id: string): Promise<void> {
     // Im echten Betrieb landet die Meldung in der Moderationswarteschlange.
+  }
+
+  // ---------- Profil gestalten ----------
+  async profilGestaltung(): Promise<ProfilGestaltung | null> {
+    if (!(await this.profil())) return null;
+    const g = this.lies<Partial<ProfilGestaltung>>(SCHLUESSEL.gestaltung, {});
+    const basis = standardGestaltung();
+    return { ...basis, ...g, sicht: { ...standardSicht(), ...(g.sicht ?? {}) } };
+  }
+
+  async profilAendern(a: GestaltungAenderung): Promise<ProfilGestaltung> {
+    const g = await this.profilGestaltung();
+    if (!g) throw new Error('Zum Gestalten deines Profils brauchst du ein Pseudonym. Melde dich unter Profil an.');
+    const eigenesWerk = async (id: string) => {
+      const w = await this.werk(id);
+      if (!w) throw new Error('Dieses Werk liegt nicht in deinem Atelier.');
+      return w;
+    };
+    if (a.avatar) {
+      if (a.avatar.art === 'zeichen') g.avatar = { art: 'zeichen', saat: a.avatar.saat };
+      else if (a.avatar.art === 'werk') {
+        const w = await eigenesWerk(a.avatar.werkId);
+        await this.werkTeilen(w.id, 'profil');
+        g.avatar = { art: 'werk', werkId: w.id, bild: w.vorschau, status: 'in-pruefung' };
+      } else g.avatar = { art: 'foto', bild: a.avatar.bild, status: 'in-pruefung' };
+    }
+    if (a.titel) {
+      if (a.titel.art === 'zeichen') g.titel = { art: 'zeichen', saat: a.titel.saat };
+      else if (a.titel.art === 'palette') g.titel = { art: 'palette', farben: farbenPruefen(a.titel.farben) };
+      else if (a.titel.art === 'werk') {
+        const w = await eigenesWerk(a.titel.werkId);
+        await this.werkTeilen(w.id, 'profil');
+        g.titel = { art: 'werk', werkId: w.id, bild: w.vorschau, status: 'in-pruefung' };
+      } else g.titel = { art: 'foto', bild: a.titel.bild, status: 'in-pruefung' };
+    }
+    if (a.satz !== undefined) {
+      const text = (a.satz ?? '').trim();
+      const problem = satzPruefen(text);
+      if (problem) throw new Error(problem);
+      if (!text) delete g.satz;
+      else if (text !== g.satz?.text) g.satz = { text, status: 'in-pruefung' };
+    }
+    if (a.gruss !== undefined) {
+      if (!a.gruss) delete g.gruss;
+      else {
+        const w = await eigenesWerk(a.gruss);
+        if (!(w.daten as { audio?: string } | null)?.audio) throw new Error('Als Gruß geht nur ein ShoutOut mit Stimme.');
+        await this.werkTeilen(w.id, 'profil');
+        g.gruss = { werkId: w.id, status: 'in-pruefung' };
+      }
+    }
+    if (a.wand) {
+      for (const p of a.wand) if (!g.wand.some((x) => x.werkId === p.werkId)) await this.werkTeilen((await eigenesWerk(p.werkId)).id, 'profil');
+      g.wand = a.wand.slice(0, 60);
+    }
+    if (a.sicht) g.sicht = { ...g.sicht, ...a.sicht };
+    this.schreib(SCHLUESSEL.gestaltung, g);
+    return g;
+  }
+
+  async profilAnsehen(pseudonym?: string): Promise<ProfilAnsicht | null> {
+    const ich = await this.profil();
+    if (!pseudonym || (ich && pseudonym.toLowerCase() === ich.pseudonym.toLowerCase())) return ich ? this.eigeneAnsicht() : null;
+    const jetzt = this.uhr();
+    const anderes = beispielProfile(jetzt)[pseudonym.toLowerCase()];
+    const kontakt = ich ? (await this.kontakte()).some((k) => k.pseudonym.toLowerCase() === pseudonym.toLowerCase()) : false;
+    const beziehung = kontakt ? 'kontakt' : 'besucher';
+    if (anderes) return fuerBetrachter({ ...anderes, beziehung: 'ich' }, beziehung);
+    // Pseudonym aus Galerie oder Forum, aber ohne eingerichtetes Profil: nur Name und Zeichen
+    const bekannt = oeffentlicheWerke(jetzt).find((w) => w.pseudonym.toLowerCase() === pseudonym.toLowerCase())?.pseudonym
+      ?? this.forumAlles().beitraege.find((b) => !b.team && b.pseudonym.toLowerCase() === pseudonym.toLowerCase())?.pseudonym;
+    if (!bekannt) return null;
+    return {
+      pseudonym: bekannt, seit: vor(24 * 40, jetzt), beziehung, sicht: standardSicht(),
+      avatar: { art: 'zeichen', saat: 0 }, titel: { art: 'zeichen', saat: 0 },
+    };
+  }
+
+  /** Das eigene Profil: Gestaltung + eigene Werke + Spuren. Im Beispiel kommen Tandems und Sticker dazu. */
+  private async eigeneAnsicht(): Promise<ProfilAnsicht> {
+    const ich = (await this.profil())!;
+    const g = (await this.profilGestaltung())!;
+    const jetzt = this.uhr();
+    const werke = await this.meineWerke();
+    const galerie = oeffentlicheWerke(jetzt);
+    const wandWerke: WandWerk[] = werke.map((w) => {
+      const eltern = w.elternId ? galerie.find((x) => x.id === w.elternId) : undefined;
+      const weiter = [...new Set(galerie.filter((x) => x.elternId === w.id).map((x) => x.pseudonym))];
+      return {
+        id: w.id, titel: w.titel, werkzeug: w.werkzeug, bild: w.vorschau, zeit: w.erstellt, groesse: 'mittel',
+        inPruefung: !w.geteilt.some((x) => x.ziel === 'profil' && x.status === 'veroeffentlicht'),
+        ...(eltern ? { aus: { titel: eltern.titel, pseudonym: eltern.pseudonym, werkId: eltern.id } } : {}),
+        ...(weiter.length ? { weiter } : {}),
+      };
+    });
+    const grussWerk = g.gruss ? werke.find((w) => w.id === g.gruss!.werkId) : undefined;
+    const grussAudio = (grussWerk?.daten as { audio?: string } | null)?.audio;
+    return {
+      pseudonym: ich.pseudonym, seit: ich.angemeldetSeit, beziehung: 'ich', sicht: g.sicht,
+      avatar: g.avatar, titel: g.titel,
+      satz: g.satz ? { text: g.satz.text, inPruefung: g.satz.status !== 'veroeffentlicht' } : undefined,
+      gruss: grussWerk && grussAudio ? { audio: grussAudio, titel: grussWerk.titel, inPruefung: g.gruss!.status !== 'veroeffentlicht' } : undefined,
+      wand: wandSortieren(wandWerke, g.wand),
+      spuren: await this.eigeneSpuren(),
+      tandems: beispielTandems(jetzt),
+      sticker: beispielSticker(jetzt),
+    };
+  }
+
+  private async eigeneSpuren(): Promise<Spur[]> {
+    const jetzt = this.uhr();
+    const spuren: Spur[] = [
+      spurForum('projekte', 'Schubladendenken', 'Deine Sicht auf das Bild', 'sd-sicht-1', vor(30, jetzt)),
+      spurForum('aktionen', '', 'Plakate in Beuel', 'aktion-1', vor(75, jetzt)),
+    ];
+    for (const gr of await this.gruppen()) spuren.push(spurGruppe(gr.name, vor(24 * 20, jetzt), gr.art === 'geschlossen'));
+    const { themen, beitraege } = this.forumAlles();
+    const ich = (await this.profil())?.pseudonym;
+    const gesehen = new Set<string>();
+    for (const b of beitraege.filter((x) => x.pseudonym === ich).sort((x, y) => y.zeit.localeCompare(x.zeit))) {
+      const t = themen.find((x) => x.id === b.themaId);
+      if (!t || gesehen.has(t.id)) continue;
+      gesehen.add(t.id);
+      const bereich = FORUM_BEREICHE.find((x) => x.unterforen.some((u) => u.id === t.unterforumId));
+      if (bereich) spuren.push(spurForum(bereich.ebene, bereich.titel, t.titel, t.id, b.zeit));
+    }
+    const galerie = oeffentlicheWerke(jetzt);
+    for (const w of await this.meineWerke()) {
+      const eltern = w.elternId ? galerie.find((x) => x.id === w.elternId) : undefined;
+      if (eltern) spuren.push(spurRemix(eltern.titel, eltern.pseudonym, w.erstellt, `#/atelier/werk/${w.id}`));
+    }
+    return spuren.sort((a, b) => b.zeit.localeCompare(a.zeit)).slice(0, 40);
+  }
+
+  async werkAnsehen(id: string): Promise<Werk | null> {
+    return this.werk(id);
   }
 
   // ---------- Fragebogen ----------

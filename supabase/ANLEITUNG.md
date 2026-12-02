@@ -26,6 +26,25 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (Dezember 2026): Profil gestalten
+
+Mit dem Pull Request „Profil als Ausstellung“ kommt **Teil 5** dazu (Datei `supabase/migrations/20261202000100_profil.sql`).
+Du musst nur **einmal** die ganze `einrichten.sql` neu ausführen, wie in Schritt 1:
+
+1. In GitHub die Datei **`supabase/einrichten.sql`** öffnen → **„Copy raw file“** (zwei Rechtecke).
+2. [SQL Editor im Projekt abatehate-test](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) öffnen → alles einfügen → **„Run“**.
+   Falls gefragt wird: **„Run this query“** bestätigen.
+3. Erwartet: **„Success. No rows returned“**.
+4. Kontrolle:
+   - [Table Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/editor): neu sind `profil_gestaltung`, `kontakte`, `gruppen`, `gruppen_mitglieder` (alle ohne rotes „Unrestricted“).
+   - [Storage](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/storage/buckets): neu ist der Speicher **`profilbilder`** mit dem Schloss (privat). Nicht auf „public“ stellen!
+
+Was das SQL macht: Sichtbarkeit pro Bereich (Voreinstellung „Nur ich“), Fotos in einem privaten Speicher
+(jede Person nur im eigenen Ordner), eine Funktion `profil_ansehen`, die nur zurückgibt, was jemand sehen darf.
+Geschlossene Gruppen (Partnerorte) zeigt sie nie anderen.
+
+---
+
 ## Schritt 2: Adressen für die Anmeldung eintragen
 
 Links **Authentication** → **URL Configuration**:
@@ -92,6 +111,22 @@ Alles Neue hat den Status **`in-pruefung`** und ist nur für die Person selbst s
 | geteiltes Werk (Galerie, Flip, Remix) | `freigaben` | `veroeffentlicht` | `abgelehnt` |
 | Satz-Vorschlag für Flip | `saetze` | `aktiv` | `abgelehnt` |
 | Sticker | `sticker_reaktionen` | `veroeffentlicht` | `abgelehnt` |
+| Werk an der Wand, Profilbild-Werk, Gruß | `freigaben` (Ziel `profil`) | `veroeffentlicht` | `abgelehnt` |
+| Satz „Was ich heute abbaue“ | `profil_gestaltung`, Feld `satz_status` | `veroeffentlicht` | `abgelehnt` |
+| Profilfoto / Titelfoto | `profil_gestaltung`, Feld `avatar_status` / `titel_status` | `veroeffentlicht` | `abgelehnt` |
+
+Fotos ansehen: **Storage** → `profilbilder` → Ordner der Person → Bild antippen. Der Dateiname steht in `avatar_pfad` bzw. `titel_pfad`.
+Ändert jemand Satz oder Foto, steht es automatisch wieder auf `in-pruefung`.
+
+**Kontakt eintragen** (bis Match/Remix das selbst machen): SQL Editor →
+
+```sql
+insert into public.kontakte (person_a, person_b, ueber)
+select least(a.id, b.id), greatest(a.id, b.id), 'match'
+from public.profile a, public.profile b
+where a.pseudonym = 'PSEUDONYM1' and b.pseudonym = 'PSEUDONYM2'
+on conflict do nothing;
+```
 
 Meldungen stehen in `meldungen` (ohne Namen der meldenden Person). Erledigte: `erledigt` auf `true`.
 Fragebogen-Antworten stehen anonym in `fragebogen` (nur Datum, keine Person).
@@ -112,6 +147,9 @@ where unterforum_id = 'workshop-raeume';
 |---|---|---|
 | E-Mail-Adresse | `auth.users` (Supabase intern) | nur Supabase/Admin, nie in der App |
 | Pseudonym | `profile` | alle |
+| Profilbild, Titelbild, Satz, Wand, Sichtbarkeit | `profil_gestaltung` | du; andere nur nach deiner Einstellung und nach Freigabe |
+| Profilfotos | Storage `profilbilder` (privat) | du; andere nur nach Freigabe |
+| Kontakte, Gruppen | `kontakte`, `gruppen_mitglieder` | Beteiligte; im Profil nur nach deiner Einstellung |
 | Eigene Werke | `werke` | nur du; andere erst nach Freigabe |
 | Forum | `forum_themen`, `forum_beitraege` | alle nach Freigabe; Workshop-Räume nur mit Code |
 | Fragebogen | `fragebogen` | nur Team im Dashboard, ohne Person |

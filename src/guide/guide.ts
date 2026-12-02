@@ -41,9 +41,27 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   profil: {
     titel: 'Profil',
     text: [
-      'Hier findest du Nachrichten, Einladungen, Kontakte, Gruppen und Einstellungen.',
-      'Nach außen zeigen wir nur dein Pseudonym, nie deine E-Mail-Adresse.',
-      'Kontakte entstehen nur, wenn ihr beide zustimmt, zum Beispiel nach einem Match oder Remix.',
+      'Dein Profil ist wie eine kleine Ausstellung: oben dein Zeichen, dein Titelbild und dein Satz, darunter vier Räume: Wand, Spuren, Tandems und Sticker-Wand.',
+      'Neben jedem Bereich steht, wer ihn sieht: Nur ich, Kontakte oder Alle. Am Anfang ist alles „Nur ich“. Tippe auf das Schild, um es zu ändern.',
+      'Mit „Ansehen als“ prüfst du, was Kontakte oder alle anderen sehen.',
+      'Unter „Nur für dich“ findest du Nachrichten, Einladungen, Kontakte, Gruppen und Einstellungen. Nach außen zeigen wir nur dein Pseudonym, nie deine E-Mail-Adresse.',
+    ],
+  },
+  'profil-gestalten': {
+    titel: 'Profil gestalten',
+    text: [
+      'Profilbild: ein Zeichen aus deinem Pseudonym, ein eigenes Werk (z. B. ein Sticker) oder ein Foto.',
+      'Titelbild: ein Plakat, eine Farbpalette aus Colorado oder ein Werk.',
+      'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme.',
+      'Fotos, Sätze und Werke sehen andere erst, wenn die Moderation sie freigegeben hat.',
+    ],
+  },
+  leute: {
+    titel: 'Profil ansehen',
+    text: [
+      'So zeigt sich dieser Mensch. Du siehst nur, was diese Person für dich sichtbar gemacht hat.',
+      'Es gibt keine Likes und keine Zahlen. Spuren erzählen, wo jemand dabei war.',
+      'Stimmt etwas nicht? Unten kannst du das Profil melden. Niemand erfährt, dass du es warst.',
     ],
   },
   cutup: {
