@@ -1,6 +1,8 @@
 // Web-App: installierbar machen (Home-Bildschirm), offline nutzen, Updates anbieten.
 // Alles ohne App Store: Der Browser legt die App wie eine echte App auf den Home-Bildschirm.
 
+import { meldung } from './hilfen';
+
 const WEG = 'abate.install-hinweis-weg';
 
 /** Läuft die App schon als installierte App (Vollbild vom Home-Bildschirm)? */
@@ -99,6 +101,9 @@ export function installHinweisEinbauen(ziel: HTMLElement): void {
  * Gibt es eine neue Version, erscheint unten „Neue Version da · Neu laden“.
  */
 export function serviceWorkerStarten(): void {
+  // Hinweis bei fehlender Verbindung (die App läuft mit dem Gespeicherten weiter)
+  window.addEventListener('offline', () => meldung('Du bist offline. abate! läuft mit dem, was schon geladen ist.'));
+  window.addEventListener('online', () => meldung('Wieder online.'));
   if (!('serviceWorker' in navigator)) return;
   let neuGeladen = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
