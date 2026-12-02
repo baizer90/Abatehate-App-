@@ -1,4 +1,5 @@
 // Atelier: die eigenen Werke. Privat, bis man bewusst teilt.
+import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
 import type { Params } from '../router';
@@ -108,7 +109,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   if (w.werkzeug === 'sticker') inhalt = `<figure class="werk-gross sticker-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
   el.innerHTML = `
     <div class="seite schmal">
-      <p class="zurueck"><a href="#/atelier">← Atelier</a></p>
+      <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
       ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}

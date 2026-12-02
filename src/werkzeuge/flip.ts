@@ -1,5 +1,6 @@
 // Flip: auf ein Klischee mit einem Gegenbild antworten.
 // Gestaltet wird mit CutUp; hier geht es um Satzauswahl und die Galerie je Satz.
+import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
 import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
@@ -8,7 +9,7 @@ export async function flipSeite(el: HTMLElement): Promise<void> {
   const saetze = await daten.flipSaetze();
   el.innerHTML = `
     <div class="seite schmal">
-      <p class="zurueck"><a href="#/st-art">← St-art</a></p>
+      <p class="zurueck"><a href="#/st-art">← ${reiterWort('start')}</a></p>
       <h1 class="seiten-titel">Flip</h1>
       <p class="einleitung">Ein Satz steckt Menschen in eine Schublade. Du antwortest mit einem Gegenbild.</p>
       <ul class="satz-liste">

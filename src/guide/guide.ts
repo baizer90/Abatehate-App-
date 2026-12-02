@@ -2,6 +2,7 @@
 // Texte bewusst kurz und in einfacher Sprache.
 
 import { esc, sheet } from '../ui/hilfen';
+import { mitSchriftzuegen, reiterWort } from '../ui/schriftzuege';
 
 export const HILFE: Record<string, { titel: string; text: string[] }> = {
   start: {
@@ -239,13 +240,24 @@ export function hilfeZeigen(schluessel: string): void {
         tourStarten();
       });
     },
+    `? ${mitSchriftzuegen(esc(h.titel))}`,
   );
 }
 
-const TOUR = [
+const TOUR: { titel: string; text: string; html?: string }[] = [
   { titel: 'Willkommen bei abatehate.art', text: 'Hass abbauen mit Kunst. Hier kannst du gestalten, antworten und mit anderen zusammenarbeiten. Du brauchst kein Talent, nur Lust.' },
   { titel: 'Das Logo bringt dich nach Hause', text: 'Tippe oben auf „abate!“, dann kommst du zur Startseite mit dem Spark des Tages und allem Neuen.' },
-  { titel: 'Vier Reiter', text: 'Plus = St-art: etwas Neues anfangen. Kompass = Discover: entdecken, was andere machen. Staffelei = Atelier: deine Werke. Person = Profil: Nachrichten, Kontakte, Einstellungen.' },
+  {
+    titel: 'Vier Reiter',
+    text: 'Plus = St-art: etwas Neues anfangen. Kompass = Discover: entdecken, was andere machen. Staffelei = Atelier: deine Werke. Person = Profil: Nachrichten, Kontakte, Einstellungen.',
+    // Die vier Reiter mit Andys Schriftzügen (wie im Menü am Computer)
+    html: `<ul class="tour-reiter">
+      <li>${reiterWort('start')}<span>Plus: etwas Neues anfangen</span></li>
+      <li>${reiterWort('discover')}<span>Kompass: entdecken, was andere machen</span></li>
+      <li>${reiterWort('atelier')}<span>Staffelei: deine Werke</span></li>
+      <li>${reiterWort('profil')}<span>Person: dein Profil, Nachrichten, Kontakte, Einstellungen</span></li>
+    </ul>`,
+  },
   { titel: 'Hilfe auf jeder Seite', text: 'Das „?“ oben erklärt dir immer, was du auf der aktuellen Seite machen kannst.' },
   { titel: 'Sicher und fair', text: 'Nach außen siehst du nur Pseudonyme. Es gibt keine Likes und keine Zahlen. Alles bleibt privat, bis du es bewusst teilst.' },
 ];
@@ -278,7 +290,7 @@ export function tourStarten(): void {
       <div class="tour" role="dialog" aria-modal="true" aria-label="Einstiegstour">
         <div class="tour-punkte" aria-hidden="true">${TOUR.map((_, i) => `<span class="${i === schritt ? 'aktiv' : ''}"></span>`).join('')}</div>
         <h2>${esc(s.titel)}</h2>
-        <p>${esc(s.text)}</p>
+        ${s.html ?? `<p>${esc(s.text)}</p>`}
         <div class="tour-knoepfe">
           <button class="knopf-text" data-ueberspringen>Überspringen</button>
           <button class="knopf" data-weiter>${letzter ? 'Los geht’s' : 'Weiter'}</button>

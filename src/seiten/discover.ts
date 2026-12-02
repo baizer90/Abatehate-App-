@@ -1,4 +1,5 @@
 // Discover: entdecken, was andere geteilt haben. Keine Likes, keine Zahlen.
+import { reiterWort } from '../ui/schriftzuege';
 import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
 import type { WerkVorschau } from '../daten/typen';
@@ -43,7 +44,7 @@ export async function remixSeite(el: HTMLElement): Promise<void> {
   const werke = await daten.remixWerke();
   el.innerHTML = `
     <div class="seite">
-      <p class="zurueck"><a href="#/discover">← Discover</a></p>
+      <p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p>
       <h1 class="seiten-titel">Zum Remixen</h1>
       <p class="einleitung">Diese Werke haben ihre Urheber zum Weitermalen freigegeben. Dein Remix erscheint in deren Roots-Stammbaum.</p>
       <div class="werk-raster">
@@ -67,7 +68,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
   const satz = w.satzId ? (await daten.flipSaetze()).find((s) => s.id === w.satzId) : undefined;
   el.innerHTML = `
     <div class="seite schmal">
-      <p class="zurueck"><a href="#/discover">← Discover</a></p>
+      <p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p>
       <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>
