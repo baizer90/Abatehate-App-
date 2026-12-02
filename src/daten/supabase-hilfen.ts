@@ -1,7 +1,11 @@
 // Kleine Hilfen für die Supabase-Datenquelle: Fehler übersetzen und Tabellenzeilen
 // in die Typen der App umwandeln. Ohne Netz, damit man sie leicht testen kann.
 
-import type { ForumBeitrag, ForumThema, TeilZiel, Werk, WerkVorschau } from './typen';
+import type {
+  ForumBeitrag, ForumThema, ProfilAnsicht, ProfilBereich, ProfilBild, ProfilGestaltung, Pruefstatus, Sichtbarkeit, Spur, TeilZiel, TitelBild,
+  WandPlatz, WandWerk, Werk, WerkVorschau,
+} from './typen';
+import { BEREICHE, farbenPruefen, spurForum, spurGruppe, spurRemix, standardGestaltung, standardSicht, wandSortieren } from './profil-regeln';
 
 /** Fehler aus Supabase, mit Fehlercode (z. B. '23505' = gibt es schon). */
 export class SupabaseFehler extends Error {
@@ -176,4 +180,97 @@ export function zuThema(z: ThemaZeile, team = 'abatehate-Team'): ForumThema {
     letzter: letzter ? { pseudonym: name(letzter.team, letzter.profil), zeit: letzter.erstellt } : { pseudonym, zeit: z.erstellt },
     ...(z.status !== 'veroeffentlicht' ? { inPruefung: true } : {}),
   };
+}
+
+// ---------- Profil ----------
+
+/** Eine Zeile aus profil_gestaltung (nur die Felder, die die App braucht). */
+export interface GestaltungZeile {
+  avatar_art: 'zeichen' | 'werk' | 'foto'; avatar_saat: number; avatar_werk_id: string | null; avatar_pfad: string | null; avatar_status: Pruefstatus;
+  titel_art: 'zeichen' | 'palette' | 'werk' | 'foto'; titel_saat: number; titel_farben: string | null; titel_werk_id: string | null; titel_pfad: string | null; titel_status: Pruefstatus;
+  satz: string | null; satz_status: Pruefstatus; gruss_werk_id: string | null; wand: WandPlatz[] | null;
+  [sicht: `sicht_${string}`]: Sichtbarkeit;
+}
+
+/** Spaltenname für die Sichtbarkeit eines Bereichs, z. B. kopf -> sicht_kopf. */
+export const sichtSpalte = (b: ProfilBereich): `sicht_${ProfilBereich}` => `sicht_${b}`;
+
+/**
+ * Zeile in die Gestaltung der App umwandeln. "bildVon" liefert für ein Werk das Vorschaubild,
+ * "fotoUrl" für einen Pfad im Speicher eine (zeitlich begrenzte) Adresse.
+ */
+export function zuGestaltung(z: GestaltungZeile | null, bildVon: (werkId: string) => string, fotoUrl: (pfad: string) => string): ProfilGestaltung {
+  const g = standardGestaltung();
+  if (!z) return g;
+  if (z.avatar_art === 'werk' && z.avatar_werk_id) g.avatar = { art: 'werk', werkId: z.avatar_werk_id, bild: bildVon(z.avatar_werk_id), status: 'in-pruefung' };
+  else if (z.avatar_art === 'foto' && z.avatar_pfad) g.avatar = { art: 'foto', bild: fotoUrl(z.avatar_pfad), status: z.avatar_status };
+  else g.avatar = { art: 'zeichen', saat: z.avatar_saat ?? 0 };
+  if (z.titel_art === 'palette' && z.titel_farben) g.titel = { art: 'palette', farben: z.titel_farben.split(',') };
+  else if (z.titel_art === 'werk' && z.titel_werk_id) g.titel = { art: 'werk', werkId: z.titel_werk_id, bild: bildVon(z.titel_werk_id), status: 'in-pruefung' };
+  else if (z.titel_art === 'foto' && z.titel_pfad) g.titel = { art: 'foto', bild: fotoUrl(z.titel_pfad), status: z.titel_status };
+  else g.titel = { art: 'zeichen', saat: z.titel_saat ?? 0 };
+  if (z.satz) g.satz = { text: z.satz, status: z.satz_status };
+  if (z.gruss_werk_id) g.gruss = { werkId: z.gruss_werk_id, status: 'in-pruefung' };
+  g.wand = Array.isArray(z.wand) ? z.wand : [];
+  for (const b of BEREICHE) g.sicht[b] = z[sichtSpalte(b)] ?? 'privat';
+  return g;
+}
+
+/** Antwort der Funktion profil_ansehen (siehe supabase/migrations/…_profil.sql). */
+export interface ProfilJson {
+  pseudonym: string; seit: string; beziehung: ProfilAnsicht['beziehung'];
+  sicht: Record<ProfilBereich, Sichtbarkeit>;
+  avatar: { art: string; saat?: number; bild?: string; werk_id?: string; pfad?: string; status?: Pruefstatus };
+  titel: { art: string; saat?: number; farben?: string[]; bild?: string; werk_id?: string; pfad?: string; status?: Pruefstatus };
+  satz?: { text: string; status: Pruefstatus };
+  gruss?: { audio: string; titel: string; in_pruefung: boolean };
+  wand?: { id: string; titel: string; werkzeug: string; bild: string | null; zeit: string; in_pruefung: boolean;
+    aus: { werk_id: string; titel: string; pseudonym: string } | null; weiter: string[] | null }[];
+  wand_ordnung?: WandPlatz[];
+  spuren?: { art: string; bereich_id?: string; thema: string; thema_id?: string; von?: string; werk_id?: string; gruppe_id?: string; zeit: string }[];
+  tandems?: { pseudonym: string; werkzeug: string; titel: string; bild: string | null; zeit: string }[];
+  sticker?: { id: string; bild: string | null; von: string; zeit: string }[];
+}
+
+function bildDaraus(b: ProfilJson['avatar'], fotoUrl: (pfad: string) => string): ProfilBild | null {
+  const status = b.status ?? 'veroeffentlicht';
+  if (b.art === 'werk' && b.werk_id && b.bild) return { art: 'werk', werkId: b.werk_id, bild: b.bild, status };
+  if (b.art === 'foto' && b.pfad) return { art: 'foto', bild: fotoUrl(b.pfad), status };
+  return null;
+}
+
+/** Projektname zu einem Forum-Bereich (z. B. 'schubladendenken' -> 'Schubladendenken'). */
+export function zuProfilAnsicht(j: ProfilJson, fotoUrl: (pfad: string) => string, projektName: (bereichId: string) => string): ProfilAnsicht {
+  const avatar: ProfilBild = bildDaraus(j.avatar, fotoUrl) ?? { art: 'zeichen', saat: j.avatar.saat ?? 0 };
+  const t = j.titel;
+  const titel: TitelBild = t.art === 'palette' && t.farben ? { art: 'palette', farben: farbenPruefen(t.farben) }
+    : (bildDaraus(t, fotoUrl) as TitelBild | null) ?? { art: 'zeichen', saat: t.saat ?? 0 };
+  const spuren: Spur[] = (j.spuren ?? []).map((s) => {
+    if (s.art === 'gruppe') return spurGruppe(s.thema, s.zeit);
+    if (s.art === 'remix') return spurRemix(s.thema, s.von ?? '', s.zeit, s.werk_id ? `#/discover/werk/${encodeURIComponent(s.werk_id)}` : undefined);
+    const ebene = s.art === 'projekt' ? 'projekte' : s.art === 'aktion' ? 'aktionen' : 'treffpunkt';
+    return spurForum(ebene, projektName(s.bereich_id ?? ''), s.thema, s.thema_id ?? '', s.zeit);
+  });
+  const ansicht: ProfilAnsicht = {
+    pseudonym: j.pseudonym, seit: j.seit, beziehung: j.beziehung, sicht: { ...standardSicht(), ...j.sicht },
+    avatar, titel, spuren,
+  };
+  if (j.satz) ansicht.satz = { text: j.satz.text, inPruefung: j.satz.status !== 'veroeffentlicht' };
+  if (j.gruss?.audio) ansicht.gruss = { audio: j.gruss.audio, titel: j.gruss.titel, inPruefung: j.gruss.in_pruefung };
+  if (j.wand) {
+    const werke: WandWerk[] = j.wand.map((w) => ({
+      id: w.id, titel: w.titel, werkzeug: w.werkzeug, bild: w.bild ?? '', zeit: w.zeit, groesse: 'mittel',
+      ...(w.in_pruefung ? { inPruefung: true } : {}),
+      ...(w.aus ? { aus: { werkId: w.aus.werk_id, titel: w.aus.titel, pseudonym: w.aus.pseudonym } } : {}),
+      ...(w.weiter?.length ? { weiter: w.weiter } : {}),
+    }));
+    ansicht.wand = wandSortieren(werke, j.wand_ordnung ?? []);
+  }
+  if (j.tandems) {
+    ansicht.tandems = j.tandems.filter((x) => x.pseudonym).map((x) => ({
+      pseudonym: x.pseudonym, werkzeug: x.werkzeug === 'ping-pong' ? 'ping-pong' : 'match', titel: x.titel, bild: x.bild ?? '', zeit: x.zeit,
+    }));
+  }
+  if (j.sticker) ansicht.sticker = j.sticker.filter((s) => s.bild).map((s) => ({ id: s.id, bild: s.bild!, von: s.von, zeit: s.zeit }));
+  return ansicht;
 }

@@ -26,7 +26,7 @@ export interface OutputDaten {
 }
 
 export const ZIEL_NAME: Record<TeilZiel, string> = {
-  galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed',
+  galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed', profil: 'Wand im Profil',
 };
 
 /** Zeigt das Output-Fenster. "gespeichert" meldet die Werk-ID zurück. */

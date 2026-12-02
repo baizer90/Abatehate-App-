@@ -11,6 +11,7 @@
 //
 // Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte · Werkstatt · Gruppen und Orte · Aktionen,
 // Hausregeln fest oben.
+import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
 import { FORUM_EBENEN, HAUSREGELN } from '../daten/forum-beispiel';
 import type { ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, Werk } from '../daten/typen';
@@ -275,7 +276,7 @@ function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean)
       <div class="forum-beitrag-inhalt">
         <div class="forum-autor">
           <span class="forum-avatar ${b.team ? 'team' : ''}" aria-hidden="true">${esc(b.pseudonym.charAt(0).toUpperCase())}</span>
-          <span class="forum-wer">${esc(b.pseudonym)}</span>
+          <span class="forum-wer">${b.team ? esc(b.pseudonym) : `<a class="leute-link" href="${leuteLink(b.pseudonym)}">${esc(b.pseudonym)}</a>`}</span>
           ${b.team ? '<span class="forum-rolle">Team</span>' : ''}
         </div>
         <div class="forum-text">

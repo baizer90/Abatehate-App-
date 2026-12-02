@@ -126,7 +126,8 @@ export interface Werk {
   geteilt: { ziel: TeilZiel; status: 'in-pruefung' | 'veroeffentlicht' }[];
 }
 
-export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'flip-galerie' | 'newsfeed';
+/** 'profil' = Werk hängt an der eigenen Wand im Profil (Portfolio). Auch das prüft erst die Moderation. */
+export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'flip-galerie' | 'newsfeed' | 'profil';
 
 export interface Profil {
   pseudonym: string;
@@ -163,6 +164,126 @@ export interface Gruppe {
   name: string;
   art: 'offen' | 'geschlossen';
   beschreibung: string;
+}
+
+// ---------- Profil gestalten (Avatar, Titelbild, Wand, Spuren …) ----------
+// Grundsatz: Voreinstellung ist immer „privat“. Fotos, eigene Sätze und Werke an der Wand
+// sieht man erst, wenn die Moderation sie freigegeben hat. Keine Zahlen, keine Likes.
+
+/** Wer etwas sehen darf: alle, nur Kontakte oder nur ich. */
+export type Sichtbarkeit = 'oeffentlich' | 'kontakte' | 'privat';
+
+/** Die Bereiche des Profils, für die man die Sichtbarkeit einzeln einstellt. */
+export type ProfilBereich = 'kopf' | 'wand' | 'spuren' | 'gruppen' | 'kommentare' | 'tandems' | 'sticker' | 'gruss';
+
+export type Pruefstatus = 'in-pruefung' | 'veroeffentlicht' | 'abgelehnt';
+
+/**
+ * Profilbild:
+ * - zeichen: ein Zeichen, das die App aus dem Pseudonym baut (eckige Formen, Rot/Schwarz). Braucht keine Moderation.
+ * - werk: ein eigenes Werk (z. B. Sticker, Stencla, CutUp). Andere sehen es erst nach Freigabe.
+ * - foto: ein Foto, auf dem Gerät verkleinert und ohne Standortdaten. Andere sehen es erst nach Freigabe.
+ */
+export type ProfilBild =
+  | { art: 'zeichen'; saat: number }
+  | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus }
+  | { art: 'foto'; bild: string; status: Pruefstatus };
+
+/** Titelbild: Zeichen-Muster, Colorado-Palette (nur Farben, keine Moderation), Werk oder Foto. */
+export type TitelBild =
+  | { art: 'zeichen'; saat: number }
+  | { art: 'palette'; farben: string[] }
+  | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus }
+  | { art: 'foto'; bild: string; status: Pruefstatus };
+
+/** Ein Platz an der Wand (Portfolio). Die Reihenfolge der Liste = Reihenfolge an der Wand. */
+export interface WandPlatz {
+  werkId: string;
+  groesse: 'klein' | 'mittel' | 'gross';
+}
+
+export interface ProfilGestaltung {
+  avatar: ProfilBild;
+  titel: TitelBild;
+  /** „Was ich heute abbaue: …“ (ein Satz statt Bio). Andere sehen ihn erst nach Freigabe. */
+  satz?: { text: string; status: Pruefstatus };
+  /** ShoutOut-Gruß: 30 Sekunden mit verfremdeter Stimme (Werk aus dem Atelier). */
+  gruss?: { werkId: string; status: Pruefstatus };
+  wand: WandPlatz[];
+  sicht: Record<ProfilBereich, Sichtbarkeit>;
+}
+
+/** Ein Werk an der Wand, wie es im Profil gezeigt wird. */
+export interface WandWerk {
+  id: string;
+  titel: string;
+  werkzeug: string;
+  bild: string;
+  zeit: string;
+  groesse: WandPlatz['groesse'];
+  /** Nur für die Person selbst: wartet noch auf die Moderation. */
+  inPruefung?: boolean;
+  /** Roots: woraus es entstanden ist und wer es weitergemalt hat (nur Pseudonyme, keine Zahl). */
+  aus?: { titel: string; pseudonym: string; werkId: string };
+  weiter?: string[];
+}
+
+/** Eine Spur: was jemand gemacht hat. Ein Satz statt einer Zahl. */
+export interface Spur {
+  art: 'projekt' | 'gruppe' | 'aktion' | 'forum' | 'remix' | 'match';
+  /** Für die Sichtbarkeit: Gruppen und Forum-Kommentare stellt man getrennt ein. */
+  bereich: 'spuren' | 'gruppen' | 'kommentare';
+  text: string;
+  zeit: string;
+  ziel?: string;
+  /** Geschlossene Gruppe (Partnerort): sieht nur die Person selbst, nie andere. */
+  geschlossen?: boolean;
+}
+
+/** Match oder Ping-Pong: mit wem man gemeinsam ein Werk gemacht hat. */
+export interface Tandem {
+  pseudonym: string;
+  werkzeug: 'match' | 'ping-pong';
+  titel: string;
+  bild: string;
+  zeit: string;
+}
+
+/** Ein Sticker, den jemand geschenkt hat. Bewusst ohne Zählung, nur als Bild. */
+export interface GeschenkterSticker {
+  id: string;
+  bild: string;
+  von: string;
+  zeit: string;
+}
+
+/** Ein Profil, wie es angezeigt wird. Bereiche, die man nicht sehen darf, fehlen (undefined). */
+export interface ProfilAnsicht {
+  pseudonym: string;
+  seit: string;
+  /** ich = eigenes Profil, kontakt = wir sind Kontakte, besucher = alle anderen. */
+  beziehung: 'ich' | 'kontakt' | 'besucher';
+  sicht: Record<ProfilBereich, Sichtbarkeit>;
+  avatar: ProfilBild;
+  titel: TitelBild;
+  satz?: { text: string; inPruefung?: boolean };
+  gruss?: { audio: string; titel: string; inPruefung?: boolean };
+  wand?: WandWerk[];
+  spuren?: Spur[];
+  tandems?: Tandem[];
+  sticker?: GeschenkterSticker[];
+}
+
+/** Was man im Profil ändern kann. Fehlende Felder bleiben, wie sie sind. */
+export interface GestaltungAenderung {
+  avatar?: { art: 'zeichen'; saat: number } | { art: 'werk'; werkId: string } | { art: 'foto'; bild: string };
+  titel?: { art: 'zeichen'; saat: number } | { art: 'palette'; farben: string[] } | { art: 'werk'; werkId: string } | { art: 'foto'; bild: string };
+  /** Leer oder null = Satz löschen. */
+  satz?: string | null;
+  /** Werk-ID eines ShoutOut, null = kein Gruß. */
+  gruss?: string | null;
+  wand?: WandPlatz[];
+  sicht?: Partial<Record<ProfilBereich, Sichtbarkeit>>;
 }
 
 export type FragebogenAntworten = Record<string, string | string[]>;

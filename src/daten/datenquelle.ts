@@ -6,7 +6,7 @@
 // die Seiten und Werkzeuge müssen dafür nicht geändert werden.
 
 import type {
-  AnmeldeErgebnis, Bereich, Einladung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 
@@ -67,6 +67,19 @@ export interface Datenquelle {
   kontakte(): Promise<Kontakt[]>;
   gruppen(): Promise<Gruppe[]>;
   melden(was: string, id: string): Promise<void>;
+
+  // Profil gestalten (Profilbild, Titelbild, Satz, Gruß, Wand, Sichtbarkeit)
+  /** Die eigene Gestaltung, oder null, wenn niemand angemeldet ist. Voreinstellung: alles privat. */
+  profilGestaltung(): Promise<ProfilGestaltung | null>;
+  /** Ändern. Neue Fotos, Sätze und Werke gehen zur Moderation, bevor andere sie sehen. */
+  profilAendern(aenderung: GestaltungAenderung): Promise<ProfilGestaltung>;
+  /**
+   * Ein Profil ansehen. Ohne Pseudonym: das eigene. Es kommt nur zurück, was man sehen darf
+   * (Sichtbarkeit pro Bereich, Moderation). Gibt es das Pseudonym nicht: null.
+   */
+  profilAnsehen(pseudonym?: string): Promise<ProfilAnsicht | null>;
+  /** Ein Werk mit allen Daten (für Flashback an der Wand): eigene oder freigegebene Werke. */
+  werkAnsehen(id: string): Promise<Werk | null>;
 
   // Fragebogen (ohne Anmeldung)
   fragebogenSenden(antworten: FragebogenAntworten): Promise<void>;

@@ -12,12 +12,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
+import { farbenPruefen, satzPruefen } from './profil-regeln';
 import {
-  ANMELDE_HINWEIS, anmeldeFehlerText, fehlerText, passwortPruefen, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
-  AnmeldeErgebnis, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau,
+  AnmeldeErgebnis, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
@@ -456,6 +457,115 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (!(await this.uid(db))) return super.satzVorschlagen(text);
       pruef(await db.from('saetze').insert({ text: text.trim().slice(0, 200) }));
     }, () => super.satzVorschlagen(text));
+  }
+
+  // ---------- Profil gestalten ----------
+  /** Zeitlich begrenzte Adressen für Fotos aus dem privaten Speicher "profilbilder". */
+  private async fotoUrls(db: SupabaseClient, pfade: (string | null | undefined)[]): Promise<Map<string, string>> {
+    const m = new Map<string, string>();
+    const liste = [...new Set(pfade.filter((p): p is string => !!p))];
+    if (!liste.length) return m;
+    const { data } = await db.storage.from('profilbilder').createSignedUrls(liste, 3600);
+    for (const x of data ?? []) if (x.path && x.signedUrl) m.set(x.path, x.signedUrl);
+    return m;
+  }
+
+  /** Foto (schon auf dem Gerät verkleinert, ohne Standortdaten) in den eigenen Ordner hochladen. */
+  private async fotoHochladen(db: SupabaseClient, uid: string, art: 'avatar' | 'titel', bild: string): Promise<string> {
+    const blob = await (await fetch(bild)).blob();
+    const typ = ['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) ? blob.type : 'image/jpeg';
+    const pfad = `${uid}/${art}-${Date.now().toString(36)}.${typ.split('/')[1].replace('jpeg', 'jpg')}`;
+    const { error } = await db.storage.from('profilbilder').upload(pfad, blob, { contentType: typ, upsert: false });
+    if (error) throw new SupabaseFehler(undefined, error.message, Number((error as { statusCode?: string }).statusCode) || undefined);
+    return pfad;
+  }
+
+  private async gestaltungZeile(db: SupabaseClient, uid: string): Promise<GestaltungZeile | null> {
+    return pruef(await db.from('profil_gestaltung').select('*').eq('id', uid).maybeSingle()) as GestaltungZeile | null;
+  }
+
+  override async profilGestaltung(): Promise<ProfilGestaltung | null> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid || !(await this.profil())) return null;
+      const z = await this.gestaltungZeile(db, uid);
+      const werkIds = [z?.avatar_werk_id, z?.titel_werk_id].filter((x): x is string => !!x);
+      const bilder = new Map<string, string>();
+      if (werkIds.length) {
+        const zeilen = pruef(await db.from('werke').select('id, vorschau').in('id', werkIds)) as { id: string; vorschau: string | null }[];
+        for (const w of zeilen) bilder.set(w.id, w.vorschau ?? '');
+      }
+      const fotos = await this.fotoUrls(db, [z?.avatar_pfad, z?.titel_pfad]);
+      return zuGestaltung(z, (id) => bilder.get(id) ?? '', (p) => fotos.get(p) ?? '');
+    }, () => super.profilGestaltung());
+  }
+
+  override async profilAendern(a: GestaltungAenderung): Promise<ProfilGestaltung> {
+    return this.mit(async (db) => {
+      const uid = await this.mussAngemeldetSein(db);
+      const alt = await this.gestaltungZeile(db, uid);
+      const z: Record<string, unknown> = {};
+      if (a.avatar) {
+        if (a.avatar.art === 'zeichen') Object.assign(z, { avatar_art: 'zeichen', avatar_saat: Math.abs(Math.floor(a.avatar.saat)) % 1_000_000 });
+        else if (a.avatar.art === 'werk') {
+          await this.werkTeilen(a.avatar.werkId, 'profil');
+          Object.assign(z, { avatar_art: 'werk', avatar_werk_id: a.avatar.werkId });
+        } else Object.assign(z, { avatar_art: 'foto', avatar_pfad: await this.fotoHochladen(db, uid, 'avatar', a.avatar.bild) });
+        if (a.avatar.art !== 'foto') z.avatar_pfad = null;
+      }
+      if (a.titel) {
+        if (a.titel.art === 'zeichen') Object.assign(z, { titel_art: 'zeichen', titel_saat: Math.abs(Math.floor(a.titel.saat)) % 1_000_000 });
+        else if (a.titel.art === 'palette') Object.assign(z, { titel_art: 'palette', titel_farben: farbenPruefen(a.titel.farben).join(',') || null });
+        else if (a.titel.art === 'werk') {
+          await this.werkTeilen(a.titel.werkId, 'profil');
+          Object.assign(z, { titel_art: 'werk', titel_werk_id: a.titel.werkId });
+        } else Object.assign(z, { titel_art: 'foto', titel_pfad: await this.fotoHochladen(db, uid, 'titel', a.titel.bild) });
+        if (a.titel.art !== 'foto') z.titel_pfad = null;
+      }
+      if (a.satz !== undefined) {
+        const text = (a.satz ?? '').trim();
+        const problem = satzPruefen(text);
+        if (problem) throw new Error(problem);
+        z.satz = text || null;
+      }
+      if (a.gruss !== undefined) {
+        if (a.gruss) await this.werkTeilen(a.gruss, 'profil');
+        z.gruss_werk_id = a.gruss || null;
+      }
+      if (a.wand) {
+        const vorher = new Set((alt?.wand ?? []).map((p) => p.werkId));
+        for (const p of a.wand) if (!vorher.has(p.werkId)) await this.werkTeilen(p.werkId, 'profil');
+        z.wand = a.wand.slice(0, 60);
+      }
+      for (const [b, v] of Object.entries(a.sicht ?? {}) as [ProfilBereich, Sichtbarkeit][]) z[sichtSpalte(b)] = v;
+      const geaendert = pruef(await db.from('profil_gestaltung').update(z).eq('id', uid).select('id')) as { id: string }[];
+      if (!geaendert.length) pruef(await db.from('profil_gestaltung').insert(z).select('id'));
+      // Alte Fotos aufräumen (nicht schlimm, wenn es nicht klappt)
+      const weg: string[] = [];
+      if (a.avatar && alt?.avatar_pfad && z.avatar_pfad !== alt.avatar_pfad) weg.push(alt.avatar_pfad);
+      if (a.titel && alt?.titel_pfad && z.titel_pfad !== alt.titel_pfad) weg.push(alt.titel_pfad);
+      if (weg.length) await db.storage.from('profilbilder').remove(weg).catch(() => undefined);
+      return (await this.profilGestaltung())!;
+    }, () => super.profilAendern(a));
+  }
+
+  override async profilAnsehen(pseudonym?: string): Promise<ProfilAnsicht | null> {
+    return this.mit(async (db) => {
+      const name = pseudonym ?? (await this.profil())?.pseudonym;
+      if (!name) return null;
+      const j = pruef(await db.rpc('profil_ansehen', { p_pseudonym: name })) as ProfilJson | null;
+      if (!j) return super.profilAnsehen(pseudonym); // z. B. Beispiel-Pseudonyme aus der Galerie
+      const fotos = await this.fotoUrls(db, [j.avatar.pfad, j.titel.pfad]);
+      return zuProfilAnsicht(j, (p) => fotos.get(p) ?? '', (id) => FORUM_BEREICHE.find((b) => b.id === id)?.titel ?? id);
+    }, () => super.profilAnsehen(pseudonym));
+  }
+
+  override async werkAnsehen(id: string): Promise<Werk | null> {
+    return this.mit(async (db) => {
+      // Die Regeln der Datenbank liefern nur eigene oder freigegebene Werke.
+      const zeile = pruef(await db.from('werke').select('*, freigaben(ziel, status)').eq('id', id).maybeSingle()) as WerkZeile | null;
+      return zeile ? zuWerk(zeile) : super.werk(id);
+    }, () => super.werk(id));
   }
 
   // ---------- Melden und Fragebogen (ohne Anmeldung, ohne Personendaten) ----------
