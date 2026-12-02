@@ -29,7 +29,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Hier siehst du, was andere geteilt haben: Galerie, Flip-Galerie, Werke zum Remixen und das Forum.',
       'Es gibt keine Likes und keine Zahlen. Alles ist chronologisch sortiert.',
-      'Alles, was hier steht, hat vorher die Moderation geprüft.',
+      'Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Bilder, Werke und Fragliches hat vorher das Team geprüft. Siehst du etwas, das nicht passt? Tippe auf „Melden“.',
     ],
   },
   atelier: {
@@ -55,7 +55,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Profilbild: ein Zeichen aus deinem Pseudonym, ein eigenes Werk (z. B. ein Sticker) oder ein Foto.',
       'Titelbild: ein Plakat, eine Farbpalette aus Colorado oder ein Werk.',
       'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme.',
-      'Fotos, Sätze und Werke sehen andere erst, wenn die Moderation sie freigegeben hat.',
+      'Fotos und Werke sehen andere erst, wenn das Team sie freigegeben hat. Dein Satz erscheint sofort, wenn er unauffällig ist.',
     ],
   },
   leute: {
@@ -118,7 +118,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Das Forum hat fünf Bereiche: Treffpunkt (für alle), Projekte (z. B. Schubladendenken), Werkstatt (Unfertiges, Remix-Ketten, Challenges), Gruppen und Orte, Aktionen. Die Hausregeln stehen fest oben.',
       'Jeder Beitrag hat einen roten Knopf: „Antworten“. Danach wählst du, wie: Text, Bild, Stimme oder Klang. Dann das passende Werkzeug.',
-      'Am Ende siehst du immer eine Vorschau und tippst auf „Absenden zur Moderation“. Erst nach der Prüfung sehen andere deine Antwort.',
+      'Am Ende siehst du immer eine Vorschau und tippst auf „Absenden“. Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Bilder, Stimmen, Klänge, neue Themen und fragliche Texte schaut sich zuerst das Team an. Klingt etwas verletzend, fragen wir dich vorher: „Willst du es anders sagen?“ Gelöscht wird nichts automatisch.',
       'Statt Likes gibt es Sticker: dein eigenes Zeichen als Reaktion, ohne Zähler. „Antwort-Baum“ zeigt, wer auf wen geantwortet hat.',
       'Workshop-Räume sind geschlossen. Den Zugangscode bekommst du von der Workshop-Leitung.',
     ],
@@ -200,7 +200,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   moderation: {
     titel: 'Moderation',
     text: [
-      'Diese Seite sieht nur das Team. Hier landet alles, was andere teilen möchten, und alles, was gemeldet wurde.',
+      'Diese Seite sieht nur das Team. Hier landet alles, was noch geprüft werden muss (Bilder, Werke, neue Themen, gelbe und rote Texte), und alles, was gemeldet wurde.',
       'Die Ampel sortiert vor: Rot (wahrscheinlich Drohung oder NS-Parole) steht oben, dann Gelb (genauer hinsehen), dann Grün. Sie entscheidet nie allein.',
       'Freigeben oder Ablehnen. Beim Ablehnen bekommt die Person eine kurze Nachricht. Die Textbausteine helfen beim Formulieren.',
       'Zitate und Flip-Sätze sind absichtlich manchmal hart. Schau auf den Zusammenhang: Wer Hass zitiert, um etwas dagegenzusetzen, darf das.',
@@ -271,6 +271,7 @@ const TOUR: { titel: string; text: string; html?: string }[] = [
   },
   { titel: 'Hilfe auf jeder Seite', text: 'Das „?“ oben erklärt dir immer, was du auf der aktuellen Seite machen kannst.' },
   { titel: 'Sicher und fair', text: 'Nach außen siehst du nur Pseudonyme. Es gibt keine Likes und keine Zahlen. Alles bleibt privat, bis du es bewusst teilst.' },
+  { titel: 'Eine Ampel passt mit auf', text: 'Unauffällige Texte erscheinen sofort. Bilder und Fragliches schaut sich zuerst unser Team an. Klingt etwas verletzend, fragen wir: „Willst du es anders sagen?“ Gelöscht wird nichts automatisch. Siehst du etwas, das nicht passt? Tippe auf „Melden“.' },
 ];
 
 const TOUR_SCHLUESSEL = 'abate.tour-gesehen';

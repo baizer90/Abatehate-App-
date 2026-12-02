@@ -220,7 +220,7 @@ function stickerHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
 export function profilHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
   const fremdLeer = !o.eigen && !a.satz && !a.gruss && !a.wand?.length && !a.spuren?.length && !a.tandems?.length && !a.sticker?.length;
   const vorschau = o.eigen && o.als !== 'ich'
-    ? `<p class="ansicht-hinweis">So sehen dich ${o.als === 'kontakt' ? 'deine Kontakte' : 'alle anderen'}. Nur was die Moderation freigegeben hat und was du für sie sichtbar gemacht hast.</p>`
+    ? `<p class="ansicht-hinweis">So sehen dich ${o.als === 'kontakt' ? 'deine Kontakte' : 'alle anderen'}. Nur was online ist (unauffällig oder vom Team freigegeben) und was du für sie sichtbar gemacht hast.</p>`
     : '';
   return `
     <div class="profil">
@@ -364,7 +364,7 @@ function sichtWaehlen(b: ProfilBereich, jetzt: Sichtbarkeit, fertig: () => void)
       ${werte.map((w) => `<button class="sicht-option" role="radio" aria-checked="${w === jetzt}" data-wert="${w}">
         <strong>${SICHT_TEXT[w]}</strong><small>${w === 'privat' ? 'Niemand außer dir (Voreinstellung)' : w === 'kontakte' ? 'Nur Menschen, mit denen du Kontakt hast' : 'Alle, auch ohne Anmeldung'}</small></button>`).join('')}
     </div>
-    <p class="klein">Fotos, Sätze und Werke sehen andere trotzdem erst nach der Moderation.</p>`, (s, schliessen) => {
+    <p class="klein">Fotos und Werke sehen andere trotzdem erst nach der Moderation. Unauffällige Sätze erscheinen sofort.</p>`, (s, schliessen) => {
     s.querySelectorAll<HTMLButtonElement>('[data-wert]').forEach((k) => k.addEventListener('click', async () => {
       try {
         await daten.profilAendern({ sicht: { [b]: k.dataset.wert as Sichtbarkeit } });

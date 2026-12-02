@@ -116,7 +116,7 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
     satzForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!(await vorPruefen(satzFeld!.value))) return;
-      aendern({ satz: satzFeld!.value }, satzFeld!.value.trim() ? 'Gespeichert. Andere sehen deinen Satz nach der Moderation.' : 'Satz gelöscht.');
+      aendern({ satz: satzFeld!.value }, satzFeld!.value.trim() ? 'Gespeichert. Ist dein Satz unauffällig, sehen andere ihn gleich. Sonst schaut das Team kurz drauf.' : 'Satz gelöscht.');
     });
     // 4 Gruß
     el.querySelectorAll<HTMLButtonElement>('[data-gruss-werk]').forEach((b) => b.addEventListener('click', () =>
@@ -198,7 +198,7 @@ function satzTeil(g: ProfilGestaltung): string {
         <input maxlength="140" value="${esc(g.satz?.text ?? '')}" placeholder="z. B. meine Schublade für „die da drüben“" aria-label="Was ich heute abbaue">
         <button class="knopf">Speichern</button>
       </form>
-      <p class="klein">Keine Namen, keine E-Mail-Adresse, keine Telefonnummer. Andere sehen den Satz nach der Moderation.${g.satz && g.satz.status !== 'veroeffentlicht' ? ' <strong>Wartet gerade auf die Moderation.</strong>' : ''}</p>
+      <p class="klein">Keine Namen, keine E-Mail-Adresse, keine Telefonnummer. Ist der Satz unauffällig, sehen andere ihn sofort, sonst nach der Moderation.${g.satz && g.satz.status !== 'veroeffentlicht' ? ' <strong>Wartet gerade auf die Moderation.</strong>' : ''}</p>
     </section>`;
 }
 

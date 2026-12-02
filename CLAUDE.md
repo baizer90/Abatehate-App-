@@ -42,7 +42,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Fragebogen ohne Anmeldung.
 - Bilder werden auf dem Gerät verkleinert und ohne Standortdaten gespeichert, bevor etwas hochgeladen wird.
 - Namen der Werkzeuge: Match, Ping-Pong, Swap, Remix, Flip, Rastara, Stencla (intern Templenator), CutUp, ShoutOut, Backstage, Flashback, Soundmixer, Colorado, Roots. Neue Ideen (Beta): Echo (Satz entschärfen), Sticker (eigenes Zeichen als Reaktion statt Like).
-- Forum-Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte (Schubladendenken, Archiv) · Werkstatt · Gruppen und Orte · Aktionen, Hausregeln fest oben. Jeder Beitrag hat genau einen roten Knopf „Antworten“ → Text/Bild/Stimme/Klang → Werkzeug → Vorschau → „Absenden zur Moderation“.
+- Forum-Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte (Schubladendenken, Archiv) · Werkstatt · Gruppen und Orte · Aktionen, Hausregeln fest oben. Jeder Beitrag hat genau einen roten Knopf „Antworten“ → Text/Bild/Stimme/Klang → Werkzeug → Vorschau → „Absenden“ (Text, Ampel grün: sofort online) bzw. „Absenden zur Moderation“ (Werk, Bild, Stimme, Klang).
 
 ## Technik
 - TypeScript + Vite, kein Framework. Routen mit `#` (src/router.ts, Liste in src/main.ts).

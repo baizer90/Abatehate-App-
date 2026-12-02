@@ -42,6 +42,14 @@ button, input, textarea, select { font: inherit; }
 .sprung { position: absolute; left: -999px; }
 .sprung:focus { left: 8px; top: 8px; background: var(--weiss); padding: 8px; z-index: 99; }
 
+/* ---------- Vorschau-Leiste (nur mit ?beispiel) ---------- */
+/* Rote Fläche ohne Rand = Information; der Knopf hat den schwarzen Rand = klickbar. */
+.vorschau-leiste {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 8px 16px; background: var(--rot); color: var(--weiss); font-weight: 700;
+}
+.vorschau-leiste .knopf { background: var(--weiss); color: var(--schwarz); padding: 6px 12px; text-decoration: none; }
+
 /* ---------- Kopf: Logo, ?, Reiter ---------- */
 .kopf {
   position: sticky; top: 0; z-index: 20;
@@ -492,9 +500,13 @@ body.vollbild .fuss { display: none; }
 .forum-regeln { border: var(--rahmen) solid var(--schwarz); margin: 12px 0 8px; background: var(--weiss); }
 .forum-regeln summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 7px 14px; cursor: pointer; font-weight: 700; background: var(--weiss); color: var(--schwarz); list-style: none; }
 .forum-regeln summary::-webkit-details-marker { display: none; }
-.forum-regeln summary:hover { background: var(--rot); color: var(--weiss); --akzent: var(--schwarz); }
 .forum-regeln summary .klein { color: var(--grau); font-weight: 400; }
-.forum-regeln summary:hover .klein { color: var(--weiss); }
+/* Rot nur beim Drüberfahren mit der Maus. Auf iPad/Handy bleibt :hover nach dem Antippen „hängen“,
+   darum dort kein Rot: aufgeklappt bleibt der Kopf weiß (Regel aus PR #30). */
+@media (hover: hover) {
+  .forum-regeln summary:hover { background: var(--rot); color: var(--weiss); --akzent: var(--schwarz); }
+  .forum-regeln summary:hover .klein { color: var(--weiss); }
+}
 .forum-regeln-titel { display: inline-flex; align-items: center; gap: 8px; }
 .forum-regeln-ausruf .schriftzug { display: block; height: 22px; width: auto; }
 .forum-regeln ol { margin: 12px 0; padding: 0 16px 0 40px; }

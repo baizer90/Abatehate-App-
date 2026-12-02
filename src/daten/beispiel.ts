@@ -9,6 +9,7 @@ import type {
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 import { ampel } from './ampel';
+import { nurBeispieldaten } from './konfig';
 import { beispielMeldung, beispielWarteschlange } from './moderation-beispiel';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
 import { beispielProfile, beispielSticker, beispielTandems } from './profil-beispiel';
@@ -313,6 +314,10 @@ export class BeispielDatenquelle implements Datenquelle {
   }
   async anmelden(_email: string, _passwort: string): Promise<Profil> {
     const p = await this.profil();
+    if (!p && nurBeispieldaten()) {
+      // Häufiger Stolperstein: Man hat einen Vorschau-Link (?beispiel) geöffnet und will sich danach richtig anmelden.
+      throw new Error('Du bist gerade in der Vorschau mit Beispieldaten. Tippe oben auf „Vorschau beenden“, dann kannst du dich richtig anmelden.');
+    }
     if (!p) throw new Error('Auf diesem Gerät gibt es noch kein Profil. Registriere dich unter „Neu hier“.');
     return p;
   }
