@@ -14,6 +14,7 @@
   --flaeche: #f6f6f4;
   --reiter-hoehe: 64px;
   --schriftzug-hoehe: 32px; /* Höhe der handgezeichneten Menü-Schriftzüge am Computer */
+  --logo-hoehe: 48px; /* Handy; am Computer doppelt so hoch wie die Menü-Schriftzüge (siehe unten) */
   --ecke: 0; /* eckig wie das Logo. Für Rundungen z. B. 8px eintragen */
   /* Einheitliche Rahmen: jeder Kasten, Knopf und jedes Feld hat dieselbe Strichstärke.
      Rote Flächen bekommen keinen zusätzlichen schwarzen Rand. */
@@ -46,7 +47,7 @@ button, input, textarea, select { font: inherit; }
   display: flex; align-items: center; gap: 12px;
   padding: 10px 16px; background: var(--weiss); border-bottom: 1px solid var(--linie);
 }
-.logo img { display: block; height: 34px; width: auto; }
+.logo img { display: block; height: var(--logo-hoehe); width: auto; }
 .hilfe-knopf {
   margin-left: auto; width: 40px; height: 40px; border-radius: var(--ecke);
   border: var(--rahmen) solid var(--schwarz); background: var(--weiss); font-weight: 700; font-size: 1.1rem; cursor: pointer;
@@ -80,7 +81,7 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 /* Computer: Reiter oben rechts, mit Text; Profil ganz rechts */
 @media (min-width: 800px) {
   .kopf { padding: 14px 32px; }
-  .logo img { height: 42px; }
+  :root { --logo-hoehe: calc(var(--schriftzug-hoehe) * 2); }
   .reiter { position: static; height: auto; display: flex; gap: 6px; border: 0; padding: 0; background: none; }
   /* Am Computer: nur die handgezeichneten Schriftzüge, keine Symbole.
      Der Name steht weiter unsichtbar im Text (für Vorleseprogramme). */
@@ -255,8 +256,8 @@ body.vollbild .fuss { display: none; }
   body.vollbild .reiter { display: none; }
   body.vollbild main { padding-bottom: 0; }
 }
-.werkzeug { display: flex; flex-direction: column; height: calc(100dvh - 61px); max-width: 900px; margin: 0 auto; }
-@media (min-width: 800px) { .werkzeug { height: calc(100dvh - 72px); } }
+.werkzeug { display: flex; flex-direction: column; height: calc(100dvh - var(--logo-hoehe) - 21px); max-width: 900px; margin: 0 auto; }
+@media (min-width: 800px) { .werkzeug { height: calc(100dvh - var(--logo-hoehe) - 30px); } }
 .wz-kopf { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--linie); }
 .wz-name { flex: 1; font-size: 1.05rem; }
 .wz-kopf .knopf { min-height: 38px; padding: 6px 16px; margin-left: 6px; }
