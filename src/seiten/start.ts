@@ -64,7 +64,7 @@ function karte(k: FeedKarte): string {
   const extern = k.knopf.ziel.startsWith('http');
   return `
     <article class="karte">
-      ${k.bild ? `<img class="karte-bild" src="${esc(k.bild)}" alt="" loading="lazy">` : ''}
+      ${k.bild ? `<a class="karte-bild-link" href="${esc(k.knopf.ziel)}" tabindex="-1" aria-hidden="true" ${extern ? 'target="_blank" rel="noopener"' : ''}><img class="karte-bild" src="${esc(k.bild)}" alt="" loading="lazy"></a>` : ''}
       <div class="karte-text">
         <p class="karte-marke">${MARKE[k.art]} · <time datetime="${esc(k.zeit)}">${wann(k.zeit)}</time></p>
         <h2>${esc(k.titel)}</h2>
