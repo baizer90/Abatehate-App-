@@ -13,7 +13,7 @@ const GRUPPEN = [
 export function startArtSeite(el: HTMLElement): void {
   el.innerHTML = `
     <div class="seite">
-      <h1 class="seiten-titel">St-art</h1>
+      <h1 class="nur-vorlesen">St-art</h1>
       <p class="einleitung">Was möchtest du heute machen?</p>
       ${GRUPPEN.map((g) => `
         <section class="werkzeug-gruppe">

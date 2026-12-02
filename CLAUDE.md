@@ -15,6 +15,8 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Farben/Abstände nur über die Variablen oben in `src/style.css`.
 - Rahmen einheitlich: Kästen, Knöpfe, Felder, Forum-Zeilen immer `var(--rahmen)` (2px, schwarz). Rote Flächen ohne schwarzen Rand. Rote Markierung links/oben `var(--akzent-linie)`. Graue 1px-Linien nur als Trennlinien.
 - Hauptmenü am Computer: Andys handgezeichnete Schriftzüge St-ART, D!SCOVER, ATEL!ER, PROF!L (`src/ui/schriftzuege.ts`, Dateien mit `npm run schriftzuege` nach `public/schriftzuege/`). Handy: nur eckige Symbole (`src/ui/symbole.ts`).
+- Hauptseiten St-art, Discover, Atelier ohne sichtbare große Überschrift (der rote Reiter zeigt, wo man ist; `h1.nur-vorlesen`).
+- Zähler „neu“: Andys Handschrift-Ziffern (`ziffern()` in `src/ui/schriftzuege.ts`), hochgestellt ohne Kasten, ab 10 „9+“.
 
 ## Interface (fest, Andy-Entscheidungen)
 - Kein Home-Reiter. Logo → Startseite mit Newsfeed: Spark des Tages oben, Karten mit **genau einem Knopf**, chronologisch, **kein Endlos-Scroll** (max. ~20 Karten, dann „Du bist auf dem Laufenden“).

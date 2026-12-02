@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCHRIFTZUG, schriftzug, WOERTER } from '../src/ui/schriftzuege';
+import { SCHRIFTZUG, schriftzug, WOERTER, ziffern } from '../src/ui/schriftzuege';
 import { SYMBOL } from '../src/ui/symbole';
 
 describe('Menü-Schriftzüge', () => {
@@ -14,5 +14,19 @@ describe('Menü-Schriftzüge', () => {
   });
   it('färben bei St-ART genau „ART“ rot', () => {
     expect(WOERTER.start.map((t) => !!t.rot)).toEqual([false, false, true, true, true]);
+  });
+});
+
+describe('Handschrift-Ziffern', () => {
+  it('zeichnet 0 bis 9 eckig und in der gewünschten Farbe', () => {
+    for (let i = 0; i <= 9; i++) {
+      const svg = ziffern(i, '#111111');
+      expect(svg).toContain('stroke="#111111"');
+      expect(svg).not.toMatch(/round|<circle/);
+    }
+  });
+  it('zeigt ab 10 „9+“ statt einer langen Zahl', () => {
+    expect(ziffern(23)).toBe(ziffern(10));
+    expect(ziffern(23).length).toBeGreaterThan(ziffern(9).length);
   });
 });

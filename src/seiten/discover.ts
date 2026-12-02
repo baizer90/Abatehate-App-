@@ -18,7 +18,7 @@ export async function discoverSeite(el: HTMLElement): Promise<void> {
   const [galerie, saetze] = await Promise.all([daten.galerie(), daten.flipSaetze()]);
   el.innerHTML = `
     <div class="seite">
-      <h1 class="seiten-titel">Discover</h1>
+      <h1 class="nur-vorlesen">Discover</h1>
       <nav class="unter-nav" aria-label="Bereiche">
         <a class="chip" href="#/discover/forum">Forum</a>
         <a class="chip" href="#/discover" aria-current="page">Galerie</a>

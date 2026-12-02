@@ -30,7 +30,7 @@ const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
 export async function atelierSeite(el: HTMLElement): Promise<void> {
   el.innerHTML = `
     <div class="seite">
-      <h1 class="seiten-titel">Atelier</h1>
+      <h1 class="nur-vorlesen">Atelier</h1>
       <div class="filter" role="group" aria-label="Filter">
         ${FILTER.map((f, i) => `<button class="chip" data-filter="${f.wert}" aria-pressed="${i === 0}">${f.text}</button>`).join('')}
       </div>
