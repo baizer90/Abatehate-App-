@@ -630,7 +630,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async moderationModus(): Promise<ModerationsModus> {
     return this.mit(async (db) => {
       const z = pruef(await db.from('moderation_einstellungen').select('modus').eq('id', 1).maybeSingle()) as { modus: ModerationsModus } | null;
-      return z?.modus ?? 'alles-pruefen';
+      return z?.modus ?? 'gruen-sofort';
     }, () => super.moderationModus());
   }
 

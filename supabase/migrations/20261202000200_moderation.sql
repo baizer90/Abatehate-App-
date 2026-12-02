@@ -9,8 +9,9 @@
 --   * Der Filter entscheidet NIE allein. Er sortiert nur vor. Nichts wird gelöscht.
 --     Zitate („…“) und Flip-Sätze werden nie rot, höchstens gelb.
 --   * Modus (Tabelle moderation_einstellungen):
---       alles-pruefen  = alles wartet auf einen Menschen (Voreinstellung, wie bisher)
---       gruen-sofort   = grüne Forum-Antworten und Profil-Sätze gehen sofort online.
+--       alles-pruefen  = alles wartet auf einen Menschen
+--       gruen-sofort   = grüne Forum-Antworten und Profil-Sätze gehen sofort online
+--                        (Voreinstellung, Andy-Entscheidung 02.12.2026).
 --     Bilder, Werke, Sticker, neue Themen und Flip-Sätze prüft immer ein Mensch.
 --   * Freigabe-Seite in der App (nur Team): Funktionen moderation_liste und
 --     moderation_entscheiden. Jede Entscheidung steht im Verlauf (moderation_verlauf).
@@ -156,7 +157,7 @@ on conflict (muster, art) do nothing;
 -- ---------- Einstellung: Modus ----------
 create table if not exists public.moderation_einstellungen (
   id int primary key default 1 check (id = 1),
-  modus text not null default 'alles-pruefen' check (modus in ('alles-pruefen', 'gruen-sofort')),
+  modus text not null default 'gruen-sofort' check (modus in ('alles-pruefen', 'gruen-sofort')),
   geaendert timestamptz not null default now()
 );
 alter table public.moderation_einstellungen enable row level security;
@@ -171,7 +172,7 @@ insert into public.moderation_einstellungen (id) values (1) on conflict (id) do 
 
 create or replace function privat.modus()
 returns text language sql stable security definer set search_path = '' as $$
-  select coalesce((select modus from public.moderation_einstellungen where id = 1), 'alles-pruefen');
+  select coalesce((select modus from public.moderation_einstellungen where id = 1), 'gruen-sofort');
 $$;
 
 -- ---------- Text vereinheitlichen (genau wie src/daten/ampel.ts → normalisieren) ----------

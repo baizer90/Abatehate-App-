@@ -69,8 +69,9 @@ Mit dem Pull Request „Moderation mit Freigabe und Hass-Filter“ kommt **Teil 
 Leetspeak (1d10t), Sternchen und Abstände (i d i o t) erkennt die Ampel von selbst. Neue Wörter bitte auch Claude sagen,
 damit sie in der App-Liste (`src/daten/ampel.ts`) landen. In der App kannst du unter Moderation → Einstellungen ausprobieren, was die Ampel sagt.
 
-**Modus:** Voreinstellung ist **„Alles prüfen“** (wie bisher). Unter Moderation → Einstellungen kannst du auf **„Grün sofort online“** stellen:
-Dann gehen grüne Forum-Antworten und Profil-Sätze ohne Bild sofort online. Bilder, neue Themen und Flip-Sätze prüft weiter ein Mensch.
+**Modus:** Voreinstellung ist **„Grün sofort online“** (Andy, 02.12.2026): Grüne Forum-Antworten und Profil-Sätze ohne Bild gehen sofort online. Gelb, Rot, Bilder, neue Themen und Flip-Sätze prüft weiter ein Mensch.
+Unter Moderation → Einstellungen kannst du jederzeit auf **„Alles prüfen“** umstellen.
+Hast du das Moderations-SQL schon vor dem 02.12. abends ausgeführt? Dann steht der Modus noch auf „Alles prüfen“. Stell ihn einmal in der App um (Moderation → Einstellungen).
 
 **Verlauf aufräumen** (einmal im Jahr, Datenschutz): SQL Editor →
 

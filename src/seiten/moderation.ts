@@ -51,7 +51,7 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
     let inhalt = '';
     let liste: ModerationsEintrag[] = [];
     let verlauf: VerlaufEintrag[] = [];
-    let modus: ModerationsModus = 'alles-pruefen';
+    let modus: ModerationsModus = 'gruen-sofort';
     try {
       if (ansicht === 'liste') liste = await daten.moderationListe();
       if (ansicht === 'verlauf') verlauf = await daten.moderationVerlauf();

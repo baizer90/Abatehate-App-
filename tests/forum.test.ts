@@ -51,13 +51,17 @@ describe('Forum', () => {
     expect(a!.thema.schlagwoerter).toContain('Social Media');
   });
 
-  it('Schreiben braucht ein Pseudonym und geht erst zur Moderation', async () => {
+  it('Schreiben braucht ein Pseudonym; grüner Text geht sofort online (Voreinstellung)', async () => {
     const s = speicher();
     const d = new BeispielDatenquelle(s);
     await expect(d.forumAntworten('kurzer-gedanke', 'Hallo')).rejects.toThrow(/Pseudonym/);
     await d.registrieren('Testkatze', 'x@y.de', 'geheim123');
     const b = await d.forumAntworten('kurzer-gedanke', 'Ich wurde unterschätzt, weil ich leise bin.');
-    expect(b.inPruefung).toBe(true);
+    expect(b.inPruefung).toBe(false);
+    // Mit „Alles prüfen“ wartet derselbe Text auf die Moderation.
+    await d.moderationModusSetzen('alles-pruefen');
+    const c = await d.forumAntworten('kurzer-gedanke', 'Noch ein leiser Gedanke.');
+    expect(c.inPruefung).toBe(true);
     const a = await d.forumThema('kurzer-gedanke');
     expect(a!.beitraege.at(-1)!.pseudonym).toBe('Testkatze');
     expect(a!.thema.letzter.pseudonym).toBe('Testkatze');

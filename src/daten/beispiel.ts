@@ -371,7 +371,7 @@ export class BeispielDatenquelle implements Datenquelle {
   // ---------- Moderation (Beispiel: zum Ausprobieren mit ?beispiel&team) ----------
   protected mod(): ModerationsSpeicher {
     const m = this.lies<Partial<ModerationsSpeicher>>(SCHLUESSEL.moderation, {});
-    return { entschieden: {}, verlauf: [], modus: 'alles-pruefen', meldungen: [], nachrichten: [], ...m };
+    return { entschieden: {}, verlauf: [], modus: 'gruen-sofort', meldungen: [], nachrichten: [], ...m };
   }
   async istTeam(): Promise<boolean> {
     try {
