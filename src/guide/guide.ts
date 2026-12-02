@@ -18,10 +18,10 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   'st-art': {
     titel: 'St-art',
     text: [
-      'Hier fängst du etwas Neues an.',
+      'Hier fängst du etwas Neues an. Am schnellsten geht es mit dem Spark des Tages oben.',
       'Create: allein gestalten. Collaborate: zu zweit oder in der Gruppe. Collect: sammeln.',
-      'Raus damit: Bilder an die Wand bringen (Rastara) oder mit QR-Code erzählen (Backstage). Läuft von selbst: Flashback und Roots.',
-      'Werkzeuge mit „Beta“ sind erste Testfassungen. Sag uns im Forum unter Treffpunkt, was dir auffällt.',
+      'Flashback und Roots musst du nicht starten: Sie sind an jedem Werk in deinem Atelier dabei.',
+      'Alle Werkzeuge sind erste Testfassungen (Beta). Sag uns im Forum unter Treffpunkt, was dir auffällt.',
     ],
   },
   discover: {

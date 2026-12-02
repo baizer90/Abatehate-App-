@@ -23,16 +23,17 @@ import { antwortVorschau, forumZielSetzen, type ForumZiel } from '../werkzeuge/f
 import { WERKZEUGE } from '../werkzeuge/register';
 import { baum } from '../werkzeuge/roots/baum';
 import { baumHtml } from '../werkzeuge/roots/roots';
+import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 
 /**
  * Antwort-Arten und die Werkzeuge dazu. Reihenfolge = Reihenfolge auf dem Bildschirm.
  * "atelier" = ein fertiges Werk aus dem Atelier anhängen. "text" = selbst schreiben.
  */
 export const ANTWORT_ARTEN = [
-  { id: 'text', titel: 'Text', text: 'Schreiben oder einen Satz entschärfen', symbol: 'Aa', werkzeuge: ['text', 'echo'] },
-  { id: 'bild', titel: 'Bild', text: 'Collage, Gegenbild, weitermalen, Sticker', symbol: '▣', werkzeuge: ['cutup', 'flip', 'remix', 'sticker', 'ping-pong', 'colorado', 'atelier'] },
-  { id: 'stimme', titel: 'Stimme', text: '30 Sekunden, verfremdet', symbol: '◉', werkzeuge: ['shoutout', 'swap'] },
-  { id: 'klang', titel: 'Klang', text: 'Ein Hörstück mischen', symbol: '♫', werkzeuge: ['soundmixer'] },
+  { id: 'text', titel: 'Text', text: 'Schreiben oder einen Satz entschärfen', symbol: WZ_SYMBOL.text, werkzeuge: ['text', 'echo'] },
+  { id: 'bild', titel: 'Bild', text: 'Collage, Gegenbild, weitermalen, Sticker', symbol: WZ_SYMBOL.bild, werkzeuge: ['cutup', 'flip', 'remix', 'sticker', 'ping-pong', 'colorado', 'atelier'] },
+  { id: 'stimme', titel: 'Stimme', text: '30 Sekunden, verfremdet', symbol: WZ_SYMBOL.stimme, werkzeuge: ['shoutout', 'swap'] },
+  { id: 'klang', titel: 'Klang', text: 'Ein Hörstück mischen', symbol: WZ_SYMBOL.klang, werkzeuge: ['soundmixer'] },
 ] as const;
 
 function datum(iso: string): string {
@@ -370,9 +371,9 @@ function antwortBaum(beitraege: ForumBeitrag[]): void {
 // ---------- Antworten: Art → Werkzeug → Vorschau → Moderation ----------
 
 const WERKZEUG_TEXT: Record<string, { name: string; text: string; symbol: string; ziel?: string }> = {
-  text: { name: 'Selbst schreiben', text: 'Ein paar Sätze in deinen Worten', symbol: '✎' },
-  echo: { name: 'Echo', text: 'Einen verletzenden Satz entschärft zurückgeben', symbol: '◌', ziel: '#/werkzeug/echo' },
-  atelier: { name: 'Aus deinem Atelier', text: 'Ein fertiges Werk anhängen', symbol: '▤' },
+  text: { name: 'Selbst schreiben', text: 'Ein paar Sätze in deinen Worten', symbol: WZ_SYMBOL.text },
+  echo: { name: 'Echo', text: 'Einen verletzenden Satz entschärft zurückgeben', symbol: WZ_SYMBOL.echo, ziel: '#/werkzeug/echo' },
+  atelier: { name: 'Aus deinem Atelier', text: 'Ein fertiges Werk anhängen', symbol: WZ_SYMBOL.atelier },
 };
 
 function antwortWerkzeug(id: string): { name: string; text: string; symbol: string; ziel?: string } {

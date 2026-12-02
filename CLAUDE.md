@@ -18,6 +18,8 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Rahmen einheitlich: Kästen, Knöpfe, Felder, Forum-Zeilen immer `var(--rahmen)` (2px, schwarz). Rote Flächen ohne schwarzen Rand. Rote Markierung links/oben `var(--akzent-linie)`. Graue 1px-Linien nur als Trennlinien.
 - Hauptmenü am Computer: Andys handgezeichnete Schriftzüge St-ART, D!SCOVER, ATEL!ER, PROF!L (`src/ui/schriftzuege.ts`, Dateien mit `npm run schriftzuege` nach `public/schriftzuege/`). Handy: nur eckige Symbole (`src/ui/symbole.ts`).
 - Hauptseiten St-art, Discover, Atelier ohne sichtbare große Überschrift (der rote Reiter zeigt, wo man ist; `h1.nur-vorlesen`).
+- Werkzeug-Symbole eckig wie die Menü-Symbole: `src/ui/werkzeug-symbole.ts`. St-art zeigt nur Create/Collaborate/Collect mit dem Spark des Tages oben und einem Beta-Hinweis (kein Beta-Schild pro Karte). Ausblenden eines Werkzeugs: `versteckt: true` in register.ts (z. B. Backstage).
+- Startbilder iPhone/iPad: alle Größen hoch und quer in index.html; fehlt ein Gerät, zeigt iOS ein verzerrtes Bild. Nach Änderungen App vom Home-Bildschirm löschen und neu hinzufügen (iOS merkt sich das Startbild).
 - Zähler „neu“: Andys Handschrift-Ziffern (`ziffern()` in `src/ui/schriftzuege.ts`), hochgestellt ohne Kasten, ab 10 „9+“.
 
 ## Interface (fest, Andy-Entscheidungen)
