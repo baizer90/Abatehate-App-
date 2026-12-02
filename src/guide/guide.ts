@@ -12,6 +12,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Darunter siehst du, was Neues passiert ist, die neuesten Sachen zuerst.',
       'Jede Karte hat genau einen Knopf. Mit den Filtern siehst du nur Kontakte, Gruppen oder deine Region.',
       'Du kommst von überall hierher zurück, indem du oben auf das Logo tippst.',
+      'Tipp: Leg abate! als App auf deinen Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“). Dann startet es im Vollbild und geht auch offline.',
     ],
   },
   'st-art': {
