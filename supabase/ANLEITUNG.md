@@ -43,6 +43,52 @@ Was das SQL macht: Sichtbarkeit pro Bereich (Voreinstellung „Nur ich“), Foto
 (jede Person nur im eigenen Ordner), eine Funktion `profil_ansehen`, die nur zurückgibt, was jemand sehen darf.
 Geschlossene Gruppen (Partnerorte) zeigt sie nie anderen.
 
+## Neu (Dezember 2026): Moderation mit Ampel
+
+Mit dem Pull Request „Moderation mit Freigabe und Hass-Filter“ kommt **Teil 6** dazu
+(Datei `supabase/migrations/20261202000200_moderation.sql`). Wieder nur **einmal** die ganze `einrichten.sql` ausführen:
+
+1. In GitHub die Datei **`supabase/einrichten.sql`** öffnen → **„Copy raw file“** (zwei Rechtecke).
+2. [SQL Editor im Projekt abatehate-test](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) öffnen → alles einfügen → **„Run“**.
+   Falls gefragt wird: **„Run this query“** bestätigen.
+3. Erwartet: **„Success. No rows returned“**.
+4. Kontrolle im [Table Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/editor): neu sind
+   `filter_woerter` (die Wortliste, ca. 100 Einträge), `moderation_einstellungen`, `moderation_verlauf`, `moderation_nachrichten`
+   (alle ohne rotes „Unrestricted“).
+5. In der App: **PROF!L** → unter „Nur für dich“ gibt es jetzt die Kachel **Moderation** (nur du siehst sie, weil du in `team` stehst).
+
+**So funktioniert die Ampel:** Jeder neue Text (Forum, Thema, Flip-Satz, Profil-Satz, Werktitel) wird in der Datenbank geprüft.
+- **Grün:** unauffällig. **Gelb:** genauer hinsehen (z. B. mögliche Beleidigung, E-Mail-Adresse, Link, Hinweis auf eine Krise).
+  **Rot:** wahrscheinlich strafbar (Drohung, NS-Parole) → bleibt zurückgehalten, die Person bekommt vorher in der App eine freundliche Nachfrage mit Echo.
+- Die Ampel **entscheidet nie allein** und **löscht nichts**. Zitate in Anführungszeichen und Flip-Sätze werden nie rot.
+- Ablehnen schickt der Person eine kurze Nachricht (unter Profil → Nachrichten, „von Moderation“). Wer etwas gemeldet hat, bleibt unbekannt.
+
+**Wortliste pflegen:** [Table Editor → filter_woerter](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/editor) →
+**Insert row**: `muster` (das Wort, klein), `art` (`wort` = ganzes Wort, `teil` = auch in längeren Wörtern), `grund`
+(`beleidigung`, `abwertung`, `drohung`, `ns`, `sexuell`, `krise`), `stufe` (`gelb` oder `rot`). Ein Wort abschalten: `aktiv` auf `false`.
+Leetspeak (1d10t), Sternchen und Abstände (i d i o t) erkennt die Ampel von selbst. Neue Wörter bitte auch Claude sagen,
+damit sie in der App-Liste (`src/daten/ampel.ts`) landen. In der App kannst du unter Moderation → Einstellungen ausprobieren, was die Ampel sagt.
+
+**Modus:** Voreinstellung ist **„Grün sofort online“** (Andy, 02.12.2026): Grüne Forum-Antworten und Profil-Sätze ohne Bild gehen sofort online. Gelb, Rot, Bilder, neue Themen und Flip-Sätze prüft weiter ein Mensch.
+Unter Moderation → Einstellungen kannst du jederzeit auf **„Alles prüfen“** umstellen.
+Hast du das Moderations-SQL schon vor dem 02.12. abends ausgeführt? Dann steht der Modus noch auf „Alles prüfen“. Stell ihn einmal in der App um (Moderation → Einstellungen).
+
+**Verlauf aufräumen** (einmal im Jahr, Datenschutz): SQL Editor →
+
+```sql
+delete from public.moderation_verlauf where erstellt < now() - interval '12 months';
+delete from public.moderation_nachrichten where gelesen and erstellt < now() - interval '12 months';
+update public.meldungen set anmerkung = null where erledigt and erstellt < now() - interval '3 months';
+```
+
+### KI-Prüfung (später, noch aus)
+
+Vorbereitet ist eine Supabase **Edge Function** `supabase/functions/ki-pruefung/`. Sie darf die Ampel nur **höher** setzen,
+nie freigeben, nie löschen. Es ist **kein Anbieter angeschlossen**. Erst wenn der Datenschutz geklärt ist
+(Auftragsverarbeitungsvertrag, Server in der EU, Datenschutzerklärung), richten wir sie gemeinsam ein:
+Edge Function hochladen, Secrets `KI_ANBIETER`, `KI_ADRESSE`, `KI_SCHLUESSEL`, `WEBHOOK_GEHEIMNIS` setzen und unter
+**Database → Webhooks** bei INSERT auf `forum_beitraege`, `forum_themen`, `saetze` und UPDATE auf `profil_gestaltung` aufrufen lassen.
+
 ---
 
 ## Schritt 2: Adressen für die Anmeldung eintragen
@@ -98,7 +144,9 @@ Jetzt siehst du in der App auch Beiträge, die noch geprüft werden.
 
 ---
 
-## So moderierst du (bis es eine Moderations-Seite in der App gibt)
+## So moderierst du ohne App (Notlösung)
+
+Am einfachsten geht es in der App: **PROF!L → Moderation**. Falls die App einmal nicht geht:
 
 Alles Neue hat den Status **`in-pruefung`** und ist nur für die Person selbst sichtbar.
 

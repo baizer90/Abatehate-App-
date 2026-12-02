@@ -6,7 +6,7 @@
 // die Seiten und Werkzeuge müssen dafür nicht geändert werden.
 
 import type {
-  AnmeldeErgebnis, Bereich, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 
@@ -66,7 +66,20 @@ export interface Datenquelle {
   einladungen(): Promise<Einladung[]>;
   kontakte(): Promise<Kontakt[]>;
   gruppen(): Promise<Gruppe[]>;
-  melden(was: string, id: string): Promise<void>;
+  /** Melden geht ohne Anmeldung. Wer meldet, wird nicht gespeichert. */
+  melden(was: string, id: string, grund?: MeldeGrund, anmerkung?: string): Promise<void>;
+  /** Nachrichten als gelesen markieren (z. B. die der Moderation). */
+  nachrichtenGelesen(): Promise<void>;
+
+  // Moderation (nur Team, Datenbank prüft das selbst noch einmal)
+  istTeam(): Promise<boolean>;
+  /** Warteschlange: rot zuerst, dann gelb, dann grün; Ältestes zuerst. */
+  moderationListe(): Promise<ModerationsEintrag[]>;
+  /** Entscheiden. Bei „ablehnen“ bekommt die Person eine kurze Nachricht mit der Begründung. */
+  moderationEntscheiden(art: ModerationsArt, id: string, entscheidung: Entscheidung, begruendung?: string): Promise<void>;
+  moderationVerlauf(): Promise<VerlaufEintrag[]>;
+  moderationModus(): Promise<ModerationsModus>;
+  moderationModusSetzen(modus: ModerationsModus): Promise<void>;
 
   // Profil gestalten (Profilbild, Titelbild, Satz, Gruß, Wand, Sichtbarkeit)
   /** Die eigene Gestaltung, oder null, wenn niemand angemeldet ist. Voreinstellung: alles privat. */

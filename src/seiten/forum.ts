@@ -14,6 +14,8 @@
 import { mitSchriftzuegen } from '../ui/schriftzuege';
 import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
+import { meldenFenster } from '../ui/melden';
+import { vorPruefen } from '../ui/ampel-hinweis';
 import { FORUM_EBENEN, HAUSREGELN } from '../daten/forum-beispiel';
 import type { ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, Werk } from '../daten/typen';
 import { hilfeZeigen } from '../guide/guide';
@@ -250,9 +252,11 @@ export async function unterforumSeite(el: HTMLElement, p: Params): Promise<void>
   form.querySelector('[data-abbrechen]')!.addEventListener('click', () => { form.hidden = true; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const titel = form.querySelector<HTMLInputElement>('[data-titel]')!.value;
+    const text = form.querySelector<HTMLTextAreaElement>('[data-text]')!.value;
+    if (!(await vorPruefen(`${titel}\n${text}`))) return;
     try {
-      const t = await daten.forumThemaStarten(u.id, form.querySelector<HTMLInputElement>('[data-titel]')!.value,
-        form.querySelector<HTMLTextAreaElement>('[data-text]')!.value, anhang());
+      const t = await daten.forumThemaStarten(u.id, titel, text, anhang());
       meldung('Danke! Dein Thema geht zuerst zur Moderation. Bis dahin siehst nur du es.');
       location.hash = `#/discover/forum/thema/${t.id}`;
     } catch (fehler) {
@@ -344,10 +348,7 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
     e.preventDefault();
     el.querySelector(`#beitrag-${CSS.escape(l.dataset.zu!)}`)?.scrollIntoView({ behavior: 'smooth' });
   }));
-  el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', async () => {
-    await daten.melden('forum-beitrag', b.dataset.melden!);
-    meldung('Danke. Die Moderation schaut sich das an.');
-  }));
+  el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', () => meldenFenster('forum-beitrag', b.dataset.melden!)));
   el.querySelector('[data-baum]')?.addEventListener('click', () => antwortBaum(sichtbar));
 }
 

@@ -3,6 +3,7 @@
 //
 // BETA-HINWEIS: Das Gegenüber wird hier nur SIMULIERT (Beispieldaten, Zufall).
 // Paarung, Frist und Benachrichtigung brauchen später den Server (Supabase).
+import { meldenFenster } from '../../ui/melden';
 import { daten } from '../../daten';
 import { esc, meldung, sheet } from '../../ui/hilfen';
 import { werkzeugKopf } from '../output';
@@ -154,12 +155,10 @@ export async function matchSeite(el: HTMLElement): Promise<() => void> {
     matchSchreiben(null);
     setTimeout(neuLaden, 300);
   }));
-  el.querySelector('[data-melden]')!.addEventListener('click', async () => {
-    await daten.melden('match', z.partner);
-    meldung('Gemeldet und blockiert. Die Moderation schaut es sich an.');
+  el.querySelector('[data-melden]')!.addEventListener('click', () => meldenFenster('match', z.partner, () => {
     matchSchreiben(null);
     neuLaden();
-  });
+  }));
   return () => {};
 }
 

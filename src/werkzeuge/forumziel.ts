@@ -4,6 +4,7 @@
 // Das Ziel merkt sich die App nur für diese Sitzung (sessionStorage).
 import { daten } from '../daten';
 import { esc, meldung, sheet } from '../ui/hilfen';
+import { vorPruefen } from '../ui/ampel-hinweis';
 
 const SCHLUESSEL = 'abate.forumziel';
 
@@ -84,6 +85,8 @@ export function antwortVorschau(z: ForumZiel, inhalt: { text?: string; werkId?: 
         return;
       }
       const dazu = s.querySelector<HTMLTextAreaElement>('[data-dazu]')?.value ?? '';
+      // Ampel: bei gelb/rot freundlich nachfragen („Willst du es anders sagen?“)
+      if (!(await vorPruefen(inhalt.werkId ? dazu : (inhalt.text ?? '')))) return;
       try {
         await daten.forumAntworten(z.themaId, inhalt.werkId ? dazu : (inhalt.text ?? ''), inhalt.werkId, z.antwortAuf);
       } catch (e) {

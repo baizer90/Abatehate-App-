@@ -31,7 +31,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Kein Home-Reiter. Logo → Startseite mit Newsfeed: Spark des Tages oben, Karten mit **genau einem Knopf**, chronologisch, **kein Endlos-Scroll** (max. ~20 Karten, dann „Du bist auf dem Laufenden“).
 - Reiter als Symbole: St-art · Discover · Atelier · Profil (Profil immer ganz rechts; Handy unten, Computer oben rechts). **Keine Glocke.**
 - „?“ auf jeder Seite (`src/guide/guide.ts`) + Einstiegstour beim ersten Besuch.
-- Am Ende jedes Werkzeugs: Output mit Keep (speichern/herunterladen/Stencla) und Share (immer erst Moderation).
+- Am Ende jedes Werkzeugs: Output mit Keep (speichern/herunterladen/Stencla) und Share (Ampel: grüne Texte ohne Bild sofort online, alles andere erst Moderation; Andy, 02.12.).
 - Flashback automatisch, Roots als Knopf am Werk.
 - Profil = kleine Ausstellung (src/seiten/profil-ansicht.ts): Titelbild, Profilbild mit rotem Versatz, Satz „Was ich heute abbaue“ (rot durchgestrichen), Räume 1 Wand · 2 Spuren · 3 Tandems · 4 Sticker-Wand; „Nur für dich“ (Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen) direkt unter dem Kopf. Sichtbarkeit pro Bereich, **Voreinstellung privat**. Profilbild ohne Foto = Zeichen aus dem Pseudonym (src/ui/zeichen.ts). Fremde Profile: `#/discover/leute/:pseudonym`.
 - Höchstens zwei Ebenen, wenige Knöpfe, einfach und intuitiv.

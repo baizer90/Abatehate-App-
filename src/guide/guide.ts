@@ -197,6 +197,16 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Es gibt keine Zahlen und keine Rangliste, nur die Wege, die ein Werk gegangen ist.',
     ],
   },
+  moderation: {
+    titel: 'Moderation',
+    text: [
+      'Diese Seite sieht nur das Team. Hier landet alles, was andere teilen möchten, und alles, was gemeldet wurde.',
+      'Die Ampel sortiert vor: Rot (wahrscheinlich Drohung oder NS-Parole) steht oben, dann Gelb (genauer hinsehen), dann Grün. Sie entscheidet nie allein.',
+      'Freigeben oder Ablehnen. Beim Ablehnen bekommt die Person eine kurze Nachricht. Die Textbausteine helfen beim Formulieren.',
+      'Zitate und Flip-Sätze sind absichtlich manchmal hart. Schau auf den Zusammenhang: Wer Hass zitiert, um etwas dagegenzusetzen, darf das.',
+      'Nichts wird gelöscht. Im Verlauf kannst du jede Entscheidung wieder öffnen. Unter Einstellungen stellst du ein, ob grüne Texte sofort online gehen.',
+    ],
+  },
   backstage: {
     titel: 'Backstage',
     text: [

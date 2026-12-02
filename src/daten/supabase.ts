@@ -13,12 +13,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
+import { zuModerationsEintrag, zuVerlauf, type ModerationJson, type VerlaufZeile } from './moderation-hilfen';
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
-  AnmeldeErgebnis, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau,
+  AnmeldeErgebnis, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau,
 } from './typen';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
@@ -569,10 +570,74 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   // ---------- Melden und Fragebogen (ohne Anmeldung, ohne Personendaten) ----------
-  override async melden(was: string, id: string): Promise<void> {
+  override async melden(was: string, id: string, grund?: MeldeGrund, anmerkung?: string): Promise<void> {
     return this.mit(async (db) => {
-      pruef(await db.from('meldungen').insert({ was: was.slice(0, 40), ziel_id: id.slice(0, 80) }));
-    }, () => super.melden(was, id));
+      pruef(await db.from('meldungen').insert({
+        was: was.slice(0, 40), ziel_id: id.slice(0, 80), grund: grund ?? null, anmerkung: anmerkung?.trim().slice(0, 300) || null,
+      }));
+    }, () => super.melden(was, id, grund, anmerkung));
+  }
+
+  // ---------- Nachrichten der Moderation ----------
+  override async nachrichten(): Promise<Nachricht[]> {
+    const beispiele = await super.nachrichten();
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return beispiele;
+      const zeilen = pruef(await db.from('moderation_nachrichten').select('id, text, gelesen, erstellt').eq('person', uid)
+        .order('erstellt', { ascending: false }).limit(20)) as { id: string; text: string; gelesen: boolean; erstellt: string }[];
+      return [...zeilen.map((z): Nachricht => ({ id: z.id, von: 'Moderation', zeit: z.erstellt, text: z.text, neu: !z.gelesen })), ...beispiele];
+    }, async () => beispiele);
+  }
+
+  override async nachrichtenGelesen(): Promise<void> {
+    await super.nachrichtenGelesen();
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (uid) pruef(await db.from('moderation_nachrichten').update({ gelesen: true }).eq('person', uid).eq('gelesen', false));
+    }, async () => undefined);
+  }
+
+  // ---------- Moderation (die Datenbank prüft selbst, ob man im Team ist) ----------
+  override async istTeam(): Promise<boolean> {
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return false;
+      return pruef(await db.rpc('ist_im_team')) === true;
+    }, () => super.istTeam());
+  }
+
+  override async moderationListe(): Promise<ModerationsEintrag[]> {
+    return this.mit(async (db) => {
+      const liste = (pruef(await db.rpc('moderation_liste')) ?? []) as ModerationJson[];
+      const fotos = await this.fotoUrls(db, liste.map((e) => e.pfad));
+      return liste.map((e) => zuModerationsEintrag(e, (p) => fotos.get(p) ?? ''));
+    }, () => super.moderationListe());
+  }
+
+  override async moderationEntscheiden(art: ModerationsArt, id: string, entscheidung: Entscheidung, begruendung?: string): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.rpc('moderation_entscheiden', { p_art: art, p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async moderationVerlauf(): Promise<VerlaufEintrag[]> {
+    return this.mit(async (db) => {
+      const zeilen = pruef(await db.from('moderation_verlauf').select('*').order('erstellt', { ascending: false }).limit(50)) as VerlaufZeile[];
+      return zeilen.map(zuVerlauf);
+    }, () => super.moderationVerlauf());
+  }
+
+  override async moderationModus(): Promise<ModerationsModus> {
+    return this.mit(async (db) => {
+      const z = pruef(await db.from('moderation_einstellungen').select('modus').eq('id', 1).maybeSingle()) as { modus: ModerationsModus } | null;
+      return z?.modus ?? 'gruen-sofort';
+    }, () => super.moderationModus());
+  }
+
+  override async moderationModusSetzen(modus: ModerationsModus): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.from('moderation_einstellungen').update({ modus }).eq('id', 1));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }
 
   override async fragebogenSenden(antworten: FragebogenAntworten): Promise<void> {

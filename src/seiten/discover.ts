@@ -2,9 +2,10 @@
 import { reiterWort } from '../ui/schriftzuege';
 import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
+import { meldenFenster } from '../ui/melden';
 import type { WerkVorschau } from '../daten/typen';
 import type { Params } from '../router';
-import { esc, meldung, wann } from '../ui/hilfen';
+import { esc, wann } from '../ui/hilfen';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 
 function werkKachel(w: WerkVorschau): string {
@@ -83,10 +84,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
 
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
   el.querySelector('[data-flashback]')!.addEventListener('click', () => svgFlashback(el.querySelector('#werk-bild')!, w.bild));
-  el.querySelector('[data-melden]')!.addEventListener('click', async () => {
-    await daten.melden('werk', w.id);
-    meldung('Danke. Die Moderation schaut sich das an.');
-  });
+  el.querySelector('[data-melden]')!.addEventListener('click', () => meldenFenster('werk', w.id));
 }
 
 /** Flashback für Beispielwerke: die Bausteine des Bildes erscheinen nacheinander. */

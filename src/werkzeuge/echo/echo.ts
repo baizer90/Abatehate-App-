@@ -2,6 +2,7 @@
 // Echo zeigt, was ihn scharf macht, und gibt ihn entschärft zurück.
 // Anonym: Der Originalsatz bleibt auf dem Gerät. Geteilt wird nur das Echo.
 import { daten } from '../../daten';
+import { echoSatzHolen } from '../../ui/ampel-hinweis';
 import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, textKarte, werkzeugKopf } from '../output';
 import { ERKLAERUNG, echoVorschlaege, markieren, type Art } from './regeln';
@@ -62,6 +63,12 @@ export function echoSeite(el: HTMLElement): void {
     markiert.innerHTML = t ? markiertHtml(t) : '';
   };
   satzEl.addEventListener('input', markierungZeigen);
+  // Kommt man aus „Willst du es anders sagen?“, steht der eigene Satz schon drin.
+  const mitgebracht = echoSatzHolen();
+  if (mitgebracht) {
+    satzEl.value = mitgebracht.slice(0, 300);
+    markierungZeigen();
+  }
   el.querySelector('[data-beispiel]')!.addEventListener('click', () => {
     satzEl.value = BEISPIELE[Math.floor(Math.random() * BEISPIELE.length)];
     markierungZeigen();

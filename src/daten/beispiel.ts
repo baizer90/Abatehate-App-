@@ -5,9 +5,11 @@
 
 import type { Datenquelle } from './datenquelle';
 import type {
-  AnmeldeErgebnis, Bereich, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
 } from './typen';
+import { ampel } from './ampel';
+import { beispielMeldung, beispielWarteschlange } from './moderation-beispiel';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
 import { beispielProfile, beispielSticker, beispielTandems } from './profil-beispiel';
 import {
@@ -22,7 +24,18 @@ const SCHLUESSEL = {
   forum: 'abate.forum', // eigene Forumsbeiträge (warten auf Moderation)
   raeume: 'abate.forum-raeume', // geöffnete Workshop-Räume auf diesem Gerät
   gestaltung: 'abate.profil-gestaltung', // Profilbild, Titelbild, Satz, Wand, Sichtbarkeit
+  moderation: 'abate.moderation', // Beispiel-Moderation: Entscheidungen, Verlauf, Meldungen, Nachrichten
+  team: 'abate.team-vorschau', // Moderation ausprobieren (App mit ?beispiel&team öffnen)
 };
+
+/** Was die Beispiel-Moderation auf dem Gerät speichert. */
+interface ModerationsSpeicher {
+  entschieden: Record<string, Entscheidung>;
+  verlauf: VerlaufEintrag[];
+  modus: ModerationsModus;
+  meldungen: { id: string; was: string; zielId: string; grund?: MeldeGrund; anmerkung?: string; zeit: string }[];
+  nachrichten: Nachricht[];
+}
 
 /** Zeitpunkt vor x Stunden als ISO-Text. */
 function vor(stunden: number, jetzt = Date.now()): string {
@@ -205,7 +218,9 @@ export class BeispielDatenquelle implements Datenquelle {
     const eigen = this.lies<{ themen: ForumThema[]; beitraege: ForumBeitrag[] }>(SCHLUESSEL.forum, { themen: [], beitraege: [] });
     const b: ForumBeitrag = {
       id: `eigen-${Date.now().toString(36)}`, themaId, pseudonym, zeit: new Date(this.uhr()).toISOString(),
-      text: text.trim().slice(0, 2000), werk: await this.werkAnhang(werkId), inPruefung: true,
+      text: text.trim().slice(0, 2000), werk: await this.werkAnhang(werkId),
+      // Modus „gruen-sofort“: unauffälliger Text ohne Bild geht gleich online (wie in der Datenbank)
+      inPruefung: !(this.mod().modus === 'gruen-sofort' && !werkId && ampel(text).stufe === 'gruen'),
       ...(antwortAuf ? { antwortAuf } : {}),
     };
     eigen.beitraege.push(b);
@@ -313,6 +328,7 @@ export class BeispielDatenquelle implements Datenquelle {
   async nachrichten(): Promise<Nachricht[]> {
     const t = this.uhr();
     return [
+      ...this.mod().nachrichten,
       { id: 'n1', von: 'Kranich42', zeit: vor(1, t), text: 'Danke für dein Remix! Darf ich ihn in unserer Gruppe zeigen?', neu: true },
       { id: 'n2', von: 'Moderation', zeit: vor(20, t), text: 'Dein Gegenbild ist jetzt in der Flip-Galerie zu sehen.', neu: true },
       { id: 'n3', von: 'Funkenflug', zeit: vor(70, t), text: 'Sehen wir uns Donnerstag im Jugendzentrum?', neu: false },
@@ -336,8 +352,120 @@ export class BeispielDatenquelle implements Datenquelle {
       { id: 'g2', name: 'Collagen Bonn', art: 'offen', beschreibung: 'Alle, die gern schneiden und kleben.' },
     ];
   }
-  async melden(_was: string, _id: string): Promise<void> {
-    // Im echten Betrieb landet die Meldung in der Moderationswarteschlange.
+  async melden(was: string, id: string, grund?: MeldeGrund, anmerkung?: string): Promise<void> {
+    // Wer meldet, wird nicht gespeichert. Die Meldung landet in der Warteschlange der Moderation.
+    const m = this.mod();
+    m.meldungen.push({
+      id: `meldung-${Date.now().toString(36)}`, was: was.slice(0, 40), zielId: id.slice(0, 80), grund,
+      anmerkung: anmerkung?.trim().slice(0, 300) || undefined, zeit: new Date(this.uhr()).toISOString(),
+    });
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+  async nachrichtenGelesen(): Promise<void> {
+    const m = this.mod();
+    if (!m.nachrichten.some((n) => n.neu)) return;
+    m.nachrichten = m.nachrichten.map((n) => ({ ...n, neu: false }));
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+
+  // ---------- Moderation (Beispiel: zum Ausprobieren mit ?beispiel&team) ----------
+  protected mod(): ModerationsSpeicher {
+    const m = this.lies<Partial<ModerationsSpeicher>>(SCHLUESSEL.moderation, {});
+    return { entschieden: {}, verlauf: [], modus: 'gruen-sofort', meldungen: [], nachrichten: [], ...m };
+  }
+  async istTeam(): Promise<boolean> {
+    try {
+      if (new URLSearchParams(globalThis.location?.search ?? '').has('team')) this.schreib(SCHLUESSEL.team, true);
+    } catch { /* ohne Adresse eben nicht */ }
+    return !!(await this.profil()) && this.lies<boolean>(SCHLUESSEL.team, false);
+  }
+  async moderationListe(): Promise<ModerationsEintrag[]> {
+    const jetzt = this.uhr();
+    const m = this.mod();
+    const ich = (await this.profil())?.pseudonym;
+    const eigene: ModerationsEintrag[] = [];
+    // Eigene Sachen von diesem Gerät, die auf die Moderation warten
+    const { themen, beitraege } = this.forumAlles();
+    for (const b of beitraege.filter((x) => x.inPruefung)) {
+      const t = themen.find((x) => x.id === b.themaId);
+      const a = ampel(b.text);
+      eigene.push({ art: 'beitrag', id: b.id, text: b.text || b.werk?.titel || '', bild: b.werk?.bild, audio: b.werk?.audio, pseudonym: b.pseudonym,
+        zeit: b.zeit, ampel: a.stufe, gruende: a.gruende, ort: `Forum · ${t?.titel ?? ''}`, link: `#/discover/forum/thema/${b.themaId}` });
+    }
+    for (const w of await this.meineWerke()) {
+      for (const g of w.geteilt.filter((x) => x.status === 'in-pruefung' && x.ziel !== 'forum')) {
+        const a = ampel(w.titel);
+        eigene.push({ art: 'werk', id: `${w.id}|${g.ziel}`, text: w.titel, bild: w.vorschau, pseudonym: ich, zeit: w.geaendert,
+          ampel: a.stufe, gruende: a.gruende, ort: g.ziel === 'profil' ? 'Profil (Wand, Profilbild oder Gruß)' : g.ziel });
+      }
+    }
+    const g = await this.profilGestaltung();
+    if (g?.satz?.status === 'in-pruefung') {
+      const a = ampel(g.satz.text);
+      eigene.push({ art: 'profil-satz', id: 'ich', text: g.satz.text, pseudonym: ich, zeit: new Date(jetzt).toISOString(), ampel: a.stufe, gruende: a.gruende, ort: 'Profil · Satz' });
+    }
+    const meldungen: ModerationsEintrag[] = [beispielMeldung(jetzt), ...m.meldungen.map((x): ModerationsEintrag => ({
+      art: 'meldung', id: x.id, text: `${x.was}: ${x.zielId}`, zeit: x.zeit,
+      ampel: x.grund === 'drohung' || x.grund === 'krise' ? 'rot' : 'gelb', gruende: ['gemeldet', ...(x.grund ? [x.grund] : [])], ort: 'Meldung',
+      link: x.was === 'werk' ? `#/discover/werk/${x.zielId}` : x.was === 'profil' ? `#/discover/leute/${encodeURIComponent(x.zielId)}` : undefined,
+      meldung: { was: x.was, zielId: x.zielId, grund: x.grund, anmerkung: x.anmerkung },
+    }))];
+    const rang = (e: ModerationsEintrag) => (e.ampel === 'rot' ? 0 : e.ampel === 'gelb' ? 1 : 2);
+    return [...beispielWarteschlange(jetzt), ...eigene, ...meldungen]
+      .filter((e) => !m.entschieden[`${e.art}:${e.id}`])
+      .sort((a, b) => rang(a) - rang(b) || a.zeit.localeCompare(b.zeit))
+      .slice(0, 60);
+  }
+  async moderationEntscheiden(art: ModerationsArt, id: string, entscheidung: Entscheidung, begruendung?: string): Promise<void> {
+    if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');
+    const eintrag = (await this.moderationListe()).find((e) => e.art === art && e.id === id);
+    const m = this.mod();
+    const schluessel = `${art}:${id}`;
+    if (entscheidung === 'wieder-oeffnen') delete m.entschieden[schluessel];
+    else m.entschieden[schluessel] = entscheidung;
+    const begr = begruendung?.trim().slice(0, 300) || undefined;
+    m.verlauf.unshift({ id: `v-${Date.now().toString(36)}`, art, zielId: id, entscheidung, begruendung: begr, ampel: eintrag?.ampel,
+      gruende: eintrag?.gruende ?? [], vorschau: eintrag?.text.slice(0, 200), zeit: new Date(this.uhr()).toISOString() });
+    m.verlauf = m.verlauf.slice(0, 100);
+    // Eigene Inhalte auf diesem Gerät: Status übernehmen, bei Ablehnung eine Nachricht schicken
+    const ich = (await this.profil())?.pseudonym;
+    if (eintrag?.pseudonym && eintrag.pseudonym === ich) {
+      if (entscheidung === 'ablehnen') {
+        m.nachrichten.unshift({ id: `mod-${Date.now().toString(36)}`, von: 'Moderation', zeit: new Date(this.uhr()).toISOString(), neu: true,
+          text: `„${eintrag.text.slice(0, 80)}“ ist nicht sichtbar. Grund: ${begr ?? 'Es passt nicht zu unseren Hausregeln.'} Du kannst es gern noch einmal anders sagen, zum Beispiel mit Echo.` });
+      }
+      if (entscheidung === 'freigeben') this.eigenesFreigeben(art, id);
+    }
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+  /** Beispieldaten: eigenen Inhalt als freigegeben markieren. */
+  private eigenesFreigeben(art: ModerationsArt, id: string): void {
+    if (art === 'beitrag') {
+      const eigen = this.lies<{ themen: ForumThema[]; beitraege: ForumBeitrag[] }>(SCHLUESSEL.forum, { themen: [], beitraege: [] });
+      eigen.beitraege = eigen.beitraege.map((b) => (b.id === id ? { ...b, inPruefung: false } : b));
+      eigen.themen = eigen.themen.map((t) => (eigen.beitraege.some((b) => b.themaId === t.id && b.id === id) ? { ...t, inPruefung: false } : t));
+      this.schreib(SCHLUESSEL.forum, eigen);
+    } else if (art === 'werk') {
+      const [werkId, ziel] = id.split('|');
+      const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
+      for (const w of liste) if (w.id === werkId) w.geteilt = w.geteilt.map((g) => (g.ziel === ziel ? { ...g, status: 'veroeffentlicht' } : g));
+      this.schreib(SCHLUESSEL.werke, liste);
+    } else if (art === 'profil-satz') {
+      const g = this.lies<Partial<ProfilGestaltung>>(SCHLUESSEL.gestaltung, {});
+      if (g.satz) g.satz = { ...g.satz, status: 'veroeffentlicht' };
+      this.schreib(SCHLUESSEL.gestaltung, g);
+    }
+  }
+  async moderationVerlauf(): Promise<VerlaufEintrag[]> {
+    return this.mod().verlauf;
+  }
+  async moderationModus(): Promise<ModerationsModus> {
+    return this.mod().modus;
+  }
+  async moderationModusSetzen(modus: ModerationsModus): Promise<void> {
+    const m = this.mod();
+    m.modus = modus;
+    this.schreib(SCHLUESSEL.moderation, m);
   }
 
   // ---------- Profil gestalten ----------

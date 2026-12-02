@@ -6,6 +6,7 @@ import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
 import { ziffern, reiterWort } from '../ui/schriftzuege';
 import { tourStarten } from '../guide/guide';
+import { meldenFenster } from '../ui/melden';
 import { fuerBetrachter } from '../daten/profil-regeln';
 import { profilAktivieren, profilHtml, leuteLink, type Beziehung, type ProfilOptionen } from './profil-ansicht';
 
@@ -23,9 +24,11 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
   let als: Beziehung = params.als === 'kontakt' || params.als === 'besucher' ? params.als : 'ich';
   let umhaengen = false;
   const zeigen = async (): Promise<void> => {
-    const [a, nachrichten, einladungen] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen()]);
+    const [a, nachrichten, einladungen, team] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen(), daten.istTeam()]);
     if (!a) return anmeldung(el);
-    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length) };
+    // Nur fürs Moderationsteam: Kachel „Moderation“ mit der Zahl der offenen Einträge
+    const offen = team ? (await daten.moderationListe().catch(() => [])).length : null;
+    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length, offen) };
     el.innerHTML = `<div class="seite profil-seite">${profilHtml(fuerBetrachter(a, als), o)}</div>`;
     profilAktivieren(el, a, o, {
       neu: zeigen,
@@ -37,14 +40,14 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
 }
 
 /** Nur für dich: Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen. Neues zeigt der Zähler (Handschrift-Ziffern). */
-function nurFuerDichHtml(nachrichten: number, einladungen: number): string {
+function nurFuerDichHtml(nachrichten: number, einladungen: number, moderation: number | null = null): string {
   const neu = (n: number) => (n ? `<b class="zaehler" role="img" aria-label="${n} neu">${ziffern(n)}</b>` : '');
   const k = (ziel: string, name: string, n = 0) => `<a class="nur-du-kachel" href="#/profil/${ziel}"><span>${name}</span>${neu(n)}</a>`;
   return `
     <nav class="nur-du" aria-label="Nur für dich">
       <p class="nur-du-titel">Nur für dich</p>
-      <div class="nur-du-kacheln">
-        ${k('nachrichten', 'Nachrichten', nachrichten)}${k('einladungen', 'Einladungen', einladungen)}${k('kontakte', 'Kontakte')}${k('gruppen', 'Gruppen')}${k('einstellungen', 'Einstellungen')}
+      <div class="nur-du-kacheln${moderation !== null ? ' mit-team' : ''}">
+        ${k('nachrichten', 'Nachrichten', nachrichten)}${k('einladungen', 'Einladungen', einladungen)}${k('kontakte', 'Kontakte')}${k('gruppen', 'Gruppen')}${k('einstellungen', 'Einstellungen')}${moderation !== null ? k('moderation', 'Moderation', moderation) : ''}
       </div>
     </nav>`;
 }
@@ -69,10 +72,7 @@ export async function leuteSeite(el: HTMLElement, p: Params): Promise<void> {
       <p class="profil-fuss"><button class="knopf-text" data-melden>Profil melden oder blockieren</button></p>
     </div>`;
   profilAktivieren(el, a, o, { neu: () => leuteSeite(el, p) });
-  el.querySelector('[data-melden]')!.addEventListener('click', async () => {
-    await daten.melden('profil', a.pseudonym);
-    meldung('Gemeldet. Die Moderation schaut es sich an. Niemand erfährt, dass du es warst.');
-  });
+  el.querySelector('[data-melden]')!.addEventListener('click', () => meldenFenster('profil', a.pseudonym));
 }
 
 /** Hinweis nach einem E-Mail-Link, der nicht geklappt hat (einmal anzeigen). */
@@ -250,11 +250,9 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
       inhalt = kopf('Nicht gefunden');
   }
   el.innerHTML = `<div class="seite schmal">${inhalt}</div>`;
+  if (p.bereich === 'nachrichten') void daten.nachrichtenGelesen().catch(() => undefined);
 
-  el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', async () => {
-    await daten.melden('nachricht', b.dataset.melden!);
-    meldung('Gemeldet und blockiert. Die Moderation schaut es sich an.');
-  }));
+  el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', () => meldenFenster('nachricht', b.dataset.melden!)));
   el.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((b) => b.addEventListener('click', () => {
     meldung(b.dataset.antwort === 'ja' ? 'Angenommen. (Im Prototyp passiert noch nichts weiter.)' : 'Abgelehnt.');
     b.closest('article')?.remove();
