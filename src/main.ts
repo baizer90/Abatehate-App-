@@ -2,6 +2,7 @@
 import './style.css';
 import { finde, type Route } from './router';
 import { SYMBOL } from './ui/symbole';
+import { SCHRIFTZUG } from './ui/schriftzuege';
 import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
 import { daten } from './daten';
 import { startSeite } from './seiten/start';
@@ -76,10 +77,10 @@ app.innerHTML = `
     </a>
     <button class="hilfe-knopf" aria-label="Hilfe zu dieser Seite" title="Hilfe">?</button>
     <nav class="reiter" aria-label="Hauptnavigation">
-      <a href="#/st-art" data-reiter="st-art">${SYMBOL.start}<span>St-art</span></a>
-      <a href="#/discover" data-reiter="discover">${SYMBOL.discover}<span>Discover</span></a>
-      <a href="#/atelier" data-reiter="atelier">${SYMBOL.atelier}<span>Atelier</span></a>
-      <a href="#/profil" data-reiter="profil">${SYMBOL.profil}<span>Profil</span><b class="zaehler" hidden></b></a>
+      <a href="#/st-art" data-reiter="st-art">${SYMBOL.start}${SCHRIFTZUG.start}<span>St-art</span></a>
+      <a href="#/discover" data-reiter="discover">${SYMBOL.discover}${SCHRIFTZUG.discover}<span>Discover</span></a>
+      <a href="#/atelier" data-reiter="atelier">${SYMBOL.atelier}${SCHRIFTZUG.atelier}<span>Atelier</span></a>
+      <a href="#/profil" data-reiter="profil">${SYMBOL.profil}${SCHRIFTZUG.profil}<span>Profil</span><b class="zaehler" hidden></b></a>
     </nav>
   </header>
   <main id="seite" tabindex="-1"></main>

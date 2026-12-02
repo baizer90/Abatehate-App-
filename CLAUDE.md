@@ -13,6 +13,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - **Eckig, nicht abgerundet** (wie das Logo): `--ecke: 0` in src/style.css. Hover = Rot #ff3333 mit weißer Schrift.
 - Farben **Rot #ff3333, Schwarz, Weiß** (Grau nur für Nebentext/Linien). Keine weiteren UI-Farben.
 - Farben/Abstände nur über die Variablen oben in `src/style.css`.
+- Hauptmenü am Computer: Andys handgezeichnete Schriftzüge St-ART, D!SCOVER, ATEL!ER, PROF!L (`src/ui/schriftzuege.ts`, Dateien mit `npm run schriftzuege` nach `public/schriftzuege/`). Handy: nur eckige Symbole (`src/ui/symbole.ts`).
 
 ## Interface (fest, Andy-Entscheidungen)
 - Kein Home-Reiter. Logo → Startseite mit Newsfeed: Spark des Tages oben, Karten mit **genau einem Knopf**, chronologisch, **kein Endlos-Scroll** (max. ~20 Karten, dann „Du bist auf dem Laufenden“).

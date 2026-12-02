@@ -13,6 +13,7 @@
   --linie: #e6e6e6;
   --flaeche: #f6f6f4;
   --reiter-hoehe: 64px;
+  --schriftzug-hoehe: 32px; /* Höhe der handgezeichneten Menü-Schriftzüge am Computer */
   --ecke: 0; /* eckig wie das Logo. Für Rundungen z. B. 8px eintragen */
   color-scheme: light;
   font-family: 'Space Grotesk', system-ui, sans-serif;
@@ -57,6 +58,7 @@ button, input, textarea, select { font: inherit; }
   position: relative; display: grid; place-items: center; color: var(--schwarz); text-decoration: none;
 }
 .reiter a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.reiter .schriftzug { display: none; }
 .reiter a[aria-current='page'] { color: var(--rot); }
 .reiter a[aria-current='page']::after { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--rot); }
 .zaehler {
@@ -72,10 +74,14 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 @media (min-width: 800px) {
   .kopf { padding: 14px 32px; }
   .logo img { height: 42px; }
-  .reiter { position: static; height: auto; display: flex; gap: 4px; border: 0; padding: 0; background: none; }
-  .reiter a { display: flex; gap: 8px; padding: 8px 14px; border-radius: var(--ecke); font-weight: 500; }
-  .reiter a span { position: static; width: auto; height: auto; clip: auto; }
-  .reiter a:hover, .reiter a[aria-current='page'] { background: var(--rot); color: var(--weiss); }
+  .reiter { position: static; height: auto; display: flex; gap: 6px; border: 0; padding: 0; background: none; }
+  /* Am Computer: nur die handgezeichneten Schriftzüge, keine Symbole.
+     Der Name steht weiter unsichtbar im Text (für Vorleseprogramme). */
+  .reiter a { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--ecke); --akzent: var(--rot); }
+  .reiter .symbol { display: none; }
+  .reiter .schriftzug { display: block; height: var(--schriftzug-hoehe); width: auto; }
+  /* Hover und aktiver Reiter: rote Fläche, Schwarz wird Weiß, das rote „!“ wird Schwarz */
+  .reiter a:hover, .reiter a[aria-current='page'] { background: var(--rot); color: var(--weiss); --akzent: var(--schwarz); }
   .reiter a[aria-current='page']::after { display: none; }
   .reiter .zaehler { position: static; }
   .hilfe-knopf { margin-left: auto; margin-right: 8px; }
