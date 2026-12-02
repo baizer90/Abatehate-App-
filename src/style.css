@@ -44,6 +44,7 @@ button, input, textarea, select { font: inherit; }
 .hilfe-knopf {
   margin-left: auto; width: 40px; height: 40px; border-radius: var(--ecke);
   border: 2px solid var(--schwarz); background: var(--weiss); font-weight: 700; font-size: 1.1rem; cursor: pointer;
+  color: var(--rot); /* rotes „?“ im schwarzen Rahmen (sonst färbt z. B. Safari es blau) */
 }
 .hilfe-knopf:hover { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
 

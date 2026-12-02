@@ -20,10 +20,10 @@ export async function discoverSeite(el: HTMLElement): Promise<void> {
     <div class="seite">
       <h1 class="seiten-titel">Discover</h1>
       <nav class="unter-nav" aria-label="Bereiche">
+        <a class="chip" href="#/discover/forum">Forum</a>
         <a class="chip" href="#/discover" aria-current="page">Galerie</a>
         <a class="chip" href="#/werkzeug/flip">Flip-Galerie</a>
         <a class="chip" href="#/discover/remix">Zum Remixen</a>
-        <a class="chip" href="#/discover/forum">Forum</a>
       </nav>
       <section>
         <h2>Galerie</h2>
