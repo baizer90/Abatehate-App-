@@ -59,7 +59,7 @@ describe('Supabase-Datenquelle', () => {
   it('Anmelden klappt, auch wenn vorher eine Abfrage gescheitert ist (z. B. direkt nach dem SQL)', async () => {
     let kaputt = true;
     let sitzung: { user: { id: string } } | null = null;
-    const client = falscherClient((t) => (kaputt ? { data: null, error: { code: 'PGRST002', message: 'Schema-Cache lädt', status: 503 } }
+    const client = falscherClient((t) => (kaputt ? new TypeError('Load failed')
       : t === 'profile' ? { data: { pseudonym: 'Andy' }, error: null } : { data: [], error: null }), null);
     (client as unknown as { auth: object }).auth = {
       getSession: async () => ({ data: { session: sitzung } }),
@@ -67,10 +67,30 @@ describe('Supabase-Datenquelle', () => {
     };
     const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => client);
     await d.flipSaetze(); // scheitert → App merkt sich „nicht erreichbar“
-    expect(d.name).toContain('PGRST002');
+    expect(d.name).toContain('Load failed');
     kaputt = false;
     const p = await d.anmelden('a@b.de', 'geheim123');
     expect(p.pseudonym).toBe('Andy');
+    expect(d.name).toBe('Supabase');
+  });
+
+  it('bleibt angemeldet, wenn das Netz kurz aussetzt (z. B. beim Wechsel Atelier → Profil)', async () => {
+    let netz = true;
+    const sitzung = { user: { id: 'u1' } };
+    const client = falscherClient((t) => (!netz ? new TypeError('Load failed')
+      : t === 'profile' ? { data: { pseudonym: 'Andy', erstellt: '2026-12-02' }, error: null } : { data: [], error: null }), sitzung);
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => client);
+    expect((await d.profil())?.pseudonym).toBe('Andy');
+    netz = false;
+    await d.meineWerke(); // scheitert → „nicht erreichbar“
+    expect(d.name).toContain('Load failed');
+    expect((await d.profil())?.pseudonym).toBe('Andy'); // trotzdem noch angemeldet
+  });
+
+  it('eine fehlende Tabelle legt nicht die ganze App still', async () => {
+    const client = falscherClient((t) => (t === 'saetze' ? { data: null, error: { code: 'PGRST205', message: 'fehlt' } } : { data: [], error: null }));
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => client);
+    await d.flipSaetze();
     expect(d.name).toBe('Supabase');
   });
 

@@ -24,6 +24,12 @@ const NICHT_BEREIT = new Set([
   '42883', // Funktion fehlt
 ]);
 
+/** true, wenn nur eine Tabelle/Funktion fehlt (SQL nicht ausgeführt) – das Netz selbst geht. */
+export function istSchemaFehler(fehler: unknown): boolean {
+  const code = (fehler as { code?: string } | null)?.code;
+  return !!code && NICHT_BEREIT.has(code);
+}
+
 /** true, wenn Supabase nicht erreichbar ist (kein Netz, Zeit abgelaufen, Tabellen fehlen noch). */
 export function istNichtErreichbar(fehler: unknown): boolean {
   if (!fehler || typeof fehler !== 'object') return false;

@@ -86,6 +86,12 @@ function vorschauLeiste(): string {
   </div>`;
 }
 
+/** Fußzeile: zeigt, woher die Daten gerade kommen (und warum, falls Supabase gerade ausfällt). */
+function datenquelleZeigen(): void {
+  const el = document.querySelector('[data-datenquelle]');
+  if (el) el.textContent = daten.name;
+}
+
 // ---------- Rahmen ----------
 const app = document.getElementById('app')!;
 app.innerHTML = `
@@ -105,7 +111,7 @@ app.innerHTML = `
   </header>
   <main id="seite" tabindex="-1"></main>
   <footer class="fuss">
-    Prototyp · ${daten.name} · <a href="#/fragebogen">Fragebogen</a> ·
+    Prototyp · <span data-datenquelle>${daten.name}</span> · <a href="#/fragebogen">Fragebogen</a> ·
     <a href="https://abatehate.art/start/" target="_blank" rel="noopener">Infos auf abatehate.art</a>
   </footer>`;
 
@@ -133,12 +139,14 @@ async function zeigen(): Promise<void> {
 
   seiteEl.innerHTML = '';
   window.scrollTo(0, 0);
+  datenquelleZeigen();
   try {
     aufraeumen = await route.seite(seiteEl, params);
   } catch (fehler) {
     seiteEl.innerHTML = `<div class="seite"><h1>Hoppla</h1><p>${String((fehler as Error).message)}</p></div>`;
   }
-  zaehlerAktualisieren();
+  datenquelleZeigen();
+  zaehlerAktualisieren().finally(datenquelleZeigen);
 }
 
 /** Zähler am Profil-Reiter: zeigt nur, dass es NEUES gibt (keine Likes!). */

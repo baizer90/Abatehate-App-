@@ -15,7 +15,7 @@ import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
 import { zuModerationsEintrag, zuVerlauf, type ModerationJson, type VerlaufZeile } from './moderation-hilfen';
 import {
-  ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
@@ -30,6 +30,8 @@ const WUNSCH_PSEUDONYM = 'abate.pseudonym-wunsch';
 const WARTEZEIT = 10_000;
 /** Nach einem Ausfall wird es nach einer Minute wieder versucht. */
 const NEUER_VERSUCH = 60_000;
+/** Zuletzt geladenes Profil (uid + Pseudonym), damit ein Netz-Aussetzer nicht abmeldet. */
+const PROFIL_MERKER = 'abate.profil-merker';
 
 const BEITRAG_FELDER = 'id, thema_id, team, ueberschrift, text, status, erstellt, antwort_auf, werk_id, '
   + 'profil:profile(pseudonym), werk:werke(titel, vorschau, werkzeug, audio:daten->>audio)';
@@ -133,6 +135,12 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       this.ausfallSeit = 0;
       return ergebnis;
     } catch (fehler) {
+      if (istSchemaFehler(fehler)) {
+        // Nur diese eine Tabelle/Funktion fehlt. Den Rest der App (vor allem die Anmeldung) NICHT stilllegen.
+        console.warn('Supabase: Tabelle oder Funktion fehlt, nutze hier Beispieldaten.', fehler);
+        this.ausfallGrund = kurzGrund(fehler);
+        return ersatz();
+      }
       if (istNichtErreichbar(fehler)) {
         if (!this.ausfallSeit) console.warn('Supabase nicht erreichbar, nutze Beispieldaten.', fehler);
         this.ausfallSeit = this.uhr();
@@ -165,8 +173,19 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (!zeile) zeile = await this.profilAnlegen(db);
       const profil: Profil = { pseudonym: zeile.pseudonym, angemeldetSeit: zeile.erstellt };
       this.profilMerker = { uid, profil };
+      this.schreib(PROFIL_MERKER, this.profilMerker);
       return profil;
-    }, async () => null);
+    }, async () => {
+      // Kurzer Netz-Aussetzer: NICHT abmelden. Gibt es eine gespeicherte Sitzung und kennen wir
+      // das Profil schon, bleibt man angemeldet (sonst musste man sich bei jedem Seitenwechsel neu anmelden).
+      try {
+        const uid = await this.uid(await this.db());
+        const gemerkt = this.profilMerker ?? this.lies<{ uid: string; profil: Profil } | null>(PROFIL_MERKER, null);
+        return uid && gemerkt?.uid === uid ? gemerkt.profil : null;
+      } catch {
+        return null;
+      }
+    });
   }
 
   /** Beim ersten Anmelden: Profil mit dem gewünschten Pseudonym anlegen (ist es vergeben, mit Zahl dahinter). */
@@ -272,6 +291,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       // Ohne Netz: die gespeicherte Sitzung trotzdem vergessen.
     }
     this.speicher.removeItem('abate.anmeldung');
+    this.speicher.removeItem(PROFIL_MERKER);
     await super.abmelden();
   }
 
