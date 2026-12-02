@@ -720,14 +720,16 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .nur-du-kacheln { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 @media (max-width: 700px) { .nur-du-kacheln { grid-template-columns: repeat(2, 1fr); } .nur-du-kachel:first-child { grid-column: 1 / -1; } }
 .nur-du-kachel {
-  position: relative; display: flex; align-items: flex-end; justify-content: space-between; min-height: 72px; padding: 12px;
-  border: var(--rahmen) solid var(--schwarz); color: var(--schwarz); text-decoration: none; font-weight: 700;
+  /* Ohne „›“: der schwarze Rand sagt schon „klickbar“. Name groß und mittig. */
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: 80px; padding: 14px 10px;
+  border: var(--rahmen) solid var(--schwarz); background: var(--weiss); color: var(--schwarz); text-decoration: none;
+  font-weight: 700; font-size: 1.1rem; text-align: center; transition: box-shadow 0.12s, transform 0.12s;
 }
-.nur-du-kachel::after { content: '›'; position: absolute; top: 6px; right: 10px; color: var(--rot); font-size: 1.3rem; }
-.nur-du-kachel .zaehler { position: absolute; top: 8px; left: 12px; }
-.nur-du-kachel:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
-.nur-du-kachel:hover::after { color: var(--weiss); }
-.nur-du-kachel:hover .zaehler { --akzent: var(--weiss); }
+/* Nur bei Neuem: rote Hochzahl in Andys Handschrift oben rechts, wie am PROF!L-Reiter */
+.nur-du-kachel .zaehler { position: absolute; top: 8px; right: 10px; }
+.nur-du-kachel .zaehler .ziffern { height: 22px; }
+/* Drüberfahren, Antippen, Fokus: roter Druckversatz wie bei den Werken */
+.nur-du-kachel:hover, .nur-du-kachel:focus-visible, .nur-du-kachel:active { box-shadow: 6px 6px 0 var(--rot); transform: translate(-2px, -2px); outline: none; }
 
 /* Räume */
 .raum { margin: 48px 0; }
