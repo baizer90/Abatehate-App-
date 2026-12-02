@@ -427,9 +427,10 @@ body.vollbild .fuss { display: none; }
 .forum-bereich h2 { margin-top: 1.2em; }
 .forum-tabelle { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
 .forum-kopf {
+  /* Schlichte Kopfzeile: schwarze Großschrift, rote Linie darunter (wie in den Dokumenten) */
   display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: center;
-  background: var(--rot); color: var(--weiss); border: var(--rahmen) solid var(--rot); border-radius: var(--ecke);
-  padding: 14px 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.9rem;
+  background: none; color: var(--schwarz); border-bottom: 3px solid var(--rot);
+  padding: 6px 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.8rem;
 }
 .forum-kopf-beitrag { grid-template-columns: 150px 1fr; }
 .forum-zeile {
@@ -489,8 +490,13 @@ body.vollbild .fuss { display: none; }
 
 /* ---------- Forum: Strukturbaum (Treffpunkt, Projekte, Werkstatt, Gruppen, Aktionen) ---------- */
 .forum-regeln { border: var(--rahmen) solid var(--schwarz); margin: 12px 0 8px; background: var(--weiss); }
-.forum-regeln summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 16px; cursor: pointer; font-weight: 700; background: var(--rot); color: var(--weiss); }
-.forum-regeln summary .klein { color: var(--weiss); font-weight: 400; }
+.forum-regeln summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 7px 14px; cursor: pointer; font-weight: 700; background: var(--weiss); color: var(--schwarz); list-style: none; }
+.forum-regeln summary::-webkit-details-marker { display: none; }
+.forum-regeln summary:hover { background: var(--rot); color: var(--weiss); --akzent: var(--schwarz); }
+.forum-regeln summary .klein { color: var(--grau); font-weight: 400; }
+.forum-regeln summary:hover .klein { color: var(--weiss); }
+.forum-regeln-titel { display: inline-flex; align-items: center; gap: 8px; }
+.forum-regeln-ausruf .schriftzug { display: block; height: 22px; width: auto; }
 .forum-regeln ol { margin: 12px 0; padding: 0 16px 0 40px; }
 .forum-regeln li { margin: 6px 0; }
 .forum-regeln p { padding: 0 16px; }
@@ -632,7 +638,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .profil-seite { max-width: 1100px; }
 .profil-steuer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
 .ansehen-als { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ansehen-als .klein { margin-right: 4px; }
+.ansehen-als .klein { margin-right: 4px; font-size: 0.78rem; }
+/* klein in der Ecke: Profil gestalten links, „Ansehen als“ rechts und kleiner */
+.ansehen-als .chip { min-height: 30px; padding: 3px 9px; font-size: 0.8rem; }
 .ansicht-hinweis { background: var(--rot); color: var(--weiss); padding: 12px 16px; margin: 0 0 16px; font-weight: 500; }
 
 .profil-kopf { position: relative; margin-bottom: 40px; }
@@ -697,12 +705,15 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 
 /* Schild „Wer sieht das?“ */
 .sicht-schild {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; margin-left: 10px; vertical-align: middle;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 5px; margin-left: 10px; vertical-align: middle;
   border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
   font: 700 0.72rem 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
 }
 .sicht-schild.sicht-oeffentlich { background: var(--schwarz); color: var(--weiss); }
-.sicht-schild:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
+.sicht-schild:hover, .sicht-schild:focus-visible { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); padding-right: 9px; }
+.sicht-schild .schloss { display: block; flex: none; }
+.sicht-text { display: none; }
+.sicht-schild:hover .sicht-text, .sicht-schild:focus-visible .sicht-text { display: inline; }
 .sicht-wahl { display: grid; gap: 8px; margin: 12px 0; }
 .sicht-option {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; text-align: left;

@@ -54,11 +54,21 @@ export interface ProfilOptionen {
   nurFuerDich?: string;
 }
 
+// Eckige Schlösser: zu = nur ich, halb offen = Kontakte, offen = alle
+const schloss = (buegel: string) =>
+  `<svg class="schloss" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="${buegel}"/><path d="M5 12h14v9H5z"/></svg>`;
+const SCHLOSS: Record<string, string> = {
+  privat: schloss('M8 12V4h8v8'),
+  kontakte: schloss('M8 12V4h8v4'),
+  oeffentlich: schloss('M8 12V2h8v3'),
+};
+
 function schild(a: ProfilAnsicht, o: ProfilOptionen, b: ProfilBereich): string {
   if (!o.eigen || o.als !== 'ich') return '';
   const s = a.sicht[b];
-  return `<button class="sicht-schild sicht-${s}" data-sicht="${b}" aria-label="${esc(BEREICH_TEXT[b].name)}: sichtbar für ${SICHT_TEXT[s]}. Ändern">
-    <span aria-hidden="true">${s === 'privat' ? '■' : s === 'kontakte' ? '◧' : '□'}</span>${SICHT_TEXT[s]}</button>`;
+  // Nur ein kleines eckiges Schloss. Der Text erscheint erst beim Drüberfahren oder Antippen.
+  return `<button class="sicht-schild sicht-${s}" data-sicht="${b}" aria-label="${esc(BEREICH_TEXT[b].name)}: sichtbar für ${SICHT_TEXT[s]}. Ändern" title="Sichtbar für ${SICHT_TEXT[s]}">
+    ${SCHLOSS[s]}<span class="sicht-text" aria-hidden="true">${SICHT_TEXT[s]}</span></button>`;
 }
 
 function kopfHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
@@ -216,11 +226,11 @@ export function profilHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
     <div class="profil">
       ${o.eigen ? `
         <div class="profil-steuer">
+          <a class="knopf" href="#/profil/gestalten">Profil gestalten</a>
           <div class="ansehen-als" role="group" aria-label="Profil ansehen als">
             <span class="klein">Ansehen als</span>
             ${(['ich', 'kontakt', 'besucher'] as Beziehung[]).map((b) => `<button class="chip" data-als="${b}" aria-pressed="${o.als === b}">${b === 'ich' ? 'Ich' : b === 'kontakt' ? 'Kontakte' : 'Alle'}</button>`).join('')}
           </div>
-          <a class="knopf" href="#/profil/gestalten">Profil gestalten</a>
         </div>` : ''}
       ${vorschau}
       ${kopfHtml(a, o)}
