@@ -52,8 +52,8 @@ describe('Beispiel-Datenquelle', () => {
   it('Anmeldung braucht Pseudonym und Zugang, speichert aber keine E-Mail', async () => {
     const s = speicher();
     const d = new BeispielDatenquelle(s);
-    await expect(d.anmelden('', 'x@y.de')).rejects.toThrow();
-    await d.anmelden('Kreide42', 'x@y.de');
+    await expect(d.registrieren('', 'x@y.de', 'geheim123')).rejects.toThrow();
+    await d.registrieren('Kreide42', 'x@y.de', 'geheim123');
     expect((await d.profil())!.pseudonym).toBe('Kreide42');
     expect(JSON.stringify([...Array(s.length)].map((_, i) => s.getItem(s.key(i)!)))).not.toContain('x@y.de');
   });

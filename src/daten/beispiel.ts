@@ -280,20 +280,25 @@ export class BeispielDatenquelle implements Datenquelle {
   async profil(): Promise<Profil | null> {
     return this.lies<Profil | null>(SCHLUESSEL.profil, null);
   }
-  async anmelden(pseudonym: string, emailOderCode: string): Promise<AnmeldeErgebnis> {
-    // Im echten Betrieb: Einmal-Code per E-Mail bzw. Prüfung des Zugangscodes.
-    // E-Mail/Code werden NIE angezeigt; hier speichern wir sie gar nicht erst.
+  async registrieren(pseudonym: string, email: string, passwort: string): Promise<AnmeldeErgebnis> {
+    // Beispieldaten: Profil nur auf diesem Gerät. E-Mail und Passwort werden NICHT gespeichert.
     if (!pseudonym.trim()) throw new Error('Bitte wähle ein Pseudonym.');
-    if (!emailOderCode.trim()) throw new Error('Bitte gib eine E-Mail-Adresse oder einen Zugangscode ein.');
+    if (!email.trim()) throw new Error('Bitte gib eine E-Mail-Adresse ein.');
+    if (passwort.length < 8) throw new Error('Dein Passwort braucht mindestens 8 Zeichen.');
     const p: Profil = { pseudonym: pseudonym.trim(), angemeldetSeit: new Date(this.uhr()).toISOString() };
     this.schreib(SCHLUESSEL.profil, p);
     return { art: 'fertig', profil: p };
   }
-  async codePruefen(_email: string, _code: string): Promise<Profil> {
-    // Beispieldaten brauchen keinen Code (anmelden ist sofort fertig).
+  async anmelden(_email: string, _passwort: string): Promise<Profil> {
     const p = await this.profil();
-    if (!p) throw new Error('Bitte melde dich zuerst an.');
+    if (!p) throw new Error('Auf diesem Gerät gibt es noch kein Profil. Registriere dich unter „Neu hier“.');
     return p;
+  }
+  async passwortVergessen(_email: string): Promise<void> {
+    throw new Error('Mit Beispieldaten gibt es kein Passwort. Registriere dich einfach neu.');
+  }
+  async neuesPasswort(_passwort: string): Promise<void> {
+    // Beispieldaten speichern kein Passwort.
   }
   async abmelden(): Promise<void> {
     this.speicher.removeItem(SCHLUESSEL.profil);

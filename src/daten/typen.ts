@@ -133,8 +133,8 @@ export interface Profil {
   angemeldetSeit: string;
 }
 
-/** Ergebnis der Anmeldung: gleich fertig, oder es wurde ein Code per E-Mail geschickt. */
-export type AnmeldeErgebnis = { art: 'fertig'; profil: Profil } | { art: 'code-gesendet' };
+/** Ergebnis der Registrierung: gleich fertig, oder erst die E-Mail bestätigen (Link in der E-Mail). */
+export type AnmeldeErgebnis = { art: 'fertig'; profil: Profil } | { art: 'bestaetigen' };
 
 export interface Nachricht {
   id: string;

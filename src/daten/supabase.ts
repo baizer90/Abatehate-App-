@@ -13,7 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import {
-  ANMELDE_HINWEIS, fehlerText, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  ANMELDE_HINWEIS, anmeldeFehlerText, fehlerText, passwortPruefen, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
@@ -76,6 +76,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     const suche = new URLSearchParams(location.search);
     const raute = new URLSearchParams(location.hash.replace(/^#\/?/, ''));
     const hatteCode = suche.has('code');
+    const neuesPasswortLink = suche.has('neues-passwort'); // Link aus „Passwort vergessen“
     const linkFehler = suche.get('error_code') ?? raute.get('error_code') ?? (suche.has('error') || raute.has('error') ? 'unbekannt' : null);
     const client = createClient(this.url, this.schluessel, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'abate.anmeldung' },
@@ -91,7 +92,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       try {
         if (hinweis) sessionStorage.setItem(ANMELDE_HINWEIS, hinweis);
       } catch { /* ohne Speicher eben ohne Hinweis */ }
-      history.replaceState(null, '', location.pathname + '#/profil');
+      const ziel = neuesPasswortLink && data.session ? '#/profil/neues-passwort' : '#/profil';
+      history.replaceState(null, '', location.pathname + ziel);
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     }
     return client;
@@ -145,7 +147,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
 
   /** Beim ersten Anmelden: Profil mit dem gewünschten Pseudonym anlegen (ist es vergeben, mit Zahl dahinter). */
   private async profilAnlegen(db: SupabaseClient): Promise<{ pseudonym: string; erstellt: string }> {
-    const wunsch = this.lies<string | null>(WUNSCH_PSEUDONYM, null) ?? `Mitglied${Math.floor(Math.random() * 9000 + 1000)}`;
+    // Wunsch-Pseudonym: auf diesem Gerät gemerkt oder bei der Registrierung mitgeschickt (falls die E-Mail woanders bestätigt wurde).
+    const { data } = await db.auth.getSession();
+    const ausRegistrierung = data.session?.user.user_metadata?.pseudonym as string | undefined;
+    const wunsch = this.lies<string | null>(WUNSCH_PSEUDONYM, null) ?? ausRegistrierung ?? `Mitglied${Math.floor(Math.random() * 9000 + 1000)}`;
     for (let versuch = 0; versuch < 5; versuch++) {
       const pseudonym = versuch === 0 ? wunsch : pseudonymVariante(wunsch);
       const antwort = await db.from('profile').insert({ pseudonym }).select('pseudonym, erstellt').single();
@@ -158,37 +163,78 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     throw new Error('Wir konnten kein freies Pseudonym finden. Bitte wähle ein anderes.');
   }
 
-  override async anmelden(pseudonym: string, emailOderCode: string): Promise<AnmeldeErgebnis> {
+/** Adresse der App ohne #… (dorthin führen die Links aus den E-Mails). */
+  private basis(): string {
+    return location.origin + location.pathname;
+  }
+
+  /** Netzfehler und Supabase-Fehler bei der Anmeldung in eine Meldung übersetzen. */
+  private anmeldeFehler(fehler: unknown): Error {
+    if (istNichtErreichbar(fehler)) return new Error('Die Anmeldung ist gerade nicht erreichbar. Bitte versuch es später noch einmal.');
+    return new Error(anmeldeFehlerText(fehler));
+  }
+
+  override async registrieren(pseudonym: string, email: string, passwort: string): Promise<AnmeldeErgebnis> {
     const name = pseudonym.trim();
-    const email = emailOderCode.trim();
-    const problem = pseudonymPruefen(name);
+    const adresse = email.trim();
+    const problem = pseudonymPruefen(name) ?? passwortPruefen(passwort);
     if (problem) throw new Error(problem);
-    if (!email.includes('@')) {
-      throw new Error('Zugangscodes vom Partnerort kommen bald. Bitte melde dich vorerst mit deiner E-Mail-Adresse an.');
-    }
+    if (!adresse.includes('@')) throw new Error('Bitte gib deine E-Mail-Adresse ein.');
     if (this.offline()) throw new Error('Die Anmeldung ist gerade nicht erreichbar. Gestalten geht trotzdem, gespeichert wird auf diesem Gerät.');
     this.schreib(WUNSCH_PSEUDONYM, name);
     try {
       const db = await this.db();
-      const { error } = await db.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname },
+      const { data, error } = await db.auth.signUp({
+        email: adresse, password: passwort,
+        options: { emailRedirectTo: this.basis(), data: { pseudonym: name } },
       });
       if (error) throw new SupabaseFehler(error.code, error.message, error.status);
+      if (data.session) {
+        const profil = await this.profil();
+        if (profil) return { art: 'fertig', profil };
+      }
+      return { art: 'bestaetigen' };
     } catch (fehler) {
-      if (istNichtErreichbar(fehler)) throw new Error('Die Anmeldung ist gerade nicht erreichbar. Bitte versuch es später noch einmal.');
-      throw new Error(fehlerText(fehler));
+      throw this.anmeldeFehler(fehler);
     }
-    return { art: 'code-gesendet' };
   }
 
-  override async codePruefen(email: string, code: string): Promise<Profil> {
-    const db = await this.db();
-    const { error } = await db.auth.verifyOtp({ email: email.trim(), token: code.replace(/\s/g, ''), type: 'email' });
-    if (error) throw new Error(istNichtErreichbar(error) ? 'Keine Verbindung. Bitte versuch es gleich noch einmal.' : 'Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen schicken.');
+  override async anmelden(email: string, passwort: string): Promise<Profil> {
+    if (this.offline()) throw new Error('Die Anmeldung ist gerade nicht erreichbar. Bitte versuch es später noch einmal.');
+    try {
+      const db = await this.db();
+      const { error } = await db.auth.signInWithPassword({ email: email.trim(), password: passwort });
+      if (error) throw new SupabaseFehler(error.code, error.message, error.status);
+    } catch (fehler) {
+      throw this.anmeldeFehler(fehler);
+    }
+    this.profilMerker = undefined;
     const profil = await this.profil();
     if (!profil) throw new Error('Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.');
     return profil;
+  }
+
+  override async passwortVergessen(email: string): Promise<void> {
+    if (!email.trim().includes('@')) throw new Error('Bitte gib deine E-Mail-Adresse ein.');
+    try {
+      const db = await this.db();
+      const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${this.basis()}?neues-passwort=1` });
+      if (error) throw new SupabaseFehler(error.code, error.message, error.status);
+    } catch (fehler) {
+      throw this.anmeldeFehler(fehler);
+    }
+  }
+
+  override async neuesPasswort(passwort: string): Promise<void> {
+    const problem = passwortPruefen(passwort);
+    if (problem) throw new Error(problem);
+    try {
+      const db = await this.db();
+      const { error } = await db.auth.updateUser({ password: passwort });
+      if (error) throw new SupabaseFehler(error.code, error.message, error.status);
+    } catch (fehler) {
+      throw this.anmeldeFehler(fehler);
+    }
   }
 
   override async abmelden(): Promise<void> {

@@ -53,10 +53,14 @@ export interface Datenquelle {
 
   // Profil
   profil(): Promise<Profil | null>;
-  /** Beispieldaten: sofort fertig. Supabase: schickt einen Code + Link per E-Mail (dann codePruefen). */
-  anmelden(pseudonym: string, emailOderCode: string): Promise<AnmeldeErgebnis>;
-  /** Den Code aus der E-Mail prüfen. Danach ist man angemeldet. */
-  codePruefen(email: string, code: string): Promise<Profil>;
+  /** Neu registrieren. Supabase: danach einmal die E-Mail bestätigen (Link in der E-Mail). */
+  registrieren(pseudonym: string, email: string, passwort: string): Promise<AnmeldeErgebnis>;
+  /** Anmelden mit E-Mail und Passwort. */
+  anmelden(email: string, passwort: string): Promise<Profil>;
+  /** Schickt eine E-Mail mit einem Link zum Zurücksetzen des Passworts. */
+  passwortVergessen(email: string): Promise<void>;
+  /** Neues Passwort setzen (angemeldet oder nach dem Link aus „Passwort vergessen“). */
+  neuesPasswort(passwort: string): Promise<void>;
   abmelden(): Promise<void>;
   nachrichten(): Promise<Nachricht[]>;
   einladungen(): Promise<Einladung[]>;

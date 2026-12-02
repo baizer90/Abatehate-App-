@@ -39,26 +39,21 @@ Links **Authentication** → **URL Configuration**:
 
 ---
 
-## Schritt 3: Anmeldung per E-Mail einschalten
+## Schritt 3: Anmeldung mit E-Mail und Passwort
 
-Links **Authentication** → **Sign In / Providers** (heißt je nach Version auch nur „Providers“) → **Email**:
+So läuft es in der App: **Neu hier** → Pseudonym, E-Mail, Passwort → einmal auf den Link in der E-Mail tippen →
+danach unter **Ich bin schon dabei** mit E-Mail und Passwort anmelden. Dazu gibt es **Passwort vergessen?**.
 
-- **Enable Email provider:** an
-- **Confirm email:** an
-- **Email OTP Length:** 6 (falls die Einstellung da ist)
-- Alles andere (Telefon, Google, Apple …) bleibt aus. → **Save**
+In Supabase links **Authentication** → **Sign In / Providers** → **Email**:
+
+- **Enable Email provider:** an (ist schon so)
+- **Confirm email:** an (ist schon so)
+- **Minimum password length:** 8 (empfohlen, die App verlangt ohnehin 8) → **Save**
+- Alles andere (Telefon, Google, Apple …) bleibt aus.
 
 **E-Mail-Vorlagen:** Ohne eigenen Mail-Server (SMTP) lässt Supabase die Vorlagen nicht ändern. Das ist in Ordnung:
-Die Standard-E-Mail enthält einen **Link**. Darauf tippen (am besten auf demselben Gerät, im selben Browser), dann ist man angemeldet.
-Sobald der eigene Versand eingerichtet ist, ergänzen wir in **Authentication → Emails** bei „Confirm signup“ und „Magic Link“ den Code `{{ .Token }}`,
-damit man ihn auch eintippen kann (z. B. wenn die E-Mail auf einem anderen Gerät ankommt). Vorschlag für den Text:
-
-```html
-<h2>Willkommen bei abatehate.art</h2>
-<p>Dein Code: <strong style="font-size:24px">{{ .Token }}</strong></p>
-<p>Tippe den Code in der App ein. Oder tippe hier: <a href="{{ .ConfirmationURL }}">Anmeldung abschließen</a></p>
-<p>Du hast dich nicht angemeldet? Dann ignoriere diese E-Mail.</p>
-```
+Es kommen die englischen Standard-E-Mails „Confirm your email address“ und „Reset your password“ mit je einem Link.
+Deutsche Texte stellen wir ein, sobald der Versand über IONOS läuft.
 
 > **Hinweis E-Mail-Versand:** Ohne eigenen Mail-Server schickt Supabase nur sehr wenige E-Mails pro Stunde
 > und **nur an Adressen aus deinem Supabase-Team** (also an dich). Zum Testen reicht das.
@@ -71,7 +66,7 @@ damit man ihn auch eintippen kann (z. B. wenn die E-Mail auf einem anderen Gerä
 
 Erst **nach dem Mergen** möglich, weil du dich dafür einmal in der App anmeldest:
 
-1. In der App: **Profil** → Pseudonym wählen → deine E-Mail → **Anmelden** → in der E-Mail auf den Link tippen.
+1. In der App: **Profil** → **Neu hier** → Pseudonym, E-Mail, Passwort → **Registrieren** → in der E-Mail auf den Link tippen → mit E-Mail und Passwort anmelden.
 2. In Supabase: **SQL Editor** → New query → einfügen, **deine E-Mail-Adresse** eintragen → **Run**:
 
 ```sql
