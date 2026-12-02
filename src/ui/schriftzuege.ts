@@ -143,3 +143,24 @@ export function ziffern(zahl: number, farbe = 'var(--akzent, #ff3333)', extra = 
   const breite = x - ABSTAND + RAND;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="ziffern" viewBox="0 -14 ${breite} 128" ${extra}>${pfade.join('')}</svg>`;
 }
+
+export type ReiterName = 'start' | 'discover' | 'atelier' | 'profil';
+
+/** So heißen die Reiter in normaler Schrift (für Vorleseprogramme). */
+export const REITER_TEXT: Record<ReiterName, string> = { start: 'St-art', discover: 'Discover', atelier: 'Atelier', profil: 'Profil' };
+
+/** Ein Reitername als Andys handgezeichneter Schriftzug, z. B. in Überschriften und Zurück-Links. */
+export function reiterWort(r: ReiterName): string {
+  return `<span class="wort" role="img" aria-label="${REITER_TEXT[r]}">${schriftzug(WOERTER[r], undefined, 'aria-hidden="true"')}</span>`;
+}
+
+/**
+ * Ersetzt in einem (schon sicher gemachten) Text die Reiternamen St-art, Discover, Atelier und Profil
+ * durch die handgezeichneten Schriftzüge. Nur für kurze Texte wie Überschriften, damit alles lesbar bleibt.
+ */
+export function mitSchriftzuegen(htmlText: string): string {
+  return htmlText.replace(/(^|[^\p{L}-])(St-art|Discover|Atelier|Profil)(?![\p{L}-])/gu, (_t, vor: string, wort: string) => {
+    const r = (Object.keys(REITER_TEXT) as ReiterName[]).find((k) => REITER_TEXT[k] === wort)!;
+    return vor + reiterWort(r);
+  });
+}

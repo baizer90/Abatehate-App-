@@ -11,6 +11,7 @@
 //
 // Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte · Werkstatt · Gruppen und Orte · Aktionen,
 // Hausregeln fest oben.
+import { mitSchriftzuegen } from '../ui/schriftzuege';
 import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
 import { FORUM_EBENEN, HAUSREGELN } from '../daten/forum-beispiel';
@@ -41,7 +42,7 @@ function datum(iso: string): string {
 
 function brotkrumen(teile: { text: string; link?: string }[]): string {
   return `<nav class="forum-pfad" aria-label="Du bist hier">
-    ${teile.map((t, i) => (t.link && i < teile.length - 1 ? `<a href="${t.link}">${esc(t.text)}</a>` : `<span aria-current="page">${esc(t.text)}</span>`)).join('<span class="forum-pfad-trenner" aria-hidden="true">›</span>')}
+    ${teile.map((t, i) => (t.link && i < teile.length - 1 ? `<a href="${t.link}">${mitSchriftzuegen(esc(t.text))}</a>` : `<span aria-current="page">${esc(t.text)}</span>`)).join('<span class="forum-pfad-trenner" aria-hidden="true">›</span>')}
   </nav>`;
 }
 

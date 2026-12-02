@@ -74,7 +74,7 @@ function kopfHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
     </div>` : '';
   const satz = a.satz
     ? `<p class="profil-satz"><span class="satz-marke">Was ich heute abbaue</span><span class="abbau">${esc(a.satz.text)}</span>${pruefHinweis(!!a.satz.inPruefung && eigen)}</p>`
-    : eigen ? '<p class="profil-satz leer"><span class="satz-marke">Was ich heute abbaue</span><a class="abbau-leer" href="#/profil/gestalten?teil=satz">Schreib einen Satz …</a></p>' : '';
+    : eigen ? '<p class="profil-satz ohne-satz"><span class="satz-marke">Was ich heute abbaue</span><a class="abbau-leer" href="#/profil/gestalten?teil=satz">Schreib einen Satz …</a></p>' : '';
   const avatarPruef = eigen && 'status' in a.avatar && a.avatar.status !== 'veroeffentlicht';
   const titelPruef = eigen && 'status' in a.titel && a.titel.status !== 'veroeffentlicht';
   return `

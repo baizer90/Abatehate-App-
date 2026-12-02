@@ -4,7 +4,7 @@
 import { daten } from '../daten';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
-import { ziffern } from '../ui/schriftzuege';
+import { ziffern, reiterWort } from '../ui/schriftzuege';
 import { tourStarten } from '../guide/guide';
 import { fuerBetrachter } from '../daten/profil-regeln';
 import { profilAktivieren, profilHtml, leuteLink, type Beziehung, type ProfilOptionen } from './profil-ansicht';
@@ -58,13 +58,13 @@ export async function leuteSeite(el: HTMLElement, p: Params): Promise<void> {
   }
   const a = await daten.profilAnsehen(p.pseudonym);
   if (!a) {
-    el.innerHTML = `<div class="seite schmal"><p class="zurueck"><a href="#/discover">← Discover</a></p><h1 class="seiten-titel">Nicht gefunden</h1><p>Dieses Pseudonym gibt es (noch) nicht.</p></div>`;
+    el.innerHTML = `<div class="seite schmal"><p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p><h1 class="seiten-titel">Nicht gefunden</h1><p>Dieses Pseudonym gibt es (noch) nicht.</p></div>`;
     return;
   }
   const o: ProfilOptionen = { eigen: false, als: a.beziehung };
   el.innerHTML = `
     <div class="seite profil-seite">
-      <p class="zurueck"><a href="#/discover">← Discover</a></p>
+      <p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p>
       ${profilHtml(a, o)}
       <p class="profil-fuss"><button class="knopf-text" data-melden>Profil melden oder blockieren</button></p>
     </div>`;
@@ -188,7 +188,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     location.hash = '#/profil';
     return;
   }
-  const kopf = (titel: string) => `<p class="zurueck"><a href="#/profil">← Profil</a></p><h1 class="seiten-titel">${titel}</h1>`;
+  const kopf = (titel: string) => `<p class="zurueck"><a href="#/profil">← ${reiterWort('profil')}</a></p><h1 class="seiten-titel">${titel}</h1>`;
   let inhalt = '';
   switch (p.bereich) {
     case 'nachrichten': {

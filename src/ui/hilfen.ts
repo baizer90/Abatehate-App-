@@ -43,13 +43,13 @@ export function meldung(text: string): void {
 }
 
 /** Ein einfaches Fenster von unten ("Sheet"). Gibt eine Funktion zum Schließen zurück. */
-export function sheet(titel: string, inhaltHtml: string, beimOeffnen?: (el: HTMLElement, schliessen: () => void) => void): () => void {
+export function sheet(titel: string, inhaltHtml: string, beimOeffnen?: (el: HTMLElement, schliessen: () => void) => void, titelHtml?: string): () => void {
   const huelle = document.createElement('div');
   huelle.className = 'sheet-huelle';
   huelle.innerHTML = `
     <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(titel)}">
       <div class="sheet-kopf">
-        <h2>${esc(titel)}</h2>
+        <h2>${titelHtml ?? esc(titel)}</h2>
         <button class="knopf-icon" data-schliessen aria-label="Schließen">✕</button>
       </div>
       <div class="sheet-inhalt">${inhaltHtml}</div>

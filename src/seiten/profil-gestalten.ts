@@ -6,7 +6,7 @@ import { BEREICHE, BEREICH_TEXT, SICHT_TEXT, satzPruefen, standardSicht, wandAbh
 import type { GestaltungAenderung, ProfilGestaltung, Sichtbarkeit, Werk } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung } from '../ui/hilfen';
-import { ziffern } from '../ui/schriftzuege';
+import { ziffern, reiterWort } from '../ui/schriftzuege';
 import { paletteTitel, zeichenAvatar, zeichenTitel } from '../ui/zeichen';
 import { bildVerkleinern } from '../werkzeuge/gemeinsam';
 import { avatarHtml, titelHtml } from './profil-ansicht';
@@ -29,7 +29,7 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
     if (g.titel.art === 'zeichen' && !titelBasis) titelBasis = g.titel.saat;
     el.innerHTML = `
       <div class="seite gestalten">
-        <p class="zurueck"><a href="#/profil">← Profil</a></p>
+        <p class="zurueck"><a href="#/profil">← ${reiterWort('profil')}</a></p>
         <h1 class="seiten-titel">Profil gestalten</h1>
         <p class="einleitung">Kein Standard-Profil: Dein Bild ist ein Zeichen, dein Titelbild ein Plakat, deine Werke hängen an einer Wand. Alles ist erst mal privat.</p>
         <div class="gestalten-vorschau" aria-label="Vorschau">

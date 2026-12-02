@@ -859,3 +859,29 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .sicht-schalter label:hover span { background: var(--rot); color: var(--weiss); }
 .profil-satz .abbau { align-self: flex-start; }
 .werk-wahl-eins[aria-pressed='true'] { outline: 4px solid var(--rot); outline-offset: 3px; }
+
+/* Reiternamen als Andys Schriftzüge (Überschriften, Hilfe, Tour, Zurück-Links) */
+.wort { display: inline-flex; vertical-align: -0.12em; --akzent: var(--rot); }
+.wort .schriftzug { display: block; height: 1.05em; width: auto; }
+.sheet-kopf h2 .wort .schriftzug { height: 1.15em; }
+.zurueck .wort .schriftzug { height: 1.1em; }
+.zurueck a:hover .wort, .forum-pfad a:hover .wort { --akzent: var(--schwarz); color: var(--rot); }
+.tour-reiter { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 12px; }
+.tour-reiter li { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 12px; }
+.tour-reiter .wort .schriftzug { height: 26px; }
+@media (max-width: 420px) { .tour-reiter li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Profil am Handy: Bild und Name nebeneinander, kürzere Abstände */
+@media (max-width: 600px) {
+  .profil-kopf { margin-bottom: 24px; }
+  .profil-kopf-zeile { margin-top: -40px; padding-left: 12px; gap: 12px 14px; flex-wrap: wrap; }
+  .profil-avatar { width: 96px; }
+  .profil-avatar::before { transform: translate(8px, 8px); }
+  .profil-name { flex: 1; min-width: 0; padding-top: 44px; }
+  .profil-name h1 { font-size: clamp(1.7rem, 8vw, 2.2rem); }
+  .profil-seit { margin-top: 2px; font-size: 0.9rem; }
+  .profil-gruss { width: 100%; padding-top: 6px; align-items: flex-start; }
+  .profil-gruss .gruss { align-items: flex-start; }
+  .profil-satz { margin-top: 16px; }
+  .profil-steuer { margin-bottom: 12px; }
+}

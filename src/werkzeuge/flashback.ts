@@ -1,6 +1,7 @@
 // Flashback (Beta): der Zeitraffer. Läuft automatisch: Jedes Werkzeug merkt sich unterwegs,
 // wie das Werk entsteht (Zwischenstände oder Striche). Flashback spielt das ab.
 // Neu: Tempo wählen, mit dem Regler springen und als kleines Video speichern.
+import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
 import type { Params } from '../router';
@@ -143,7 +144,7 @@ export async function flashbackSeite(el: HTMLElement, p: Params): Promise<() => 
   }
   el.innerHTML = `
     <div class="seite schmal">
-      <p class="zurueck"><a href="#/atelier">← Atelier</a></p>
+      <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">Flashback</h1>
       <p class="einleitung">So ist „${esc(w.titel)}“ entstanden.</p>
       <div data-spieler></div>
