@@ -43,10 +43,31 @@ function pruef<T>(antwort: { data: T; error: { code?: string; message: string } 
   return antwort.data;
 }
 
+/** Kurzer technischer Grund für einen Fehler, z. B. „PGRST002“ oder „Load failed“. Hilft bei der Fehlersuche. */
+function kurzGrund(fehler: unknown): string {
+  const f = (fehler ?? {}) as { code?: string; status?: number; message?: string; name?: string };
+  const teile = [f.code, f.status ? `HTTP ${f.status}` : '', (f.message ?? f.name ?? '').slice(0, 60)].filter(Boolean);
+  return teile.join(', ') || 'unbekannt';
+}
+
+/** Bei einem Netz-Aussetzer einmal kurz warten und noch einmal versuchen. */
+async function nochmal<T extends { error: unknown }>(versuch: () => Promise<T>): Promise<T> {
+  try {
+    const erst = await versuch();
+    if (!erst.error || !istNichtErreichbar(erst.error)) return erst;
+  } catch (fehler) {
+    if (!istNichtErreichbar(fehler)) throw fehler;
+  }
+  await new Promise((fertig) => setTimeout(fertig, 1500));
+  return versuch();
+}
+
 export class SupabaseDatenquelle extends BeispielDatenquelle {
   override readonly echteAnmeldung = true;
   private client?: Promise<SupabaseClient>;
   private ausfallSeit = 0;
+  /** Warum Supabase zuletzt als „nicht erreichbar“ galt (kurz, für die Fußzeile und Fehlermeldungen). */
+  private ausfallGrund = '';
   private profilMerker?: { uid: string; profil: Profil };
 
   constructor(readonly url: string, readonly schluessel: string, speicher: Storage, private fabrik?: ClientFabrik, uhr: () => number = Date.now) {
@@ -54,7 +75,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   override get name(): string {
-    return this.offline() ? 'Beispieldaten (Supabase gerade nicht erreichbar)' : 'Supabase';
+    return this.offline() ? `Beispieldaten (Supabase gerade nicht erreichbar${this.ausfallGrund ? `: ${this.ausfallGrund}` : ''})` : 'Supabase';
   }
 
   private offline(): boolean {
@@ -115,6 +136,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (istNichtErreichbar(fehler)) {
         if (!this.ausfallSeit) console.warn('Supabase nicht erreichbar, nutze Beispieldaten.', fehler);
         this.ausfallSeit = this.uhr();
+        this.ausfallGrund = kurzGrund(fehler);
         return ersatz();
       }
       throw new Error(fehlerText(fehler));
@@ -172,7 +194,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
 
   /** Netzfehler und Supabase-Fehler bei der Anmeldung in eine Meldung übersetzen. */
   private anmeldeFehler(fehler: unknown): Error {
-    if (istNichtErreichbar(fehler)) return new Error('Die Anmeldung ist gerade nicht erreichbar. Bitte versuch es später noch einmal.');
+    if (istNichtErreichbar(fehler)) return new Error(`Die Anmeldung ist gerade nicht erreichbar. Bitte versuch es in einer Minute noch einmal. (Grund: ${kurzGrund(fehler)})`);
     return new Error(anmeldeFehlerText(fehler));
   }
 
@@ -182,15 +204,17 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     const problem = pseudonymPruefen(name) ?? passwortPruefen(passwort);
     if (problem) throw new Error(problem);
     if (!adresse.includes('@')) throw new Error('Bitte gib deine E-Mail-Adresse ein.');
-    if (this.offline()) throw new Error('Die Anmeldung ist gerade nicht erreichbar. Gestalten geht trotzdem, gespeichert wird auf diesem Gerät.');
+    // Anmelden und Registrieren versuchen es IMMER über das Netz, auch wenn vorher eine
+    // andere Abfrage gescheitert ist (z. B. kurz nach dem Ausführen von SQL).
     this.schreib(WUNSCH_PSEUDONYM, name);
     try {
       const db = await this.db();
-      const { data, error } = await db.auth.signUp({
+      const { data, error } = await nochmal(() => db.auth.signUp({
         email: adresse, password: passwort,
         options: { emailRedirectTo: this.basis(), data: { pseudonym: name } },
-      });
+      }));
       if (error) throw new SupabaseFehler(error.code, error.message, error.status);
+      this.ausfallSeit = 0;
       if (data.session) {
         const profil = await this.profil();
         if (profil) return { art: 'fertig', profil };
@@ -202,14 +226,15 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   override async anmelden(email: string, passwort: string): Promise<Profil> {
-    if (this.offline()) throw new Error('Die Anmeldung ist gerade nicht erreichbar. Bitte versuch es später noch einmal.');
     try {
       const db = await this.db();
-      const { error } = await db.auth.signInWithPassword({ email: email.trim(), password: passwort });
+      const { error } = await nochmal(() => db.auth.signInWithPassword({ email: email.trim(), password: passwort }));
       if (error) throw new SupabaseFehler(error.code, error.message, error.status);
     } catch (fehler) {
       throw this.anmeldeFehler(fehler);
     }
+    // Angemeldet: Supabase ist also erreichbar. Alte Ausfall-Markierung vergessen.
+    this.ausfallSeit = 0;
     this.profilMerker = undefined;
     const profil = await this.profil();
     if (!profil) throw new Error('Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.');
