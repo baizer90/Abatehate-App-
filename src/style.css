@@ -95,7 +95,10 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 @media (min-width: 800px) {
   .kopf { padding: calc(14px + env(safe-area-inset-top)) 32px 14px; }
   /* Menü und „?“ schließen unten bündig mit dem Logo ab (Andy, 03.12.2026), nicht mittig */
-  .kopf { align-items: flex-end; }
+  /* Kopf scrollt am Tablet/Computer mit weg (Andy, 03.12.): Das große Logo blieb sonst stehen
+     und der Inhalt klebte beim Scrollen direkt darunter. */
+  .kopf { align-items: flex-end; position: static; }
+  .gestalten-vorschau { top: 0; }
   /* Logo hebt sich deutlich ab (Andy, 03.12.2026): knapp dreimal so hoch wie die Menü-Schriftzüge */
   :root { --logo-hoehe: calc(var(--schriftzug-hoehe) * 2.75); }
   .reiter { position: static; height: auto; display: flex; gap: 6px; border: 0; padding: 0; background: none; }

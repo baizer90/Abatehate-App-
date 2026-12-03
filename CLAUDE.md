@@ -8,7 +8,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Arbeite immer auf einem Branch und öffne einen Pull Request. Nie direkt auf `main`.
 
 ## Gestaltung (fest)
-- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite), am Computer/Tablet 2,75-mal so hoch wie die Menü-Schriftzüge (`--logo-hoehe`, Andy 03.12.: soll sich abheben). Menü und „?“ schließen unten bündig mit dem Logo ab (nicht mittig).
+- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite), am Computer/Tablet 2,75-mal so hoch wie die Menü-Schriftzüge (`--logo-hoehe`, Andy 03.12.: soll sich abheben). Menü und „?“ schließen unten bündig mit dem Logo ab (nicht mittig). Am Computer/Tablet scrollt der Kopf mit weg (nicht fest oben), am Handy bleibt er stehen.
 - App-Symbol: `public/icon.svg` (Logo auf Weiß, daraus icon-192/512.png, apple-touch-icon.png), Browser-Tab: `public/favicon.svg` („a!“ aus dem Logo). Der Cache-Name in `public/sw.js` bekommt bei jedem Build automatisch einen neuen Baustand (vite.config.ts), damit jedes Update „Neu laden“ zeigt.
 - Web-App (installierbar): `public/manifest.webmanifest`, Startbilder `public/startbild/` (in index.html verlinkt), Offline + Update-Hinweis + Hinweis „als App“ (nur im Browser) in `src/ui/webapp.ts`. Neue Version wartet, bis man „Neu laden“ tippt.
 - Schrift **Space Grotesk** (lokal über @fontsource, keine Google-Fonts-Anfrage).
