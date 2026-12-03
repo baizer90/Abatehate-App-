@@ -5,6 +5,7 @@ import type { Bereich, FeedKarte } from '../daten/typen';
 import { esc, wann } from '../ui/hilfen';
 import { installHinweisEinbauen } from '../ui/webapp';
 import { sparkKarte } from '../ui/spark';
+import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 
 // Rot nur für Mitmach-Aktionen (ein Werkzeug öffnen). Ansehen, Anhören, Abspielen, Mehr erfahren: weißer Knopf.
 function mitmachKnopf(k: { text: string; ziel: string }): boolean {
@@ -65,11 +66,25 @@ const MARKE: Record<FeedKarte['art'], string> = {
   region: 'Region',
 };
 
+// Karten ohne Werk bekommen ein großes rotes Werkzeug-Zeichen im gleichen Rahmen,
+// damit alle Karten gleich aufgebaut sind (Andy, 03.12.2026).
+const ZEICHEN: Record<FeedKarte['art'], keyof typeof WZ_SYMBOL> = {
+  'neues-werk': 'atelier',
+  roots: 'roots',
+  flip: 'flip',
+  shoutout: 'shoutout',
+  flashback: 'flashback',
+  aktion: 'cutup',
+  region: 'backstage',
+};
+
 function karte(k: FeedKarte): string {
   const extern = k.knopf.ziel.startsWith('http');
   return `
     <article class="karte">
-      ${k.bild ? `<a class="karte-bild-link" href="${esc(k.knopf.ziel)}" tabindex="-1" aria-hidden="true" ${extern ? 'target="_blank" rel="noopener"' : ''}><img class="karte-bild" src="${esc(k.bild)}" alt="" loading="lazy"></a>` : ''}
+      <a class="karte-bild-link" href="${esc(k.knopf.ziel)}" tabindex="-1" aria-hidden="true" ${extern ? 'target="_blank" rel="noopener"' : ''}>${k.bild
+        ? `<img class="karte-bild" src="${esc(k.bild)}" alt="" loading="lazy">`
+        : `<span class="karte-bild karte-zeichen">${WZ_SYMBOL[ZEICHEN[k.art]]}</span>`}</a>
       <div class="karte-text">
         <p class="karte-marke">${MARKE[k.art]} · <time datetime="${esc(k.zeit)}">${wann(k.zeit)}</time></p>
         <h2>${esc(k.titel)}</h2>

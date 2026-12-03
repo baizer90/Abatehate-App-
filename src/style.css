@@ -182,6 +182,9 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .karte-bild-link { flex: none; align-self: flex-start; margin: 16px 0 16px 16px; display: block; }
 .karte-bild { display: block; width: 112px; aspect-ratio: 4 / 5; object-fit: cover; background: var(--weiss); }
 @media (min-width: 800px) { .karte-bild { width: 132px; } }
+/* Karte ohne Werk: großes rotes Werkzeug-Zeichen im selben Rahmen */
+.karte-zeichen { display: grid; place-items: center; color: var(--rot); }
+.karte-zeichen .wz-symbol { width: 46%; height: auto; }
 .karte-text { padding: 16px; display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
 .karte-text h2 { margin: 0.2em 0 0.3em; font-size: 1.2rem; }
 .karte-text p { margin: 0 0 12px; }
@@ -692,7 +695,8 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .profil-avatar .pruef-marke { position: absolute; left: 0; bottom: -28px; white-space: nowrap; }
 .profil-name { flex: 1; min-width: 200px; padding-top: 64px; }
 .profil-name h1 {
-  margin: 0; font-size: clamp(2.2rem, 7vw, 4.4rem); line-height: 0.95; letter-spacing: -0.04em; word-break: break-word;
+  /* etwas kleiner (Andy, 03.12.2026: am Tablet zu groß) */
+  margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 0.95; letter-spacing: -0.04em; word-break: break-word;
 }
 .profil-seit { margin: 6px 0 0; color: var(--grau); }
 .profil-gruss { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 64px; }
