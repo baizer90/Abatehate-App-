@@ -1171,3 +1171,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .werk-weiter a { display: inline-flex; align-items: center; gap: 8px; color: var(--schwarz); }
 .werk-weiter .wz-symbol { width: 18px; height: 18px; color: var(--rot); }
 .werk-loeschen { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--linie); }
+
+/* Skizzle: Zurück/Vor ganz vorne in der Leiste. Ausgegraut, solange es nichts zurückzunehmen gibt. */
+.wz-knopf.wz-verlauf { font-weight: 700; }
+.wz-knopf.wz-verlauf:disabled, .wz-verlauf-reihe:disabled { opacity: 0.35; cursor: default; background: var(--weiss); color: var(--schwarz); }
+.wz-knopf.wz-verlauf:disabled { background: none; }
+.wz-knopf.wz-verlauf + .wz-knopf.wz-verlauf { border-right: 1px solid var(--linie); margin-right: 4px; }

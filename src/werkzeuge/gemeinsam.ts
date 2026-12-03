@@ -149,3 +149,47 @@ export function szeneMalen(ctx: CanvasRenderingContext2D, sz: StrichSzene, bis =
   }
   for (const s of alle) strichMalen(ctx, s);
 }
+
+// ---------- Zurück und Vor (Andy, 03.12.: in allen Werkzeugen, wo man etwas gestaltet) ----------
+
+/**
+ * Die zwei Knöpfe „↶ Zurück“ und „↷ Vor“, immer gleich aussehend.
+ * art 'leiste': ganz vorne in der Werkzeugleiste unten (Zeichenwerkzeuge).
+ * art 'reihe': als weiße Knöpfe in einer Knopfreihe (z. B. Colorado).
+ */
+export function verlaufKnoepfeHtml(art: 'leiste' | 'reihe' = 'leiste'): string {
+  if (art === 'reihe') {
+    return `<button class="knopf knopf-zweit wz-verlauf-reihe" data-zurueck-schritt aria-label="Rückgängig" disabled>↶ Zurück</button>
+      <button class="knopf knopf-zweit wz-verlauf-reihe" data-vor-schritt aria-label="Wiederholen" disabled>↷ Vor</button>`;
+  }
+  return `<button class="wz-knopf wz-verlauf" data-zurueck-schritt aria-label="Rückgängig" disabled><span>↶</span>Zurück</button>
+    <button class="wz-knopf wz-verlauf" data-vor-schritt aria-label="Wiederholen" disabled><span>↷</span>Vor</button>`;
+}
+
+/**
+ * Zurück/Vor mit Schnappschüssen: Nach jeder Änderung „merke()“ aufrufen. Zurück und Vor
+ * geben den passenden Stand an „laden“. Die Knöpfe sind ausgegraut, wenn es nichts gibt.
+ */
+export function verlaufAnbinden(el: HTMLElement, laden: (stand: string) => void, start: string): { merke: (stand: string) => void; neu: (stand: string) => void } {
+  let stapel = [start];
+  let pos = 0;
+  const knoepfe = () => {
+    el.querySelectorAll<HTMLButtonElement>('[data-zurueck-schritt]').forEach((b) => (b.disabled = pos <= 0));
+    el.querySelectorAll<HTMLButtonElement>('[data-vor-schritt]').forEach((b) => (b.disabled = pos >= stapel.length - 1));
+  };
+  el.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-zurueck-schritt]') && pos > 0) { pos--; laden(stapel[pos]); knoepfe(); }
+    else if (t.closest('[data-vor-schritt]') && pos < stapel.length - 1) { pos++; laden(stapel[pos]); knoepfe(); }
+  });
+  knoepfe();
+  return {
+    merke(stand: string) {
+      if (stapel[pos] === stand) return;
+      stapel = [...stapel.slice(0, pos + 1), stand].slice(-100);
+      pos = stapel.length - 1;
+      knoepfe();
+    },
+    neu(stand: string) { stapel = [stand]; pos = 0; knoepfe(); },
+  };
+}
