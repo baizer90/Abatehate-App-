@@ -47,14 +47,16 @@ const raumNr = (n: number) => `<span class="raum-nr" aria-hidden="true">${ziffer
 export interface ProfilOptionen {
   /** Das eigene Profil (zeigt Schilder zur Sichtbarkeit und Knöpfe zum Umhängen). */
   eigen: boolean;
-  /** „Ansehen als“: ich, kontakt oder besucher. */
+  /** „Ansehen als“: ich, kontakt (= verbunden) oder besucher. */
   als: Beziehung;
   umhaengen?: boolean;
   /** HTML für die privaten Kacheln (Nachrichten …), nur im eigenen Profil. */
   nurFuerDich?: string;
+  /** Nur fremde Profile: Verbinden, Anfrage gesendet, Nachricht schreiben … (src/ui/verbunden.ts) */
+  verbindenLeiste?: string;
 }
 
-// Eckige Schlösser: zu = nur ich, halb offen = Kontakte, offen = alle
+// Eckige Schlösser: zu = nur ich, halb offen = Verbundene, offen = alle
 const schloss = (buegel: string) =>
   `<svg class="schloss" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="${buegel}"/><path d="M5 12h14v9H5z"/></svg>`;
 const SCHLOSS: Record<string, string> = {
@@ -73,7 +75,7 @@ function schild(a: ProfilAnsicht, o: ProfilOptionen, b: ProfilBereich): string {
 
 function kopfHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
   const eigen = o.eigen && o.als === 'ich';
-  const beziehung = !o.eigen && a.beziehung === 'kontakt' ? ' · ihr seid Kontakte' : '';
+  const beziehung = !o.eigen && a.beziehung === 'kontakt' ? ' · ihr seid verbunden' : '';
   const gruss = a.gruss ? `
     <div class="gruss">
       <button class="gruss-knopf" data-gruss aria-pressed="false">
@@ -220,7 +222,7 @@ function stickerHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
 export function profilHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
   const fremdLeer = !o.eigen && !a.satz && !a.gruss && !a.wand?.length && !a.spuren?.length && !a.tandems?.length && !a.sticker?.length;
   const vorschau = o.eigen && o.als !== 'ich'
-    ? `<p class="ansicht-hinweis">So sehen dich ${o.als === 'kontakt' ? 'deine Kontakte' : 'alle anderen'}. Nur was online ist (unauffällig oder vom Team freigegeben) und was du für sie sichtbar gemacht hast.</p>`
+    ? `<p class="ansicht-hinweis">So sehen dich ${o.als === 'kontakt' ? 'Menschen, mit denen du verbunden bist' : 'alle anderen'}. Nur was online ist (unauffällig oder vom Team freigegeben) und was du für sie sichtbar gemacht hast.</p>`
     : '';
   return `
     <div class="profil">
@@ -229,12 +231,13 @@ export function profilHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
           <a class="knopf profil-gestalten-knopf" href="#/profil/gestalten"><span class="stift" aria-hidden="true">✎</span>Profil gestalten</a>
           <div class="ansehen-als" role="group" aria-label="Profil ansehen als">
             <span class="klein">Ansehen als</span>
-            ${(['ich', 'kontakt', 'besucher'] as Beziehung[]).map((b) => `<button class="chip" data-als="${b}" aria-pressed="${o.als === b}">${b === 'ich' ? 'Ich' : b === 'kontakt' ? 'Kontakte' : 'Alle'}</button>`).join('')}
+            ${(['ich', 'kontakt', 'besucher'] as Beziehung[]).map((b) => `<button class="chip" data-als="${b}" aria-pressed="${o.als === b}">${b === 'ich' ? 'Ich' : b === 'kontakt' ? 'Verbundene' : 'Alle'}</button>`).join('')}
           </div>
         </div>` : ''}
       ${vorschau}
       ${kopfHtml(a, o)}
       ${o.eigen && o.als === 'ich' && o.nurFuerDich ? o.nurFuerDich : ''}
+      ${!o.eigen && o.verbindenLeiste ? o.verbindenLeiste : ''}
       ${wandHtml(a, o)}
       ${spurenHtml(a, o)}
       ${tandemsHtml(a, o)}
@@ -362,7 +365,7 @@ function sichtWaehlen(b: ProfilBereich, jetzt: Sichtbarkeit, fertig: () => void)
     <p class="klein">${esc(BEREICH_TEXT[b].was)}.</p>
     <div class="sicht-wahl" role="radiogroup">
       ${werte.map((w) => `<button class="sicht-option" role="radio" aria-checked="${w === jetzt}" data-wert="${w}">
-        <strong>${SICHT_TEXT[w]}</strong><small>${w === 'privat' ? 'Niemand außer dir (Voreinstellung)' : w === 'kontakte' ? 'Nur Menschen, mit denen du Kontakt hast' : 'Alle, auch ohne Anmeldung'}</small></button>`).join('')}
+        <strong>${SICHT_TEXT[w]}</strong><small>${w === 'privat' ? 'Niemand außer dir (Voreinstellung)' : w === 'kontakte' ? 'Nur Menschen, mit denen du verbunden bist' : 'Alle, auch ohne Anmeldung'}</small></button>`).join('')}
     </div>
     <p class="klein">Fotos und Werke sehen andere trotzdem erst nach der Moderation. Unauffällige Sätze erscheinen sofort.</p>`, (s, schliessen) => {
     s.querySelectorAll<HTMLButtonElement>('[data-wert]').forEach((k) => k.addEventListener('click', async () => {

@@ -1,5 +1,5 @@
 // Profil gestalten (#/profil/gestalten): sechs Schritte auf einer Seite.
-// 1 Profilbild · 2 Titelbild · 3 Satz · 4 Gruß · 5 Wand · 6 Wer sieht was.
+// Name (Pseudonym ändern, Andy 03.12.) · 1 Profilbild · 2 Titelbild · 3 Satz · 4 Gruß · 5 Wand · 6 Wer sieht was.
 // Jede Änderung wird sofort gespeichert, oben sieht man den Kopf so, wie er gleich aussieht.
 import { daten } from '../daten';
 import { vorPruefen } from '../ui/ampel-hinweis';
@@ -17,7 +17,7 @@ const nr = (n: number) => `<span class="raum-nr" aria-hidden="true">${ziffern(n,
 const VARIANTEN = 8;
 
 export async function profilGestaltenSeite(el: HTMLElement, params: Params = {}): Promise<void> {
-  const profil = await daten.profil();
+  let profil = await daten.profil();
   if (!profil) { location.hash = '#/profil'; return; }
   let avatarBasis = 0;
   let titelBasis = 0;
@@ -26,7 +26,7 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
     const [g, werke] = await Promise.all([daten.profilGestaltung(), daten.meineWerke()]);
     if (!g) { location.hash = '#/profil'; return; }
     const scroll = window.scrollY;
-    const p = profil.pseudonym;
+    const p = profil!.pseudonym;
     if (g.avatar.art === 'zeichen' && !avatarBasis) avatarBasis = g.avatar.saat;
     if (g.titel.art === 'zeichen' && !titelBasis) titelBasis = g.titel.saat;
     el.innerHTML = `
@@ -40,9 +40,10 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
             ${g.satz ? `<span class="profil-satz klein-satz"><span class="satz-marke">Was ich heute abbaue</span><span class="abbau">${esc(g.satz.text)}</span></span>` : ''}</div></div>
         </div>
         <nav class="gestalten-sprung" aria-label="Schritte">
-          <a href="#/profil/gestalten" data-sprung="bild">Bild</a><a href="#/profil/gestalten" data-sprung="titel">Titelbild</a><a href="#/profil/gestalten" data-sprung="satz">Satz</a>
+          <a href="#/profil/gestalten" data-sprung="name">Name</a><a href="#/profil/gestalten" data-sprung="bild">Bild</a><a href="#/profil/gestalten" data-sprung="titel">Titelbild</a><a href="#/profil/gestalten" data-sprung="satz">Satz</a>
           <a href="#/profil/gestalten" data-sprung="gruss">Gruß</a><a href="#/profil/gestalten" data-sprung="wand">Wand</a><a href="#/profil/gestalten" data-sprung="sicht">Wer sieht was</a>
         </nav>
+        ${nameTeil(p)}
         ${bildTeil(g, werke, p, avatarBasis)}
         ${titelTeil(g, werke, p, titelBasis)}
         ${satzTeil(g)}
@@ -82,6 +83,19 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
       e.preventDefault();
       document.getElementById(a.dataset.sprung!)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
+    // Name (Pseudonym)
+    el.querySelector<HTMLFormElement>('[data-name]')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feld = (e.currentTarget as HTMLFormElement).querySelector('input')!;
+      if (feld.value.trim() === profil!.pseudonym) return;
+      try {
+        profil = await daten.pseudonymAendern(feld.value);
+        meldung(`Du heißt jetzt ${profil.pseudonym}.`);
+        await zeigen();
+      } catch (fehler) {
+        meldung((fehler as Error).message);
+      }
+    });
     // 1 Profilbild
     el.querySelectorAll<HTMLButtonElement>('[data-avatar-saat]').forEach((b) => b.addEventListener('click', () =>
       aendern({ avatar: { art: 'zeichen', saat: Number(b.dataset.avatarSaat), farben: zeichenFarben(g.avatar) } })));
@@ -222,6 +236,20 @@ function titelTeil(g: ProfilGestaltung, werke: Werk[], p: string, basis: number)
       <h3>Oder ein Foto</h3>
       <label class="knopf knopf-zweit datei-knopf">Foto wählen<input type="file" accept="image/*" data-titel-foto></label>
       <p class="klein">Wird verkleinert, Standortdaten fallen weg. Sichtbar erst nach der Moderation.</p>
+    </section>`;
+}
+
+/** Name: das Pseudonym ändern. Ohne Nummer, weil es kein Gestaltungsschritt ist. */
+function nameTeil(pseudonym: string): string {
+  return `
+    <section class="gestalten-teil" id="name">
+      <h2>Dein Name</h2>
+      <p class="klein">Nach außen zeigst du nur dieses Pseudonym. Wähle keinen echten Namen.</p>
+      <form class="feld-zeile" data-name>
+        <input name="pseudonym" required minlength="3" maxlength="24" pattern="[A-Za-zÄÖÜäöüß0-9_.\\-]+" value="${esc(pseudonym)}" aria-label="Dein Pseudonym" autocomplete="off">
+        <button class="knopf">Ändern</button>
+      </form>
+      <p class="klein">3 bis 24 Zeichen: Buchstaben, Zahlen und _ . - (keine Leerzeichen). Wer dein Profil schon kennt, findet dich danach unter dem neuen Namen.</p>
     </section>`;
 }
 

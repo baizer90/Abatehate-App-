@@ -1154,6 +1154,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .stufen-wahl legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
 .stufen-wahl .klein { flex-basis: 100%; margin: 2px 0 0; }
 .stufe-knopf { display: inline-flex; align-items: center; gap: 6px; }
+.stufe-kreis { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 12px; border-left: var(--akzent-linie) solid var(--rot); }
+.stufe-kreis[hidden] { display: none; }
+.stufen-wahl .stufe-kreis .klein { flex-basis: auto; margin: 0; }
 .stufe-knopf .wz-symbol { width: 18px; height: 18px; flex: none; }
 /* Schild am Werk: klickbar = schwarzer Rand, klein und weiß; Hover rot wie alle Knöpfe */
 .stufe-schild {
@@ -1184,3 +1187,25 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .wz-knopf.wz-verlauf:disabled, .wz-verlauf-reihe:disabled { opacity: 0.35; cursor: default; background: var(--weiss); color: var(--schwarz); }
 .wz-knopf.wz-verlauf:disabled { background: none; }
 .wz-knopf.wz-verlauf + .wz-knopf.wz-verlauf { border-right: 1px solid var(--linie); margin-right: 4px; }
+
+/* ---------- Verbunden (Andy, 03.12.2026) ---------- */
+/* Leiste unter dem Kopf eines fremden Profils: Verbinden (rot) oder der Stand. Keine Zahlen. */
+.verbunden-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0; }
+.verbunden-leiste .klein { margin: 0; }
+.verbunden-stand { font-weight: 700; padding-left: 10px; border-left: var(--akzent-linie) solid var(--rot); }
+.verbunden-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.verbunden-liste .knopf-reihe { margin: 4px 0; }
+.verbunden-sticker { border: 0; padding: 0; margin: 12px 0; }
+.sticker-wahl { width: 72px; height: 72px; padding: 4px; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); cursor: pointer; }
+.sticker-wahl img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sticker-wahl:hover { background: var(--rot); }
+.sticker-wahl[aria-pressed='true'] { box-shadow: 4px 4px 0 var(--rot); }
+.anfrage-sticker { width: 96px; height: 96px; object-fit: contain; border: var(--rahmen) solid var(--schwarz); display: block; margin: 8px 0; }
+/* Registrierung: Alter als zwei Chips (gespeichert wird nur, ob Anfragen an sind) */
+.alter-wahl { border: 0; padding: 0; }
+.alter-wahl legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+.alter-wahl .chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.alter-wahl .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.alter-wahl .chip:has(input:checked) { background: var(--schwarz); color: var(--weiss); }
+.alter-wahl .chip:has(input:focus-visible) { outline: 3px solid var(--rot); outline-offset: 2px; }
+.einstellung { margin-bottom: 24px; }

@@ -7,7 +7,7 @@
 
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
-  Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  Nachricht, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 import type { Stufe } from './stufen';
 
@@ -59,8 +59,11 @@ export interface Datenquelle {
 
   // Profil
   profil(): Promise<Profil | null>;
-  /** Neu registrieren. Supabase: danach einmal die E-Mail bestätigen (Link in der E-Mail). */
-  registrieren(pseudonym: string, email: string, passwort: string): Promise<AnmeldeErgebnis>;
+  /**
+   * Neu registrieren. Supabase: danach einmal die E-Mail bestätigen (Link in der E-Mail).
+   * anfragen = Anfragen zum Verbinden annehmen (unter 16: aus). Das Alter selbst speichern wir nicht.
+   */
+  registrieren(pseudonym: string, email: string, passwort: string, anfragen?: boolean): Promise<AnmeldeErgebnis>;
   /** Anmelden mit E-Mail und Passwort. */
   anmelden(email: string, passwort: string): Promise<Profil>;
   /** Schickt eine E-Mail mit einem Link zum Zurücksetzen des Passworts. */
@@ -68,9 +71,36 @@ export interface Datenquelle {
   /** Neues Passwort setzen (angemeldet oder nach dem Link aus „Passwort vergessen“). */
   neuesPasswort(passwort: string): Promise<void>;
   abmelden(): Promise<void>;
+  /** Pseudonym ändern (Profil gestalten). Ist es schon vergeben, kommt eine Meldung. */
+  pseudonymAendern(neu: string): Promise<Profil>;
   nachrichten(): Promise<Nachricht[]>;
   einladungen(): Promise<Einladung[]>;
+  /** Einladungen als gesehen markieren (der Zähler „neu“ geht weg). */
+  einladungenGelesen(): Promise<void>;
+  /** Verbunden (früher „Kontakte“): Menschen, mit denen man gegenseitig verbunden ist. */
   kontakte(): Promise<Kontakt[]>;
+
+  // Verbunden (Andy, 03.12.2026): Anfrage an jede angemeldete Person, optional mit Satz oder Sticker.
+  // Keine Zahlen. Ablehnen bleibt still (wer fragt, sieht weiter „Anfrage gesendet“).
+  /** Anfragen, die ich bekommen habe (ohne Blockierte). */
+  anfragen(): Promise<VerbindungsAnfrage[]>;
+  /** Wie stehe ich zu dieser Person? */
+  verbindungStatus(pseudonym: string): Promise<VerbindungStatus>;
+  /** Anfrage senden. text = kurzer Satz (bis 200 Zeichen), stickerWerkId = eigener Sticker aus Skizzle. */
+  verbinden(pseudonym: string, text?: string, stickerWerkId?: string): Promise<VerbindungStatus>;
+  /** Anfrage annehmen (true) oder still ablehnen (false). */
+  anfrageBeantworten(id: string, annehmen: boolean): Promise<void>;
+  /** Verbindung lösen. Die andere Person bekommt keine Nachricht. */
+  verbindungLoesen(pseudonym: string): Promise<void>;
+  /** Blockieren: löst die Verbindung, keine Anfragen und Nachrichten mehr. Die Person erfährt es nicht. */
+  blockieren(pseudonym: string): Promise<void>;
+  blockierungAufheben(pseudonym: string): Promise<void>;
+  blockierte(): Promise<string[]>;
+  /** Nehme ich Anfragen an? (unter 16 am Anfang aus) */
+  anfragenErlaubt(): Promise<boolean>;
+  anfragenErlaubtSetzen(an: boolean): Promise<void>;
+  /** Direktnachricht an eine verbundene Person. art 'match' = Einladung zu Match. */
+  nachrichtSenden(pseudonym: string, text: string, art?: 'text' | 'match'): Promise<void>;
   gruppen(): Promise<Gruppe[]>;
   /** Melden geht ohne Anmeldung. Wer meldet, wird nicht gespeichert. */
   melden(was: string, id: string, grund?: MeldeGrund, anmerkung?: string): Promise<void>;

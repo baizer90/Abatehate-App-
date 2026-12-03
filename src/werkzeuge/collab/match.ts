@@ -138,17 +138,17 @@ export async function matchSeite(el: HTMLElement): Promise<() => void> {
       <h2>Wie geht es weiter?</h2>
       <div class="knopf-reihe">
         <button class="knopf knopf-zweit" data-ende="danke">Danke, das war’s</button>
-        <button class="knopf knopf-zweit" data-ende="kontakt">Kontakt anfragen</button>
+        <button class="knopf knopf-zweit" data-ende="kontakt">Verbinden</button>
         <button class="knopf" data-ende="teilen">Gemeinsam teilen</button>
       </div>
-      <p class="klein">Kontakt und gemeinsames Teilen gibt es nur, wenn ihr beide zustimmt.</p>
+      <p class="klein">Verbinden und gemeinsames Teilen gibt es nur, wenn ihr beide zustimmt.</p>
       <p><button class="knopf-text" data-melden>Melden oder blockieren</button></p>
       ${beta}
     </div>`;
   el.querySelectorAll<HTMLButtonElement>('[data-ende]').forEach((b) => b.addEventListener('click', () => {
     const text: Record<string, string> = {
       danke: 'Danke fürs Mitmachen! Du kannst jederzeit ein neues Match starten.',
-      kontakt: `Anfrage gesendet. Wenn ${z.partner} auch zustimmt, seid ihr Kontakte.`,
+      kontakt: `Anfrage gesendet. Wenn ${z.partner} auch zustimmt, seid ihr verbunden.`,
       teilen: `Wenn ${z.partner} auch zustimmt, prüft die Moderation euer Paar für die Galerie.`,
     };
     meldung(text[b.dataset.ende!]);

@@ -128,6 +128,33 @@ Klänge (Soundmixer) und Profilfotos prüft immer ein Mensch. ShoutOut: siehe Te
 
 ---
 
+## Neu (03.12.2026): Verbunden (Teil 12)
+
+Menschen können sich jetzt **verbinden** (früher hieß es „Kontakte“). Auf jedem fremden Profil gibt es den roten Knopf **„Verbinden“**,
+optional mit ein paar Worten oder einem Sticker aus Skizzle. Wer verbunden ist, kann sich **Nachrichten schreiben** und **zu Match einladen**.
+Beim Weitermachen-Schild gibt es jetzt **„Nur Verbundene“**. Unter **„Profil gestalten“** kann man den **Namen (Pseudonym)** ändern.
+
+Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im SQL Editor mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu im Table Editor: `blockiert`, `einstellungen_person`, `verbindungs_anfragen`, `direktnachrichten`.
+
+Wie es funktioniert:
+- **Keine Zahlen:** Niemand sieht, mit wie vielen jemand verbunden ist. Es gibt dafür auch keine Funktion in der Datenbank.
+- **Ablehnen bleibt still:** Die Anfrage wird nur „still“ gestellt (Spalte `still`). Wer gefragt hat, sieht weiter „Anfrage gesendet“
+  und kann nicht noch einmal fragen.
+- **Blockieren** (ein Tipp, im Profil oder an einer Nachricht): löst die Verbindung, keine Anfragen und Nachrichten mehr.
+  Die blockierte Person merkt nichts. Aufheben unter Profil → Einstellungen.
+- **Unter 16:** Bei der Registrierung fragt die App „Wie alt bist du?“. Gespeichert wird **nicht das Alter**, nur der Schalter
+  „Anfragen annehmen“ (`einstellungen_person.anfragen`). Unter 16 ist er am Anfang aus und lässt sich in den Einstellungen ändern.
+- **Nachrichten** gehen nur an Verbundene. Ein roter Satz (Wortliste) geht nicht raus, die App bittet „anders sagen“ (Echo).
+  Gemeldete Nachrichten und Anfragen zeigt die Warteschlange mit ihrem Text.
+- Schutz vor Spam: höchstens 30 offene Anfragen pro Person, höchstens 60 Nachrichten pro Stunde.
+- Nebenbei repariert: `einrichten.sql` lässt sich jetzt auch dann erneut ausführen, wenn es schon Freigaben mit neueren Zielen
+  (z. B. „region“) gibt.
+
+---
+
 ## Neu (03.12.2026): Freigabe-Stufen und automatische Freigabe (Teil 11)
 
 An jedem Werk gibt es jetzt drei Stufen: **Nur für mich** (Voreinstellung) · **Zeigen** (Galerie, bei ShoutOut der Newsfeed) ·

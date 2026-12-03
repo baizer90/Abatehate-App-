@@ -16,7 +16,7 @@
 -- ---------- Freigaben: neues Ziel "profil" (Wand, Profilbild, Gruß) ----------
 alter table public.freigaben drop constraint if exists freigaben_ziel_check;
 alter table public.freigaben add constraint freigaben_ziel_check
-  check (ziel in ('galerie', 'forum', 'remix', 'flip-galerie', 'newsfeed', 'profil'));
+  check (ziel in ('galerie', 'forum', 'remix', 'flip-galerie', 'newsfeed', 'profil')) not valid; -- not valid: beim erneuten Ausführen stören Zeilen mit neueren Zielen nicht (Teil 12)
 
 -- ---------- Kontakte (entstehen nur mit beidseitiger Zustimmung) ----------
 -- Ein Paar steht genau einmal drin (person_a < person_b).

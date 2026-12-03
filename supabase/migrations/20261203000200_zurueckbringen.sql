@@ -15,7 +15,7 @@
 -- ---------- 1. Neues Ziel "region" ----------
 alter table public.freigaben drop constraint if exists freigaben_ziel_check;
 alter table public.freigaben add constraint freigaben_ziel_check
-  check (ziel in ('galerie', 'forum', 'remix', 'flip-galerie', 'newsfeed', 'profil', 'region'));
+  check (ziel in ('galerie', 'forum', 'remix', 'flip-galerie', 'newsfeed', 'profil', 'region')) not valid; -- not valid: beim erneuten Ausführen stören Zeilen mit neueren Zielen nicht (Teil 12)
 
 -- ---------- 2. Ampel: bei "region" auch den Ort prüfen ----------
 create or replace function privat.ampel_freigabe()

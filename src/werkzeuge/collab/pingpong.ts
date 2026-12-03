@@ -151,7 +151,7 @@ export function pingpongSeite(el: HTMLElement): () => void {
       teilen: [],
       stufen: true,
       vorschauHtml: `<img class="output-vorschau" src="${bild}" alt="Euer Bild">
-        <p class="klein">Gemeinsam teilen und Kontakt anfragen geht nur, wenn ${esc(partner)} auch zustimmt. Beta: ${esc(partner)} ist simuliert.</p>`,
+        <p class="klein">Gemeinsam teilen und verbinden geht nur, wenn ${esc(partner)} auch zustimmt. Beta: ${esc(partner)} ist simuliert.</p>`,
     });
   }
 

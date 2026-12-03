@@ -22,7 +22,7 @@ export const BEREICH_TEXT: Record<ProfilBereich, { name: string; was: string }> 
 
 export const SICHT_TEXT: Record<Sichtbarkeit, string> = {
   oeffentlich: 'Alle',
-  kontakte: 'Kontakte',
+  kontakte: 'Verbundene',
   privat: 'Nur ich',
 };
 

@@ -6,14 +6,18 @@
 import type { Datenquelle } from './datenquelle';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
-  Nachricht, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  Nachricht, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 import { ampel, WORTLISTE } from './ampel';
 import { feedMischen, klangKarte, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
+import { pseudonymPruefen } from './pseudonym';
 import { mitStufe, stufenZiele, zeigenZiel, type Stufe } from './stufen';
 import { beispielMeldung, beispielWarteschlange, beispielWiderspruch } from './moderation-beispiel';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
+import {
+  anfrageBeantworten, blockieren, enthaelt, NACHRICHT_MAX, statusAus, verbindungsTextPruefen, verbundenStart, type VerbundenSpeicher,
+} from './verbunden';
 import { beispielProfile, beispielSticker, beispielTandems } from './profil-beispiel';
 import {
   farbenPruefen, fuerBetrachter, satzPruefen, spurForum, spurGruppe, spurRemix, standardGestaltung, standardSicht, wandSortieren,
@@ -29,6 +33,7 @@ const SCHLUESSEL = {
   gestaltung: 'abate.profil-gestaltung', // Profilbild, Titelbild, Satz, Wand, Sichtbarkeit
   moderation: 'abate.moderation', // Beispiel-Moderation: Entscheidungen, Verlauf, Meldungen, Nachrichten
   team: 'abate.team-vorschau', // Moderation ausprobieren (App mit ?beispiel&team öffnen)
+  verbunden: 'abate.verbunden', // Verbunden: Anfragen, Verbindungen, Blockierte (nur auf diesem Gerät)
 };
 
 /** Was die Beispiel-Moderation auf dem Gerät speichert. */
@@ -348,13 +353,14 @@ export class BeispielDatenquelle implements Datenquelle {
   async profil(): Promise<Profil | null> {
     return this.lies<Profil | null>(SCHLUESSEL.profil, null);
   }
-  async registrieren(pseudonym: string, email: string, passwort: string): Promise<AnmeldeErgebnis> {
+  async registrieren(pseudonym: string, email: string, passwort: string, anfragen = true): Promise<AnmeldeErgebnis> {
     // Beispieldaten: Profil nur auf diesem Gerät. E-Mail und Passwort werden NICHT gespeichert.
     if (!pseudonym.trim()) throw new Error('Bitte wähle ein Pseudonym.');
     if (!email.trim()) throw new Error('Bitte gib eine E-Mail-Adresse ein.');
     if (passwort.length < 8) throw new Error('Dein Passwort braucht mindestens 8 Zeichen.');
     const p: Profil = { pseudonym: pseudonym.trim(), angemeldetSeit: new Date(this.uhr()).toISOString() };
     this.schreib(SCHLUESSEL.profil, p);
+    this.schreib(SCHLUESSEL.verbunden, { ...this.verb(), anfragenErlaubt: anfragen });
     return { art: 'fertig', profil: p };
   }
   async anmelden(_email: string, _passwort: string): Promise<Profil> {
@@ -375,16 +381,33 @@ export class BeispielDatenquelle implements Datenquelle {
   async abmelden(): Promise<void> {
     this.speicher.removeItem(SCHLUESSEL.profil);
   }
+  async pseudonymAendern(neu: string): Promise<Profil> {
+    const p = await this.profil();
+    if (!p) throw new Error('Bitte melde dich erst an.');
+    const name = neu.trim();
+    const problem = pseudonymPruefen(name) ?? (ampel(name).stufe === 'rot' ? 'Dieser Name klingt verletzend. Bitte wähle einen anderen.' : null);
+    if (problem) throw new Error(problem);
+    const vergeben = Object.keys(beispielProfile(this.uhr())).includes(name.toLowerCase()) && name.toLowerCase() !== p.pseudonym.toLowerCase();
+    if (vergeben) throw new Error('Dieses Pseudonym ist schon vergeben. Probier ein anderes.');
+    const neuP = { ...p, pseudonym: name };
+    this.schreib(SCHLUESSEL.profil, neuP);
+    return neuP;
+  }
   async nachrichten(): Promise<Nachricht[]> {
     const t = this.uhr();
     const m = this.mod();
+    const v = this.verb();
+    const verbunden = (name: string) => v.verbunden.some((k) => k.pseudonym.toLowerCase() === name.toLowerCase());
     return [
       ...m.nachrichten.map((n): Nachricht => (m.nachrichtZiel[n.id]
         ? { ...n, widerspruch: m.widersprueche.some((w) => w.nachrichtId === n.id) ? 'gesendet' : 'moeglich' } : n)),
       { id: 'n1', von: 'Kranich42', zeit: vor(1, t), text: 'Danke für dein Remix! Darf ich ihn in unserer Gruppe zeigen?', neu: true },
       { id: 'n2', von: 'Moderation', zeit: vor(20, t), text: 'Dein Gegenbild ist jetzt in der Flip-Galerie zu sehen.', neu: true },
       { id: 'n3', von: 'Funkenflug', zeit: vor(70, t), text: 'Sehen wir uns Donnerstag im Jugendzentrum?', neu: false },
-    ];
+    ]
+      // Blockierte schreiben dir nicht mehr. Wer verbunden ist, bekommt eine Antwort.
+      .filter((n) => !enthaelt(v.blockiert, n.von))
+      .map((n) => (n.von !== 'Moderation' && verbunden(n.von) ? { ...n, antworten: true } : n));
   }
   async einladungen(): Promise<Einladung[]> {
     return [
@@ -392,11 +415,89 @@ export class BeispielDatenquelle implements Datenquelle {
       { id: 'e2', art: 'remix', von: 'Rheinlicht', text: 'lädt dich ein, „Wir sind viele“ weiterzumalen.', neu: false },
     ];
   }
+  async einladungenGelesen(): Promise<void> {
+    // Beispiel-Einladungen sind fest eingetragen.
+  }
   async kontakte(): Promise<Kontakt[]> {
-    return [
-      { pseudonym: 'Kranich42', seit: '2026-11-12', ueber: 'Remix' },
-      { pseudonym: 'Funkenflug', seit: '2026-10-30', ueber: 'Match' },
-    ];
+    return this.verb().verbunden;
+  }
+
+  // ---------- Verbunden (nur auf diesem Gerät) ----------
+  private verb(): VerbundenSpeicher {
+    return { ...verbundenStart(this.uhr()), ...this.lies<Partial<VerbundenSpeicher>>(SCHLUESSEL.verbunden, {}) };
+  }
+  private async mussVerbindenDuerfen(): Promise<Profil> {
+    const ich = await this.profil();
+    if (!ich) throw new Error('Zum Verbinden brauchst du ein Pseudonym. Melde dich unter Profil an.');
+    return ich;
+  }
+  async anfragen(): Promise<VerbindungsAnfrage[]> {
+    if (!(await this.profil())) return [];
+    const v = this.verb();
+    return v.anfragen.filter((a) => !a.still && !enthaelt(v.blockiert, a.von))
+      .map(({ still: _s, ...a }) => a);
+  }
+  async verbindungStatus(pseudonym: string): Promise<VerbindungStatus> {
+    if (!(await this.profil())) return 'abgemeldet';
+    return statusAus(this.verb(), pseudonym);
+  }
+  async verbinden(pseudonym: string, text?: string, stickerWerkId?: string): Promise<VerbindungStatus> {
+    const ich = await this.mussVerbindenDuerfen();
+    if (pseudonym.toLowerCase() === ich.pseudonym.toLowerCase()) throw new Error('Mit dir selbst bist du schon verbunden.');
+    const problem = verbindungsTextPruefen(text ?? '');
+    if (problem) throw new Error(problem);
+    if (stickerWerkId) {
+      const w = await this.werk(stickerWerkId);
+      if (!w || w.werkzeug !== 'sticker') throw new Error('Als Sticker geht nur ein eigenes Zeichen aus Skizzle.');
+    }
+    let v = this.verb();
+    const status = statusAus(v, pseudonym);
+    if (status === 'erhalten') {
+      // Die andere Person hat schon gefragt: dann seid ihr jetzt verbunden.
+      const a = v.anfragen.find((x) => !x.still && x.von.toLowerCase() === pseudonym.toLowerCase())!;
+      v = anfrageBeantworten(v, a.id, true, new Date(this.uhr()).toISOString());
+    } else if (status === 'moeglich') {
+      v = { ...v, gesendet: [...v.gesendet, pseudonym] };
+    } else if (status === 'blockiert') {
+      throw new Error('Du hast diese Person blockiert. Heb die Blockierung erst auf (Profil → Einstellungen).');
+    }
+    this.schreib(SCHLUESSEL.verbunden, v);
+    return statusAus(v, pseudonym);
+  }
+  async anfrageBeantworten(id: string, annehmen: boolean): Promise<void> {
+    await this.mussVerbindenDuerfen();
+    this.schreib(SCHLUESSEL.verbunden, anfrageBeantworten(this.verb(), id, annehmen, new Date(this.uhr()).toISOString()));
+  }
+  async verbindungLoesen(pseudonym: string): Promise<void> {
+    const v = this.verb();
+    this.schreib(SCHLUESSEL.verbunden, { ...v, verbunden: v.verbunden.filter((k) => k.pseudonym.toLowerCase() !== pseudonym.toLowerCase()) });
+  }
+  async blockieren(pseudonym: string): Promise<void> {
+    await this.mussVerbindenDuerfen();
+    this.schreib(SCHLUESSEL.verbunden, blockieren(this.verb(), pseudonym));
+  }
+  async blockierungAufheben(pseudonym: string): Promise<void> {
+    const v = this.verb();
+    this.schreib(SCHLUESSEL.verbunden, { ...v, blockiert: v.blockiert.filter((x) => x.toLowerCase() !== pseudonym.toLowerCase()) });
+  }
+  async blockierte(): Promise<string[]> {
+    return this.verb().blockiert;
+  }
+  async anfragenErlaubt(): Promise<boolean> {
+    return this.verb().anfragenErlaubt;
+  }
+  async anfragenErlaubtSetzen(an: boolean): Promise<void> {
+    this.schreib(SCHLUESSEL.verbunden, { ...this.verb(), anfragenErlaubt: an });
+  }
+  async nachrichtSenden(pseudonym: string, text: string, art: 'text' | 'match' = 'text'): Promise<void> {
+    await this.mussVerbindenDuerfen();
+    const t = text.trim();
+    if (art === 'text' && !t) throw new Error('Schreib erst etwas.');
+    const problem = verbindungsTextPruefen(t, NACHRICHT_MAX);
+    if (problem) throw new Error(problem);
+    const v = this.verb();
+    if (statusAus(v, pseudonym) !== 'verbunden') throw new Error('Nachrichten gehen nur an Menschen, mit denen du verbunden bist.');
+    this.schreib(SCHLUESSEL.verbunden, { ...v, geschrieben: [...v.geschrieben, { an: pseudonym, text: t, art, zeit: new Date(this.uhr()).toISOString() }].slice(-50) });
   }
   async gruppen(): Promise<Gruppe[]> {
     return [
@@ -476,12 +577,12 @@ export class BeispielDatenquelle implements Datenquelle {
     for (const w of await this.meineWerke()) {
       const zeigtAuch = w.geteilt.some((x) => x.ziel === zeigenZiel(w.werkzeug) && x.status === 'in-pruefung');
       // „Zeigen“ und „frei“ sind ein Bild: nur einmal prüfen (die Freigabe gilt für beide).
-      for (const g of w.geteilt.filter((x) => x.status === 'in-pruefung' && x.ziel !== 'forum' && !(x.ziel === 'remix' && zeigtAuch))) {
+      for (const g of w.geteilt.filter((x) => x.status === 'in-pruefung' && x.ziel !== 'forum' && !((x.ziel === 'remix' || x.ziel === 'remix-verbunden') && zeigtAuch))) {
         const a = ampel(g.ziel === 'region' ? `${w.titel} ${(w.daten as { ort?: string } | null)?.ort ?? ''}` : w.titel);
         eigene.push({ art: 'werk', id: `${w.id}|${g.ziel}`, text: w.titel, bild: w.vorschau, pseudonym: ich, zeit: w.geaendert,
           ampel: a.stufe, gruende: a.gruende, ort: g.ziel === 'profil' ? 'Profil (Wand, Profilbild oder Gruß)'
             : g.ziel === 'region' ? `Region (Startseite) · Ort: ${(w.daten as { ort?: string } | null)?.ort ?? ''}`
-              : stufenZiele(w.werkzeug).includes(g.ziel) ? (w.geteilt.some((x) => x.ziel === 'remix') ? `${g.ziel === 'newsfeed' ? 'Newsfeed' : 'Galerie'} · zum Weitermachen frei` : g.ziel === 'newsfeed' ? 'Newsfeed' : 'Galerie') : g.ziel });
+              : stufenZiele(w.werkzeug).includes(g.ziel) ? (w.geteilt.some((x) => x.ziel === 'remix') ? `${g.ziel === 'newsfeed' ? 'Newsfeed' : 'Galerie'} · zum Weitermachen frei` : w.geteilt.some((x) => x.ziel === 'remix-verbunden') ? 'Galerie · frei für Verbundene' : g.ziel === 'newsfeed' ? 'Newsfeed' : 'Galerie') : g.ziel });
       }
     }
     const g = await this.profilGestaltung();
@@ -687,15 +788,15 @@ export class BeispielDatenquelle implements Datenquelle {
     if (!pseudonym || (ich && pseudonym.toLowerCase() === ich.pseudonym.toLowerCase())) return ich ? this.eigeneAnsicht() : null;
     const jetzt = this.uhr();
     const anderes = beispielProfile(jetzt)[pseudonym.toLowerCase()];
-    const kontakt = ich ? (await this.kontakte()).some((k) => k.pseudonym.toLowerCase() === pseudonym.toLowerCase()) : false;
-    const beziehung = kontakt ? 'kontakt' : 'besucher';
-    if (anderes) return fuerBetrachter({ ...anderes, beziehung: 'ich' }, beziehung);
+    const verbindung = await this.verbindungStatus(pseudonym);
+    const beziehung = verbindung === 'verbunden' ? 'kontakt' : 'besucher';
+    if (anderes) return { ...fuerBetrachter({ ...anderes, beziehung: 'ich' }, beziehung), verbindung };
     // Pseudonym aus Galerie oder Forum, aber ohne eingerichtetes Profil: nur Name und Zeichen
     const bekannt = oeffentlicheWerke(jetzt).find((w) => w.pseudonym.toLowerCase() === pseudonym.toLowerCase())?.pseudonym
       ?? this.forumAlles().beitraege.find((b) => !b.team && b.pseudonym.toLowerCase() === pseudonym.toLowerCase())?.pseudonym;
     if (!bekannt) return null;
     return {
-      pseudonym: bekannt, seit: vor(24 * 40, jetzt), beziehung, sicht: standardSicht(),
+      pseudonym: bekannt, seit: vor(24 * 40, jetzt), beziehung, verbindung, sicht: standardSicht(),
       avatar: { art: 'zeichen', saat: 0 }, titel: { art: 'zeichen', saat: 0 },
     };
   }

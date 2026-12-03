@@ -5,6 +5,7 @@ import type {
   ForumBeitrag, ForumThema, ProfilAnsicht, ProfilBereich, ProfilBild, ProfilGestaltung, Pruefstatus, Sichtbarkeit, Spur, TeilZiel, TitelBild,
   WandPlatz, WandWerk, Werk, WerkVorschau,
 } from './typen';
+export { pseudonymPruefen } from './pseudonym';
 import { BEREICHE, farbenPruefen, spurForum, spurGruppe, spurRemix, standardGestaltung, standardSicht, wandSortieren } from './profil-regeln';
 
 /** Fehler aus Supabase, mit Fehlercode (z. B. '23505' = gibt es schon). */
@@ -74,14 +75,6 @@ export function linkHinweis(fehlerCode: string | null, angemeldet: boolean): str
   return 'Falls du gerade deine E-Mail bestätigt hast: Melde dich jetzt einfach mit E-Mail und Passwort an.';
 }
 
-/** Prüft ein Pseudonym wie die Datenbank. Gibt eine Meldung zurück oder null, wenn es passt. */
-export function pseudonymPruefen(p: string): string | null {
-  if (!p) return 'Bitte wähle ein Pseudonym.';
-  if (p.length < 3 || p.length > 24) return 'Dein Pseudonym braucht 3 bis 24 Zeichen.';
-  if (!/^[A-Za-zÄÖÜäöüß0-9_.-]+$/.test(p)) return 'Im Pseudonym gehen nur Buchstaben, Zahlen und _ . - (keine Leerzeichen, kein @).';
-  return null;
-}
-
 /** Prüft ein Passwort. Gibt eine Meldung zurück oder null, wenn es passt. */
 export function passwortPruefen(pw: string): string | null {
   if (pw.length < 8) return 'Dein Passwort braucht mindestens 8 Zeichen.';
@@ -148,6 +141,7 @@ export function zuWerkVorschau(z: VorschauZeile): WerkVorschau {
     ...(z.eltern_id ? { elternId: z.eltern_id } : {}),
     ...(z.ort ? { ort: z.ort } : {}),
     ...(frei.some((f) => f.ziel === 'remix') ? { remixFrei: true } : {}),
+    ...(frei.some((f) => f.ziel === 'remix-verbunden') ? { remixNurVerbunden: true } : {}),
   };
 }
 
