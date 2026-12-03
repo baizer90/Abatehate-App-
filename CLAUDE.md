@@ -23,7 +23,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Startbilder iPhone/iPad: alle Größen hoch und quer in index.html; fehlt ein Gerät, zeigt iOS ein verzerrtes Bild. Nach Änderungen App vom Home-Bildschirm löschen und neu hinzufügen (iOS merkt sich das Startbild).
 - Spark des Tages (`src/ui/spark.ts`, Andy 03.12.): weiß mit 2px **roter** Umrandung (rot = Information), „Spark des Tages“ klein rot, Aufgabe, Knopf „Mitmachen“. Kein Stichwort in Handschrift, keine große rote Fläche.
 - Werke wie in einer Galerie: Vorschauen einheitlich 2px schwarz gerahmt, beim Drüberfahren/Antippen roter Druckversatz (wie Profilbild). Titel außerhalb des Rahmens.
-- Newsfeed-Karten: Werk als kleines Hochformat links, ohne Werk nur Text. Zeitangaben grau/schwarz. Knopf rot nur zum Mitmachen (öffnet ein Werkzeug), Ansehen/Anhören/Abspielen/Mehr erfahren weiß (Andy, 03.12.).
+- Newsfeed-Karten: Werk als kleines Hochformat links, ohne Werk nur Text. Zeitangaben grau/schwarz. Knopf rot nur zum Mitmachen (öffnet ein Werkzeug), Ansehen/Anhören/Abspielen/Mehr erfahren weiß (Andy, 03.12.). Erklärt in der Tour („Rot oder weiß?“) und im „?“ der Startseite.
 - Galerie luftig: Kacheln ab 200 px breit, 24–28 px Abstand (Tablet quer 4, hochkant 3, Handy 2 Spalten).
 - Filter und Unter-Reiter immer `.chip` (gleiche Größe überall). Leere Zustände immer mit `leer()` aus `src/ui/leer.ts` (Zeichnung + ein erster Schritt).
 - Zähler „neu“: Andys Handschrift-Ziffern (`ziffern()` in `src/ui/schriftzuege.ts`), hochgestellt ohne Kasten, ab 10 „9+“.

@@ -11,6 +11,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Oben steht der Spark des Tages: eine kleine Aufgabe zum Mitmachen.',
       'Darunter siehst du, was Neues passiert ist, die neuesten Sachen zuerst.',
       'Jede Karte hat genau einen Knopf. Mit den Filtern siehst du nur Kontakte, Gruppen oder deine Region.',
+      'Rote Knöpfe heißen: selbst mitmachen und etwas gestalten. Weiße Knöpfe heißen: ansehen, anhören oder mehr erfahren.',
       'Du kommst von überall hierher zurück, indem du oben auf das Logo tippst.',
       'Tipp: Leg abate! als App auf deinen Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“). Dann startet es im Vollbild und geht auch offline.',
     ],
@@ -279,6 +280,13 @@ const TOUR: { titel: string; text: string; html?: string }[] = [
       <li>${reiterWort('atelier')}<span>Staffelei: deine Werke</span></li>
       <li>${reiterWort('profil')}<span>Person: dein Profil, Nachrichten, Kontakte, Einstellungen</span></li>
     </ul>`,
+  },
+  {
+    titel: 'Rot oder weiß?',
+    text: 'Ein roter Knopf heißt: selbst mitmachen und etwas gestalten. Ein weißer Knopf heißt: ansehen, anhören oder mehr erfahren. Alles mit schwarzem Rand kannst du antippen.',
+    // Zwei Beispielknöpfe (nur zum Zeigen, nicht klickbar)
+    html: `<p>Ein roter Knopf heißt: selbst mitmachen und etwas gestalten. Ein weißer Knopf heißt: ansehen, anhören oder mehr erfahren.</p>
+      <p class="tour-knoepfe" aria-hidden="true"><span class="knopf">Mitmachen</span><span class="knopf knopf-zweit">Ansehen</span></p>`,
   },
   { titel: 'Hilfe auf jeder Seite', text: 'Das „?“ oben erklärt dir immer, was du auf der aktuellen Seite machen kannst.' },
   { titel: 'Sicher und fair', text: 'Nach außen siehst du nur Pseudonyme. Es gibt keine Likes und keine Zahlen. Alles bleibt privat, bis du es bewusst teilst.' },
