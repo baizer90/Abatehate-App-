@@ -93,8 +93,6 @@ export function zeichenTitel(pseudonym: string, saat = 0, extra = 'aria-hidden="
   // ein schmaler, schräger roter Streifen
   const a = 380 + z() * 160;
   teile.push(vieleck([[a, 0], [a + 14 + z() * 12, 0], [a - 30 + z() * 12, 200], [a - 44, 200]], ROT));
-  // ein kleiner schwarzer Block
-  teile.push(rechteck(320 + z() * 240, 30 + z() * 120, 14 + z() * 20, 8 + z() * 10, SCHWARZ));
   return `<svg xmlns="http://www.w3.org/2000/svg" class="zeichen-titel" viewBox="0 0 600 200" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" ${extra}>${teile.join('')}</svg>`;
 }
 
