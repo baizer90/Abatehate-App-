@@ -173,9 +173,9 @@ function spurenHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
       <p class="klein raum-zeile">Wo ${eigen ? 'du' : esc(a.pseudonym)} dabei war. Ein Satz statt einer Zahl.</p>
       ${block('Gruppen', 'gruppen', gruppen.length ? `<div class="stempel-reihe">${gruppen.map((g) => `
           <span class="stempel" style="--dreh:${(streuwert(g.text) % 7) - 3}deg">${esc(g.text)}${g.geschlossen ? '<small>nur du siehst das</small>' : ''}</span>`).join('')}</div>` : '',
-        'Noch in keiner Gruppe.', eigen || gruppen.length > 0)}
+        'Noch in keiner Gruppe. Schau im <a href="#/discover">Forum</a> unter „Gruppen und Orte“, ob es eine in deiner Nähe gibt.', eigen || gruppen.length > 0)}
       ${block('Unterwegs', 'spuren', unterwegs.length ? linie(unterwegs) : '', 'Hier erscheinen Projekte, Aktionen und Remixe, bei denen du mitmachst.', eigen || unterwegs.length > 0)}
-      ${block('Im Forum', 'kommentare', forum.length ? linie(forum) : '', 'Noch keine Antworten im Forum.', eigen || forum.length > 0)}
+      ${block('Im Forum', 'kommentare', forum.length ? linie(forum) : '', 'Sag im <a href="#/discover">Forum</a> Hallo, zum Beispiel im Treffpunkt. Deine Antworten erscheinen dann hier.', eigen || forum.length > 0)}
     </section>`;
 }
 
