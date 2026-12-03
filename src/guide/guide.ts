@@ -100,8 +100,10 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Stencla macht aus einem Foto Sprühschablonen in mehreren Ebenen.',
       'Foto laden, zuschneiden, Tonstufen wählen, dann als PDF oder SVG herunterladen.',
-      'Alles bleibt auf deinem Gerät, es wird nichts hochgeladen.',
-      'Mit „In eigenem Fenster“ öffnest du Stencla groß, zum Beispiel am Computer.',
+      'Bei „Größe“ wählst du A4 für ein einzelnes Blatt oder A3 bis A0 für ein großes Motiv aus mehreren Blättern.',
+      'Beim Rechnen bleibt alles auf deinem Gerät.',
+      '„Speichern“ (oben) legt dein Werk ins Atelier: Foto, Ausschnitt und alle Regler. Dabei wählst du, wer es sehen darf. Im Atelier tippst du auf „Weiter bearbeiten“ und machst in Stencla weiter, wo du warst.',
+      'Mit „In eigenem Fenster“ öffnest du Stencla groß, zum Beispiel am Computer. Dort gibt es kein Speichern im Atelier.',
       'Fertig gesprüht? Tippe oben auf „Foto vom fertigen Werk“. Nach der Moderation ist dein Foto in der Galerie und, wenn du willst, mit Ort in der Region auf der Startseite.',
     ],
   },

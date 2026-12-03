@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_ANON_KEY?: string;
   /** "1" = nur Beispieldaten, keine Verbindung zu Supabase. */
   readonly VITE_NUR_BEISPIELDATEN?: string;
+  /** Andere Adresse für Stencla (Templenator), z. B. http://localhost:5174/ zum Ausprobieren. */
+  readonly VITE_STENCLA_URL?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;
