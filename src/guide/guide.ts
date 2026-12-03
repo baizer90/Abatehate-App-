@@ -58,6 +58,14 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Fotos und Werke sehen andere erst, wenn das Team sie freigegeben hat. Dein Satz erscheint sofort, wenn er unauffällig ist.',
     ],
   },
+  'leute-finden': {
+    titel: 'Leute finden',
+    text: [
+      'Hier findest du andere über ihr Pseudonym. Echte Namen und E-Mail-Adressen sieht niemand.',
+      'Auf einem Profil siehst du nur, was die Person für alle sichtbar gemacht hat. Am Anfang ist alles privat.',
+      'Neue Werke sieht man erst, wenn das Team sie freigegeben hat. Stimmt etwas nicht? Auf jedem Profil kannst du es melden.',
+    ],
+  },
   leute: {
     titel: 'Profil ansehen',
     text: [
@@ -205,6 +213,9 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Freigeben oder Ablehnen. Beim Ablehnen bekommt die Person eine kurze Nachricht. Die Textbausteine helfen beim Formulieren.',
       'Zitate und Flip-Sätze sind absichtlich manchmal hart. Schau auf den Zusammenhang: Wer Hass zitiert, um etwas dagegenzusetzen, darf das.',
       'Nichts wird gelöscht. Im Verlauf kannst du jede Entscheidung wieder öffnen. Unter Einstellungen stellst du ein, ob grüne Texte sofort online gehen.',
+      'Widerspruch: Wer abgelehnt wurde, kann einmal widersprechen. Den Widerspruch entscheidet eine andere Person aus dem Team als die, die zuerst entschieden hat (Vier-Augen-Prinzip).',
+      'Unter jedem Fall kannst du eine Notiz fürs Team schreiben. Die Person selbst sieht sie nie.',
+      'Die Wortliste pflegst du unter Einstellungen: Wörter hinzufügen oder abschalten. Dort steht auch der Schalter für die automatische Bildfreigabe.',
     ],
   },
   backstage: {

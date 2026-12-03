@@ -13,13 +13,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
-import { zuModerationsEintrag, zuVerlauf, type ModerationJson, type VerlaufZeile } from './moderation-hilfen';
+import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
-  AnmeldeErgebnis, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau,
+  AnmeldeErgebnis, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
@@ -631,7 +631,22 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (!uid) return beispiele;
       const zeilen = pruef(await db.from('moderation_nachrichten').select('id, text, gelesen, erstellt').eq('person', uid)
         .order('erstellt', { ascending: false }).limit(20)) as { id: string; text: string; gelesen: boolean; erstellt: string }[];
-      return [...zeilen.map((z): Nachricht => ({ id: z.id, von: 'Moderation', zeit: z.erstellt, text: z.text, neu: !z.gelesen })), ...beispiele];
+      // Widerspruch möglich? (Spalte art kommt mit Teil 7. Fehlt sie noch, geht es ohne.)
+      const ziele = new Map<string, string | null>();
+      const gesendet = new Set<string>();
+      try {
+        const mitArt = pruef(await db.from('moderation_nachrichten').select('id, art').eq('person', uid)
+          .order('erstellt', { ascending: false }).limit(20)) as { id: string; art: string | null }[];
+        for (const z of mitArt) ziele.set(z.id, z.art);
+        const ws = pruef(await db.from('moderation_widersprueche').select('nachricht_id').eq('person', uid)) as { nachricht_id: string }[];
+        for (const w of ws) gesendet.add(w.nachricht_id);
+      } catch { /* Teil 7 noch nicht eingerichtet */ }
+      return [...zeilen.map((z): Nachricht => {
+        const art = ziele.get(z.id);
+        const n: Nachricht = { id: z.id, von: 'Moderation', zeit: z.erstellt, text: z.text, neu: !z.gelesen };
+        if (art && art !== 'widerspruch') n.widerspruch = gesendet.has(z.id) ? 'gesendet' : 'moeglich';
+        return n;
+      }), ...beispiele];
     }, async () => beispiele);
   }
 
@@ -641,6 +656,22 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const uid = await this.uid(db);
       if (uid) pruef(await db.from('moderation_nachrichten').update({ gelesen: true }).eq('person', uid).eq('gelesen', false));
     }, async () => undefined);
+  }
+
+  override async widersprechen(nachrichtId: string, text: string): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.rpc('moderation_widersprechen', { p_nachricht: nachrichtId, p_text: text.trim().slice(0, 600) }));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async leuteSuchen(text: string): Promise<string[]> {
+    if (text.trim().length < 2) return [];
+    return this.mit(async (db) => {
+      const zeilen = (pruef(await db.rpc('leute_suchen', { p_text: text.trim().slice(0, 40) })) ?? []) as { pseudonym: string }[];
+      // Beispiel-Leute (aus Galerie und Forum) dazu, solange es noch wenige echte gibt
+      const beispiele = await super.leuteSuchen(text);
+      return [...new Set([...zeilen.map((z) => z.pseudonym), ...beispiele])].slice(0, 20);
+    }, () => super.leuteSuchen(text));
   }
 
   // ---------- Moderation (die Datenbank prüft selbst, ob man im Team ist) ----------
@@ -654,13 +685,28 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async moderationListe(): Promise<ModerationsEintrag[]> {
     return this.mit(async (db) => {
       const liste = (pruef(await db.rpc('moderation_liste')) ?? []) as ModerationJson[];
-      const fotos = await this.fotoUrls(db, liste.map((e) => e.pfad));
-      return liste.map((e) => zuModerationsEintrag(e, (p) => fotos.get(p) ?? ''));
+      // Widersprüche und Notizen kommen mit Teil 7. Fehlt der noch, geht es ohne.
+      let widersprueche: ModerationJson[] = [];
+      let notizen: NotizJson[] = [];
+      try {
+        widersprueche = (pruef(await db.rpc('moderation_widersprueche_liste')) ?? []) as ModerationJson[];
+        notizen = (pruef(await db.rpc('moderation_notizen_liste')) ?? []) as NotizJson[];
+      } catch { /* Teil 7 noch nicht eingerichtet */ }
+      const alle = [...liste, ...widersprueche];
+      const fotos = await this.fotoUrls(db, alle.map((e) => e.pfad));
+      const rang = (e: ModerationsEintrag) => (e.ampel === 'rot' ? 0 : e.ampel === 'gelb' ? 1 : 2);
+      return notizenZuordnen(alle.map((e) => zuModerationsEintrag(e, (p) => fotos.get(p) ?? '')), notizen)
+        .sort((a, b) => rang(a) - rang(b) || a.zeit.localeCompare(b.zeit));
     }, () => super.moderationListe());
   }
 
   override async moderationEntscheiden(art: ModerationsArt, id: string, entscheidung: Entscheidung, begruendung?: string): Promise<void> {
     return this.mit(async (db) => {
+      if (art === 'widerspruch') {
+        if (entscheidung === 'wieder-oeffnen') pruef(await db.rpc('moderation_widerspruch_oeffnen', { p_id: id }));
+        else pruef(await db.rpc('moderation_widerspruch_entscheiden', { p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));
+        return;
+      }
       pruef(await db.rpc('moderation_entscheiden', { p_art: art, p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));
     }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }
@@ -682,6 +728,54 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async moderationModusSetzen(modus: ModerationsModus): Promise<void> {
     return this.mit(async (db) => {
       pruef(await db.from('moderation_einstellungen').update({ modus }).eq('id', 1));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async moderationNotiz(art: ModerationsArt, id: string, text: string): Promise<void> {
+    const t = text.trim().slice(0, 500);
+    if (!t) return;
+    return this.mit(async (db) => {
+      pruef(await db.from('moderation_notizen').insert({ art, ziel_id: id.slice(0, 80), text: t }));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async wortliste(): Promise<WortEintrag[]> {
+    return this.mit(async (db) => {
+      return pruef(await db.from('filter_woerter').select('id, muster, art, grund, stufe, aktiv')
+        .order('aktiv', { ascending: false }).order('muster')) as WortEintrag[];
+    }, () => super.wortliste());
+  }
+
+  override async wortHinzufuegen(wort: Omit<WortEintrag, 'id' | 'aktiv'>): Promise<void> {
+    const muster = wort.muster.trim().toLowerCase().slice(0, 80);
+    if (muster.length < 2) throw new Error('Bitte mindestens 2 Zeichen.');
+    return this.mit(async (db) => {
+      const antwort = await db.from('filter_woerter').insert({ muster, art: wort.art, grund: wort.grund, stufe: wort.stufe });
+      if (antwort.error?.code === '23505') throw new Error('Dieses Wort steht schon in der Liste.');
+      pruef(antwort);
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async wortAktiv(id: string, aktiv: boolean): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.from('filter_woerter').update({ aktiv }).eq('id', id));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async moderationBilderAuto(): Promise<boolean> {
+    return this.mit(async (db) => {
+      try {
+        const z = pruef(await db.from('moderation_einstellungen').select('bilder_auto').eq('id', 1).maybeSingle()) as { bilder_auto: boolean } | null;
+        return !!z?.bilder_auto;
+      } catch {
+        return false; // Teil 7 noch nicht eingerichtet
+      }
+    }, () => super.moderationBilderAuto());
+  }
+
+  override async moderationBilderAutoSetzen(an: boolean): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.from('moderation_einstellungen').update({ bilder_auto: an }).eq('id', 1));
     }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }
 

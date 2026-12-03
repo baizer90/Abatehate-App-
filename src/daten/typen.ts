@@ -145,6 +145,8 @@ export interface Nachricht {
   zeit: string;
   text: string;
   neu: boolean;
+  /** Nur Nachrichten der Moderation nach einer Ablehnung: Man kann einmal widersprechen. */
+  widerspruch?: 'moeglich' | 'gesendet';
 }
 
 export interface Einladung {
@@ -296,7 +298,7 @@ export type FragebogenAntworten = Record<string, string | string[]>;
 export type AmpelStufe = 'gruen' | 'gelb' | 'rot';
 
 /** Was in der Warteschlange liegt. */
-export type ModerationsArt = 'beitrag' | 'thema' | 'satz' | 'werk' | 'sticker' | 'profil-satz' | 'profil-foto' | 'titel-foto' | 'meldung';
+export type ModerationsArt = 'beitrag' | 'thema' | 'satz' | 'werk' | 'sticker' | 'profil-satz' | 'profil-foto' | 'titel-foto' | 'meldung' | 'widerspruch';
 
 /** Freigeben/Ablehnen; bei Meldungen: erledigt (alles in Ordnung) oder zurückziehen (wieder unsichtbar). */
 export type Entscheidung = 'freigeben' | 'ablehnen' | 'wieder-oeffnen' | 'erledigt' | 'zurueckziehen';
@@ -320,6 +322,27 @@ export interface ModerationsEintrag {
   link?: string;
   /** Nur bei Meldungen: was gemeldet wurde, Grund und Anmerkung der meldenden Person. */
   meldung?: { was: string; zielId: string; grund?: MeldeGrund; anmerkung?: string };
+  /** Nur bei Widersprüchen: was die Person schreibt und worum es ging. */
+  widerspruch?: { text: string; zielArt: string; zielId: string; selbstEntschieden: boolean };
+  /** Interne Notizen des Teams zu diesem Fall (sieht nur das Team). */
+  notizen?: Notiz[];
+}
+
+/** Interne Notiz zu einem Fall (nur Team). */
+export interface Notiz {
+  text: string;
+  von?: string;
+  zeit: string;
+}
+
+/** Ein Eintrag der Wortliste, wie das Team ihn in der App pflegt. */
+export interface WortEintrag {
+  id: string;
+  muster: string;
+  art: 'wort' | 'teil';
+  grund: 'beleidigung' | 'abwertung' | 'drohung' | 'ns' | 'sexuell' | 'krise';
+  stufe: 'gelb' | 'rot';
+  aktiv: boolean;
 }
 
 export interface VerlaufEintrag {

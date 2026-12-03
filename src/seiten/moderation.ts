@@ -3,8 +3,8 @@
 // Freigeben oder Ablehnen mit kurzer Begründung an die Person. Nichts wird gelöscht:
 // Im Verlauf lässt sich jede Entscheidung wieder öffnen.
 import { daten } from '../daten';
-import { ampel, GRUND, gruendeText } from '../daten/ampel';
-import type { AmpelStufe, Entscheidung, ModerationsEintrag, ModerationsModus, VerlaufEintrag } from '../daten/typen';
+import { ampel, GRUND, gruendeText, type FilterWort } from '../daten/ampel';
+import type { AmpelStufe, Entscheidung, ModerationsEintrag, ModerationsModus, VerlaufEintrag, WortEintrag } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
 import { leer } from '../ui/leer';
@@ -30,6 +30,16 @@ export const BAUSTEINE = [
   'Bitte keine Links nach draußen.',
 ];
 
+/** Gründe der Wortliste in einfacher Sprache (für die Auswahl beim Hinzufügen). */
+const WORT_GRUND: Record<WortEintrag['grund'], string> = {
+  beleidigung: 'Beleidigung',
+  abwertung: 'Abwertung einer Gruppe',
+  drohung: 'Drohung oder Gewalt',
+  ns: 'NS-Parole',
+  sexuell: 'sexuelle Gewalt',
+  krise: 'Krise (Hilfe anbieten)',
+};
+
 const ENTSCHEIDUNG_TEXT: Record<Entscheidung, string> = {
   freigeben: 'freigegeben',
   ablehnen: 'abgelehnt',
@@ -46,22 +56,25 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
   }
   let ansicht: Ansicht = p.ansicht === 'verlauf' || p.ansicht === 'einstellungen' ? p.ansicht : 'liste';
   let filter: Filter = 'alle';
+  let wortSuche = '';
 
+  let woerter: WortEintrag[] = [];
   const zeigen = async (): Promise<void> => {
     let inhalt = '';
     let liste: ModerationsEintrag[] = [];
     let verlauf: VerlaufEintrag[] = [];
     let modus: ModerationsModus = 'gruen-sofort';
+    let bilderAuto = false;
     try {
       if (ansicht === 'liste') liste = await daten.moderationListe();
       if (ansicht === 'verlauf') verlauf = await daten.moderationVerlauf();
-      if (ansicht === 'einstellungen') modus = await daten.moderationModus();
+      if (ansicht === 'einstellungen') [modus, bilderAuto, woerter] = await Promise.all([daten.moderationModus(), daten.moderationBilderAuto(), daten.wortliste()]);
     } catch (e) {
       meldung((e as Error).message);
     }
     if (ansicht === 'liste') inhalt = listeHtml(liste, filter);
     if (ansicht === 'verlauf') inhalt = verlaufHtml(verlauf);
-    if (ansicht === 'einstellungen') inhalt = einstellungenHtml(modus);
+    if (ansicht === 'einstellungen') inhalt = einstellungenHtml(modus, bilderAuto, woerter, wortSuche);
     const reiter = (a: Ansicht, t: string) => `<button class="chip" aria-pressed="${ansicht === a}" data-ansicht="${a}">${t}</button>`;
     el.innerHTML = `
       <div class="seite schmal moderation">
@@ -102,8 +115,23 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
       karte.querySelectorAll<HTMLButtonElement>('[data-entscheidung]').forEach((b) => b.addEventListener('click', () => {
         const was = b.dataset.entscheidung as Entscheidung;
         b.disabled = true;
-        void entscheiden(e, was, feld?.value, `${e.art === 'meldung' ? 'Meldung' : 'Eintrag'} ${ENTSCHEIDUNG_TEXT[was]}. Rückgängig im Verlauf.`);
+        const wer = e.art === 'meldung' ? 'Meldung' : e.art === 'widerspruch' ? 'Widerspruch' : 'Eintrag';
+        const text = e.art === 'widerspruch' ? `Widerspruch ${was === 'freigeben' ? 'stattgegeben' : 'abgelehnt'}. Die Person bekommt eine Nachricht.` : `${wer} ${ENTSCHEIDUNG_TEXT[was]}. Rückgängig im Verlauf.`;
+        void entscheiden(e, was, feld?.value, text);
       }));
+      karte.querySelector<HTMLFormElement>('[data-notiz]')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const f = ev.currentTarget as HTMLFormElement;
+        const t = (f.elements.namedItem('notiz') as HTMLTextAreaElement).value;
+        if (!t.trim()) return;
+        try {
+          await daten.moderationNotiz(e.art, e.id, t);
+          meldung('Notiz gespeichert. Nur das Team sieht sie.');
+          await zeigen();
+        } catch (f2) {
+          meldung((f2 as Error).message);
+        }
+      });
     });
     // Alle grünen Texte auf einmal freigeben (Bilder schaut man sich immer einzeln an)
     el.querySelector<HTMLButtonElement>('[data-alle-gruenen]')?.addEventListener('click', async (ev) => {
@@ -133,9 +161,51 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
         meldung((f as Error).message);
       }
     }));
+    el.querySelector<HTMLInputElement>('[data-bilder-auto]')?.addEventListener('change', async (ev) => {
+      const an = (ev.currentTarget as HTMLInputElement).checked;
+      try {
+        await daten.moderationBilderAutoSetzen(an);
+        meldung(an ? 'Gespeichert. Grüne Bilder gehen automatisch online, sobald die Bildprüfung eingerichtet ist.' : 'Gespeichert. Jedes Bild prüft ein Mensch.');
+      } catch (f) {
+        meldung((f as Error).message);
+        await zeigen();
+      }
+    });
+    el.querySelector<HTMLFormElement>('[data-wort-neu]')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = ev.currentTarget as HTMLFormElement;
+      const wert = (n: string) => (f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement).value;
+      try {
+        await daten.wortHinzufuegen({ muster: wert('muster'), art: wert('art') as WortEintrag['art'], grund: wert('grund') as WortEintrag['grund'], stufe: wert('stufe') as WortEintrag['stufe'] });
+        meldung('Wort hinzugefügt. Es gilt ab sofort für neue Texte.');
+        await zeigen();
+      } catch (f2) {
+        meldung((f2 as Error).message);
+      }
+    });
+    const suche = el.querySelector<HTMLInputElement>('[data-wort-suche]');
+    suche?.addEventListener('input', () => {
+      wortSuche = suche.value;
+      const liste = el.querySelector<HTMLElement>('[data-wortliste]');
+      if (liste) liste.innerHTML = wortZeilen(woerter, wortSuche);
+    });
+    el.querySelector<HTMLElement>('[data-wortliste]')?.addEventListener('click', async (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-wort]');
+      if (!b) return;
+      const w = woerter.find((x) => x.id === b.dataset.wort);
+      if (!w) return;
+      try {
+        await daten.wortAktiv(w.id, !w.aktiv);
+        meldung(w.aktiv ? `„${w.muster}“ ist abgeschaltet. Du kannst es jederzeit wieder anschalten.` : `„${w.muster}“ ist wieder an.`);
+        await zeigen();
+      } catch (f) {
+        meldung((f as Error).message);
+      }
+    });
     const probe = el.querySelector<HTMLTextAreaElement>('[data-probe]');
+    const aktiveListe: FilterWort[] = woerter.filter((w) => w.aktiv).map(({ muster, art, grund, stufe }) => ({ muster, art, grund, stufe }));
     probe?.addEventListener('input', () => {
-      const a = ampel(probe.value);
+      const a = ampel(probe.value, 'text', aktiveListe.length ? aktiveListe : undefined);
       el.querySelector<HTMLElement>('[data-probe-ergebnis]')!.innerHTML = probe.value.trim()
         ? `${ampelMarke(a.stufe)} ${a.gruende.length ? esc(gruendeText(a.gruende)) : 'nichts gefunden'}`
         : '';
@@ -178,11 +248,20 @@ function eintragHtml(e: ModerationsEintrag): string {
       ${e.meldung.anmerkung ? `<br>„${esc(e.meldung.anmerkung)}“` : ''}
       <br><span class="klein">Wer gemeldet hat, wird nicht gespeichert.</span></p>` : '';
   const krise = e.gruende.includes('krise') || e.meldung?.grund === 'krise';
+  const w = e.widerspruch;
   const knoepfe = e.art === 'meldung'
     ? `<button class="knopf knopf-zweit" data-entscheidung="erledigt">In Ordnung, erledigt</button>
        <button class="knopf" data-entscheidung="zurueckziehen">Zurückziehen</button>`
-    : `<button class="knopf" data-entscheidung="freigeben">Freigeben</button>
-       <button class="knopf knopf-zweit" data-entscheidung="ablehnen">Ablehnen</button>`;
+    : e.art === 'widerspruch'
+      ? `<button class="knopf" data-entscheidung="freigeben"${w?.selbstEntschieden ? ' disabled' : ''}>Widerspruch stattgeben</button>
+         <button class="knopf knopf-zweit" data-entscheidung="ablehnen"${w?.selbstEntschieden ? ' disabled' : ''}>Es bleibt dabei</button>`
+      : `<button class="knopf" data-entscheidung="freigeben">Freigeben</button>
+         <button class="knopf knopf-zweit" data-entscheidung="ablehnen">Ablehnen</button>`;
+  const widerspruchTeil = w ? `
+    <p class="mod-meldung"><strong>Die Person widerspricht:</strong><br>„${esc(w.text)}“</p>
+    <p class="klein">Abgelehnt war (${esc(WIDERSPRUCH_ART[w.zielArt] ?? w.zielArt)}):</p>
+    ${w.selbstEntschieden ? '<p class="hinweis">Vier-Augen-Prinzip: Du hast zuerst entschieden. Bitte lass eine andere Person aus dem Team entscheiden.</p>' : ''}` : '';
+  const notizen = e.notizen ?? [];
   const gruende = e.gruende.filter((g) => g !== 'gemeldet');
   return `
     <article class="mod-eintrag ampel-rand-${e.ampel}" data-eintrag="${esc(`${e.art}:${e.id}`)}">
@@ -192,6 +271,7 @@ function eintragHtml(e: ModerationsEintrag): string {
       </header>
       ${gruende.length ? `<p class="mod-grund">Warum markiert: ${esc(gruende.map((g) => GRUND[g as keyof typeof GRUND] ?? MELDE_GRUND[g as keyof typeof MELDE_GRUND] ?? g).join(', '))}</p>` : ''}
       ${meldungTeil}
+      ${widerspruchTeil}
       ${e.bild ? `<img class="mod-bild" src="${esc(e.bild)}" alt="${esc(e.text)}">` : ''}
       ${e.audio ? `<audio controls src="${esc(e.audio)}" class="audio-spieler"></audio>` : ''}
       ${e.text ? `<p class="mod-text">${esc(e.text)}</p>` : ''}
@@ -204,8 +284,23 @@ function eintragHtml(e: ModerationsEintrag): string {
           <textarea rows="2" maxlength="300" data-begruendung placeholder="Kurz und freundlich. Bei „Ablehnen“ bekommt die Person diese Nachricht."></textarea></label>
       </details>
       <div class="knopf-reihe">${knoepfe}</div>
+      <details class="mod-begruendung mod-notizen"${notizen.length ? ' open' : ''}>
+        <summary>Notiz fürs Team (sieht nur das Team)</summary>
+        ${notizen.length ? `<ul class="mod-notiz-liste">${notizen.map((n) => `<li>${esc(n.text)}<br><span class="klein">${n.von ? `${esc(n.von)} · ` : ''}${wann(n.zeit)}</span></li>`).join('')}</ul>` : ''}
+        <form data-notiz>
+          <label class="feld"><span class="nur-vorlesen">Notiz</span>
+            <textarea name="notiz" rows="2" maxlength="500" placeholder="z. B. Mit der Person per Nachricht gesprochen. Oder: Zweite Meinung von Kim eingeholt."></textarea></label>
+          <button class="knopf knopf-zweit" type="submit">Notiz speichern</button>
+        </form>
+      </details>
     </article>`;
 }
+
+/** Worum es beim Widerspruch ging, in einfacher Sprache. */
+const WIDERSPRUCH_ART: Record<string, string> = {
+  beitrag: 'Forum-Beitrag', thema: 'neues Forum-Thema', satz: 'Satz-Vorschlag für Flip', werk: 'geteiltes Werk', sticker: 'Sticker',
+  'profil-satz': 'Satz im Profil', 'profil-foto': 'Profilfoto', 'titel-foto': 'Titelbild', meldung: 'nach einer Meldung zurückgezogen',
+};
 
 function verlaufHtml(v: VerlaufEintrag[]): string {
   if (!v.length) return leer('forum', 'Noch keine Entscheidungen. Hier steht später alles, was freigegeben, abgelehnt oder erledigt wurde.');
@@ -222,7 +317,20 @@ function verlaufHtml(v: VerlaufEintrag[]): string {
     </ul>`;
 }
 
-function einstellungenHtml(modus: ModerationsModus): string {
+/** Zeilen der Wortliste (gefiltert nach Suche). Abgeschaltete Wörter grau, mit Knopf zum Anschalten. */
+export function wortZeilen(woerter: WortEintrag[], suche: string): string {
+  const s = suche.trim().toLowerCase();
+  const sichtbar = woerter.filter((w) => !s || w.muster.includes(s) || WORT_GRUND[w.grund].toLowerCase().includes(s));
+  if (!sichtbar.length) return '<li class="klein">Kein Wort gefunden.</li>';
+  return sichtbar.slice(0, 200).map((w) => `
+    <li class="${w.aktiv ? '' : 'aus'}">
+      <span><strong>${esc(w.muster)}</strong> <span class="klein">${w.art === 'teil' ? 'auch als Teil' : 'ganzes Wort'} · ${esc(WORT_GRUND[w.grund])}</span></span>
+      <span class="ampel-marke ampel-${w.stufe}">${w.stufe === 'rot' ? 'Rot' : 'Gelb'}</span>
+      <button class="knopf-text" data-wort="${esc(w.id)}">${w.aktiv ? 'Abschalten' : 'Anschalten'}</button>
+    </li>`).join('');
+}
+
+function einstellungenHtml(modus: ModerationsModus, bilderAuto: boolean, woerter: WortEintrag[], suche: string): string {
   const option = (m: ModerationsModus, titel: string, text: string) => `
     <button class="sicht-option mod-modus" aria-pressed="${modus === m}" data-modus="${m}">
       <strong>${titel}</strong><small>${text}</small>
@@ -233,12 +341,28 @@ function einstellungenHtml(modus: ModerationsModus): string {
       ${option('alles-pruefen', 'Alles prüfen', 'Jeder Beitrag wartet, bis jemand aus dem Team ihn freigibt. Sicher, aber langsamer.')}
       ${option('gruen-sofort', 'Grün sofort online', 'Unauffällige Forum-Antworten und Profil-Sätze ohne Bild gehen sofort online. Gelb, Rot, Bilder, neue Themen und Flip-Sätze prüft weiter ein Mensch.')}
     </div>
+    <h2>Bilder</h2>
+    <label class="mod-schalter"><input type="checkbox" data-bilder-auto${bilderAuto ? ' checked' : ''}>
+      <span><strong>Bilder automatisch freigeben, wenn die Bildprüfung grün ist</strong>
+      <small>Eine Bildprüfung in der EU schaut auf jedes geteilte Bild. Ist das Bild unauffällig und der Titel grün, geht es sofort online und steht im Verlauf (dort kannst du es zurückziehen).
+      Alles andere wartet hier. Gelöscht wird nie etwas. Klänge, Stimmen und Profilfotos prüft immer ein Mensch.
+      Wirkt erst, wenn die Bildprüfung eingerichtet ist (Anleitung, Abschnitt „KI-Prüfung“). Bis dahin prüft ein Mensch jedes Bild.</small></span>
+    </label>
     <h2>Ampel ausprobieren</h2>
     <label class="feld"><span>Schreib einen Satz, und sieh, was die Ampel sagt</span>
       <textarea rows="2" maxlength="300" data-probe placeholder="z. B. Du bist so ein 1d10t"></textarea></label>
     <p data-probe-ergebnis aria-live="polite"></p>
     <h2>Wortliste</h2>
-    <p>Die Wörter stehen in Supabase in der Tabelle <strong>filter_woerter</strong> (Table Editor).
-      „wort“ heißt ganzes Wort, „teil“ auch als Teil eines Wortes. Leetspeak (1d10t), Sternchen und Abstände (i d i o t) erkennt die Ampel von selbst.</p>
+    <p class="klein">Neue Wörter gelten sofort für neue Texte. „Ganzes Wort“ passt nur auf das Wort selbst, „auch als Teil“ auch in längeren Wörtern (Vorsicht: mehr Fehlalarme).
+      Leetspeak (1d10t), Sternchen und Abstände (i d i o t) erkennt die Ampel von selbst. Wörter werden nicht gelöscht, nur abgeschaltet.</p>
+    <form class="mod-wort-neu" data-wort-neu>
+      <label class="feld"><span>Wort oder Wortgruppe</span><input name="muster" required minlength="2" maxlength="80" autocomplete="off" placeholder="z. B. lauch"></label>
+      <label class="feld"><span>Wie</span><select name="art"><option value="wort">ganzes Wort</option><option value="teil">auch als Teil</option></select></label>
+      <label class="feld"><span>Warum</span><select name="grund">${Object.entries(WORT_GRUND).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label class="feld"><span>Ampel</span><select name="stufe"><option value="gelb">Gelb (genauer hinsehen)</option><option value="rot">Rot (zurückhalten)</option></select></label>
+      <button class="knopf" type="submit">Hinzufügen</button>
+    </form>
+    <label class="feld"><span>In der Liste suchen</span><input type="search" data-wort-suche value="${esc(suche)}" placeholder="Wort oder Grund"></label>
+    <ul class="mod-wortliste" data-wortliste>${wortZeilen(woerter, suche)}</ul>
     <p class="klein">Zitate in Anführungszeichen und Flip-Sätze werden nie rot, höchstens gelb. Eine KI-Prüfung ist vorbereitet, aber noch aus (erst Datenschutz prüfen).</p>`;
 }

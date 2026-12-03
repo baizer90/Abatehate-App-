@@ -8,6 +8,7 @@ import type { WerkVorschau } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, wann } from '../ui/hilfen';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
+import { zeichenAvatar } from '../ui/zeichen';
 
 function werkKachel(w: WerkVorschau): string {
   return `
@@ -35,6 +36,51 @@ export async function discoverSeite(el: HTMLElement): Promise<void> {
         </ul>
       </section>
     </div>`;
+}
+
+/**
+ * Leute finden: Suche nach Pseudonym. Man sieht nur Pseudonym und Zeichen,
+ * auf dem Profil nur, was die Person selbst sichtbar gemacht hat (Voreinstellung privat).
+ */
+export async function leuteFindenSeite(el: HTMLElement, p: Params = {}): Promise<void> {
+  el.innerHTML = `
+    <div class="seite schmal">
+      ${discoverNav('leute')}
+      <h1 class="seiten-titel">Leute finden</h1>
+      <p class="einleitung">Such nach einem Pseudonym. Auf dem Profil siehst du nur, was die Person für alle sichtbar gemacht hat.</p>
+      <form class="feld-zeile" data-leute-suche role="search">
+        <input type="search" name="q" minlength="2" maxlength="40" autocomplete="off" placeholder="Pseudonym, z. B. Kranich" aria-label="Pseudonym" value="${esc(p.q ?? '')}">
+        <button class="knopf" type="submit">Suchen</button>
+      </form>
+      <ul class="leute-liste" data-leute aria-live="polite"></ul>
+    </div>`;
+  const form = el.querySelector<HTMLFormElement>('[data-leute-suche]')!;
+  const feld = form.querySelector<HTMLInputElement>('input')!;
+  const ziel = el.querySelector<HTMLElement>('[data-leute]')!;
+  let zaehler = 0;
+  const suchen = async () => {
+    const text = feld.value.trim();
+    const nr = ++zaehler;
+    if (text.length < 2) {
+      ziel.innerHTML = text ? '<li class="klein">Bitte mindestens 2 Zeichen.</li>' : '';
+      return;
+    }
+    const namen = await daten.leuteSuchen(text);
+    if (nr !== zaehler) return; // inzwischen weitergetippt
+    ziel.innerHTML = namen.length
+      ? namen.map((n) => `<li><a class="leute-treffer" href="${leuteLink(n)}">${zeichenAvatar(n)}<strong>${esc(n)}</strong></a></li>`).join('')
+      : `<li>${leer('forum', 'Niemand gefunden. Vielleicht anders geschrieben?')}</li>`;
+  };
+  let warten: ReturnType<typeof setTimeout> | undefined;
+  feld.addEventListener('input', () => {
+    clearTimeout(warten);
+    warten = setTimeout(() => void suchen(), 300);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void suchen();
+  });
+  if (feld.value) void suchen();
 }
 
 export async function remixSeite(el: HTMLElement): Promise<void> {

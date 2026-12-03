@@ -6,11 +6,11 @@
 import type { Datenquelle } from './datenquelle';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
-  Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
+  Nachricht, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
-import { ampel } from './ampel';
+import { ampel, WORTLISTE } from './ampel';
 import { nurBeispieldaten } from './konfig';
-import { beispielMeldung, beispielWarteschlange } from './moderation-beispiel';
+import { beispielMeldung, beispielWarteschlange, beispielWiderspruch } from './moderation-beispiel';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
 import { beispielProfile, beispielSticker, beispielTandems } from './profil-beispiel';
 import {
@@ -36,6 +36,14 @@ interface ModerationsSpeicher {
   modus: ModerationsModus;
   meldungen: { id: string; was: string; zielId: string; grund?: MeldeGrund; anmerkung?: string; zeit: string }[];
   nachrichten: Nachricht[];
+  /** Worum ging es bei einer Nachricht der Moderation? (für den Widerspruch) */
+  nachrichtZiel: Record<string, { art: ModerationsArt; id: string; vorschau: string }>;
+  widersprueche: { id: string; nachrichtId: string; art: ModerationsArt; zielId: string; text: string; vorschau: string; zeit: string; status: 'offen' | 'entschieden' }[];
+  notizen: Record<string, Notiz[]>;
+  /** Neue Wörter (dazu kommt die feste Liste aus ampel.ts) und abgeschaltete Wörter. */
+  woerter: WortEintrag[];
+  aus: string[];
+  bilderAuto: boolean;
 }
 
 /** Zeitpunkt vor x Stunden als ISO-Text. */
@@ -332,8 +340,10 @@ export class BeispielDatenquelle implements Datenquelle {
   }
   async nachrichten(): Promise<Nachricht[]> {
     const t = this.uhr();
+    const m = this.mod();
     return [
-      ...this.mod().nachrichten,
+      ...m.nachrichten.map((n): Nachricht => (m.nachrichtZiel[n.id]
+        ? { ...n, widerspruch: m.widersprueche.some((w) => w.nachrichtId === n.id) ? 'gesendet' : 'moeglich' } : n)),
       { id: 'n1', von: 'Kranich42', zeit: vor(1, t), text: 'Danke für dein Remix! Darf ich ihn in unserer Gruppe zeigen?', neu: true },
       { id: 'n2', von: 'Moderation', zeit: vor(20, t), text: 'Dein Gegenbild ist jetzt in der Flip-Galerie zu sehen.', neu: true },
       { id: 'n3', von: 'Funkenflug', zeit: vor(70, t), text: 'Sehen wir uns Donnerstag im Jugendzentrum?', neu: false },
@@ -372,11 +382,40 @@ export class BeispielDatenquelle implements Datenquelle {
     m.nachrichten = m.nachrichten.map((n) => ({ ...n, neu: false }));
     this.schreib(SCHLUESSEL.moderation, m);
   }
+  async widersprechen(nachrichtId: string, text: string): Promise<void> {
+    const m = this.mod();
+    const ziel = m.nachrichtZiel[nachrichtId];
+    const t = text.trim().slice(0, 600);
+    if (!t) throw new Error('Bitte schreib kurz, warum du widersprichst.');
+    if (!ziel) throw new Error('Zu dieser Nachricht ist kein Widerspruch möglich.');
+    if (m.widersprueche.some((w) => w.nachrichtId === nachrichtId)) throw new Error('Du hast schon widersprochen. Jemand aus dem Team schaut es sich an.');
+    m.widersprueche.push({ id: `ws-${Date.now().toString(36)}`, nachrichtId, art: ziel.art, zielId: ziel.id, text: t, vorschau: ziel.vorschau,
+      zeit: new Date(this.uhr()).toISOString(), status: 'offen' });
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+  async leuteSuchen(text: string): Promise<string[]> {
+    const such = text.trim().toLowerCase();
+    if (such.length < 2) return [];
+    const jetzt = this.uhr();
+    const namen = new Set<string>([
+      ...Object.values(beispielProfile(jetzt)).map((p) => p.pseudonym),
+      ...oeffentlicheWerke(jetzt).map((w) => w.pseudonym),
+      ...this.forumAlles().beitraege.filter((b) => !b.team).map((b) => b.pseudonym),
+    ]);
+    const ich = (await this.profil())?.pseudonym;
+    if (ich) namen.add(ich);
+    return [...namen].filter((n) => n.toLowerCase().includes(such))
+      .sort((a, b) => Number(b.toLowerCase().startsWith(such)) - Number(a.toLowerCase().startsWith(such)) || a.localeCompare(b, 'de'))
+      .slice(0, 20);
+  }
 
   // ---------- Moderation (Beispiel: zum Ausprobieren mit ?beispiel&team) ----------
   protected mod(): ModerationsSpeicher {
     const m = this.lies<Partial<ModerationsSpeicher>>(SCHLUESSEL.moderation, {});
-    return { entschieden: {}, verlauf: [], modus: 'gruen-sofort', meldungen: [], nachrichten: [], ...m };
+    return {
+      entschieden: {}, verlauf: [], modus: 'gruen-sofort', meldungen: [], nachrichten: [], nachrichtZiel: {}, widersprueche: [],
+      notizen: {}, woerter: [], aus: [], bilderAuto: false, ...m,
+    };
   }
   async istTeam(): Promise<boolean> {
     try {
@@ -416,8 +455,14 @@ export class BeispielDatenquelle implements Datenquelle {
       meldung: { was: x.was, zielId: x.zielId, grund: x.grund, anmerkung: x.anmerkung },
     }))];
     const rang = (e: ModerationsEintrag) => (e.ampel === 'rot' ? 0 : e.ampel === 'gelb' ? 1 : 2);
-    return [...beispielWarteschlange(jetzt), ...eigene, ...meldungen]
+    const widersprueche: ModerationsEintrag[] = [beispielWiderspruch(jetzt), ...m.widersprueche.filter((w) => w.status === 'offen').map((w): ModerationsEintrag => ({
+      art: 'widerspruch', id: w.id, text: w.vorschau, pseudonym: ich, zeit: w.zeit, ampel: 'gelb', gruende: [], ort: 'Widerspruch',
+      // Auf einem Gerät gibt es nur eine Person: Im Beispiel darf man trotzdem entscheiden (zum Ausprobieren).
+      widerspruch: { text: w.text, zielArt: w.art, zielId: w.zielId, selbstEntschieden: false },
+    }))];
+    return [...beispielWarteschlange(jetzt), ...eigene, ...meldungen, ...widersprueche]
       .filter((e) => !m.entschieden[`${e.art}:${e.id}`])
+      .map((e) => (m.notizen[`${e.art}:${e.id}`] ? { ...e, notizen: m.notizen[`${e.art}:${e.id}`] } : e))
       .sort((a, b) => rang(a) - rang(b) || a.zeit.localeCompare(b.zeit))
       .slice(0, 60);
   }
@@ -428,6 +473,17 @@ export class BeispielDatenquelle implements Datenquelle {
     const schluessel = `${art}:${id}`;
     if (entscheidung === 'wieder-oeffnen') delete m.entschieden[schluessel];
     else m.entschieden[schluessel] = entscheidung;
+    if (art === 'widerspruch') {
+      const w = m.widersprueche.find((x) => x.id === id);
+      if (w) {
+        w.status = entscheidung === 'wieder-oeffnen' ? 'offen' : 'entschieden';
+        if (entscheidung === 'freigeben') delete m.entschieden[`${w.art}:${w.zielId}`]; // Beispiel: zurück, damit man es freigeben kann
+        if (entscheidung !== 'wieder-oeffnen') {
+          m.nachrichten.unshift({ id: `mod-${Date.now().toString(36)}-w`, von: 'Moderation', zeit: new Date(this.uhr()).toISOString(), neu: true,
+            text: `Wir haben uns deinen Widerspruch noch einmal angesehen (eine zweite Person aus dem Team). ${entscheidung === 'freigeben' ? 'Du hast recht.' : 'Es bleibt leider dabei.'}${begruendung?.trim() ? ` ${begruendung.trim().slice(0, 300)}` : ''}` });
+        }
+      }
+    }
     const begr = begruendung?.trim().slice(0, 300) || undefined;
     m.verlauf.unshift({ id: `v-${Date.now().toString(36)}`, art, zielId: id, entscheidung, begruendung: begr, ampel: eintrag?.ampel,
       gruende: eintrag?.gruende ?? [], vorschau: eintrag?.text.slice(0, 200), zeit: new Date(this.uhr()).toISOString() });
@@ -435,9 +491,11 @@ export class BeispielDatenquelle implements Datenquelle {
     // Eigene Inhalte auf diesem Gerät: Status übernehmen, bei Ablehnung eine Nachricht schicken
     const ich = (await this.profil())?.pseudonym;
     if (eintrag?.pseudonym && eintrag.pseudonym === ich) {
-      if (entscheidung === 'ablehnen') {
-        m.nachrichten.unshift({ id: `mod-${Date.now().toString(36)}`, von: 'Moderation', zeit: new Date(this.uhr()).toISOString(), neu: true,
-          text: `„${eintrag.text.slice(0, 80)}“ ist nicht sichtbar. Grund: ${begr ?? 'Es passt nicht zu unseren Hausregeln.'} Du kannst es gern noch einmal anders sagen, zum Beispiel mit Echo.` });
+      if (entscheidung === 'ablehnen' && art !== 'widerspruch') {
+        const nid = `mod-${Date.now().toString(36)}`;
+        m.nachrichten.unshift({ id: nid, von: 'Moderation', zeit: new Date(this.uhr()).toISOString(), neu: true,
+          text: `„${eintrag.text.slice(0, 80)}“ ist nicht sichtbar. Grund: ${begr ?? 'Es passt nicht zu unseren Hausregeln.'} Du kannst es gern noch einmal anders sagen, zum Beispiel mit Echo. Findest du das falsch? Du kannst einmal widersprechen.` });
+        m.nachrichtZiel[nid] = { art, id, vorschau: eintrag.text.slice(0, 200) };
       }
       if (entscheidung === 'freigeben') this.eigenesFreigeben(art, id);
     }
@@ -470,6 +528,44 @@ export class BeispielDatenquelle implements Datenquelle {
   async moderationModusSetzen(modus: ModerationsModus): Promise<void> {
     const m = this.mod();
     m.modus = modus;
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+  async moderationNotiz(art: ModerationsArt, id: string, text: string): Promise<void> {
+    if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');
+    const t = text.trim().slice(0, 500);
+    if (!t) return;
+    const m = this.mod();
+    const k = `${art}:${id}`;
+    m.notizen[k] = [...(m.notizen[k] ?? []), { text: t, von: (await this.profil())?.pseudonym, zeit: new Date(this.uhr()).toISOString() }];
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+  async wortliste(): Promise<WortEintrag[]> {
+    const m = this.mod();
+    const fest = WORTLISTE.map((w, i): WortEintrag => ({ id: `fest-${i}`, ...w, aktiv: true }));
+    return [...m.woerter, ...fest].map((w) => ({ ...w, aktiv: !m.aus.includes(w.id) }));
+  }
+  async wortHinzufuegen(wort: Omit<WortEintrag, 'id' | 'aktiv'>): Promise<void> {
+    if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');
+    const muster = wort.muster.trim().toLowerCase().slice(0, 80);
+    if (muster.length < 2) throw new Error('Bitte mindestens 2 Zeichen.');
+    const m = this.mod();
+    if ((await this.wortliste()).some((w) => w.muster === muster && w.art === wort.art)) throw new Error('Dieses Wort steht schon in der Liste.');
+    m.woerter.unshift({ ...wort, muster, id: `neu-${Date.now().toString(36)}`, aktiv: true });
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+  async wortAktiv(id: string, aktiv: boolean): Promise<void> {
+    if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');
+    const m = this.mod();
+    m.aus = aktiv ? m.aus.filter((x) => x !== id) : [...new Set([...m.aus, id])];
+    this.schreib(SCHLUESSEL.moderation, m);
+  }
+  async moderationBilderAuto(): Promise<boolean> {
+    return this.mod().bilderAuto;
+  }
+  async moderationBilderAutoSetzen(an: boolean): Promise<void> {
+    if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');
+    const m = this.mod();
+    m.bilderAuto = an;
     this.schreib(SCHLUESSEL.moderation, m);
   }
 
