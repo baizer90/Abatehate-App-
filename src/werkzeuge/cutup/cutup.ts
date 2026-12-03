@@ -106,8 +106,6 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <div class="wz-kopf">
         <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
         <span class="wz-name"><strong>${meta.werkzeug === 'flip' ? 'Flip · Gegenbild' : 'CutUp'}</strong>${hilfeKnopfHtml()}</span>
-        <button class="knopf-icon" data-aktion="zurueck" aria-label="Rückgängig" title="Rückgängig">↶</button>
-        <button class="knopf-icon" data-aktion="vor" aria-label="Wiederholen" title="Wiederholen">↷</button>
         <button class="knopf-icon" data-aktion="neu" aria-label="Neu beginnen" title="Neu beginnen">＋</button>
         <button class="knopf" data-aktion="fertig">Fertig</button>
       </div>
@@ -195,6 +193,9 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     const t = gewaehlt();
     const k = (aktion: string, symbol: string, text: string) =>
       `<button class="wz-knopf" data-aktion="${aktion}"><span aria-hidden="true">${symbol}</span>${text}</button>`;
+    // Zurück und Vor immer ganz vorne in der Leiste, wie in allen Werkzeugen (Andy, 03.12.)
+    const verlaufK = `<button class="wz-knopf wz-verlauf" data-aktion="zurueck" aria-label="Rückgängig"><span aria-hidden="true">↶</span>Zurück</button>
+      <button class="wz-knopf wz-verlauf" data-aktion="vor" aria-label="Wiederholen"><span aria-hidden="true">↷</span>Vor</button>`;
     if (modus === 'schneiden') {
       leiste.innerHTML = k('schnitt-ende', '✓', 'Fertig geschnitten');
     } else if (!t) {
@@ -212,10 +213,11 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         k('deckkraft', '◑', 'Deckkraft'), k('doppeln', '⧉', 'Doppeln'), k('loeschen', '🗑', 'Löschen'),
       ].join('');
     }
-    const zurueck = el.querySelector<HTMLButtonElement>('[data-aktion="zurueck"]')!;
-    const vor = el.querySelector<HTMLButtonElement>('[data-aktion="vor"]')!;
-    zurueck.disabled = !verlauf.kannZurueck;
-    vor.disabled = !verlauf.kannVor;
+    if (modus !== 'schneiden') leiste.insertAdjacentHTML('afterbegin', verlaufK);
+    const zurueck = el.querySelector<HTMLButtonElement>('[data-aktion="zurueck"]');
+    const vor = el.querySelector<HTMLButtonElement>('[data-aktion="vor"]');
+    if (zurueck) zurueck.disabled = !verlauf.kannZurueck;
+    if (vor) vor.disabled = !verlauf.kannVor;
   }
 
   /** Nach jeder abgeschlossenen Änderung: merken (Rückgängig + Flashback) und zwischenspeichern. */

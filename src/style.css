@@ -1176,3 +1176,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .werk-kachel-knoepfe .knopf { margin-top: 0; }
 .knopf-symbol { display: inline-flex; align-items: center; justify-content: center; padding-left: 10px; padding-right: 10px; }
 .knopf-symbol .wz-symbol { width: 20px; height: 20px; }
+
+/* Skizzle: Zurück/Vor ganz vorne in der Leiste. Ausgegraut, solange es nichts zurückzunehmen gibt. */
+.wz-knopf.wz-verlauf { font-weight: 700; }
+.wz-knopf.wz-verlauf:disabled, .wz-verlauf-reihe:disabled { opacity: 0.35; cursor: default; background: var(--weiss); color: var(--schwarz); }
+.wz-knopf.wz-verlauf:disabled { background: none; }
+.wz-knopf.wz-verlauf + .wz-knopf.wz-verlauf { border-right: 1px solid var(--linie); margin-right: 4px; }

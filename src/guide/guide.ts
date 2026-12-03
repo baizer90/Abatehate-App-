@@ -245,7 +245,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Skizzle',
     text: [
       'Skizzle ist der einfachste Anfang: Du brauchst kein Foto und keine Vorlage. Zeichne dein eigenes Zeichen, daraus wird dein Sticker.',
-      '↶ nimmt den letzten Strich zurück, ↷ holt ihn wieder.',
+      '„Zurück“ (unten links) nimmt den letzten Strich zurück, „Vor“ holt ihn wieder.',
       'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop.',
       '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',

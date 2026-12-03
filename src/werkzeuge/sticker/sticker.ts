@@ -7,7 +7,7 @@ import { daten } from '../../daten';
 import { esc, meldung } from '../../ui/hilfen';
 import type { Strich } from '../collab/striche';
 import { forumAbgeben, forumZiel } from '../forumziel';
-import { stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, type StrichSzene } from '../gemeinsam';
+import { stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { symmetrisch, type Symmetrie } from './symmetrie';
 
@@ -25,9 +25,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
 
   el.innerHTML = `
     <div class="werkzeug">
-      ${werkzeugKopf('Skizzle', `<button class="knopf-icon" data-rueck aria-label="Rückgängig" title="Rückgängig" disabled>↶</button>
-        <button class="knopf-icon" data-vor aria-label="Wiederholen" title="Wiederholen" disabled>↷</button>
-        <button class="knopf" data-fertig>Fertig</button>`)}
+      ${werkzeugKopf('Skizzle', '<button class="knopf" data-fertig>Fertig</button>')}
       <p class="wz-aufgabe">${ausForum ? 'Zeichne dein Zeichen als Reaktion. Statt eines Likes, ohne Zähler.' : 'Zeichne dein eigenes Zeichen. Probier die Symmetrie: Ein Strich wird zum Muster.'}</p>
       ${meine.length && ausForum ? `<div class="sticker-reihe" aria-label="Deine Sticker">
         <span class="klein">Schon fertig:</span>
@@ -35,6 +33,8 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       </div>` : ''}
       <div class="wz-flaeche sticker-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Sticker-Fläche"></canvas></div>
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Symmetrie">
+        <!-- Zurück und Vor ganz vorne in der Leiste, mit Text (Andy, 03.12.): oben im Kopf waren sie zu unscheinbar -->
+        ${verlaufKnoepfeHtml()}
         ${stiftLeisteHtml(farbe, dicke)}
         ${SYMMETRIEN.map((s) => `<button class="wz-knopf" data-sym="${s.wert}" aria-pressed="${s.wert === sz.symmetrie}"><span>${symbolFuer(s.wert)}</span>${s.text}</button>`).join('')}
         <button class="wz-knopf" data-rand aria-pressed="true"><span>◎</span>Rand</button>
@@ -43,12 +43,6 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
   const mitte = { x: GROESSE / 2, y: GROESSE / 2 };
-  /** Zurückgenommene Striche, damit „Wiederholen“ sie zurückholen kann. */
-  const weg: Strich[] = [];
-  const knoepfe = () => {
-    el.querySelector<HTMLButtonElement>('[data-rueck]')!.disabled = !sz.striche.length;
-    el.querySelector<HTMLButtonElement>('[data-vor]')!.disabled = !weg.length;
-  };
   const kopien = (s: Strich) => symmetrisch(s.punkte, sz.symmetrie ?? 1, mitte).map((punkte) => ({ ...s, punkte }));
 
   const zeichnen = (entwurf?: Strich, hilfslinien = true) => {
@@ -74,7 +68,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
     neu: (p) => ({ von: 'ich', farbe, dicke, punkte: [p] }),
     zeigen: (s) => zeichnen(s),
     // Neuer Strich: Wiederholen-Stapel leeren (wie in jedem Malprogramm)
-    fertig: (s) => { sz.striche.push(s); weg.length = 0; knoepfe(); zeichnen(); },
+    fertig: (s) => { sz.striche.push(s); verlauf.merke(JSON.stringify(sz.striche)); zeichnen(); },
   });
   el.querySelectorAll<HTMLButtonElement>('[data-sym]').forEach((b) => b.addEventListener('click', () => {
     sz.symmetrie = Number(b.dataset.sym) as Symmetrie;
@@ -86,19 +80,8 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
     (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(sz.rand));
     zeichnen();
   });
-  // Rückgängig und Wiederholen (Andy, 03.12.): Zurückgenommene Striche kommen mit ↷ wieder.
-  el.querySelector('[data-rueck]')!.addEventListener('click', () => {
-    const s = sz.striche.pop();
-    if (s) weg.push(s);
-    knoepfe();
-    zeichnen();
-  });
-  el.querySelector('[data-vor]')!.addEventListener('click', () => {
-    const s = weg.pop();
-    if (s) sz.striche.push(s);
-    knoepfe();
-    zeichnen();
-  });
+  // Zurück und Vor (Andy, 03.12.): Zurückgenommene Striche kommen mit „Vor“ wieder.
+  const verlauf = verlaufAnbinden(el, (stand) => { sz.striche = JSON.parse(stand) as Strich[]; zeichnen(); }, '[]');
   el.querySelectorAll<HTMLButtonElement>('[data-nimm]').forEach((b) => b.addEventListener('click', () => forumAbgeben(b.dataset.nimm!)));
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
     if (!sz.striche.length) { meldung('Zeichne zuerst etwas.'); return; }

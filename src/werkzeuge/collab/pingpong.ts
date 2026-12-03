@@ -18,6 +18,7 @@ export function pingpongSeite(el: HTMLElement): () => void {
   let farbe = FARBEN[0];
   let dicke = DICKEN[1];
   let entwurf: Strich | null = null; // mein Strich in diesem Zug, noch nicht abgegeben
+  let weg: Strich | null = null; // zurückgenommener Strich, „Vor“ holt ihn wieder
   let amZug: 'ich' | 'partner' = 'ich';
   let fertig = false;
   let timer = 0;
@@ -30,7 +31,8 @@ export function pingpongSeite(el: HTMLElement): () => void {
       <div class="wz-leiste" role="toolbar" aria-label="Stift">
         ${FARBEN.map((f) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === farbe}"></button>`).join('')}
         ${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d}" aria-pressed="${d === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d / 2)}px;background:currentColor"></span>${d < 8 ? 'Fein' : d < 15 ? 'Mittel' : 'Dick'}</button>`).join('')}
-        <button class="wz-knopf" data-weg><span>↶</span>Strich weg</button>
+        <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>↶</span>Zurück</button>
+        <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>↷</span>Vor</button>
         <button class="knopf" data-abgeben>Zug abgeben</button>
       </div>
     </div>`;
@@ -54,6 +56,9 @@ export function pingpongSeite(el: HTMLElement): () => void {
     else if (!striche.length) status.innerHTML = `Du spielst mit <strong>${esc(partner)}</strong>. Du beginnst: Setz einen Strich. (Zug 1 von ${ZUEGE})`;
     else status.textContent = `Du bist dran: Antworte mit einem Strich. (Zug ${meineZuege() + 1} von ${ZUEGE})`;
     abgeben.disabled = !entwurf || amZug !== 'ich' || fertig;
+    // Zurück/Vor gilt nur für den eigenen Strich in diesem Zug (Abgegebenes bleibt, wie beim echten Spiel)
+    el.querySelector<HTMLButtonElement>('[data-weg]')!.disabled = !entwurf || amZug !== 'ich' || fertig;
+    el.querySelector<HTMLButtonElement>('[data-wieder]')!.disabled = !weg || !!entwurf || amZug !== 'ich' || fertig;
   }
 
   // Zeichnen: genau EIN Strich pro Zug
@@ -64,10 +69,11 @@ export function pingpongSeite(el: HTMLElement): () => void {
   };
   cv.addEventListener('pointerdown', (e) => {
     if (amZug !== 'ich' || fertig) return;
-    if (entwurf) { meldung('Ein Strich pro Zug. Nimm ihn mit „Strich weg“ zurück oder gib den Zug ab.'); return; }
+    if (entwurf) { meldung('Ein Strich pro Zug. Nimm ihn mit „Zurück“ zurück oder gib den Zug ab.'); return; }
     cv.setPointerCapture(e.pointerId);
     malt = true;
     entwurf = { von: 'ich', farbe, dicke, punkte: [punkt(e)] };
+    weg = null;
   });
   cv.addEventListener('pointermove', (e) => {
     if (!malt || !entwurf) return;
@@ -92,12 +98,14 @@ export function pingpongSeite(el: HTMLElement): () => void {
     dicke = Number(b.dataset.dicke);
     el.querySelectorAll('[data-dicke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   }));
-  el.querySelector('[data-weg]')!.addEventListener('click', () => { entwurf = null; zeichnen(); statusZeigen(); });
+  el.querySelector('[data-weg]')!.addEventListener('click', () => { weg = entwurf; entwurf = null; zeichnen(); statusZeigen(); });
+  el.querySelector('[data-wieder]')!.addEventListener('click', () => { if (weg && !entwurf) { entwurf = weg; weg = null; } zeichnen(); statusZeigen(); });
 
   abgeben.addEventListener('click', () => {
     if (!entwurf) return;
     striche.push(entwurf);
     entwurf = null;
+    weg = null;
     amZug = 'partner';
     zeichnen();
     statusZeigen();

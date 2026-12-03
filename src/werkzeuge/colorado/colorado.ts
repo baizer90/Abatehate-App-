@@ -1,6 +1,7 @@
 // Colorado (Beta): Farbpalette aus einem Foto. Alles auf dem Gerät, das Foto wird nicht gespeichert.
 import { daten } from '../../daten';
 import { meldung } from '../../ui/hilfen';
+import { verlaufAnbinden, verlaufKnoepfeHtml } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { ausHex, hex, palette, schriftAuf, type RGB } from './palette';
 
@@ -19,6 +20,7 @@ export function coloradoSeite(el: HTMLElement): void {
         <p class="klein">Tippe ins Foto, um eine Farbe aufzunehmen. Ist ein Farbfeld ausgewählt, wird es ersetzt.</p>
         <div class="palette" role="list"></div>
         <div class="knopf-reihe">
+          ${verlaufKnoepfeHtml('reihe')}
           <button class="knopf knopf-zweit" data-weniger>− Farbe</button>
           <button class="knopf knopf-zweit" data-mehr>+ Farbe</button>
           <button class="knopf" data-fertig>Fertig</button>
@@ -30,6 +32,8 @@ export function coloradoSeite(el: HTMLElement): void {
   const cv = el.querySelector<HTMLCanvasElement>('.colorado-bild')!;
   const ctx = cv.getContext('2d', { willReadFrequently: true })!;
   const paletteEl = el.querySelector<HTMLElement>('.palette')!;
+  // Zurück und Vor (Andy, 03.12.): ein falscher Tipp ins Foto ist schnell zurückgenommen
+  const verlauf = verlaufAnbinden(el, (stand) => { farben = JSON.parse(stand) as RGB[]; gewaehlt = -1; zeigen(); }, '[]');
 
   function zeigen() {
     paletteEl.innerHTML = farben.map((f, i) => `
@@ -45,6 +49,7 @@ export function coloradoSeite(el: HTMLElement): void {
   function berechnen(anzahl: number) {
     farben = palette(ctx.getImageData(0, 0, cv.width, cv.height).data, anzahl);
     gewaehlt = -1;
+    verlauf.merke(JSON.stringify(farben));
     zeigen();
   }
 
@@ -62,6 +67,7 @@ export function coloradoSeite(el: HTMLElement): void {
     URL.revokeObjectURL(url);
     el.querySelector<HTMLElement>('.colorado')!.hidden = false;
     berechnen(6);
+    verlauf.neu(JSON.stringify(farben)); // neues Foto: Verlauf beginnt hier
   });
 
   // Pipette
@@ -74,6 +80,7 @@ export function coloradoSeite(el: HTMLElement): void {
     if (gewaehlt >= 0) farben[gewaehlt] = f;
     else if (farben.length < 8) farben.push(f);
     else { meldung('Höchstens 8 Farben. Wähle ein Farbfeld aus, um es zu ersetzen.'); return; }
+    verlauf.merke(JSON.stringify(farben));
     zeigen();
   });
 

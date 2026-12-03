@@ -8,7 +8,7 @@ import type { Params } from '../router';
 import { esc, meldung, sheet } from '../ui/hilfen';
 import type { Strich } from './collab/striche';
 import { forumZiel } from './forumziel';
-import { bildVerkleinern, stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, type StrichSzene } from './gemeinsam';
+import { bildVerkleinern, stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from './gemeinsam';
 import { outputZeigen, werkzeugKopf } from './output';
 
 interface Vorlage { bild: string; titel: string; pseudonym: string; elternId?: string }
@@ -55,8 +55,8 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       <p class="wz-aufgabe">Du malst „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weiter. Das Original bleibt unverändert.</p>
       <div class="wz-flaeche"><canvas aria-label="Remix-Fläche: Original mit deinen Strichen"></canvas></div>
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Rahmen">
+        ${verlaufKnoepfeHtml()}
         ${stiftLeisteHtml(farbe, dicke)}
-        <button class="wz-knopf" data-rueck><span>↶</span>Zurück</button>
         <button class="wz-knopf" data-rahmen><span>⛶</span>Rahmen</button>
         <button class="wz-knopf" data-original><span>◐</span>Original</button>
       </div>
@@ -77,13 +77,23 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       ctx.restore();
     }
   };
+  // Zurück und Vor (Andy, 03.12.): merkt Striche und Rahmen-Erweiterungen
+  const stand = () => JSON.stringify({ striche: sz.striche, breite: sz.breite, hoehe: sz.hoehe, x: sz.basis!.x, y: sz.basis!.y, erweitert });
+  const verlauf = verlaufAnbinden(el, (t) => {
+    const s = JSON.parse(t) as { striche: Strich[]; breite: number; hoehe: number; x: number; y: number; erweitert: typeof erweitert };
+    Object.assign(sz, { striche: s.striche, breite: s.breite, hoehe: s.hoehe });
+    sz.basis!.x = s.x;
+    sz.basis!.y = s.y;
+    Object.assign(erweitert, s.erweitert);
+    zeichnen();
+  }, stand());
+  const merken = () => verlauf.merke(stand());
   stiftLeisteAktivieren(el, (f) => (farbe = f), (d) => (dicke = d));
   stiftAnbinden(cv, {
     neu: (pt) => ({ von: 'ich', farbe, dicke, punkte: [pt] }),
     zeigen: (s) => zeichnen(s),
-    fertig: (s) => { sz.striche.push(s); zeichnen(); },
+    fertig: (s) => { sz.striche.push(s); merken(); zeichnen(); },
   });
-  el.querySelector('[data-rueck]')!.addEventListener('click', () => { sz.striche.pop(); zeichnen(); });
   el.querySelector('[data-original]')!.addEventListener('click', () => {
     deckIndex = (deckIndex + 1) % DECKKRAFT.length;
     sz.basis!.deckkraft = DECKKRAFT[deckIndex];
@@ -113,6 +123,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
         if (seite === 'rechts') sz.breite += dx;
         if (seite === 'oben') { sz.hoehe += dy; schiebe(0, dy); }
         if (seite === 'unten') sz.hoehe += dy;
+        merken();
         zeichnen();
         zu();
       }));
