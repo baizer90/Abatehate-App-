@@ -7,7 +7,8 @@
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 
 /** Adresse des Templenators (eigenes Repo baizer90/templenator), wird in Stencla eingebettet. */
-export const STENCLA_URL = 'https://baizer90.github.io/templenator/';
+// Zum Ausprobieren am Computer kann man eine andere Adresse setzen (VITE_STENCLA_URL, z. B. http://localhost:5174/).
+export const STENCLA_URL: string = import.meta.env.VITE_STENCLA_URL ?? 'https://baizer90.github.io/templenator/';
 
 export type Bereich = 'create' | 'collaborate' | 'collect' | 'output' | 'automatisch';
 

@@ -36,7 +36,7 @@ const OHNE_STUFE = ['colorado', 'sticker', 'backstage'];
 const hatStufe = (w: Werk) => !OHNE_STUFE.includes(w.werkzeug);
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
-  : w.werkzeug === 'rastara' ? `#/werkzeug/rastara?werk=${w.id}` : `#/atelier/werk/${w.id}`);
+  : w.werkzeug === 'rastara' || w.werkzeug === 'stencla' ? `#/werkzeug/${w.werkzeug}?werk=${w.id}` : `#/atelier/werk/${w.id}`);
 
 export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<void> {
   const neu = p.neu ? await daten.werk(p.neu) : null;
@@ -185,7 +185,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     if (zeile) extra = `<p>${esc(zeile[0].toUpperCase() + zeile.slice(1))}.</p>`;
   }
   if (w.werkzeug === 'sticker') inhalt = `<figure class="werk-gross sticker-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
-  const bearbeitbar = istCollage(w) || w.werkzeug === 'rastara';
+  const bearbeitbar = istCollage(w) || w.werkzeug === 'rastara' || w.werkzeug === 'stencla';
   const andereZiele = w.geteilt.filter((g) => !hatStufe(w) || !stufenZiele(w.werkzeug).includes(g.ziel));
   const weiter = d.audio || d.farben || d.echo || d.situation ? '' : `
       <h2 class="werk-abschnitt">Weitermachen</h2>
