@@ -5,7 +5,7 @@ import {
 } from '../src/daten/profil-regeln';
 import { zuProfilAnsicht, type ProfilJson } from '../src/daten/supabase-hilfen';
 import type { ProfilAnsicht, Werk } from '../src/daten/typen';
-import { paletteTitel, zeichenAvatar, zeichenTitel } from '../src/ui/zeichen';
+import { farbRollen, paletteTitel, zeichenAvatar, zeichenTitel } from '../src/ui/zeichen';
 
 function speicher(): Storage {
   const m = new Map<string, string>();
@@ -134,5 +134,23 @@ describe('Profil: Antwort der Datenbank', () => {
     expect(a.wand?.map((w) => `${w.id}:${w.groesse}`)).toEqual(['w2:gross', 'w1:klein']);
     expect(a.wand?.[1].weiter).toEqual(['Bert2']);
     expect(a.spuren?.[0].text).toContain('Schubladendenken');
+  });
+});
+
+describe('Zeichen in eigenen Farben (03.12.)', () => {
+  it('ohne Palette bleibt es Rot/Schwarz/Weiß', () => {
+    expect(farbRollen()).toEqual({ rot: '#ff3333', schwarz: '#111111', weiss: '#ffffff' });
+    expect(farbRollen(['#123456'])).toEqual({ rot: '#ff3333', schwarz: '#111111', weiss: '#ffffff' });
+  });
+  it('hellste Farbe = Grund, dunkelste = Formen, kräftigste = Akzent', () => {
+    const f = farbRollen(['#f0e8d8', '#1a2b3c', '#888888', '#00aa55']);
+    expect(f.weiss).toBe('#f0e8d8');
+    expect(f.schwarz).toBe('#1a2b3c');
+    expect(f.rot).toBe('#00aa55');
+  });
+  it('das Zeichen benutzt die Farben der Palette', () => {
+    const svg = zeichenAvatar('Kranich42', 3, undefined, ['#f0e8d8', '#1a2b3c', '#00aa55']);
+    expect(svg).toContain('#f0e8d8');
+    expect(svg).not.toContain('#ff3333');
   });
 });

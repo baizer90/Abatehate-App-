@@ -598,7 +598,7 @@ export class BeispielDatenquelle implements Datenquelle {
       return w;
     };
     if (a.avatar) {
-      if (a.avatar.art === 'zeichen') g.avatar = { art: 'zeichen', saat: a.avatar.saat };
+      if (a.avatar.art === 'zeichen') g.avatar = { art: 'zeichen', saat: a.avatar.saat, ...(a.avatar.farben?.length ? { farben: farbenPruefen(a.avatar.farben) } : {}) };
       else if (a.avatar.art === 'werk') {
         const w = await eigenesWerk(a.avatar.werkId);
         await this.werkTeilen(w.id, 'profil');
@@ -606,7 +606,7 @@ export class BeispielDatenquelle implements Datenquelle {
       } else g.avatar = { art: 'foto', bild: a.avatar.bild, status: 'in-pruefung' };
     }
     if (a.titel) {
-      if (a.titel.art === 'zeichen') g.titel = { art: 'zeichen', saat: a.titel.saat };
+      if (a.titel.art === 'zeichen') g.titel = { art: 'zeichen', saat: a.titel.saat, ...(a.titel.farben?.length ? { farben: farbenPruefen(a.titel.farben) } : {}) };
       else if (a.titel.art === 'palette') g.titel = { art: 'palette', farben: farbenPruefen(a.titel.farben) };
       else if (a.titel.art === 'werk') {
         const w = await eigenesWerk(a.titel.werkId);

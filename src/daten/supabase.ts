@@ -567,7 +567,13 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const alt = await this.gestaltungZeile(db, uid);
       const z: Record<string, unknown> = {};
       if (a.avatar) {
-        if (a.avatar.art === 'zeichen') Object.assign(z, { avatar_art: 'zeichen', avatar_saat: Math.abs(Math.floor(a.avatar.saat)) % 1_000_000 });
+        if (a.avatar.art === 'zeichen') {
+          Object.assign(z, { avatar_art: 'zeichen', avatar_saat: Math.abs(Math.floor(a.avatar.saat)) % 1_000_000 });
+          // Eigene Farben (Teil 10). Nur mitschicken, wenn es welche gibt oder gab: So klappt
+          // das Speichern auch, wenn die neue Spalte in Supabase noch fehlt.
+          const f = farbenPruefen(a.avatar.farben ?? []);
+          if (f.length || alt?.avatar_farben) z.avatar_farben = f.length ? f.join(',') : null;
+        }
         else if (a.avatar.art === 'werk') {
           await this.werkTeilen(a.avatar.werkId, 'profil');
           Object.assign(z, { avatar_art: 'werk', avatar_werk_id: a.avatar.werkId });
@@ -575,7 +581,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         if (a.avatar.art !== 'foto') z.avatar_pfad = null;
       }
       if (a.titel) {
-        if (a.titel.art === 'zeichen') Object.assign(z, { titel_art: 'zeichen', titel_saat: Math.abs(Math.floor(a.titel.saat)) % 1_000_000 });
+        if (a.titel.art === 'zeichen') {
+          const f = farbenPruefen(a.titel.farben ?? []);
+          Object.assign(z, { titel_art: 'zeichen', titel_saat: Math.abs(Math.floor(a.titel.saat)) % 1_000_000, titel_farben: f.length ? f.join(',') : null });
+        }
         else if (a.titel.art === 'palette') Object.assign(z, { titel_art: 'palette', titel_farben: farbenPruefen(a.titel.farben).join(',') || null });
         else if (a.titel.art === 'werk') {
           await this.werkTeilen(a.titel.werkId, 'profil');

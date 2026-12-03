@@ -193,7 +193,7 @@ export function zuThema(z: ThemaZeile, team = 'abatehate-Team'): ForumThema {
 
 /** Eine Zeile aus profil_gestaltung (nur die Felder, die die App braucht). */
 export interface GestaltungZeile {
-  avatar_art: 'zeichen' | 'werk' | 'foto'; avatar_saat: number; avatar_werk_id: string | null; avatar_pfad: string | null; avatar_status: Pruefstatus;
+  avatar_art: 'zeichen' | 'werk' | 'foto'; avatar_saat: number; avatar_farben?: string | null; avatar_werk_id: string | null; avatar_pfad: string | null; avatar_status: Pruefstatus;
   titel_art: 'zeichen' | 'palette' | 'werk' | 'foto'; titel_saat: number; titel_farben: string | null; titel_werk_id: string | null; titel_pfad: string | null; titel_status: Pruefstatus;
   satz: string | null; satz_status: Pruefstatus; gruss_werk_id: string | null; wand: WandPlatz[] | null;
   [sicht: `sicht_${string}`]: Sichtbarkeit;
@@ -211,11 +211,11 @@ export function zuGestaltung(z: GestaltungZeile | null, bildVon: (werkId: string
   if (!z) return g;
   if (z.avatar_art === 'werk' && z.avatar_werk_id) g.avatar = { art: 'werk', werkId: z.avatar_werk_id, bild: bildVon(z.avatar_werk_id), status: 'in-pruefung' };
   else if (z.avatar_art === 'foto' && z.avatar_pfad) g.avatar = { art: 'foto', bild: fotoUrl(z.avatar_pfad), status: z.avatar_status };
-  else g.avatar = { art: 'zeichen', saat: z.avatar_saat ?? 0 };
+  else g.avatar = { art: 'zeichen', saat: z.avatar_saat ?? 0, ...farbenAus(z.avatar_farben) };
   if (z.titel_art === 'palette' && z.titel_farben) g.titel = { art: 'palette', farben: z.titel_farben.split(',') };
   else if (z.titel_art === 'werk' && z.titel_werk_id) g.titel = { art: 'werk', werkId: z.titel_werk_id, bild: bildVon(z.titel_werk_id), status: 'in-pruefung' };
   else if (z.titel_art === 'foto' && z.titel_pfad) g.titel = { art: 'foto', bild: fotoUrl(z.titel_pfad), status: z.titel_status };
-  else g.titel = { art: 'zeichen', saat: z.titel_saat ?? 0 };
+  else g.titel = { art: 'zeichen', saat: z.titel_saat ?? 0, ...farbenAus(z.titel_farben) };
   if (z.satz) g.satz = { text: z.satz, status: z.satz_status };
   if (z.gruss_werk_id) g.gruss = { werkId: z.gruss_werk_id, status: 'in-pruefung' };
   g.wand = Array.isArray(z.wand) ? z.wand : [];
@@ -227,7 +227,7 @@ export function zuGestaltung(z: GestaltungZeile | null, bildVon: (werkId: string
 export interface ProfilJson {
   pseudonym: string; seit: string; beziehung: ProfilAnsicht['beziehung'];
   sicht: Record<ProfilBereich, Sichtbarkeit>;
-  avatar: { art: string; saat?: number; bild?: string; werk_id?: string; pfad?: string; status?: Pruefstatus };
+  avatar: { art: string; saat?: number; farben?: string[] | null; bild?: string; werk_id?: string; pfad?: string; status?: Pruefstatus };
   titel: { art: string; saat?: number; farben?: string[]; bild?: string; werk_id?: string; pfad?: string; status?: Pruefstatus };
   satz?: { text: string; status: Pruefstatus };
   gruss?: { audio: string; titel: string; in_pruefung: boolean };
@@ -239,6 +239,12 @@ export interface ProfilJson {
   sticker?: { id: string; bild: string | null; von: string; zeit: string }[];
 }
 
+/** Eigene Zeichen-Farben aus der Datenbank („#aabbcc,#112233,…“), nur wenn es gültige sind. */
+function farbenAus(text: string | null | undefined): { farben?: string[] } {
+  const f = farbenPruefen((text ?? '').split(','));
+  return f.length >= 2 ? { farben: f } : {};
+}
+
 function bildDaraus(b: ProfilJson['avatar'], fotoUrl: (pfad: string) => string): ProfilBild | null {
   const status = b.status ?? 'veroeffentlicht';
   if (b.art === 'werk' && b.werk_id && b.bild) return { art: 'werk', werkId: b.werk_id, bild: b.bild, status };
@@ -248,10 +254,10 @@ function bildDaraus(b: ProfilJson['avatar'], fotoUrl: (pfad: string) => string):
 
 /** Projektname zu einem Forum-Bereich (z. B. 'schubladendenken' -> 'Schubladendenken'). */
 export function zuProfilAnsicht(j: ProfilJson, fotoUrl: (pfad: string) => string, projektName: (bereichId: string) => string): ProfilAnsicht {
-  const avatar: ProfilBild = bildDaraus(j.avatar, fotoUrl) ?? { art: 'zeichen', saat: j.avatar.saat ?? 0 };
+  const avatar: ProfilBild = bildDaraus(j.avatar, fotoUrl) ?? { art: 'zeichen', saat: j.avatar.saat ?? 0, ...farbenAus(j.avatar.farben?.join(',')) };
   const t = j.titel;
   const titel: TitelBild = t.art === 'palette' && t.farben ? { art: 'palette', farben: farbenPruefen(t.farben) }
-    : (bildDaraus(t, fotoUrl) as TitelBild | null) ?? { art: 'zeichen', saat: t.saat ?? 0 };
+    : (bildDaraus(t, fotoUrl) as TitelBild | null) ?? { art: 'zeichen', saat: t.saat ?? 0, ...farbenAus(t.farben?.join(',')) };
   const spuren: Spur[] = (j.spuren ?? []).map((s) => {
     if (s.art === 'gruppe') return spurGruppe(s.thema, s.zeit);
     if (s.art === 'remix') return spurRemix(s.thema, s.von ?? '', s.zeit, s.werk_id ? `#/discover/werk/${encodeURIComponent(s.werk_id)}` : undefined);

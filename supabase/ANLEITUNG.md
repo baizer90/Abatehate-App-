@@ -141,6 +141,17 @@ Ohne diesen Schritt klappt das Hochladen in die Galerie trotzdem, nur „Auch in
 
 ---
 
+## Neu (03.12.2026): Eigene Farben im Profil (Teil 10)
+
+Unter **PROF!L → Profil gestalten** kannst du dein Zeichen und dein Plakat jetzt in den Farben einer Colorado-Palette zeigen.
+Dafür bekommt die Datenbank eine neue Spalte:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im SQL Editor mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+
+Ohne diesen Schritt klappt alles andere weiter, nur das Speichern eigener Farben fürs Profilbild meldet einen Fehler.
+
+---
+
 ## Neu (03.12.2026): Feedback-Texte im Forum (Teil 9)
 
 Im Forum steht jetzt: Feedback geht in Worten, mit Bild, Stimme, Klang oder Sticker (nicht nur in Worten).
