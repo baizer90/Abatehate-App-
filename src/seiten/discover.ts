@@ -9,6 +9,7 @@ import type { Params } from '../router';
 import { esc, wann } from '../ui/hilfen';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
+import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
 
 function werkKachel(w: WerkVorschau): string {
   return `
@@ -116,6 +117,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>
+      ${w.werkzeug === ZURUECK_WERKZEUG ? `<p>${ZURUECK_NAME}${w.ort ? `, zu sehen in ${esc(w.ort)}` : ''}.</p>` : ''}
       ${satz ? `<p>Gegenbild zu: <a href="#/werkzeug/flip/${satz.id}">„${esc(satz.text)}“</a></p>` : ''}
       <div class="knopf-reihe">
         <button class="knopf knopf-zweit" data-flashback>⏵ Flashback</button>

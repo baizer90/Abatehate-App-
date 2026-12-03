@@ -44,6 +44,8 @@ export interface WerkVorschau {
   satzId?: string;
   remixFrei?: boolean;
   elternId?: string; // für Roots: aus welchem Werk ist es entstanden?
+  /** Nur bei „Foto vom fertigen Werk“ mit Ort: wo es in der echten Welt zu sehen ist. */
+  ort?: string;
 }
 
 // ---------- Forum ----------
@@ -129,7 +131,8 @@ export interface Werk {
 }
 
 /** 'profil' = Werk hängt an der eigenen Wand im Profil (Portfolio). Auch das prüft erst die Moderation. */
-export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'flip-galerie' | 'newsfeed' | 'profil';
+/** 'region' = Foto vom fertigen Werk mit Ort, erscheint in den Region-Karten der Startseite (Andy, 03.12.). */
+export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'flip-galerie' | 'newsfeed' | 'profil' | 'region';
 
 export interface Profil {
   pseudonym: string;

@@ -8,6 +8,7 @@ import { hatFlashback } from '../werkzeuge/flashback';
 import { WERKZEUGE, werkzeug } from '../werkzeuge/register';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
+import { ZURUECK_NAME, ZURUECK_WERKZEUG, zurueckZeile, type ZurueckDaten } from '../werkzeuge/zurueck';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
   { wert: 'alle', text: 'Alle', passt: () => true },
@@ -19,12 +20,12 @@ const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
   { wert: 'mitwirkungen', text: 'Mitwirkungen', passt: (w) => MITWIRKUNG.includes(w.werkzeug) },
 ];
 
-const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed' };
+const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed', region: 'Region' };
 
 /** Paletten und Stimmen sind Material; gemeinsame Werke sind Mitwirkungen. */
 const MATERIAL = ['colorado', 'soundmixer', 'shoutout', 'sticker'];
 const MITWIRKUNG = ['ping-pong', 'match'];
-const NAME: Record<string, string> = Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name]));
+const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name])), [ZURUECK_WERKZEUG]: ZURUECK_NAME };
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
   : w.werkzeug === 'rastara' ? `#/werkzeug/rastara?werk=${w.id}` : `#/atelier/werk/${w.id}`);
@@ -102,6 +103,10 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   if (d.echo) inhalt = `<p class="karte-marke">Echo</p><blockquote class="satz-gross">${esc(d.echo)}</blockquote>`;
   if (w.werkzeug === 'backstage') {
     extra = `<p class="klein">Dieser QR-Code führt zu: <a href="#/backstage/${esc(w.id)}">deiner Geschichte</a></p>${d.geschichte ? `<p>${esc(d.geschichte)}</p>` : ''}`;
+  }
+  if (w.werkzeug === ZURUECK_WERKZEUG) {
+    const zeile = zurueckZeile(w.daten as ZurueckDaten);
+    if (zeile) extra = `<p>${esc(zeile[0].toUpperCase() + zeile.slice(1))}.</p>`;
   }
   if (w.werkzeug === 'sticker') inhalt = `<figure class="werk-gross sticker-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
   el.innerHTML = `

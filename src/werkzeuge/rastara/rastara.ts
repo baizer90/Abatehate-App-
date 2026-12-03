@@ -8,6 +8,7 @@ import { esc, meldung, sheet } from '../../ui/hilfen';
 import { bildVerkleinern } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { grossDrucken } from './grossdruck';
+import { ZURUECK_NAME, zurueckbringen } from '../zurueck';
 import { rasterMasse, umriss, zellName } from './raster';
 
 interface Zustand {
@@ -208,7 +209,11 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
       hinweis: 'Im Atelier gespeichert, kannst du später weitermachen: Deine abgehakten Kästchen bleiben erhalten.',
       // Am Ende, nicht am Anfang: Rastara lebt vom Abzeichnen von Hand. Der Druck ist eine Vorlage
       // zum Abpausen (Umrisse) oder ein Plakat zum Kleben (Paste-up).
-      extra: { text: 'Als Vorlage groß drucken', aktion: () => grossDrucken(quelle, bild.bild, titel) },
+      extra: [
+        { text: 'Als Vorlage groß drucken', aktion: (id) => grossDrucken(quelle, bild.bild, titel, id ?? werkId) },
+        // Fertig an der Wand? Foto zurück in die App, in Roots neben der Vorlage (Andy, 03.12.)
+        { text: ZURUECK_NAME, aktion: (id) => zurueckbringen('rastara', id ?? werkId, titel) },
+      ],
     });
   });
   zeichnen();

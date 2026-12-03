@@ -100,6 +100,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Foto laden, zuschneiden, Tonstufen wählen, dann als PDF oder SVG herunterladen.',
       'Alles bleibt auf deinem Gerät, es wird nichts hochgeladen.',
       'Mit „In eigenem Fenster“ öffnest du Stencla groß, zum Beispiel am Computer.',
+      'Fertig gesprüht? Tippe oben auf „Foto vom fertigen Werk“. Nach der Moderation ist dein Foto in der Galerie und, wenn du willst, mit Ort in der Region auf der Startseite.',
     ],
   },
   shoutout: {
@@ -196,6 +197,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Umriss“ zeigt nur die Linien. Das ist leichter abzuzeichnen.',
       'Tippe auf ein Kästchen: Es erscheint groß. Hake es ab, wenn es an der Wand ist. Dein Stand wird im Atelier gespeichert.',
       'Am Ende kannst du unter „Fertig“ dein Bild als Vorlage groß drucken (A3 bis A0, auf A4-Blättern). Standard sind nur die Umrisse: zum Abpausen und selbst Ausmalen.',
+      'Fertig an der Wand? Unter „Fertig“ gibt es den Knopf „Foto vom fertigen Werk“. In Roots wächst dein Foto dann als neuer Zweig neben der Vorlage.',
     ],
   },
   roots: {

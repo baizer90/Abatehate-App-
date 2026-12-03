@@ -6,6 +6,7 @@ import { bildVerkleinern, herunterladen } from '../gemeinsam';
 import { aufFormat, ausschnitt, planeKacheln, sparVorschlag, type KachelPlan, type Zielformat } from '../kacheldruck/plan';
 import { seitenGalerie } from '../kacheldruck/vorschau';
 import { umriss } from './raster';
+import { zurueckbringen, zurueckKnopfHtml } from '../zurueck';
 
 interface Wahl {
   format: Zielformat | 'eigen';
@@ -33,7 +34,7 @@ const cm = (mm: number) => (mm / 10).toFixed(1).replace('.', ',').replace(',0', 
  * @param quelle  Originalbild (für eine schärfere Druckfassung), darf fehlen
  * @param bild    das Bild aus dem Editor (Ersatz, wenn das Original nicht mehr da ist)
  */
-export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: string): void {
+export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: string, vorlageId?: string): void {
   // Standard: nur Umrisse. So wird der Druck eine Vorlage zum Abpausen und Ausmalen.
   const w: Wahl = { format: 'A1', eigenBreiteCm: 100, klebekante: true, schnittmarken: true, druck: 'umriss' };
   const bb = bild.naturalWidth;
@@ -63,7 +64,10 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
     <p class="klein">So kommen die Blätter aus dem Drucker. Tippe auf ein Blatt, um es groß zu sehen.</p>
     <div data-seiten></div>
     <div class="knopf-reihe"><button class="knopf" data-pdf>PDF herunterladen</button></div>
-    <p class="klein">Im PDF: ein Deckblatt mit Lageplan und Anleitung, dann alle Blätter. Jedes Blatt hat einen Namen wie „B3“ (Spalte B, Reihe 3).</p>`,
+    <p class="klein">Im PDF: ein Deckblatt mit Lageplan und Anleitung, dann alle Blätter. Jedes Blatt hat einen Namen wie „B3“ (Spalte B, Reihe 3).</p>
+    <span class="feld-titel">5. Fertig geklebt oder gemalt?</span>
+    <p class="klein">Mach ein Foto davon. So kommt dein Werk zurück in die App.</p>
+    <div class="knopf-reihe">${zurueckKnopfHtml()}</div>`,
   (sh) => {
     const cv = sh.querySelector<HTMLCanvasElement>('.kachel-vorschau')!;
     const plan = (): KachelPlan => {
@@ -142,6 +146,7 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
     sh.querySelector<HTMLInputElement>('[data-klebekante]')!.addEventListener('change', (e) => { w.klebekante = (e.target as HTMLInputElement).checked; zeigen(); });
     sh.querySelector<HTMLInputElement>('[data-schnittmarken]')!.addEventListener('change', (e) => { w.schnittmarken = (e.target as HTMLInputElement).checked; });
 
+    sh.querySelector('[data-zurueck]')!.addEventListener('click', () => zurueckbringen('grossdruck', vorlageId, titel));
     const pdfKnopf = sh.querySelector<HTMLButtonElement>('[data-pdf]')!;
     pdfKnopf.addEventListener('click', async () => {
       pdfKnopf.disabled = true;
