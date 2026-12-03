@@ -1,5 +1,5 @@
 // Discover: entdecken, was andere geteilt haben. Keine Likes, keine Zahlen.
-import { reiterWort } from '../ui/schriftzuege';
+import { discoverNav } from '../ui/discover-nav';
 import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
 import { meldenFenster } from '../ui/melden';
@@ -21,13 +21,8 @@ export async function discoverSeite(el: HTMLElement): Promise<void> {
   const [galerie, saetze] = await Promise.all([daten.galerie(), daten.flipSaetze()]);
   el.innerHTML = `
     <div class="seite">
-      <h1 class="nur-vorlesen">Discover</h1>
-      <nav class="unter-nav" aria-label="Bereiche">
-        <a class="chip" href="#/discover/forum">Forum</a>
-        <a class="chip" href="#/discover" aria-current="page">Galerie</a>
-        <a class="chip" href="#/werkzeug/flip">Flip-Galerie</a>
-        <a class="chip" href="#/discover/remix">Zum Remixen</a>
-      </nav>
+      <h1 class="nur-vorlesen">Discover: Galerie</h1>
+      ${discoverNav('galerie')}
       <section>
         <h2>Galerie</h2>
         <div class="werk-raster">${galerie.map(werkKachel).join('')}</div>
@@ -45,7 +40,7 @@ export async function remixSeite(el: HTMLElement): Promise<void> {
   const werke = await daten.remixWerke();
   el.innerHTML = `
     <div class="seite">
-      <p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p>
+      ${discoverNav('remix')}
       <h1 class="seiten-titel">Zum Remixen</h1>
       <p class="einleitung">Diese Werke haben ihre Urheber zum Weitermalen freigegeben. Dein Remix erscheint in deren Roots-Stammbaum.</p>
       <div class="werk-raster">
@@ -69,7 +64,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
   const satz = w.satzId ? (await daten.flipSaetze()).find((s) => s.id === w.satzId) : undefined;
   el.innerHTML = `
     <div class="seite schmal">
-      <p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p>
+      <p class="zurueck"><a href="#/discover/galerie">← Galerie</a></p>
       <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>

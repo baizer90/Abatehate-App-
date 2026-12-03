@@ -38,7 +38,8 @@ import { stickerSeite } from './werkzeuge/sticker/sticker';
 const ROUTEN: Route[] = [
   { muster: '/', seite: startSeite, hilfe: 'start' },
   { muster: '/st-art', seite: startArtSeite, reiter: 'st-art', hilfe: 'st-art' },
-  { muster: '/discover', seite: discoverSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover', seite: forumSeite, reiter: 'discover', hilfe: 'forum' },
+  { muster: '/discover/galerie', seite: discoverSeite, reiter: 'discover', hilfe: 'discover' },
   { muster: '/discover/remix', seite: remixSeite, reiter: 'discover', hilfe: 'discover' },
   { muster: '/discover/forum', seite: forumSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/forum/thema/:id', seite: themaSeite, reiter: 'discover', hilfe: 'forum' },
