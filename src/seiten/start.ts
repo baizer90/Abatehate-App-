@@ -6,6 +6,11 @@ import { esc, wann } from '../ui/hilfen';
 import { installHinweisEinbauen } from '../ui/webapp';
 import { sparkKarte } from '../ui/spark';
 
+// Rot nur für Mitmach-Aktionen (ein Werkzeug öffnen). Ansehen, Anhören, Abspielen, Mehr erfahren: weißer Knopf.
+function mitmachKnopf(k: { text: string; ziel: string }): boolean {
+  return k.ziel.startsWith('#/werkzeug/') && !/ansehen|anhören|abspielen/i.test(k.text);
+}
+
 const FILTER: { wert: Bereich; text: string }[] = [
   { wert: 'alle', text: 'Alle' },
   { wert: 'kontakte', text: 'Kontakte' },
@@ -69,7 +74,7 @@ function karte(k: FeedKarte): string {
         <p class="karte-marke">${MARKE[k.art]} · <time datetime="${esc(k.zeit)}">${wann(k.zeit)}</time></p>
         <h2>${esc(k.titel)}</h2>
         <p>${esc(k.text)}</p>
-        <a class="knopf" href="${esc(k.knopf.ziel)}" ${extern ? 'target="_blank" rel="noopener"' : ''}>${esc(k.knopf.text)}</a>
+        <a class="knopf${mitmachKnopf(k.knopf) ? '' : ' knopf-zweit'}" href="${esc(k.knopf.ziel)}" ${extern ? 'target="_blank" rel="noopener"' : ''}>${esc(k.knopf.text)}</a>
       </div>
     </article>`;
 }

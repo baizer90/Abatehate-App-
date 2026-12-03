@@ -1,5 +1,6 @@
 // Discover: entdecken, was andere geteilt haben. Keine Likes, keine Zahlen.
 import { discoverNav } from '../ui/discover-nav';
+import { leer } from '../ui/leer';
 import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
 import { meldenFenster } from '../ui/melden';
@@ -27,7 +28,7 @@ export async function discoverSeite(el: HTMLElement): Promise<void> {
       ${discoverNav('galerie')}
       <section>
         <h2>Galerie</h2>
-        <div class="werk-raster">${galerie.map(werkKachel).join('')}</div>
+        ${galerie.length ? `<div class="werk-raster">${galerie.map(werkKachel).join('')}</div>` : leer('wand', 'Die Galerie wartet auf das erste Werk. Mach den Anfang mit einer Collage.', { text: 'Collage mit CutUp', ziel: '#/werkzeug/cutup' })}
       </section>
       <section>
         <h2>Flip: Sätze mit Gegenbildern</h2>
@@ -90,6 +91,7 @@ export async function remixSeite(el: HTMLElement): Promise<void> {
       ${discoverNav('remix')}
       <h1 class="seiten-titel">Zum Remixen</h1>
       <p class="einleitung">Diese Werke haben ihre Urheber zum Weitermalen freigegeben. Dein Remix erscheint in deren Roots-Stammbaum.</p>
+      ${werke.length ? '' : leer('atelier', 'Gerade ist nichts zum Weitermalen freigegeben. Gib selbst ein Werk frei, dann können andere daran weiterarbeiten.', { text: 'Etwas gestalten', ziel: '#/st-art' })}
       <div class="werk-raster">
         ${werke.map((w) => `
           <div class="werk-kachel">
