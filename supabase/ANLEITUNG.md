@@ -127,6 +127,20 @@ Klänge, Stimmen und Profilfotos prüft immer ein Mensch. Wir richten das gern z
 
 ---
 
+## Neu (03.12.2026): Foto vom fertigen Werk
+
+Am Ende von Stencla, Rastara und dem Großdruck gibt es den Knopf **„Foto vom fertigen Werk“**.
+Das Foto geht zur Moderation und dann in die Galerie. Wer will, gibt einen Ort an, dann erscheint es auch in den Region-Karten der Startseite.
+
+Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im SQL Editor mit **„Run“** ausführen (wie in Schritt 1).
+2. Erwartet: **„Success. No rows returned“**.
+
+In der Moderation steht dann bei solchen Fotos „Region (Startseite, mit Ort)“ und der Ort im Text. Prüf auch den Ort: keine Wohnadressen, nichts, was eine Person verrät.
+Ohne diesen Schritt klappt das Hochladen in die Galerie trotzdem, nur „Auch in der Region zeigen“ meldet einen Fehler.
+
+---
+
 ## Schritt 2: Adressen für die Anmeldung eintragen
 
 Links **Authentication** → **URL Configuration**:

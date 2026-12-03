@@ -29,6 +29,7 @@ import { baumHtml } from '../werkzeuge/roots/roots';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { leer } from '../ui/leer';
 import { handschrift } from '../ui/schriftzuege';
+import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
 
 /**
  * Antwort-Arten und die Werkzeuge dazu. Reihenfolge = Reihenfolge auf dem Bildschirm.
@@ -309,7 +310,7 @@ function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean)
 }
 
 function werkzeugName(id: string): string {
-  return WERKZEUGE.find((w) => w.id === id)?.name ?? id;
+  return WERKZEUGE.find((w) => w.id === id)?.name ?? (id === ZURUECK_WERKZEUG ? ZURUECK_NAME : id);
 }
 
 export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {

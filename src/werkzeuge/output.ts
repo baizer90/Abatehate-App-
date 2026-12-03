@@ -21,12 +21,12 @@ export interface OutputDaten {
   elternId?: string;
   /** Wird statt Keep/Share-Kopf über allem angezeigt, z. B. bei Sticker. */
   hinweis?: string;
-  /** Zusätzlicher Knopf unter Keep, z. B. Rastara: „Als Vorlage groß drucken“. */
-  extra?: { text: string; aktion: () => void };
+  /** Zusätzliche Knöpfe unter Keep, z. B. Rastara: „Als Vorlage groß drucken“, „Foto vom fertigen Werk“. */
+  extra?: { text: string; aktion: (werkId?: string) => void }[];
 }
 
 export const ZIEL_NAME: Record<TeilZiel, string> = {
-  galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed', profil: 'Wand im Profil',
+  galerie: 'Galerie', forum: 'Forum', remix: 'Remix-Freigabe', 'flip-galerie': 'Flip-Galerie', newsfeed: 'Newsfeed', profil: 'Wand im Profil', region: 'Region',
 };
 
 /** Zeigt das Output-Fenster. "gespeichert" meldet die Werk-ID zurück. */
@@ -41,7 +41,7 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
     <div class="knopf-reihe">
       <button class="knopf" data-out="speichern">Im Atelier speichern</button>
       ${o.download ? `<button class="knopf knopf-zweit" data-out="laden">${esc(o.download.text ?? 'Herunterladen')}</button>` : ''}
-      ${o.extra ? `<button class="knopf knopf-zweit" data-out="extra">${esc(o.extra.text)}</button>` : ''}
+      ${(o.extra ?? []).map((x, i) => `<button class="knopf knopf-zweit" data-extra="${i}">${esc(x.text)}</button>`).join('')}
     </div>
     ${o.teilen.length ? `
       <h3>Share: mit anderen</h3>
@@ -49,7 +49,7 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
       <div class="knopf-reihe">${o.teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}`,
   (s) => {
     const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
-    s.querySelector('[data-out="extra"]')?.addEventListener('click', () => o.extra?.aktion());
+    s.querySelectorAll<HTMLButtonElement>('[data-extra]').forEach((b) => b.addEventListener('click', () => o.extra?.[Number(b.dataset.extra)]?.aktion(werkId)));
     const speichern = async (): Promise<Werk> => {
       const jetzt = new Date().toISOString();
       const alt = werkId ? await daten.werk(werkId) : null;

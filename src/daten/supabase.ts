@@ -11,6 +11,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
+import { feedMischen, regionKarte } from './region';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
@@ -19,7 +20,7 @@ import {
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
-  AnmeldeErgebnis, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
@@ -37,7 +38,7 @@ const BEITRAG_FELDER = 'id, thema_id, team, ueberschrift, text, status, erstellt
   + 'profil:profile(pseudonym), werk:werke(titel, vorschau, werkzeug, audio:daten->>audio)';
 const THEMA_FELDER = 'id, unterforum_id, titel, team, schlagwoerter, status, erstellt, profil:profile(pseudonym), '
   + 'forum_beitraege(erstellt, team, status, profil:profile(pseudonym))';
-const VORSCHAU_FELDER = 'id, titel, werkzeug, vorschau, erstellt, satz_id, eltern_id, profil:profile(pseudonym), freigaben!inner(ziel, status)';
+const VORSCHAU_FELDER = 'id, titel, werkzeug, vorschau, erstellt, satz_id, eltern_id, ort:daten->>ort, profil:profile(pseudonym), freigaben!inner(ziel, status)';
 
 /** Antwort von Supabase prüfen: Fehler werden zu verständlichen deutschen Meldungen. */
 function pruef<T>(antwort: { data: T; error: { code?: string; message: string } | null }): T {
@@ -368,6 +369,20 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
       .eq('freigaben.status', 'veroeffentlicht').order('erstellt', { ascending: false }).limit(60)) as unknown as VorschauZeile[];
     return zeilen.map(zuWerkVorschau);
+  }
+
+  /** Startseite: Beispiel-Karten plus freigegebene Fotos vom fertigen Werk mit Ort (Region). */
+  override async feed(bereich: Bereich): Promise<FeedKarte[]> {
+    const basis = await super.feed(bereich);
+    if (bereich !== 'alle' && bereich !== 'region') return basis;
+    return this.mit(async (db) => {
+      const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
+        .eq('freigaben.ziel', 'region').eq('freigaben.status', 'veroeffentlicht')
+        .order('erstellt', { ascending: false }).limit(20)) as unknown as VorschauZeile[];
+      const karten = zeilen.map(zuWerkVorschau).filter((w) => w.ort)
+        .map((w) => regionKarte({ ...w, ort: w.ort! }, `#/discover/werk/${w.id}`));
+      return feedMischen(basis, karten);
+    }, async () => basis);
   }
 
   override async galerie(): Promise<WerkVorschau[]> {

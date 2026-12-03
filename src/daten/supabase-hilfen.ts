@@ -136,7 +136,7 @@ export function zuWerk(z: WerkZeile): Werk {
 }
 
 export interface VorschauZeile {
-  id: string; titel: string; werkzeug: string; vorschau: string | null; erstellt: string; satz_id: string | null; eltern_id: string | null;
+  id: string; titel: string; werkzeug: string; vorschau: string | null; erstellt: string; satz_id: string | null; eltern_id: string | null; ort?: string | null;
   profil: Eingebettet<PseudonymZeile>; freigaben: { ziel: TeilZiel; status: Status }[] | null;
 }
 
@@ -146,6 +146,7 @@ export function zuWerkVorschau(z: VorschauZeile): WerkVorschau {
     id: z.id, titel: z.titel, pseudonym: eins(z.profil)?.pseudonym ?? 'Unbekannt', bild: z.vorschau ?? '', zeit: z.erstellt, werkzeug: z.werkzeug,
     ...(z.satz_id ? { satzId: z.satz_id } : {}),
     ...(z.eltern_id ? { elternId: z.eltern_id } : {}),
+    ...(z.ort ? { ort: z.ort } : {}),
     ...(frei.some((f) => f.ziel === 'remix') ? { remixFrei: true } : {}),
   };
 }

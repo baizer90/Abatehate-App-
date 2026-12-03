@@ -9,6 +9,7 @@ import type {
   Nachricht, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 import { ampel, WORTLISTE } from './ampel';
+import { feedMischen, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
 import { beispielMeldung, beispielWarteschlange, beispielWiderspruch } from './moderation-beispiel';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
@@ -132,9 +133,19 @@ export class BeispielDatenquelle implements Datenquelle {
 
   async feed(bereich: Bereich): Promise<FeedKarte[]> {
     const karten = feedKarten(this.uhr())
-      .filter((k) => bereich === 'alle' || k.bereich === bereich)
-      .sort((a, b) => b.zeit.localeCompare(a.zeit)); // chronologisch, neueste zuerst
-    return karten.slice(0, 20); // kein Endlos-Scroll
+      .filter((k) => bereich === 'alle' || k.bereich === bereich);
+    const region = bereich === 'alle' || bereich === 'region' ? await this.eigeneRegionKarten() : [];
+    return feedMischen(karten, region); // chronologisch, neueste zuerst, höchstens 20 (kein Endlos-Scroll)
+  }
+
+  /** Eigene Fotos vom fertigen Werk mit Ort, die die Moderation freigegeben hat. */
+  protected async eigeneRegionKarten(): Promise<FeedKarte[]> {
+    const ich = (await this.profil())?.pseudonym ?? 'du';
+    return this.lies<Werk[]>(SCHLUESSEL.werke, [])
+      .filter((w) => w.geteilt.some((g) => g.ziel === 'region' && g.status === 'veroeffentlicht'))
+      .map((w) => ({ w, ort: (w.daten as { ort?: string } | null)?.ort ?? '' }))
+      .filter((x) => x.ort)
+      .map(({ w, ort }) => regionKarte({ id: w.id, titel: w.titel, pseudonym: ich, bild: w.vorschau, zeit: w.geaendert, ort }, `#/atelier/werk/${w.id}`));
   }
 
   // ---------- Discover ----------
@@ -438,9 +449,10 @@ export class BeispielDatenquelle implements Datenquelle {
     }
     for (const w of await this.meineWerke()) {
       for (const g of w.geteilt.filter((x) => x.status === 'in-pruefung' && x.ziel !== 'forum')) {
-        const a = ampel(w.titel);
+        const a = ampel(g.ziel === 'region' ? `${w.titel} ${(w.daten as { ort?: string } | null)?.ort ?? ''}` : w.titel);
         eigene.push({ art: 'werk', id: `${w.id}|${g.ziel}`, text: w.titel, bild: w.vorschau, pseudonym: ich, zeit: w.geaendert,
-          ampel: a.stufe, gruende: a.gruende, ort: g.ziel === 'profil' ? 'Profil (Wand, Profilbild oder Gruß)' : g.ziel });
+          ampel: a.stufe, gruende: a.gruende, ort: g.ziel === 'profil' ? 'Profil (Wand, Profilbild oder Gruß)'
+            : g.ziel === 'region' ? `Region (Startseite) · Ort: ${(w.daten as { ort?: string } | null)?.ort ?? ''}` : g.ziel });
       }
     }
     const g = await this.profilGestaltung();

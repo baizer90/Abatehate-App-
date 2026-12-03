@@ -1057,3 +1057,10 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* Widerspruch unter Profil → Nachrichten */
 .widerspruch { margin-top: 8px; }
 .widerspruch summary { cursor: pointer; color: var(--rot); font-weight: 700; }
+
+/* ---------- Foto vom fertigen Werk (Zurückbringen, Andy 03.12.) ---------- */
+.zurueck-vorschau { margin: 12px 0; }
+.zurueck-vorschau img { display: block; max-width: 100%; max-height: 320px; border: var(--rahmen) solid var(--schwarz); }
+.sheet select { width: 100%; padding: 10px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); font: inherit; }
+/* Handy: „In eigenem Fenster“ nur als ↗, damit „Foto vom fertigen Werk“ in eine Zeile passt */
+@media (max-width: 600px) { .stencla-breit { display: none; } .wz-kopf .stencla-zurueck { padding: 6px 10px; white-space: nowrap; font-size: 0.85rem; } }

@@ -34,6 +34,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - „?“ auf jeder Seite (`src/guide/guide.ts`) + Einstiegstour beim ersten Besuch.
 - Am Ende jedes Werkzeugs: Output mit Keep (speichern/herunterladen/Stencla) und Share (Ampel: grüne Texte ohne Bild sofort online, alles andere erst Moderation; Andy, 02.12.).
 - Flashback automatisch, Roots als Knopf am Werk.
+- „Foto vom fertigen Werk“ (Zurückbringen, Andy 03.12.): Knopf in Stencla (oben), am Ende von Rastara und im Großdruck (`src/werkzeuge/zurueck.ts`). Foto auf dem Gerät verkleinert → Moderation → Galerie; in Roots Zweig an der gewählten Vorlage (`elternId`); optional Ort (nur Text, kein GPS) → Freigabe-Ziel `region` → Region-Karten der Startseite (`src/daten/region.ts`).
 - Profil = kleine Ausstellung (src/seiten/profil-ansicht.ts): Titelbild, Profilbild mit rotem Versatz, Satz „Was ich heute abbaue“ (rot durchgestrichen), Räume 1 Wand · 2 Spuren · 3 Tandems · 4 Sticker-Wand; „Nur für dich“ (Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen) direkt unter dem Kopf. Sichtbarkeit pro Bereich, **Voreinstellung privat**. Profilbild ohne Foto = Zeichen aus dem Pseudonym (src/ui/zeichen.ts). Fremde Profile: `#/discover/leute/:pseudonym`.
 - Discover öffnet mit dem Forum (`#/discover`, Andy 03.12.); Galerie unter `#/discover/galerie`, Unter-Reiter aus `src/ui/discover-nav.ts`.
 - „Profil gestalten“: überall schlank weiß mit rotem Stift ✎, in einer Reihe mit „Ansehen als“ (Andy 03.12.).
