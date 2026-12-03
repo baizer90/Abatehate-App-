@@ -162,12 +162,21 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .marke-extern { background: var(--schwarz); color: var(--weiss); }
 
 /* ---------- Startseite ---------- */
-.spark { background: var(--rot); color: var(--weiss); padding: 24px; border-radius: var(--ecke); margin: 8px 0 20px; }
-.spark h1, .spark h2 { font-size: clamp(1.05rem, 2.6vw, 1.3rem); font-weight: 500; line-height: 1.35; margin: 0.6em 0 1em; max-width: 36em; }
-/* Plakat: ein Stichwort groß in Andys Handschrift, weiß auf Rot, das „!“ schwarz */
-.spark-wort { display: block; margin: 12px 0 0; }
-.spark-wort .schriftzug { display: block; height: clamp(56px, 12vw, 96px); width: auto; max-width: 100%; }
-.spark-marke { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; }
+.spark {
+  /* Leicht wie ein Aushang: weiß, rote Linie links, Stichwort und Aufgabe nebeneinander */
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 32px;
+  background: var(--weiss); color: var(--schwarz); border-left: var(--akzent-linie) solid var(--rot);
+  padding: 8px 0 8px 24px; margin: 8px 0 28px;
+}
+.spark.ohne-wort { grid-template-columns: minmax(0, 1fr); }
+.spark h1, .spark h2 { font-size: clamp(1rem, 2.2vw, 1.15rem); font-weight: 500; line-height: 1.4; margin: 0.35em 0 0.8em; max-width: 34em; }
+.spark-wort { display: block; }
+.spark-wort .schriftzug { display: block; height: clamp(44px, 8vw, 72px); width: auto; max-width: 100%; }
+.spark-marke { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; color: var(--rot); }
+.spark .knopf { min-height: 40px; padding: 8px 18px; }
+@media (max-width: 600px) {
+  .spark { grid-template-columns: minmax(0, 1fr); padding-left: 16px; }
+}
 .filter, .unter-nav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
 .feed { display: grid; gap: 16px; }
 @media (min-width: 800px) { .feed { grid-template-columns: repeat(2, 1fr); } }
@@ -516,11 +525,11 @@ body.vollbild .fuss { display: none; }
 .forum-ebene { scroll-margin-top: 80px; }
 .forum-ebene > h2 { display: flex; align-items: center; gap: 4px; margin-top: 1.6em; }
 .forum-ebene > .einleitung { margin-bottom: 4px; }
-.forum-projekt { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; border-left: var(--akzent-linie) solid var(--rot); padding: 12px 16px; background: var(--flaeche); margin: 12px 0 0; }
-.forum-projekt h3 { margin: 0.1em 0 0.3em; font-size: 1.4rem; }
+.forum-projekt { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start; border-left: var(--akzent-linie) solid var(--rot); padding: 12px 16px; background: var(--flaeche); margin: 12px 0 0; }
+.forum-projekt h3 { margin: 0.1em 0 0.3em; font-size: clamp(1.1rem, 4.5vw, 1.4rem); overflow-wrap: anywhere; hyphens: auto; }
 .forum-projekt-bild { aspect-ratio: 4 / 5; display: grid; place-items: center; border: var(--rahmen) dashed var(--schwarz); color: var(--grau); font-size: 0.8rem; background: var(--weiss); }
 .forum-projekt.archiviert { border-left-color: var(--grau); }
-.forum-frage { font-weight: 700; font-size: 1.15rem; margin: 0 0 6px; }
+.forum-frage { overflow-wrap: anywhere; hyphens: auto; font-weight: 700; font-size: 1.15rem; margin: 0 0 6px; }
 .forum-archiv { margin: 12px 0; border: var(--rahmen) solid var(--schwarz); padding: 0 16px; }
 .forum-archiv summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
 .forum-schloss { color: var(--rot); }
@@ -653,6 +662,21 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .ansehen-als .klein { margin-right: 4px; font-size: 0.78rem; }
 /* klein in der Ecke: Profil gestalten links, „Ansehen als“ rechts und kleiner */
 .ansehen-als .chip { min-height: 30px; padding: 3px 9px; font-size: 0.8rem; }
+/* Am Computer/Tablet roter Knopf. Am Handy schlank und weiß (Andy, 03.12.2026: zu sperrig),
+   in einer Reihe mit „Ansehen als“. */
+.profil-gestalten-knopf .stift { display: none; }
+@media (max-width: 600px) {
+  .profil-steuer { gap: 8px; margin: 0 0 12px; flex-wrap: nowrap; }
+  .profil-gestalten-knopf { min-height: 30px; padding: 3px 10px; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+    background: var(--weiss); color: var(--schwarz); }
+  .profil-gestalten-knopf:hover { background: var(--rot); color: var(--weiss); }
+  .profil-gestalten-knopf .stift { display: inline; color: var(--rot); font-size: 1rem; line-height: 1; }
+  .profil-gestalten-knopf:hover .stift { color: var(--weiss); }
+  .profil-steuer { align-items: flex-end; }
+  .ansehen-als { gap: 2px 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .ansehen-als .klein { flex-basis: 100%; text-align: right; font-size: 0.68rem; margin: 0; }
+  .ansehen-als .chip { padding: 3px 7px; }
+}
 .ansicht-hinweis { background: var(--rot); color: var(--weiss); padding: 12px 16px; margin: 0 0 16px; font-weight: 500; }
 
 .profil-kopf { position: relative; margin-bottom: 40px; }

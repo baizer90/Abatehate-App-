@@ -15,13 +15,13 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - **Eckig, nicht abgerundet** (wie das Logo): `--ecke: 0` in src/style.css. Hover = Rot #ff3333 mit weißer Schrift.
 - Farben **Rot #ff3333, Schwarz, Weiß** (Grau nur für Nebentext/Linien). Keine weiteren UI-Farben.
 - Farben/Abstände nur über die Variablen oben in `src/style.css`.
-- Rahmen einheitlich: Kästen, Knöpfe, Felder, Forum-Zeilen immer `var(--rahmen)` (2px, schwarz). **Schwarzer Rand = klickbar** (Andy, 02.12.): rote Knöpfe, aktiver roter Reiter, „?“, SUCHEN, Hover mit roter Fläche behalten den schwarzen Rand. **Rote Fläche ohne Rand = nur Information** (Tabellenköpfe, Nummern, Spark-Karte, Beta-Schild).
+- Rahmen einheitlich: Kästen, Knöpfe, Felder, Forum-Zeilen immer `var(--rahmen)` (2px, schwarz). **Schwarzer Rand = klickbar** (Andy, 02.12.): rote Knöpfe, aktiver roter Reiter, „?“, SUCHEN, Hover mit roter Fläche behalten den schwarzen Rand. **Rote Fläche ohne Rand = nur Information** (Tabellenköpfe, Nummern, Beta-Schild).
 - Seitentitel (`.seiten-titel`, Unterseiten wie Forum, Galerie, Wand) einheitlich 1.6rem mit kurzem rotem Strich, nur wenig größer als Abschnittsüberschriften (h2 1.3rem). Rote Markierung links/oben `var(--akzent-linie)`. Graue 1px-Linien nur als Trennlinien.
 - Hauptmenü am Computer: Andys handgezeichnete Schriftzüge St-ART, D!SCOVER, ATEL!ER, PROF!L (`src/ui/schriftzuege.ts`, Dateien mit `npm run schriftzuege` nach `public/schriftzuege/`). Handy: nur eckige Symbole (`src/ui/symbole.ts`).
 - Hauptseiten St-art, Discover, Atelier ohne sichtbare große Überschrift (der rote Reiter zeigt, wo man ist; `h1.nur-vorlesen`).
 - Werkzeug-Symbole eckig wie die Menü-Symbole: `src/ui/werkzeug-symbole.ts`. St-art zeigt nur Create/Collaborate/Collect mit dem Spark des Tages oben und einem Beta-Hinweis (kein Beta-Schild pro Karte). Ausblenden eines Werkzeugs: `versteckt: true` in register.ts (z. B. Backstage).
 - Startbilder iPhone/iPad: alle Größen hoch und quer in index.html; fehlt ein Gerät, zeigt iOS ein verzerrtes Bild. Nach Änderungen App vom Home-Bildschirm löschen und neu hinzufügen (iOS merkt sich das Startbild).
-- Spark des Tages als Plakat (`src/ui/spark.ts`): Stichwort in Andys Handschrift (`handschrift()`, nur Buchstaben aus `src/ui/schriftzuege.ts`), darunter die Aufgabe kleiner.
+- Spark des Tages leicht wie ein Aushang (`src/ui/spark.ts`, Andy 03.12.): weißer Grund, rote Linie links, Stichwort in Andys Handschrift (`handschrift()`, schwarz mit rotem „!“), daneben bzw. am Handy darunter die Aufgabe und der Knopf „Mitmachen“. Keine große rote Fläche.
 - Werke wie in einer Galerie: Vorschauen einheitlich 2px schwarz gerahmt, beim Drüberfahren/Antippen roter Druckversatz (wie Profilbild). Titel außerhalb des Rahmens.
 - Newsfeed-Karten: Werk als kleines Hochformat links, ohne Werk nur Text. Zeitangaben grau/schwarz, Rot nur für Aktionen.
 - Filter und Unter-Reiter immer `.chip` (gleiche Größe überall). Leere Zustände immer mit `leer()` aus `src/ui/leer.ts` (Zeichnung + ein erster Schritt).
@@ -34,6 +34,8 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Am Ende jedes Werkzeugs: Output mit Keep (speichern/herunterladen/Stencla) und Share (Ampel: grüne Texte ohne Bild sofort online, alles andere erst Moderation; Andy, 02.12.).
 - Flashback automatisch, Roots als Knopf am Werk.
 - Profil = kleine Ausstellung (src/seiten/profil-ansicht.ts): Titelbild, Profilbild mit rotem Versatz, Satz „Was ich heute abbaue“ (rot durchgestrichen), Räume 1 Wand · 2 Spuren · 3 Tandems · 4 Sticker-Wand; „Nur für dich“ (Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen) direkt unter dem Kopf. Sichtbarkeit pro Bereich, **Voreinstellung privat**. Profilbild ohne Foto = Zeichen aus dem Pseudonym (src/ui/zeichen.ts). Fremde Profile: `#/discover/leute/:pseudonym`.
+- Discover öffnet mit dem Forum (`#/discover`, Andy 03.12.); Galerie unter `#/discover/galerie`, Unter-Reiter aus `src/ui/discover-nav.ts`.
+- „Profil gestalten“: am Computer/Tablet roter Knopf, am Handy schlank weiß mit Stift in einer Reihe mit „Ansehen als“.
 - Höchstens zwei Ebenen, wenige Knöpfe, einfach und intuitiv.
 
 ## Regeln (fest)

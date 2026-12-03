@@ -226,7 +226,7 @@ export function profilHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
     <div class="profil">
       ${o.eigen ? `
         <div class="profil-steuer">
-          <a class="knopf" href="#/profil/gestalten">Profil gestalten</a>
+          <a class="knopf profil-gestalten-knopf" href="#/profil/gestalten"><span class="stift" aria-hidden="true">✎</span>Profil gestalten</a>
           <div class="ansehen-als" role="group" aria-label="Profil ansehen als">
             <span class="klein">Ansehen als</span>
             ${(['ich', 'kontakt', 'besucher'] as Beziehung[]).map((b) => `<button class="chip" data-als="${b}" aria-pressed="${o.als === b}">${b === 'ich' ? 'Ich' : b === 'kontakt' ? 'Kontakte' : 'Alle'}</button>`).join('')}

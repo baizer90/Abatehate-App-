@@ -11,6 +11,7 @@
 //
 // Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte · Werkstatt · Gruppen und Orte · Aktionen,
 // Hausregeln fest oben.
+import { discoverNav } from '../ui/discover-nav';
 import { mitSchriftzuegen } from '../ui/schriftzuege';
 import { leuteLink } from './profil-ansicht';
 import { daten } from '../daten';
@@ -128,7 +129,7 @@ export async function forumSeite(el: HTMLElement, p: Params): Promise<void> {
   const archiv = bereiche.filter((b) => b.projekt?.archiviert);
   el.innerHTML = `
     <div class="seite">
-      ${brotkrumen([{ text: 'Discover', link: '#/discover' }, { text: 'Forum' }])}
+      ${discoverNav('forum')}
       <div class="forum-kopfzeile">
         <h1 class="seiten-titel">Forum</h1>
         ${suchfeld()}
@@ -166,7 +167,7 @@ async function sucheSeite(el: HTMLElement, q: string): Promise<void> {
   const treffer = await daten.forumSuchen(q);
   el.innerHTML = `
     <div class="seite">
-      ${brotkrumen([{ text: 'Discover', link: '#/discover' }, { text: 'Forum', link: '#/discover/forum' }, { text: `Suche: ${q}` }])}
+      ${brotkrumen([{ text: 'Forum', link: '#/discover' }, { text: `Suche: ${q}` }])}
       <div class="forum-kopfzeile">
         <h1 class="seiten-titel">Suche</h1>
         ${suchfeld(q)}
@@ -190,7 +191,7 @@ export async function unterforumSeite(el: HTMLElement, p: Params): Promise<void>
     el.innerHTML = '<div class="seite"><h1>Dieses Forum gibt es nicht.</h1><p><a href="#/discover/forum">Zur Forum-Übersicht</a></p></div>';
     return;
   }
-  const pfad = brotkrumen([{ text: 'Forum', link: '#/discover/forum' }, { text: bereich.titel, link: '#/discover/forum' }, { text: u.titel }]);
+  const pfad = brotkrumen([{ text: 'Forum', link: '#/discover' }, { text: bereich.titel, link: '#/discover' }, { text: u.titel }]);
 
   // Geschlossener Workshop-Raum: erst Zugangscode
   if (u.geschlossen && !(await daten.forumRaumOffen(u.id))) {
@@ -323,8 +324,8 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
   el.innerHTML = `
     <div class="seite">
       ${brotkrumen([
-        { text: 'Forum', link: '#/discover/forum' },
-        { text: bereich.titel, link: '#/discover/forum' },
+        { text: 'Forum', link: '#/discover' },
+        { text: bereich.titel, link: '#/discover' },
         { text: unterforum.titel, link: `#/discover/forum/${unterforum.id}` },
         { text: thema.titel },
       ])}
