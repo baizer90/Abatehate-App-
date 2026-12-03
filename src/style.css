@@ -213,6 +213,10 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .kachel-symbol.gross { font-size: 3rem; margin: 16px 0 0; }
 .kachel-name { font-weight: 700; font-size: 1.1rem; }
 .kachel-kurz { font-size: 0.85rem; color: var(--grau); }
+/* Ergebnis unten in der Kachel; Schild nur, wenn das Ergebnis offline landet (Andy, 03.12.).
+   Rote Fläche ohne Rand = nur Information. */
+.kachel-ergebnis { margin-top: auto; padding-top: 8px; font-size: 0.8rem; font-weight: 500; color: var(--schwarz); }
+.marke-analog { align-self: flex-start; margin-top: 4px; background: var(--rot); color: var(--weiss); text-transform: none; letter-spacing: 0; }
 
 /* ---------- Werke (Galerie, Atelier) ---------- */
 /* Galerie luftig: Tablet quer 4, hochkant 3 Spalten, Handy 2 (Andy, 03.12.2026) */
