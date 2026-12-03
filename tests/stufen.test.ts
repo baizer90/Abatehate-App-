@@ -151,3 +151,30 @@ describe('ShoutOut: Abschrift', () => {
     await expect(mistralAbschrift('x', undefined, fehler).abschreiben(new Blob(['x']))).rejects.toThrow('Abschrift');
   });
 });
+
+describe('Klänge (Andy, 03.12.)', () => {
+  it('kein Flashback bei Ton', async () => {
+    const { hatFlashback } = await import('../src/werkzeuge/flashback');
+    const ton = { ...werk('soundmixer'), daten: { audio: 'data:audio/wav;base64,UklGRg==', striche: [{}, {}] } };
+    expect(hatFlashback(ton)).toBe(false);
+  });
+  it('freigegebener ShoutOut erscheint im Newsfeed mit weißem „Anhören“', async () => {
+    const { klangKarte } = await import('../src/daten/region');
+    const k = klangKarte({ id: 'x', titel: 'Mein Viertel', pseudonym: 'Kranich42', bild: 'b.png', zeit: '2026-12-03T10:00:00Z', werkzeug: 'shoutout' }, '#/discover/werk/x');
+    expect(k).toMatchObject({ art: 'shoutout', titel: 'ShoutOut von Kranich42', knopf: { text: 'Anhören', ziel: '#/discover/werk/x' } });
+    expect(JSON.stringify(k)).not.toMatch(/\d+ (Likes|Mal)/);
+  });
+  it('Beispieldaten: ShoutOut „Zeigen“ → nach Freigabe im Newsfeed', async () => {
+    const s = speicher();
+    const d = new BeispielDatenquelle(s, () => Date.parse('2026-12-03T12:00:00Z'));
+    await d.registrieren('Andy_Test', 'a@b.de', '12345678');
+    s.setItem('abate.team-vorschau', 'true');
+    await d.werkSpeichern({ ...werk('shoutout'), daten: { audio: 'data:audio/wav;base64,UklGRg==' } });
+    await d.werkStufeSetzen('werk-1', 'zeigen');
+    expect((await d.feed('alle')).some((k) => k.id === 'klang-werk-1')).toBe(false);
+    const e = (await d.moderationListe()).find((x) => x.id.startsWith('werk-1|'))!;
+    await d.moderationEntscheiden('werk', e.id, 'freigeben');
+    expect((await d.feed('alle')).some((k) => k.id === 'klang-werk-1')).toBe(true);
+    expect((await d.feed('region')).some((k) => k.id === 'klang-werk-1')).toBe(false);
+  });
+});

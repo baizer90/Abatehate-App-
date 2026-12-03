@@ -35,6 +35,8 @@ const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 
 /** Hat dieses Werk einen Zeitraffer? */
 export function hatFlashback(w: Werk): boolean {
+  // Klänge (ShoutOut, Soundmixer) haben keinen Zeitraffer (Andy, 03.12.)
+  if ((w.daten as { audio?: unknown } | null)?.audio) return false;
   if (istCollage(w)) return w.verlauf.length > 1;
   return ((w.daten as StrichDaten | null)?.striche?.length ?? 0) > 1;
 }
