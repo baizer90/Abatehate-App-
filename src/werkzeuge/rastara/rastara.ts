@@ -1,6 +1,7 @@
 // Rastara (Beta): ein Bild mit einem Raster auf die Wand übertragen.
 // So geht es: Bild wählen, Wandbreite eingeben, Kästchen festlegen. Dann Kästchen für Kästchen
-// abzeichnen. Neu: „Umriss“-Ansicht zum leichteren Abzeichnen und der Kästchen-Modus,
+// abzeichnen. Seit 03.12.: Bild immer oben, darunter 1 Filter · 2 Raster · 3 Abzeichnen,
+// Filter als kleine Vorschaubilder (Foto, Schwarz-Weiß, Flächen, Umriss). Neu davor: „Umriss“-Ansicht zum leichteren Abzeichnen und der Kästchen-Modus,
 // der ein Kästchen groß zeigt und abhakt, was schon an der Wand ist.
 import { daten } from '../../daten';
 import type { Params } from '../../router';
@@ -9,14 +10,28 @@ import { bildVerkleinern } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { grossDrucken } from './grossdruck';
 import { ZURUECK_NAME, zurueckbringen } from '../zurueck';
-import { rasterMasse, umriss, zellName } from './raster';
+import { detailSchwelle, flaechen, rasterMasse, schwarzWeiss, umriss, zellName } from './raster';
+
+type Ansicht = 'foto' | 'sw' | 'flaechen' | 'umriss';
 
 interface Zustand {
   spalten: number;
   breiteCm: number;
-  ansicht: 'foto' | 'umriss';
+  ansicht: Ansicht;
   erledigt: string[];
+  /** Umriss: wie viele Linien (1 wenig bis 10 viel) */
+  detail?: number;
+  /** Flächen: wie viele Grautöne (2 bis 5) */
+  toene?: number;
 }
+
+/** Die Filter (Andy, 03.12.): als kleine Vorschaubilder, damit man die Wirkung sofort sieht. */
+const FILTER: { wert: Ansicht; text: string }[] = [
+  { wert: 'foto', text: 'Foto' },
+  { wert: 'sw', text: 'Grau' },
+  { wert: 'flaechen', text: 'Flächen' },
+  { wert: 'umriss', text: 'Umriss' },
+];
 
 export async function rastaraSeite(el: HTMLElement, p: Params): Promise<void> {
   if (p.werk) {
@@ -45,44 +60,107 @@ export async function rastaraSeite(el: HTMLElement, p: Params): Promise<void> {
 }
 
 async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zustand, werkId?: string): Promise<void> {
-  let bild;
+  let bild: Awaited<ReturnType<typeof bildVerkleinern>>;
   try { bild = await bildVerkleinern(quelle, 1200); } catch { meldung('Dieses Bild konnte nicht geladen werden.'); return; }
   const z: Zustand = alt ?? { spalten: 6, breiteCm: 200, ansicht: 'foto', erledigt: [] };
 
+  z.detail ??= 5;
+  z.toene ??= 3;
+
+  // Aufbau (Andy, 03.12.): Das Bild steht immer oben und bleibt sichtbar. Darunter drei Schritte
+  // als Reiter: 1 Filter · 2 Raster · 3 Abzeichnen. Jede Änderung sieht man sofort im Bild.
+  // Großdruck kommt erst ganz am Schluss (nach „Fertig“).
+  document.body.classList.add('vollbild');
   el.innerHTML = `
-    <div class="seite">
+    <div class="werkzeug rastara-wz">
       ${werkzeugKopf('Rastara', '<button class="knopf" data-fertig>Fertig</button>')}
-      <div class="rastara">
-        <div class="rastara-bild"><canvas aria-label="Bild mit Raster. Tippe auf ein Kästchen, um es groß zu sehen."></canvas></div>
-        <div class="rastara-einstellungen">
-          <label class="feld"><span>Wandbreite in cm</span><input type="number" min="20" max="5000" step="10" value="${z.breiteCm}" data-breite></label>
+      <div class="wz-flaeche rastara-flaeche"><canvas aria-label="Bild mit Raster. Tippe auf ein Kästchen, um es groß zu sehen."></canvas></div>
+      <div class="rastara-panel">
+        <div class="rastara-schritte" role="tablist" aria-label="Schritte">
+          <button class="rastara-schritt" role="tab" data-schritt="filter" aria-selected="true"><b>1</b> Filter</button>
+          <button class="rastara-schritt" role="tab" data-schritt="raster" aria-selected="false"><b>2</b> Raster</button>
+          <button class="rastara-schritt" role="tab" data-schritt="abzeichnen" aria-selected="false"><b>3</b> Abzeichnen</button>
+        </div>
+        <div class="rastara-teil" data-teil="filter">
+          <div class="rastara-filter-reihe" role="group" aria-label="Filter">
+            ${FILTER.map((f) => `<button class="rastara-filter" data-ansicht="${f.wert}" aria-pressed="${z.ansicht === f.wert}">
+              <canvas width="120" height="120" aria-hidden="true"></canvas><span>${f.text}</span></button>`).join('')}
+          </div>
+          <label class="feld" data-regler-detail><span>Details: <output data-detail-zahl>${z.detail}</output></span>
+            <input type="range" min="1" max="10" value="${z.detail}" data-detail class="regler"></label>
+          <label class="feld" data-regler-toene><span>Grautöne: <output data-toene-zahl>${z.toene}</output></span>
+            <input type="range" min="2" max="5" value="${z.toene}" data-toene class="regler"></label>
+          <p class="klein" data-filter-tipp></p>
+        </div>
+        <div class="rastara-teil" data-teil="raster" hidden>
           <label class="feld"><span>Kästchen pro Zeile: <output data-spalten-zahl>${z.spalten}</output></span>
             <input type="range" min="2" max="16" value="${z.spalten}" data-spalten class="regler"></label>
-          <div class="filter" role="group" aria-label="Ansicht">
-            <button class="chip" data-ansicht="foto" aria-pressed="${z.ansicht === 'foto'}">Foto</button>
-            <button class="chip" data-ansicht="umriss" aria-pressed="${z.ansicht === 'umriss'}">Umriss</button>
-          </div>
+          <label class="feld"><span>Wandbreite in cm</span><input type="number" min="20" max="5000" step="10" value="${z.breiteCm}" data-breite></label>
           <p class="rastara-masse" data-masse></p>
-          <p class="klein">Tippe auf ein Kästchen: Es erscheint groß, und du kannst es abhaken, wenn es an der Wand ist.</p>
-          <p class="klein">Tipp: Zeichne das Raster mit Kreide oder Schnur an die Wand, gleiche Kästchengröße wie hier angegeben.</p>
+        </div>
+        <div class="rastara-teil" data-teil="abzeichnen" hidden>
+          <p>Zeichne das Raster mit Kreide oder Schnur an die Wand, Kästchengröße wie in Schritt 2. Dann ein Kästchen nach dem anderen.</p>
+          <p class="klein" data-fortschritt></p>
+          <p><button class="knopf" data-start>Mit Kästchen A1 anfangen</button></p>
+          <p class="klein">Oder tippe im Bild auf ein Kästchen: Es erscheint groß, und du kannst es abhaken.</p>
         </div>
       </div>
     </div>`;
 
-  const cv = el.querySelector('canvas')!;
+  const cv = el.querySelector<HTMLCanvasElement>('.rastara-flaeche canvas')!;
   const ctx = cv.getContext('2d', { willReadFrequently: true })!;
   cv.width = bild.breite;
   cv.height = bild.hoehe;
-  // Umriss einmal berechnen
+  cv.style.aspectRatio = `${bild.breite} / ${bild.hoehe}`;
   ctx.drawImage(bild.bild, 0, 0);
-  const umrissBild = new ImageData(umriss(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height), cv.width, cv.height);
-  const umrissCv = document.createElement('canvas');
-  umrissCv.width = cv.width;
-  umrissCv.height = cv.height;
-  umrissCv.getContext('2d')!.putImageData(umrissBild, 0, 0);
+  const original = ctx.getImageData(0, 0, cv.width, cv.height).data;
 
-  const motiv = () => (z.ansicht === 'umriss' ? umrissCv : bild.bild);
+  // Filterbilder: werden erst berechnet, wenn man sie braucht, und dann gemerkt
+  const merker = new Map<string, HTMLCanvasElement>();
+  const alsCanvas = (pixel: Uint8ClampedArray<ArrayBuffer>) => {
+    const c = document.createElement('canvas');
+    c.width = cv.width;
+    c.height = cv.height;
+    c.getContext('2d')!.putImageData(new ImageData(pixel, cv.width, cv.height), 0, 0);
+    return c;
+  };
+  function filterBild(a: Ansicht): CanvasImageSource {
+    if (a === 'foto') return bild.bild;
+    const schluessel = a === 'umriss' ? `umriss-${z.detail}` : a === 'flaechen' ? `flaechen-${z.toene}` : 'sw';
+    let c = merker.get(schluessel);
+    if (!c) {
+      c = alsCanvas(a === 'umriss' ? umriss(original, cv.width, cv.height, detailSchwelle(z.detail!))
+        : a === 'flaechen' ? flaechen(original, z.toene) : schwarzWeiss(original));
+      merker.set(schluessel, c);
+    }
+    return c;
+  }
+  const motiv = () => filterBild(z.ansicht);
   const masse = () => rasterMasse(cv.width, cv.height, z.spalten, z.breiteCm);
+
+  /** Kleine Vorschaubilder auf den Filter-Knöpfen: zeigen die Wirkung, bevor man tippt. */
+  function filterVorschau() {
+    el.querySelectorAll<HTMLButtonElement>('[data-ansicht]').forEach((b) => {
+      const c = b.querySelector('canvas')!;
+      const g = c.getContext('2d')!;
+      const seite = Math.min(cv.width, cv.height);
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, 120, 120);
+      g.drawImage(filterBild(b.dataset.ansicht as Ansicht), (cv.width - seite) / 2, (cv.height - seite) / 2, seite, seite, 0, 0, 120, 120);
+    });
+  }
+
+  const TIPP: Record<Ansicht, string> = {
+    foto: 'Das Foto, wie es ist.',
+    sw: 'Ohne Farben siehst du Hell und Dunkel besser.',
+    flaechen: 'Wenige Grautöne, wie beim Malen nach Zahlen: So erkennst du Licht und Schatten.',
+    umriss: 'Nur Linien: am leichtesten abzuzeichnen.',
+  };
+  function filterBedienung() {
+    el.querySelector<HTMLElement>('[data-regler-detail]')!.hidden = z.ansicht !== 'umriss';
+    el.querySelector<HTMLElement>('[data-regler-toene]')!.hidden = z.ansicht !== 'flaechen';
+    el.querySelector('[data-filter-tipp]')!.textContent = TIPP[z.ansicht];
+  }
 
   function zeichnen(mitBeschriftung = true) {
     const m = masse();
@@ -114,24 +192,65 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
       }
     }
     el.querySelector<HTMLElement>('[data-masse]')!.innerHTML =
-      `Wand: <strong>${m.wandBreiteCm} × ${m.wandHoeheCm} cm</strong><br>Ein Kästchen: <strong>${m.zelleCm} × ${m.zelleCm} cm</strong><br>Raster: ${m.spalten} Spalten (A bis ${zellName(m.spalten - 1, 0).replace(/\d+$/, '')}), ${m.zeilen} Zeilen`;
+      `Wand: <strong>${m.wandBreiteCm} × ${m.wandHoeheCm} cm</strong> · Ein Kästchen: <strong>${m.zelleCm} × ${m.zelleCm} cm</strong><br>${m.spalten} Spalten (A bis ${zellName(m.spalten - 1, 0).replace(/\d+$/, '')}), ${m.zeilen} Zeilen`;
+    const alle = m.spalten * m.zeilen;
+    const fertig = z.erledigt.length;
+    el.querySelector('[data-fortschritt]')!.textContent = fertig ? `Schon an der Wand: ${fertig} von ${alle} Kästchen.` : `${alle} Kästchen warten auf dich.`;
+    const naechstes = naechstesKaestchen();
+    el.querySelector('[data-start]')!.textContent = naechstes ? `Mit Kästchen ${zellName(naechstes[0], naechstes[1])} ${fertig ? 'weitermachen' : 'anfangen'}` : 'Alle Kästchen sind an der Wand ✓';
   }
+
+  /** Das erste Kästchen, das noch nicht abgehakt ist. */
+  function naechstesKaestchen(): [number, number] | null {
+    const m = masse();
+    for (let r = 0; r < m.zeilen; r++) for (let s = 0; s < m.spalten; s++) if (!z.erledigt.includes(zellName(s, r))) return [s, r];
+    return null;
+  }
+
+  // Reiter 1 · 2 · 3
+  el.querySelectorAll<HTMLButtonElement>('[data-schritt]').forEach((b) => b.addEventListener('click', () => {
+    el.querySelectorAll('[data-schritt]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    el.querySelectorAll<HTMLElement>('[data-teil]').forEach((t) => (t.hidden = t.dataset.teil !== b.dataset.schritt));
+  }));
+
+  // Regler: sofort neu zeichnen, aber höchstens einmal pro Bild (flüssig auch am Handy)
+  let geplant = false;
+  const bald = (auch?: () => void) => {
+    if (geplant) return;
+    geplant = true;
+    requestAnimationFrame(() => { geplant = false; auch?.(); zeichnen(); });
+  };
+  el.querySelectorAll<HTMLButtonElement>('[data-ansicht]').forEach((b) => b.addEventListener('click', () => {
+    z.ansicht = b.dataset.ansicht as Ansicht;
+    el.querySelectorAll('[data-ansicht]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    filterBedienung();
+    zeichnen();
+  }));
+  el.querySelector<HTMLInputElement>('[data-detail]')!.addEventListener('input', (e) => {
+    z.detail = Number((e.target as HTMLInputElement).value);
+    el.querySelector('[data-detail-zahl]')!.textContent = String(z.detail);
+    bald(filterVorschau);
+  });
+  el.querySelector<HTMLInputElement>('[data-toene]')!.addEventListener('input', (e) => {
+    z.toene = Number((e.target as HTMLInputElement).value);
+    el.querySelector('[data-toene-zahl]')!.textContent = String(z.toene);
+    bald(filterVorschau);
+  });
+  el.querySelector('[data-start]')!.addEventListener('click', () => {
+    const n = naechstesKaestchen();
+    if (n) kaestchen(n[0], n[1]);
+  });
 
   el.querySelector<HTMLInputElement>('[data-spalten]')!.addEventListener('input', (e) => {
     z.spalten = Number((e.target as HTMLInputElement).value);
     el.querySelector('[data-spalten-zahl]')!.textContent = String(z.spalten);
     z.erledigt = [];
-    zeichnen();
+    bald();
   });
   el.querySelector<HTMLInputElement>('[data-breite]')!.addEventListener('input', (e) => {
     const v = Number((e.target as HTMLInputElement).value);
-    if (v > 0) { z.breiteCm = v; zeichnen(); }
+    if (v > 0) { z.breiteCm = v; bald(); }
   });
-  el.querySelectorAll<HTMLButtonElement>('[data-ansicht]').forEach((b) => b.addEventListener('click', () => {
-    z.ansicht = b.dataset.ansicht as Zustand['ansicht'];
-    el.querySelectorAll('[data-ansicht]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    zeichnen();
-  }));
 
 
   // Kästchen-Modus
@@ -216,5 +335,7 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
       ],
     });
   });
+  filterBedienung();
+  filterVorschau();
   zeichnen();
 }

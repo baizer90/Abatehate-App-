@@ -122,6 +122,10 @@ let aufraeumen: (() => void) | void;
 let hilfeSchluessel = 'start';
 
 document.querySelector('.hilfe-knopf')!.addEventListener('click', () => hilfeZeigen(hilfeSchluessel));
+// Kleines „?“ im Kopf jedes Werkzeugs (werkzeugKopf in src/werkzeuge/output.ts)
+seiteEl.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('[data-wz-hilfe]')) hilfeZeigen(hilfeSchluessel);
+});
 
 async function zeigen(): Promise<void> {
   if (typeof aufraeumen === 'function') aufraeumen();

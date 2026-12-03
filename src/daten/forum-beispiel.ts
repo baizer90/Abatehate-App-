@@ -19,7 +19,7 @@ export const HAUSREGELN: string[] = [
   'Wir reden über Erfahrungen und Bilder, nicht über einzelne Menschen. Nenne keine echten Namen.',
   'Kein Hass, keine Beleidigungen, keine Drohungen. Auch nicht „nur als Witz“.',
   'Antworte lieber mit einem Bild, einer Frage oder einem Gegenbild als mit Streit.',
-  'Feedback gibst du in Worten. Es gibt keine Likes, keine Punkte und keine Ranglisten.',
+  'Feedback geht auf viele Arten: in Worten, mit einem Bild, deiner Stimme, einem Klang oder einem Sticker aus Skizzle. Es gibt keine Likes, keine Punkte und keine Ranglisten.',
   'Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Fragliches, Bilder und neue Themen schaut sich zuerst das Team an. Verletzendes wird zurückgehalten, und du kannst es anders sagen. Gelöscht wird nichts automatisch.',
   'Siehst du etwas, das nicht in Ordnung ist? Tippe auf „Melden“. Niemand erfährt, dass du es warst.',
 ];
@@ -52,7 +52,7 @@ export const FORUM_BEREICHE: ForumBereich[] = [
     id: 'werkstatt', ebene: 'werkstatt', titel: 'Werkstatt',
     beschreibung: 'Hier darf alles unfertig sein.',
     unterforen: [
-      { id: 'work-in-progress', titel: 'Work in Progress', beschreibung: 'Zeig Unfertiges. Feedback gibt es in Worten, nicht in Likes.' },
+      { id: 'work-in-progress', titel: 'Work in Progress', beschreibung: 'Zeig Unfertiges. Feedback gibt es in Worten, Bildern, Stimme oder Stickern, nicht in Likes.' },
       { id: 'remix-ketten', titel: 'Remix-Ketten', beschreibung: 'Werke, die weitergemalt werden sollen. Jede Antwort malt weiter.' },
       { id: 'challenges', titel: 'Challenges', beschreibung: 'Spark des Tages und Monatsthema.' },
     ],
@@ -128,7 +128,7 @@ const THEMEN_ROH: ThemaRoh[] = [
 
   // Ideen & Mitmachen
   { id: 'feedback', unterforumId: 'ideen-mitmachen', titel: 'Feedback zum Projekt', zeit: '2026-03-31T20:52:00+02:00',
-    text: 'Deine Gedanken und Verbesserungsvorschläge.' },
+    text: 'Deine Gedanken und Verbesserungsvorschläge. Als Text, Bild, Stimme oder Sticker, ganz wie du magst.' },
   { id: 'mitmachen', unterforumId: 'ideen-mitmachen', titel: 'Mitmachen & Zusammenarbeit', zeit: '2026-03-31T20:51:00+02:00',
     text: 'Du möchtest dich beteiligen oder hast Interesse an einer Zusammenarbeit?' },
 
@@ -142,7 +142,7 @@ const THEMEN_ROH: ThemaRoh[] = [
 
   // Werkstatt
   { id: 'woran-arbeitest-du', unterforumId: 'work-in-progress', titel: 'Woran arbeitest du gerade?', zeit: '2026-12-01T09:15:00+01:00',
-    text: 'Zeig dein unfertiges Werk.\nSag dazu, wobei du Rückmeldung möchtest: Farben? Aufbau? Aussage?\nAntworten bitte in Worten: Was wirkt? Was würdest du ausprobieren?' },
+    text: 'Zeig dein unfertiges Werk.\nSag dazu, wobei du Rückmeldung möchtest: Farben? Aufbau? Aussage?\nAntworte in Worten, mit einem Bild, deiner Stimme oder einem Sticker: Was wirkt? Was würdest du ausprobieren?' },
   { id: 'kette-bruecke', unterforumId: 'remix-ketten', titel: 'Kette: Brücke', zeit: '2026-12-01T09:20:00+01:00', pseudonym: 'Kranich42', werkId: 'w5',
     text: 'Meine Brücke darf weitergebaut werden.\nTippe auf „Antworten“, dann „Bild“ und „Remix“. Jeder Remix wächst im Stammbaum (Roots) weiter.' },
   { id: 'spark-challenge', unterforumId: 'challenges', titel: 'Spark des Tages: Zeig deine Antwort', zeit: '2026-12-01T09:25:00+01:00',

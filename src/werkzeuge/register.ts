@@ -1,4 +1,4 @@
-// Der Baukasten: alle Werkzeuge an einer Stelle (14 geplante + 2 neue Ideen: Echo und Sticker).
+// Der Baukasten: alle Werkzeuge an einer Stelle (14 geplante + 2 neue Ideen: Echo und Skizzle).
 //
 // Jedes Werkzeug ist ein Baustein. "status" sagt, ob er im Prototyp schon läuft.
 // Ein neues Werkzeug einbauen = hier den Status ändern und in src/main.ts
@@ -36,6 +36,9 @@ export interface Werkzeug {
 
 export const WERKZEUGE: Werkzeug[] = [
   // Create: allein gestalten
+  // Skizzle (früher „Sticker“, Andy 03.12.): ganz vorne, weil man es ohne Vorlage sofort machen kann.
+  // Die id bleibt „sticker“, damit gespeicherte Werke und Forum-Reaktionen weiter passen.
+  { id: 'sticker', name: 'Skizzle', auchGenannt: 'Eigenes Zeichen', kurz: 'Zeichne dein eigenes Zeichen, ganz ohne Vorlage. Im Forum ist es deine Reaktion, statt eines Likes.', ergebnis: 'dein Sticker', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/sticker', phase: 'neue Idee', symbol: WZ_SYMBOL['sticker'] },
   { id: 'cutup', name: 'CutUp', auchGenannt: 'Collage', kurz: 'Collage aus Fotos, Text und Formen, direkt auf dem Handy.', ergebnis: 'Collage als Bild', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/cutup', phase: 'Pilot 2027', symbol: WZ_SYMBOL['cutup'] },
   { id: 'flip', name: 'Flip', auchGenannt: 'Gegenbild', kurz: 'Auf ein Klischee mit einem Bild antworten.', ergebnis: 'Gegenbild zum Klischee', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/flip', phase: 'Pilot 2027', symbol: WZ_SYMBOL['flip'] },
   { id: 'stencla', name: 'Stencla', auchGenannt: 'Schablonen', kurz: 'Foto rein, Sprühschablonen raus.', ergebnis: 'Schablone zum Sprühen, auch als Großdruck', analog: 'auf Papier', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/stencla', phase: 'v1.0 Mai 2027', symbol: WZ_SYMBOL['stencla'] },
@@ -50,7 +53,6 @@ export const WERKZEUGE: Werkzeug[] = [
   // Collect: sammeln
   { id: 'shoutout', name: 'ShoutOut', auchGenannt: '30 Sekunden Stimme', kurz: 'Eine kurze Sprachnachricht zu deinem Werk.', ergebnis: 'Sprachnachricht am Werk', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/shoutout', phase: 'Pilot 2027', symbol: WZ_SYMBOL['shoutout'] },
   { id: 'colorado', name: 'Colorado', auchGenannt: 'Farbpalette', kurz: 'Farben aus Fotos sammeln.', ergebnis: 'eigene Farbpalette', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/colorado', phase: 'ab 2028', symbol: WZ_SYMBOL['colorado'] },
-  { id: 'sticker', name: 'Sticker', auchGenannt: 'Eigenes Zeichen', kurz: 'Dein Zeichen als Reaktion im Forum, statt eines Likes.', ergebnis: 'dein eigenes Zeichen', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/sticker', phase: 'neue Idee', symbol: WZ_SYMBOL['sticker'] },
   // Ausgeblendet (Andy, 02.12.): Backstage mit AR ist für den Anfang zu viel.
   // Zum Zurückholen einfach „versteckt: true“ löschen.
   { id: 'backstage', name: 'Backstage', auchGenannt: 'QR und AR', kurz: 'QR-Code am Werk führt zur Geschichte dahinter. Mit AR-Probe an der Wand.', ergebnis: 'QR-Code zum Ausdrucken', analog: 'an die Wand', bereich: 'output', status: 'aktiv', beta: true, versteckt: true, ziel: '#/werkzeug/backstage', phase: 'ab 2028', symbol: WZ_SYMBOL['backstage'] },

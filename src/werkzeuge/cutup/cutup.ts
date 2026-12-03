@@ -7,6 +7,8 @@
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
 import { forumAbgeben, forumKnopfHtml } from '../forumziel';
+import { hilfeKnopfHtml } from '../output';
+import { fotoAufnehmen, kameraInputHtml } from '../kamera';
 import { daten } from '../../daten';
 import type { TeilZiel, Werk } from '../../daten/typen';
 import type { Params } from '../../router';
@@ -20,6 +22,9 @@ import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from 
 import { Verlauf, ausduennen } from './verlauf';
 import { letztePalette } from '../colorado/colorado';
 import { matchAbgeben, matchLesen } from '../collab/match';
+
+/** Eckiges Kamera-Zeichen (wie die anderen Symbole) */
+const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
 
 /** Farben aus der zuletzt in Colorado gespeicherten Palette. */
 let paletteFarben: string[] = [];
@@ -98,7 +103,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     <div class="werkzeug">
       <div class="wz-kopf">
         <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
-        <strong class="wz-name">${meta.werkzeug === 'flip' ? 'Flip · Gegenbild' : 'CutUp'}</strong>
+        <span class="wz-name"><strong>${meta.werkzeug === 'flip' ? 'Flip · Gegenbild' : 'CutUp'}</strong>${hilfeKnopfHtml()}</span>
         <button class="knopf-icon" data-aktion="zurueck" aria-label="Rückgängig" title="Rückgängig">↶</button>
         <button class="knopf-icon" data-aktion="vor" aria-label="Wiederholen" title="Wiederholen">↷</button>
         <button class="knopf-icon" data-aktion="neu" aria-label="Neu beginnen" title="Neu beginnen">＋</button>
@@ -109,6 +114,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <p class="wz-hinweis" hidden>Zieh mit dem Finger eine Linie um den Teil, den du behalten willst.</p>
       <div class="wz-leiste" role="toolbar" aria-label="Werkzeuge"></div>
       <input type="file" accept="image/*" hidden data-foto>
+      ${kameraInputHtml()}
     </div>`;
 
   const canvas = el.querySelector('canvas')!;
@@ -116,6 +122,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   const leiste = el.querySelector<HTMLElement>('.wz-leiste')!;
   const hinweis = el.querySelector<HTMLElement>('.wz-hinweis')!;
   const fotoInput = el.querySelector<HTMLInputElement>('[data-foto]')!;
+  const kameraInput = el.querySelector<HTMLInputElement>('[data-kamera]')!;
 
   const gewaehlt = () => collage.teile.find((t) => t.id === auswahl);
 
@@ -364,7 +371,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       case 'vor': standLaden(verlauf.wiederholen()); break;
       case 'neu': neuBeginnen(); break;
       case 'fertig': auswahl = null; modus = 'normal'; leisteZeigen(); neuZeichnen(); output(); break;
-      case 'foto': fotoInput.click(); break;
+      case 'foto': bildQuelleWaehlen(); break;
       case 'text': textBearbeiten(); break;
       case 'text-aendern': if (t) textBearbeiten(t); break;
       case 'form': formWaehlen(); break;
@@ -411,10 +418,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   }
 
   // ---------- 4. Hinzufügen ----------
-  fotoInput.addEventListener('change', async () => {
-    const datei = fotoInput.files?.[0];
-    fotoInput.value = '';
-    if (!datei) return;
+  /** Ein Bild auf die Fläche legen: verkleinert, ohne Standortdaten. */
+  async function bildEinfuegen(datei: Blob) {
     try {
       const bild = await fotoVorbereiten(datei);
       const id = neueId('bild');
@@ -427,7 +432,54 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     } catch {
       meldung('Dieses Bild konnte nicht geladen werden.');
     }
-  });
+  }
+  for (const eingabe of [fotoInput, kameraInput]) {
+    eingabe.addEventListener('change', () => {
+      const datei = eingabe.files?.[0];
+      eingabe.value = '';
+      if (datei) bildEinfuegen(datei);
+    });
+  }
+
+  /**
+   * „Foto“: Woher kommt das Bild? (Andy, 03.12.) Selbst aufnehmen, aus den eigenen Fotos
+   * oder ein eigenes Werk aus dem Atelier als Schnipsel.
+   */
+  async function bildQuelleWaehlen() {
+    const eigene = (await daten.meineWerke())
+      .filter((w) => w.id !== meta.werkId && !['shoutout', 'soundmixer', 'colorado', 'echo'].includes(w.werkzeug))
+      .slice(0, 9);
+    sheet('Bild hinzufügen', `
+      <div class="bild-quellen">
+        <button class="knopf" data-quelle="kamera">${FOTO_SYMBOL} Foto aufnehmen</button>
+        <button class="knopf knopf-zweit" data-quelle="fotos">▣ Aus deinen Fotos</button>
+      </div>
+      ${eigene.length ? `
+        <p class="feld-titel">Oder ein Werk aus deinem Atelier</p>
+        <div class="bild-quellen-werke">${eigene.map((w) => `
+          <button class="werk-mini" data-werk="${esc(w.id)}" aria-label="${esc(w.titel)} einfügen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}
+        </div>` : ''}
+      <p class="klein">Fotos bleiben auf deinem Gerät. Standortdaten werden vorher entfernt.</p>`,
+    (s, schliessen) => {
+      s.querySelector('[data-quelle="kamera"]')!.addEventListener('click', async () => {
+        schliessen();
+        const foto = await fotoAufnehmen(kameraInput);
+        if (foto) bildEinfuegen(foto);
+      });
+      s.querySelector('[data-quelle="fotos"]')!.addEventListener('click', () => { schliessen(); fotoInput.click(); });
+      s.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', async () => {
+        schliessen();
+        const w = eigene.find((x) => x.id === b.dataset.werk);
+        if (!w) return;
+        try {
+          const blob = await (await fetch(w.vorschau)).blob();
+          await bildEinfuegen(blob);
+        } catch {
+          meldung('Dieses Werk konnte nicht eingefügt werden.');
+        }
+      }));
+    });
+  }
 
   function textBearbeiten(vorhanden?: Teil) {
     let schrift = vorhanden?.schrift ?? SCHRIFTEN[0].name;
@@ -536,7 +588,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       verlauf.protokoll.length = 0;
       auswahl = null;
       el.querySelector('.wz-aufgabe')?.remove();
-      el.querySelector('.wz-name')!.textContent = 'CutUp';
+      el.querySelector('.wz-name strong')!.textContent = 'CutUp';
       groesseSetzen();
       geaendert();
     })));
@@ -592,7 +644,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
             return;
           }
           if (was === 'speichern') {
-            meldung('Im Atelier gespeichert.');
+            // Nächstes Fenster (Andy, 03.12.): das Atelier, mit dem neuen Werk oben und
+            // passenden nächsten Schritten (teilen, Flashback, weitermachen, etwas Neues).
+            document.querySelector('.sheet-huelle')?.remove();
+            location.hash = `#/atelier?neu=${encodeURIComponent(werk.id)}`;
             return;
           }
           if (!(await daten.profil())) {
@@ -677,7 +732,7 @@ function satzAlsText(satz: string): Teil {
 }
 
 /** Foto verkleinern und neu speichern. Dabei fallen Standort- und Kameradaten (EXIF) weg. */
-async function fotoVorbereiten(datei: File, max = 1400): Promise<{ daten: string; breite: number; hoehe: number }> {
+async function fotoVorbereiten(datei: Blob, max = 1400): Promise<{ daten: string; breite: number; hoehe: number }> {
   const url = URL.createObjectURL(datei);
   try {
     return await rastern(url, max, 'image/jpeg');

@@ -1,7 +1,7 @@
 // Atelier: die eigenen Werke. Privat, bis man bewusst teilt.
 import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
-import type { Werk } from '../daten/typen';
+import type { TeilZiel, Werk } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
 import { hatFlashback } from '../werkzeuge/flashback';
@@ -30,10 +30,12 @@ const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
   : w.werkzeug === 'rastara' ? `#/werkzeug/rastara?werk=${w.id}` : `#/atelier/werk/${w.id}`);
 
-export async function atelierSeite(el: HTMLElement): Promise<void> {
+export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<void> {
+  const neu = p.neu ? await daten.werk(p.neu) : null;
   el.innerHTML = `
     <div class="seite">
       <h1 class="nur-vorlesen">Atelier</h1>
+      ${neu ? geradeGespeichert(neu) : ''}
       <div class="filter" role="group" aria-label="Filter">
         ${FILTER.map((f, i) => `<button class="chip" data-filter="${f.wert}" aria-pressed="${i === 0}">${f.text}</button>`).join('')}
       </div>
@@ -50,7 +52,7 @@ export async function atelierSeite(el: HTMLElement): Promise<void> {
       return;
     }
     liste.innerHTML = `<div class="werk-raster">${werke.map((w) => `
-      <article class="werk-kachel">
+      <article class="werk-kachel ${w.id === neu?.id ? 'werk-neu' : ''}">
         <img src="${w.vorschau}" alt="${esc(w.titel)}">
         <span class="werk-titel">${esc(w.titel)}</span>
         <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
@@ -80,7 +82,59 @@ export async function atelierSeite(el: HTMLElement): Promise<void> {
     el.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     zeigen(b.dataset.filter!);
   }));
+  if (neu) naechsteSchritte(el, neu);
   await zeigen('alle');
+}
+
+/**
+ * Nach dem Speichern (z. B. in CutUp) landet man hier (Andy, 03.12.): oben das neue Werk
+ * und was man jetzt damit machen kann. Darunter alle anderen Werke, das neue rot markiert.
+ */
+function geradeGespeichert(w: Werk): string {
+  const collage = istCollage(w);
+  return `
+    <section class="gespeichert" aria-label="Gerade gespeichert">
+      <figure class="gespeichert-bild"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>
+      <div>
+        <p class="gespeichert-marke">Gespeichert</p>
+        <h2>${esc(w.titel)}</h2>
+        <p class="klein">Liegt jetzt in deinem Atelier. Nur du siehst es, bis du es teilst.</p>
+        <div class="knopf-reihe">
+          <button class="knopf knopf-zweit" data-teilen-neu>Teilen</button>
+          ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">⏵ So ist es entstanden</a>` : ''}
+          <a class="knopf knopf-zweit" href="${esc(oeffnen(w))}">Weiter bearbeiten</a>
+        </div>
+        ${collage ? `<p class="klein">Weiter damit: <a href="#/werkzeug/rastara?werk=${esc(w.id)}">groß an die Wand (Rastara)</a> · <a href="#/werkzeug/remix?eigen=${esc(w.id)}">weitermalen (Remix)</a></p>` : ''}
+        <p><a class="knopf" href="#/st-art">Etwas Neues anfangen</a></p>
+      </div>
+    </section>`;
+}
+
+function naechsteSchritte(el: HTMLElement, w: Werk): void {
+  el.querySelector('[data-teilen-neu]')?.addEventListener('click', () => {
+    const ziele: { ziel: TeilZiel; text: string }[] = [
+      ...(w.satzId ? [{ ziel: 'flip-galerie' as const, text: 'In die Flip-Galerie' }] : []),
+      { ziel: 'galerie', text: 'In der Galerie zeigen' },
+      { ziel: 'remix', text: 'Zum Remixen freigeben' },
+      { ziel: 'forum', text: 'Im Forum zeigen' },
+    ];
+    sheet('Teilen', `
+      <p class="klein">Alles Geteilte prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym.</p>
+      <div class="knopf-reihe">${ziele.map((z) => `<button class="knopf knopf-zweit" data-ziel="${z.ziel}">${esc(z.text)}</button>`).join('')}</div>`,
+    (s, zu) => s.querySelectorAll<HTMLButtonElement>('[data-ziel]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        if (!(await daten.profil())) {
+          meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
+          return;
+        }
+        await daten.werkTeilen(w.id, b.dataset.ziel as TeilZiel);
+        zu();
+        meldung('Danke! Die Moderation prüft dein Werk, dann wird es sichtbar.');
+      } catch (e) {
+        meldung((e as Error).message);
+      }
+    })));
+  });
 }
 
 /** Ansicht für Werke, die nicht mit CutUp entstanden sind (Stimme, Palette, Swap, Ping-Pong). */

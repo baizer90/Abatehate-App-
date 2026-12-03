@@ -57,3 +57,41 @@ export function umriss(d: Uint8ClampedArray, b: number, h: number, schwelle = 60
   }
   return aus;
 }
+
+/** Helligkeit eines Bildpunkts (0 = schwarz, 255 = weiß). */
+function hell(d: Uint8ClampedArray, i: number): number {
+  return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+}
+
+/** Schwarz-Weiß mit etwas mehr Kontrast: Hell und Dunkel sind an der Wand leichter zu sehen. */
+export function schwarzWeiss(d: Uint8ClampedArray, kontrast = 1.3): Uint8ClampedArray<ArrayBuffer> {
+  const aus = new Uint8ClampedArray(d.length);
+  for (let i = 0; i < d.length; i += 4) {
+    const g = (hell(d, i) - 128) * kontrast + 128;
+    aus[i] = aus[i + 1] = aus[i + 2] = g;
+    aus[i + 3] = 255;
+  }
+  return aus;
+}
+
+/**
+ * Flächen: das Bild in wenige Grautöne zerlegen (2 bis 5), wie beim Malen nach Zahlen.
+ * So sieht man sofort, wo Licht und Schatten hingehören.
+ */
+export function flaechen(d: Uint8ClampedArray, toene = 3): Uint8ClampedArray<ArrayBuffer> {
+  const n = Math.min(5, Math.max(2, Math.round(toene)));
+  const aus = new Uint8ClampedArray(d.length);
+  for (let i = 0; i < d.length; i += 4) {
+    const stufe = Math.min(n - 1, Math.floor((hell(d, i) / 256) * n));
+    const g = Math.round(17 + (stufe / (n - 1)) * (255 - 17)); // von Schwarz (#111) bis Weiß
+    aus[i] = aus[i + 1] = aus[i + 2] = g;
+    aus[i + 3] = 255;
+  }
+  return aus;
+}
+
+/** Regler „Details“ (1 = wenige Linien, 10 = viele) in die Schwelle für umriss() umrechnen. */
+export function detailSchwelle(detail: number): number {
+  const d = Math.min(10, Math.max(1, detail));
+  return Math.round(160 - (d - 1) * 15); // 1 → 160, 10 → 25
+}
