@@ -94,7 +94,8 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 /* Computer: Reiter oben rechts, mit Text; Profil ganz rechts */
 @media (min-width: 800px) {
   .kopf { padding: calc(14px + env(safe-area-inset-top)) 32px 14px; }
-  :root { --logo-hoehe: calc(var(--schriftzug-hoehe) * 2); }
+  /* Logo hebt sich deutlich ab (Andy, 03.12.2026): knapp dreimal so hoch wie die Menü-Schriftzüge */
+  :root { --logo-hoehe: calc(var(--schriftzug-hoehe) * 2.75); }
   .reiter { position: static; height: auto; display: flex; gap: 6px; border: 0; padding: 0; background: none; }
   /* Am Computer: nur die handgezeichneten Schriftzüge, keine Symbole.
      Der Name steht weiter unsichtbar im Text (für Vorleseprogramme). */
@@ -163,20 +164,14 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 
 /* ---------- Startseite ---------- */
 .spark {
-  /* Leicht wie ein Aushang: weiß, rote Linie links, Stichwort und Aufgabe nebeneinander */
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 32px;
-  background: var(--weiss); color: var(--schwarz); border-left: var(--akzent-linie) solid var(--rot);
-  padding: 8px 0 8px 24px; margin: 8px 0 28px;
+  /* Spark des Tages: weiß mit roter Umrandung (rot = Information, nicht klickbar; Andy, 03.12.2026) */
+  border: var(--rahmen) solid var(--rot); background: var(--weiss); color: var(--schwarz);
+  padding: 18px 22px 20px; margin: 8px 0 28px;
 }
-.spark.ohne-wort { grid-template-columns: minmax(0, 1fr); }
-.spark h1, .spark h2 { font-size: clamp(1rem, 2.2vw, 1.15rem); font-weight: 500; line-height: 1.4; margin: 0.35em 0 0.8em; max-width: 34em; }
-.spark-wort { display: block; }
-.spark-wort .schriftzug { display: block; height: clamp(44px, 8vw, 72px); width: auto; max-width: 100%; }
+.spark h1, .spark h2 { font-size: clamp(1rem, 2.2vw, 1.15rem); font-weight: 500; line-height: 1.4; margin: 0.4em 0 0.9em; max-width: 34em; }
 .spark-marke { margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; color: var(--rot); }
 .spark .knopf { min-height: 40px; padding: 8px 18px; }
-@media (max-width: 600px) {
-  .spark { grid-template-columns: minmax(0, 1fr); padding-left: 16px; }
-}
+@media (max-width: 600px) { .spark { padding: 14px 16px 16px; } }
 .filter, .unter-nav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
 .feed { display: grid; gap: 16px; }
 @media (min-width: 800px) { .feed { grid-template-columns: repeat(2, 1fr); } }
@@ -664,17 +659,14 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .ansehen-als .klein { margin-right: 4px; font-size: 0.78rem; }
 /* klein in der Ecke: Profil gestalten links, „Ansehen als“ rechts und kleiner */
 .ansehen-als .chip { min-height: 30px; padding: 3px 9px; font-size: 0.8rem; }
-/* Am Computer/Tablet roter Knopf. Am Handy schlank und weiß (Andy, 03.12.2026: zu sperrig),
-   in einer Reihe mit „Ansehen als“. */
-.profil-gestalten-knopf .stift { display: none; }
+/* „Profil gestalten“ überall schlank und weiß mit rotem Stift (Andy, 03.12.2026), in einer Reihe mit „Ansehen als“. */
+.profil-gestalten-knopf { min-height: 30px; padding: 3px 10px; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+  background: var(--weiss); color: var(--schwarz); }
+.profil-gestalten-knopf:hover { background: var(--rot); color: var(--weiss); }
+.profil-gestalten-knopf .stift { color: var(--rot); font-size: 1rem; line-height: 1; }
+.profil-gestalten-knopf:hover .stift { color: var(--weiss); }
 @media (max-width: 600px) {
-  .profil-steuer { gap: 8px; margin: 0 0 12px; flex-wrap: nowrap; }
-  .profil-gestalten-knopf { min-height: 30px; padding: 3px 10px; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
-    background: var(--weiss); color: var(--schwarz); }
-  .profil-gestalten-knopf:hover { background: var(--rot); color: var(--weiss); }
-  .profil-gestalten-knopf .stift { display: inline; color: var(--rot); font-size: 1rem; line-height: 1; }
-  .profil-gestalten-knopf:hover .stift { color: var(--weiss); }
-  .profil-steuer { align-items: flex-end; }
+  .profil-steuer { gap: 8px; margin: 0 0 12px; flex-wrap: nowrap; align-items: flex-end; }
   .ansehen-als { gap: 2px 4px; flex-wrap: wrap; justify-content: flex-end; }
   .ansehen-als .klein { flex-basis: 100%; text-align: right; font-size: 0.68rem; margin: 0; }
   .ansehen-als .chip { padding: 3px 7px; }

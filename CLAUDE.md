@@ -8,7 +8,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Arbeite immer auf einem Branch und öffne einen Pull Request. Nie direkt auf `main`.
 
 ## Gestaltung (fest)
-- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite), am Computer doppelt so hoch wie die Menü-Schriftzüge (`--logo-hoehe`).
+- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite), am Computer/Tablet 2,75-mal so hoch wie die Menü-Schriftzüge (`--logo-hoehe`, Andy 03.12.: soll sich abheben).
 - App-Symbol: `public/icon.svg` (Logo auf Weiß, daraus icon-192/512.png, apple-touch-icon.png), Browser-Tab: `public/favicon.svg` („a!“ aus dem Logo). Der Cache-Name in `public/sw.js` bekommt bei jedem Build automatisch einen neuen Baustand (vite.config.ts), damit jedes Update „Neu laden“ zeigt.
 - Web-App (installierbar): `public/manifest.webmanifest`, Startbilder `public/startbild/` (in index.html verlinkt), Offline + Update-Hinweis + Hinweis „als App“ (nur im Browser) in `src/ui/webapp.ts`. Neue Version wartet, bis man „Neu laden“ tippt.
 - Schrift **Space Grotesk** (lokal über @fontsource, keine Google-Fonts-Anfrage).
@@ -21,7 +21,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Hauptseiten St-art, Discover, Atelier ohne sichtbare große Überschrift (der rote Reiter zeigt, wo man ist; `h1.nur-vorlesen`).
 - Werkzeug-Symbole eckig wie die Menü-Symbole: `src/ui/werkzeug-symbole.ts`. St-art zeigt nur Create/Collaborate/Collect mit dem Spark des Tages oben und einem Beta-Hinweis (kein Beta-Schild pro Karte). Ausblenden eines Werkzeugs: `versteckt: true` in register.ts (z. B. Backstage).
 - Startbilder iPhone/iPad: alle Größen hoch und quer in index.html; fehlt ein Gerät, zeigt iOS ein verzerrtes Bild. Nach Änderungen App vom Home-Bildschirm löschen und neu hinzufügen (iOS merkt sich das Startbild).
-- Spark des Tages leicht wie ein Aushang (`src/ui/spark.ts`, Andy 03.12.): weißer Grund, rote Linie links, Stichwort in Andys Handschrift (`handschrift()`, schwarz mit rotem „!“), daneben bzw. am Handy darunter die Aufgabe und der Knopf „Mitmachen“. Keine große rote Fläche.
+- Spark des Tages (`src/ui/spark.ts`, Andy 03.12.): weiß mit 2px **roter** Umrandung (rot = Information), „Spark des Tages“ klein rot, Aufgabe, Knopf „Mitmachen“. Kein Stichwort in Handschrift, keine große rote Fläche.
 - Werke wie in einer Galerie: Vorschauen einheitlich 2px schwarz gerahmt, beim Drüberfahren/Antippen roter Druckversatz (wie Profilbild). Titel außerhalb des Rahmens.
 - Newsfeed-Karten: Werk als kleines Hochformat links, ohne Werk nur Text. Zeitangaben grau/schwarz. Knopf rot nur zum Mitmachen (öffnet ein Werkzeug), Ansehen/Anhören/Abspielen/Mehr erfahren weiß (Andy, 03.12.).
 - Galerie luftig: Kacheln ab 200 px breit, 24–28 px Abstand (Tablet quer 4, hochkant 3, Handy 2 Spalten).
@@ -36,7 +36,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Flashback automatisch, Roots als Knopf am Werk.
 - Profil = kleine Ausstellung (src/seiten/profil-ansicht.ts): Titelbild, Profilbild mit rotem Versatz, Satz „Was ich heute abbaue“ (rot durchgestrichen), Räume 1 Wand · 2 Spuren · 3 Tandems · 4 Sticker-Wand; „Nur für dich“ (Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen) direkt unter dem Kopf. Sichtbarkeit pro Bereich, **Voreinstellung privat**. Profilbild ohne Foto = Zeichen aus dem Pseudonym (src/ui/zeichen.ts). Fremde Profile: `#/discover/leute/:pseudonym`.
 - Discover öffnet mit dem Forum (`#/discover`, Andy 03.12.); Galerie unter `#/discover/galerie`, Unter-Reiter aus `src/ui/discover-nav.ts`.
-- „Profil gestalten“: am Computer/Tablet roter Knopf, am Handy schlank weiß mit Stift in einer Reihe mit „Ansehen als“.
+- „Profil gestalten“: überall schlank weiß mit rotem Stift ✎, in einer Reihe mit „Ansehen als“ (Andy 03.12.).
 - Höchstens zwei Ebenen, wenige Knöpfe, einfach und intuitiv.
 
 ## Regeln (fest)
