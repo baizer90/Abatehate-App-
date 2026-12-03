@@ -6,7 +6,8 @@ import { daten } from '../daten';
 import { meldenFenster } from '../ui/melden';
 import type { WerkVorschau } from '../daten/typen';
 import type { Params } from '../router';
-import { esc, wann } from '../ui/hilfen';
+import { esc, meldung, wann } from '../ui/hilfen';
+import { flashbackQuelle, flashbackSpieler, hatFlashback } from '../werkzeuge/flashback';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
@@ -118,16 +119,23 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
     return;
   }
   const satz = w.satzId ? (await daten.flipSaetze()).find((s) => s.id === w.satzId) : undefined;
+  // Ganzes Werk (für Ton und Zeitraffer). Flashback gibt es nur, wenn es wirklich einen Zeitraffer hat:
+  // Beispielwerke (SVG) oder Werke mit Verlauf. Klänge haben keinen (Andy, 03.12.).
+  const werk = await daten.werkAnsehen(w.id).catch(() => null);
+  const audio = (werk?.daten as { audio?: string } | null)?.audio;
+  const beispielSvg = w.bild.endsWith('.svg');
+  const mitFlashback = !audio && (beispielSvg || (!!werk && hatFlashback(werk)));
   el.innerHTML = `
     <div class="seite schmal">
       <p class="zurueck"><a href="#/discover/galerie">← Galerie</a></p>
       <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>
+      ${audio ? `<audio controls src="${esc(audio)}" class="audio-spieler"></audio>` : ''}
       ${w.werkzeug === ZURUECK_WERKZEUG ? `<p>${ZURUECK_NAME}${w.ort ? `, zu sehen in ${esc(w.ort)}` : ''}.</p>` : ''}
       ${satz ? `<p>Gegenbild zu: <a href="#/werkzeug/flip/${satz.id}">„${esc(satz.text)}“</a></p>` : ''}
       <div class="knopf-reihe">
-        <button class="knopf knopf-zweit" data-flashback>⏵ Flashback</button>
+        ${mitFlashback ? '<button class="knopf knopf-zweit" data-flashback>⏵ Flashback</button>' : ''}
         <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
         ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>` : ''}
       </div>
@@ -135,7 +143,13 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
     </div>`;
 
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
-  el.querySelector('[data-flashback]')!.addEventListener('click', () => svgFlashback(el.querySelector('#werk-bild')!, w.bild));
+  el.querySelector('[data-flashback]')?.addEventListener('click', async () => {
+    const figur = el.querySelector<HTMLElement>('#werk-bild')!;
+    if (beispielSvg) { void svgFlashback(figur, w.bild); return; }
+    const q = werk ? await flashbackQuelle(werk).catch(() => null) : null;
+    if (q) flashbackSpieler(figur, q, w.titel);
+    else meldung('Zu diesem Werk gibt es keinen Zeitraffer.');
+  });
   el.querySelector('[data-melden]')!.addEventListener('click', () => meldenFenster('werk', w.id));
 }
 
@@ -143,7 +157,8 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
 async function svgFlashback(figur: HTMLElement, url: string): Promise<void> {
   const text = await (await fetch(url)).text();
   figur.innerHTML = text;
-  const svg = figur.querySelector('svg')!;
+  const svg = figur.querySelector('svg');
+  if (!svg) return;
   svg.removeAttribute('width');
   svg.removeAttribute('height');
   const teile = [...svg.children] as SVGElement[];

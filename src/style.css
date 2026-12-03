@@ -1171,3 +1171,8 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .werk-weiter a { display: inline-flex; align-items: center; gap: 8px; color: var(--schwarz); }
 .werk-weiter .wz-symbol { width: 18px; height: 18px; color: var(--rot); }
 .werk-loeschen { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--linie); }
+/* Atelier-Kachel: „Öffnen“ und Löschen (eckiges Symbol) unter dem Werk (Andy, 03.12.) */
+.werk-kachel-knoepfe { margin-top: 6px; flex-wrap: nowrap; }
+.werk-kachel-knoepfe .knopf { margin-top: 0; }
+.knopf-symbol { display: inline-flex; align-items: center; justify-content: center; padding-left: 10px; padding-right: 10px; }
+.knopf-symbol .wz-symbol { width: 20px; height: 20px; }

@@ -25,6 +25,24 @@ export function regionKarte(w: RegionWerk, link: string): FeedKarte {
   };
 }
 
+/**
+ * Freigegebener Klang (ShoutOut, Soundmixer, Stufe „Zeigen“ = Newsfeed, Andy 03.12.).
+ * Ein weißer Knopf „Anhören“ (Ansehen/Anhören = weiß). Keine Zähler.
+ */
+export function klangKarte(w: Omit<RegionWerk, 'ort'> & { werkzeug: string }, link: string): FeedKarte {
+  const shout = w.werkzeug === 'shoutout';
+  return {
+    id: `klang-${w.id}`,
+    art: 'shoutout',
+    bereich: 'kontakte',
+    zeit: w.zeit,
+    titel: shout ? `ShoutOut von ${w.pseudonym}` : `Neuer Klang von ${w.pseudonym}`,
+    text: `„${w.titel}“${shout ? ': 30 Sekunden, mit verfremdeter Stimme.' : ''}`,
+    bild: w.bild,
+    knopf: { text: 'Anhören', ziel: link },
+  };
+}
+
 /** Neue Karten zu den vorhandenen: chronologisch, neueste zuerst, höchstens 20 (kein Endlos-Scroll). */
 export function feedMischen(karten: FeedKarte[], dazu: FeedKarte[]): FeedKarte[] {
   return [...karten, ...dazu].sort((a, b) => b.zeit.localeCompare(a.zeit)).slice(0, 20);
