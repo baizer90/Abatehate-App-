@@ -29,12 +29,12 @@ export function monat(iso: string): string {
 }
 
 export function avatarHtml(b: ProfilBild, pseudonym: string): string {
-  if (b.art === 'zeichen') return zeichenAvatar(pseudonym, b.saat);
+  if (b.art === 'zeichen') return zeichenAvatar(pseudonym, b.saat, undefined, b.farben);
   return `<img src="${esc(b.bild)}" alt="">`;
 }
 
 export function titelHtml(t: TitelBild, pseudonym: string): string {
-  if (t.art === 'zeichen') return zeichenTitel(pseudonym, t.saat);
+  if (t.art === 'zeichen') return zeichenTitel(pseudonym, t.saat, undefined, t.farben);
   if (t.art === 'palette') return paletteTitel(t.farben);
   return `<img src="${esc(t.bild)}" alt="">`;
 }

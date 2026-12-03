@@ -29,6 +29,28 @@ export function zufall(saat: number): () => number {
   };
 }
 
+/** Die drei Rollen im Zeichen: Akzent (sonst Rot), dunkel (sonst Schwarz), Grund (sonst Weiß). */
+export interface FarbRollen { rot: string; schwarz: string; weiss: string }
+
+const hexZuRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const helligkeit = (h: string) => { const [r, g, b] = hexZuRgb(h); return 0.299 * r + 0.587 * g + 0.114 * b; };
+const saettigung = (h: string) => { const c = hexZuRgb(h); return Math.max(...c) - Math.min(...c); };
+
+/**
+ * Eine Colorado-Palette auf das Zeichen verteilen (Andy, 03.12.): die hellste Farbe wird der Grund,
+ * die dunkelste die Formen, die kräftigste übrige Farbe der Akzent. Ohne Palette: Rot/Schwarz/Weiß.
+ */
+export function farbRollen(farben?: string[]): FarbRollen {
+  const f = (farben ?? []).filter((x) => /^#[0-9a-f]{6}$/i.test(x));
+  if (f.length < 2) return { rot: ROT, schwarz: SCHWARZ, weiss: WEISS };
+  const sortiert = [...f].sort((a, b) => helligkeit(a) - helligkeit(b));
+  const schwarz = sortiert[0];
+  const weiss = sortiert[sortiert.length - 1];
+  const mitte = sortiert.slice(1, -1);
+  const rot = mitte.length ? mitte.reduce((a, b) => (saettigung(b) > saettigung(a) ? b : a)) : schwarz;
+  return { rot, schwarz, weiss };
+}
+
 const r = (x: number) => Math.round(x * 10) / 10;
 const rechteck = (x: number, y: number, b: number, h: number, f: string) => `<rect x="${r(x)}" y="${r(y)}" width="${r(b)}" height="${r(h)}" fill="${f}"/>`;
 const vieleck = (p: number[][], f: string) => `<polygon points="${p.map(([x, y]) => `${r(x)},${r(y)}`).join(' ')}" fill="${f}"/>`;
@@ -37,7 +59,8 @@ const vieleck = (p: number[][], f: string) => `<polygon points="${p.map(([x, y])
  * Profilbild-Zeichen (quadratisch). Vier Bauarten, alle eckig:
  * Blöcke (wie Bauhaus), Raster (gespiegelt), Schnitt (Dreiecke) und Treppe.
  */
-export function zeichenAvatar(pseudonym: string, saat = 0, extra = 'aria-hidden="true"'): string {
+export function zeichenAvatar(pseudonym: string, saat = 0, extra = 'aria-hidden="true"', farben?: string[]): string {
+  const { rot: ROT, schwarz: SCHWARZ, weiss: WEISS } = farbRollen(farben);
   const z = zufall(streuwert(`${pseudonym.toLowerCase()}#${saat}`));
   const art = Math.floor(z() * 4);
   const teile: string[] = [rechteck(0, 0, 100, 100, WEISS)];
@@ -84,7 +107,8 @@ export function zeichenAvatar(pseudonym: string, saat = 0, extra = 'aria-hidden=
  * Titelbild-Zeichen (breit, 3:1), bewusst ruhig und hell (Andy, 02.12.):
  * viel Weiß, wenige feine Schnittkanten, ein schmaler roter Streifen. Der Name soll vorne stehen.
  */
-export function zeichenTitel(pseudonym: string, saat = 0, extra = 'aria-hidden="true"'): string {
+export function zeichenTitel(pseudonym: string, saat = 0, extra = 'aria-hidden="true"', farben?: string[]): string {
+  const { rot: ROT, schwarz: SCHWARZ, weiss: WEISS } = farbRollen(farben);
   const z = zufall(streuwert(`titel:${pseudonym.toLowerCase()}#${saat}`));
   const teile: string[] = [rechteck(0, 0, 600, 200, WEISS)];
   // wenige feine schwarze Linien (wie Schnittkanten), nur rechts, damit links Ruhe ist

@@ -192,13 +192,14 @@ export type Pruefstatus = 'in-pruefung' | 'veroeffentlicht' | 'abgelehnt';
  * - foto: ein Foto, auf dem Gerät verkleinert und ohne Standortdaten. Andere sehen es erst nach Freigabe.
  */
 export type ProfilBild =
-  | { art: 'zeichen'; saat: number }
+  /** farben: eigene Farben aus Colorado statt Rot/Schwarz/Weiß (Andy, 03.12.) */
+  | { art: 'zeichen'; saat: number; farben?: string[] }
   | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus }
   | { art: 'foto'; bild: string; status: Pruefstatus };
 
 /** Titelbild: Zeichen-Muster, Colorado-Palette (nur Farben, keine Moderation), Werk oder Foto. */
 export type TitelBild =
-  | { art: 'zeichen'; saat: number }
+  | { art: 'zeichen'; saat: number; farben?: string[] }
   | { art: 'palette'; farben: string[] }
   | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus }
   | { art: 'foto'; bild: string; status: Pruefstatus };
@@ -283,8 +284,8 @@ export interface ProfilAnsicht {
 
 /** Was man im Profil ändern kann. Fehlende Felder bleiben, wie sie sind. */
 export interface GestaltungAenderung {
-  avatar?: { art: 'zeichen'; saat: number } | { art: 'werk'; werkId: string } | { art: 'foto'; bild: string };
-  titel?: { art: 'zeichen'; saat: number } | { art: 'palette'; farben: string[] } | { art: 'werk'; werkId: string } | { art: 'foto'; bild: string };
+  avatar?: { art: 'zeichen'; saat: number; farben?: string[] } | { art: 'werk'; werkId: string } | { art: 'foto'; bild: string };
+  titel?: { art: 'zeichen'; saat: number; farben?: string[] } | { art: 'palette'; farben: string[] } | { art: 'werk'; werkId: string } | { art: 'foto'; bild: string };
   /** Leer oder null = Satz löschen. */
   satz?: string | null;
   /** Werk-ID eines ShoutOut, null = kein Gruß. */
