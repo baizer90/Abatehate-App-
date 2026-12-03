@@ -8,7 +8,7 @@ import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
 import { hatFlashback } from '../werkzeuge/flashback';
 import { WERKZEUGE, werkzeug } from '../werkzeuge/register';
-import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
+import { LOESCHEN_SYMBOL, WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
@@ -59,14 +59,24 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
         ${leer('atelier', filter === 'alle' ? 'Dein Atelier ist noch leer. Hier landet alles, was du gestaltest.' : filter === 'material' || filter === 'mitwirkungen' ? 'Hier ist noch nichts. Material und Mitwirkungen kommen mit späteren Werkzeugen.' : 'Hier ist noch nichts.', { text: 'Etwas Neues anfangen', ziel: '#/st-art' })}`;
       return;
     }
-    // Kachel = nur Bild, Titel, Werkzeug (Andy, 03.12.). Ein Tipp öffnet das Werk; dort stehen
-    // „Wer darf es sehen?“, Flashback, Roots, Weitermachen und Löschen.
+    // Kachel = Bild, Titel, Werkzeug und darunter zwei Knöpfe: „Öffnen“ und Löschen als eckiges Symbol
+    // (Andy, 03.12.). Im geöffneten Werk stehen „Wer darf es sehen?“, Flashback, Roots und Weitermachen.
     liste.innerHTML = `<div class="werk-raster">${werke.map((w) => `
-      <a class="werk-kachel ${w.id === neu?.id ? 'werk-neu' : ''}" href="#/atelier/werk/${esc(w.id)}">
-        <img src="${w.vorschau}" alt="${esc(w.titel)}">
-        <span class="werk-titel">${esc(w.titel)}</span>
-        <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
-      </a>`).join('')}</div>`;
+      <article class="werk-kachel ${w.id === neu?.id ? 'werk-neu' : ''}">
+        <a class="werk-kachel-link" href="#/atelier/werk/${esc(w.id)}">
+          <img src="${w.vorschau}" alt="${esc(w.titel)}">
+          <span class="werk-titel">${esc(w.titel)}</span>
+          <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
+        </a>
+        <div class="knopf-reihe klein werk-kachel-knoepfe">
+          <a class="knopf" href="#/atelier/werk/${esc(w.id)}">Öffnen</a>
+          <button class="knopf knopf-zweit knopf-symbol" data-loeschen="${esc(w.id)}" aria-label="„${esc(w.titel)}“ löschen" title="Löschen">${LOESCHEN_SYMBOL}</button>
+        </div>
+      </article>`).join('')}</div>`;
+    liste.querySelectorAll<HTMLButtonElement>('[data-loeschen]').forEach((b) => b.addEventListener('click', () => {
+      const w = werke.find((x) => x.id === b.dataset.loeschen);
+      if (w) loeschenFragen(w, () => void zeigen(filter));
+    }));
   };
 
   el.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => {
@@ -212,18 +222,21 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
-  el.querySelector('[data-loeschen]')!.addEventListener('click', () => {
-    sheet('Werk löschen?', `<p>„${esc(w.titel)}“ wird gelöscht. Das lässt sich nicht rückgängig machen.</p><p><button class="knopf" data-ja>Ja, löschen</button></p>`, (s, zu) => {
-      s.querySelector('[data-ja]')!.addEventListener('click', async () => {
-        try {
-          await daten.werkLoeschen(w.id);
-          zu();
-          meldung('Gelöscht.');
-          location.hash = '#/atelier';
-        } catch (e) {
-          meldung((e as Error).message);
-        }
-      });
+  el.querySelector('[data-loeschen]')!.addEventListener('click', () => loeschenFragen(w, () => { location.hash = '#/atelier'; }));
+}
+
+/** Rückfrage vor dem Löschen (Kachel und geöffnetes Werk). */
+function loeschenFragen(w: Werk, fertig: () => void): void {
+  sheet('Werk löschen?', `<p>„${esc(w.titel)}“ wird gelöscht. Das lässt sich nicht rückgängig machen.</p><p><button class="knopf" data-ja>Ja, löschen</button></p>`, (s, zu) => {
+    s.querySelector('[data-ja]')!.addEventListener('click', async () => {
+      try {
+        await daten.werkLoeschen(w.id);
+        zu();
+        meldung('Gelöscht.');
+        fertig();
+      } catch (e) {
+        meldung((e as Error).message);
+      }
     });
   });
 }

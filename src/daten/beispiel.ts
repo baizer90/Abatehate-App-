@@ -9,7 +9,7 @@ import type {
   Nachricht, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 import { ampel, WORTLISTE } from './ampel';
-import { feedMischen, regionKarte } from './region';
+import { feedMischen, klangKarte, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
 import { mitStufe, stufenZiele, zeigenZiel, type Stufe } from './stufen';
 import { beispielMeldung, beispielWarteschlange, beispielWiderspruch } from './moderation-beispiel';
@@ -136,7 +136,7 @@ export class BeispielDatenquelle implements Datenquelle {
   async feed(bereich: Bereich): Promise<FeedKarte[]> {
     const karten = feedKarten(this.uhr())
       .filter((k) => bereich === 'alle' || k.bereich === bereich);
-    const region = bereich === 'alle' || bereich === 'region' ? await this.eigeneRegionKarten() : [];
+    const region = bereich === 'alle' || bereich === 'region' ? (await this.eigeneRegionKarten()).filter((k) => bereich === 'alle' || k.art === 'region') : [];
     return feedMischen(karten, region); // chronologisch, neueste zuerst, höchstens 20 (kein Endlos-Scroll)
   }
 
@@ -147,7 +147,10 @@ export class BeispielDatenquelle implements Datenquelle {
       .filter((w) => w.geteilt.some((g) => g.ziel === 'region' && g.status === 'veroeffentlicht'))
       .map((w) => ({ w, ort: (w.daten as { ort?: string } | null)?.ort ?? '' }))
       .filter((x) => x.ort)
-      .map(({ w, ort }) => regionKarte({ id: w.id, titel: w.titel, pseudonym: ich, bild: w.vorschau, zeit: w.geaendert, ort }, `#/atelier/werk/${w.id}`));
+      .map(({ w, ort }) => regionKarte({ id: w.id, titel: w.titel, pseudonym: ich, bild: w.vorschau, zeit: w.geaendert, ort }, `#/atelier/werk/${w.id}`))
+      .concat(this.lies<Werk[]>(SCHLUESSEL.werke, [])
+        .filter((w) => w.geteilt.some((g) => g.ziel === 'newsfeed' && g.status === 'veroeffentlicht'))
+        .map((w) => klangKarte({ id: w.id, titel: w.titel, pseudonym: ich, bild: w.vorschau, zeit: w.geaendert, werkzeug: w.werkzeug }, `#/atelier/werk/${w.id}`)));
   }
 
   // ---------- Discover ----------

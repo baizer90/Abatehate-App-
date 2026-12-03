@@ -47,3 +47,6 @@ export const WZ_SYMBOL: Record<string, string> = {
   stimme: s('<path d="M9 3h6v10H9zM5.5 10v5h13v-5M12 15v5M8 21h8"/>'),
   klang: s('<path d="M3 15v-6M7 18V6M11 21V3M15 17V7M19 14v-4"/>'),
 };
+
+/** Papierkorb, eckig wie die anderen Symbole (statt Emoji). */
+export const LOESCHEN_SYMBOL = s('<path d="M3 6h18M9 6V3h6v3M5.5 6l1.2 15h10.6l1.2-15M10 10v7M14 10v7"/>');

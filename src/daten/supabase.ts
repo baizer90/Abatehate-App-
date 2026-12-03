@@ -11,7 +11,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
-import { feedMischen, regionKarte } from './region';
+import { feedMischen, klangKarte, regionKarte } from './region';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
 import { stufenWechsel, type Stufe } from './stufen';
@@ -397,11 +397,20 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     const basis = await super.feed(bereich);
     if (bereich !== 'alle' && bereich !== 'region') return basis;
     return this.mit(async (db) => {
+      // Region: Fotos vom fertigen Werk mit Ort. Newsfeed: Klänge mit Stufe „Zeigen“ (nur unter „Alle“).
+      const ziele = bereich === 'region' ? ['region'] : ['region', 'newsfeed'];
       const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
-        .eq('freigaben.ziel', 'region').eq('freigaben.status', 'veroeffentlicht')
+        .in('freigaben.ziel', ziele).eq('freigaben.status', 'veroeffentlicht')
         .order('erstellt', { ascending: false }).limit(20)) as unknown as VorschauZeile[];
-      const karten = zeilen.map(zuWerkVorschau).filter((w) => w.ort)
-        .map((w) => regionKarte({ ...w, ort: w.ort! }, `#/discover/werk/${w.id}`));
+      const karten = zeilen.flatMap((z) => {
+        const w = zuWerkVorschau(z);
+        const link = `#/discover/werk/${w.id}`;
+        const ziel = new Set((z.freigaben ?? []).map((f) => f.ziel));
+        return [
+          ...(ziel.has('region') && w.ort ? [regionKarte({ ...w, ort: w.ort }, link)] : []),
+          ...(ziel.has('newsfeed') ? [klangKarte(w, link)] : []),
+        ];
+      });
       return feedMischen(basis, karten);
     }, async () => basis);
   }
