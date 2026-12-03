@@ -1161,3 +1161,13 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 .stufe-schild .wz-symbol { width: 15px; height: 15px; flex: none; }
 .stufe-schild:hover, .stufe-schild:focus-visible { background: var(--rot); color: var(--weiss); }
+
+/* ---------- Geöffnetes Werk im Atelier (Andy, 03.12.): Kachel schlicht, alles Weitere hier ---------- */
+.werk-aktionen .wz-symbol { width: 18px; height: 18px; vertical-align: -3px; }
+.werk-abschnitt { font-size: 1rem; margin: 24px 0 8px; }
+.werk-sicht { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.werk-sicht .stufe-schild { margin-top: 0; font-size: 0.9rem; padding: 6px 10px; }
+.werk-weiter { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.werk-weiter a { display: inline-flex; align-items: center; gap: 8px; color: var(--schwarz); }
+.werk-weiter .wz-symbol { width: 18px; height: 18px; color: var(--rot); }
+.werk-loeschen { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--linie); }

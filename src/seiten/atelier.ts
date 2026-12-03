@@ -8,6 +8,7 @@ import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
 import { hatFlashback } from '../werkzeuge/flashback';
 import { WERKZEUGE, werkzeug } from '../werkzeuge/register';
+import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
@@ -58,36 +59,14 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
         ${leer('atelier', filter === 'alle' ? 'Dein Atelier ist noch leer. Hier landet alles, was du gestaltest.' : filter === 'material' || filter === 'mitwirkungen' ? 'Hier ist noch nichts. Material und Mitwirkungen kommen mit späteren Werkzeugen.' : 'Hier ist noch nichts.', { text: 'Etwas Neues anfangen', ziel: '#/st-art' })}`;
       return;
     }
+    // Kachel = nur Bild, Titel, Werkzeug (Andy, 03.12.). Ein Tipp öffnet das Werk; dort stehen
+    // „Wer darf es sehen?“, Flashback, Roots, Weitermachen und Löschen.
     liste.innerHTML = `<div class="werk-raster">${werke.map((w) => `
-      <article class="werk-kachel ${w.id === neu?.id ? 'werk-neu' : ''}">
+      <a class="werk-kachel ${w.id === neu?.id ? 'werk-neu' : ''}" href="#/atelier/werk/${esc(w.id)}">
         <img src="${w.vorschau}" alt="${esc(w.titel)}">
         <span class="werk-titel">${esc(w.titel)}</span>
         <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
-        ${hatStufe(w) ? stufenSchildHtml(w) : ''}
-        ${w.geteilt.filter((g) => !hatStufe(w) || !stufenZiele(w.werkzeug).includes(g.ziel)).map((g) => `<span class="marke">${ZIEL[g.ziel] ?? g.ziel}: ${g.status === 'in-pruefung' ? 'wird geprüft' : 'sichtbar'}</span>`).join(' ')}
-        <div class="knopf-reihe klein">
-          <a class="knopf" href="${esc(oeffnen(w))}">Öffnen</a>
-          ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}" aria-label="Flashback abspielen">⏵</a>` : ''}
-          <button class="knopf knopf-zweit" data-roots="${esc(w.id)}" aria-label="Roots ansehen">⑂</button>
-          <button class="knopf knopf-zweit" data-loeschen="${esc(w.id)}" aria-label="Löschen">🗑</button>
-        </div>
-      </article>`).join('')}</div>`;
-
-    liste.querySelectorAll<HTMLButtonElement>('[data-loeschen]').forEach((b) => b.addEventListener('click', () => {
-      sheet('Werk löschen?', '<p>Das Werk wird von diesem Gerät gelöscht.</p><p><button class="knopf" data-ja>Ja, löschen</button></p>', (s, zu) => {
-        s.querySelector('[data-ja]')!.addEventListener('click', async () => {
-          await daten.werkLoeschen(b.dataset.loeschen!);
-          zu();
-          meldung('Gelöscht.');
-          zeigen(filter);
-        });
-      });
-    }));
-    liste.querySelectorAll<HTMLButtonElement>('[data-stufe-werk]').forEach((b) => b.addEventListener('click', () => {
-      const w = werke.find((x) => x.id === b.dataset.stufeWerk);
-      if (w) stufenFenster(w, () => void zeigen(filter));
-    }));
-    liste.querySelectorAll<HTMLButtonElement>('[data-roots]').forEach((b) => b.addEventListener('click', () => rootsZeigen(b.dataset.roots!)));
+      </a>`).join('')}</div>`;
   };
 
   el.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => {
@@ -196,21 +175,55 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     if (zeile) extra = `<p>${esc(zeile[0].toUpperCase() + zeile.slice(1))}.</p>`;
   }
   if (w.werkzeug === 'sticker') inhalt = `<figure class="werk-gross sticker-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
+  const bearbeitbar = istCollage(w) || w.werkzeug === 'rastara';
+  const andereZiele = w.geteilt.filter((g) => !hatStufe(w) || !stufenZiele(w.werkzeug).includes(g.ziel));
+  const weiter = d.audio || d.farben || d.echo || d.situation ? '' : `
+      <h2 class="werk-abschnitt">Weitermachen</h2>
+      <ul class="werk-weiter">
+        <li><a href="#/werkzeug/remix?eigen=${esc(w.id)}">${WZ_SYMBOL.remix ?? ''} Weitermalen (Remix)</a></li>
+        ${w.werkzeug === 'rastara' ? '' : `<li><a href="#/werkzeug/rastara?werk=${esc(w.id)}">${WZ_SYMBOL.rastara ?? ''} An die Wand bringen (Rastara)</a></li>`}
+        ${werkzeug('backstage')?.versteckt ? '' : `<li><a href="#/werkzeug/backstage?werk=${esc(w.id)}">${WZ_SYMBOL.backstage ?? ''} Geschichte als QR-Code (Backstage)</a></li>`}
+      </ul>`;
+  // Geöffnetes Werk (Andy, 03.12.): oben das Werk, darunter was man damit tun kann,
+  // dann „Wer darf es sehen?“, „Weitermachen“ und ganz unten leise „Werk löschen“.
   el.innerHTML = `
     <div class="seite schmal">
       <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
-      ${hatStufe(w) ? `<p>${stufenSchildHtml(w)}</p>` : ''}
       ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}
       ${extra}
-      <div class="knopf-reihe">
-        <a class="knopf" href="${esc(w.vorschau)}" download="${esc(w.titel)}.${w.vorschau.startsWith('data:image/png') ? 'png' : 'jpg'}">Als Bild herunterladen</a>
-        ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">⏵ Flashback</a>` : ''}
-        <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
+      <div class="knopf-reihe werk-aktionen">
+        ${bearbeitbar ? `<a class="knopf" href="${esc(oeffnen(w))}">Weiter bearbeiten</a>` : ''}
+        ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">${WZ_SYMBOL.flashback ?? ''} Flashback</a>` : ''}
+        <button class="knopf knopf-zweit" data-roots>${WZ_SYMBOL.roots ?? ''} Roots</button>
+        ${d.audio
+          ? `<a class="knopf knopf-zweit" href="${esc(d.audio)}" download="${esc(w.titel)}.wav">Herunterladen</a>`
+          : `<a class="knopf knopf-zweit" href="${esc(w.vorschau)}" download="${esc(w.titel)}.${w.vorschau.startsWith('data:image/png') ? 'png' : 'jpg'}">Herunterladen</a>`}
       </div>
-      ${d.audio || d.farben || d.echo || d.situation ? '' : `<p class="klein">Weitermachen: <a href="#/werkzeug/remix?eigen=${esc(w.id)}">weitermalen (Remix)</a> · <a href="#/werkzeug/rastara?werk=${esc(w.id)}">an die Wand bringen (Rastara)</a> ${werkzeug('backstage')?.versteckt ? '' : `· <a href="#/werkzeug/backstage?werk=${esc(w.id)}">Geschichte als QR-Code (Backstage)</a>`}</p>`}
+      ${hatStufe(w) || andereZiele.length ? `
+        <h2 class="werk-abschnitt">Wer darf es sehen?</h2>
+        <div class="werk-sicht">
+          ${hatStufe(w) ? stufenSchildHtml(w) : ''}
+          ${andereZiele.map((g) => `<span class="marke">${ZIEL[g.ziel] ?? g.ziel}: ${g.status === 'in-pruefung' ? 'wird geprüft' : 'sichtbar'}</span>`).join(' ')}
+        </div>` : ''}
+      ${weiter}
+      <p class="werk-loeschen"><button class="knopf-text" data-loeschen>Werk löschen</button></p>
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
+  el.querySelector('[data-loeschen]')!.addEventListener('click', () => {
+    sheet('Werk löschen?', `<p>„${esc(w.titel)}“ wird gelöscht. Das lässt sich nicht rückgängig machen.</p><p><button class="knopf" data-ja>Ja, löschen</button></p>`, (s, zu) => {
+      s.querySelector('[data-ja]')!.addEventListener('click', async () => {
+        try {
+          await daten.werkLoeschen(w.id);
+          zu();
+          meldung('Gelöscht.');
+          location.hash = '#/atelier';
+        } catch (e) {
+          meldung((e as Error).message);
+        }
+      });
+    });
+  });
 }
