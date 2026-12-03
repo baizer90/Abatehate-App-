@@ -15,6 +15,7 @@ import { feedMischen, klangKarte, regionKarte } from './region';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
 import { stufenWechsel, type Stufe } from './stufen';
+import { verbindungsTextPruefen, NACHRICHT_MAX } from './verbunden';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
@@ -22,12 +23,17 @@ import {
 } from './supabase-hilfen';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  Einladung, Kontakt, VerbindungsAnfrage, VerbindungStatus,
 } from './typen';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
 export type ClientFabrik = () => Promise<SupabaseClient>;
 
 const WUNSCH_PSEUDONYM = 'abate.pseudonym-wunsch';
+/** Bei der Registrierung gewählt: Anfragen zum Verbinden annehmen? (unter 16: nein) */
+const WUNSCH_ANFRAGEN = 'abate.anfragen-wunsch';
+/** Sieht aus wie eine ID aus der Datenbank (uuid)? Sonst ist es ein Beispiel. */
+const istUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 /** Nach so vielen Millisekunden ohne Antwort gilt Supabase als nicht erreichbar. */
 const WARTEZEIT = 10_000;
 /** Nach einem Ausfall wird es nach einer Minute wieder versucht. */
@@ -201,6 +207,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const antwort = await db.from('profile').insert({ pseudonym }).select('pseudonym, erstellt').single();
       if (!antwort.error) {
         this.speicher.removeItem(WUNSCH_PSEUDONYM);
+        // Anfragen zum Verbinden: unter 16 am Anfang aus (Teil 12). Klappt das nicht, bleibt es bei „an“.
+        const anfragen = this.lies<boolean | null>(WUNSCH_ANFRAGEN, null) ?? (data.session?.user.user_metadata?.anfragen as boolean | undefined) ?? true;
+        if (!anfragen) await db.from('einstellungen_person').upsert({ anfragen: false }).then(() => undefined, () => undefined);
+        this.speicher.removeItem(WUNSCH_ANFRAGEN);
         return antwort.data as { pseudonym: string; erstellt: string };
       }
       if (antwort.error.code !== '23505') pruef(antwort); // anderer Fehler als "schon vergeben"
@@ -219,7 +229,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return new Error(anmeldeFehlerText(fehler));
   }
 
-  override async registrieren(pseudonym: string, email: string, passwort: string): Promise<AnmeldeErgebnis> {
+  override async registrieren(pseudonym: string, email: string, passwort: string, anfragen = true): Promise<AnmeldeErgebnis> {
     const name = pseudonym.trim();
     const adresse = email.trim();
     const problem = pseudonymPruefen(name) ?? passwortPruefen(passwort);
@@ -228,11 +238,12 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     // Anmelden und Registrieren versuchen es IMMER über das Netz, auch wenn vorher eine
     // andere Abfrage gescheitert ist (z. B. kurz nach dem Ausführen von SQL).
     this.schreib(WUNSCH_PSEUDONYM, name);
+    this.schreib(WUNSCH_ANFRAGEN, anfragen);
     try {
       const db = await this.db();
       const { data, error } = await nochmal(() => db.auth.signUp({
         email: adresse, password: passwort,
-        options: { emailRedirectTo: this.basis(), data: { pseudonym: name } },
+        options: { emailRedirectTo: this.basis(), data: { pseudonym: name, anfragen } },
       }));
       if (error) throw new SupabaseFehler(error.code, error.message, error.status);
       this.ausfallSeit = 0;
@@ -295,6 +306,22 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     this.speicher.removeItem('abate.anmeldung');
     this.speicher.removeItem(PROFIL_MERKER);
     await super.abmelden();
+  }
+
+  override async pseudonymAendern(neu: string): Promise<Profil> {
+    const name = neu.trim();
+    const problem = pseudonymPruefen(name);
+    if (problem) throw new Error(problem);
+    return this.mit(async (db) => {
+      const uid = await this.mussAngemeldetSein(db);
+      const antwort = await db.from('profile').update({ pseudonym: name }).eq('id', uid).select('pseudonym, erstellt').single();
+      if (antwort.error?.code === '23505') throw new Error('Dieses Pseudonym ist schon vergeben. Probier ein anderes.');
+      const z = pruef(antwort) as { pseudonym: string; erstellt: string };
+      const profil: Profil = { pseudonym: z.pseudonym, angemeldetSeit: z.erstellt };
+      this.profilMerker = { uid, profil };
+      this.schreib(PROFIL_MERKER, this.profilMerker);
+      return profil;
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }
 
   // ---------- Eigene Werke (Atelier) ----------
@@ -417,16 +444,25 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
 
   override async galerie(): Promise<WerkVorschau[]> {
     const beispiele = await super.galerie();
-    return this.mit(async (db) => [...(await this.freigegebeneWerke(db)), ...beispiele]
-      .sort((a, b) => b.zeit.localeCompare(a.zeit)), async () => beispiele);
+    return this.mit(async (db) => {
+      const werke = await this.fuerVerbundene((await this.freigegebeneWerke(db)));
+      return [...werke, ...beispiele].sort((a, b) => b.zeit.localeCompare(a.zeit));
+    }, async () => beispiele);
   }
 
   override async werkVorschau(id: string): Promise<WerkVorschau | null> {
     return this.mit(async (db) => {
       const zeile = pruef(await db.from('werke').select(VORSCHAU_FELDER.replace('!inner', ''))
         .eq('id', id).maybeSingle()) as unknown as VorschauZeile | null;
-      return zeile ? zuWerkVorschau(zeile) : super.werkVorschau(id);
+      return zeile ? (await this.fuerVerbundene([zuWerkVorschau(zeile)]))[0] : super.werkVorschau(id);
     }, () => super.werkVorschau(id));
+  }
+
+  /** „Frei für Verbundene“: Weitermachen nur, wenn ich mit der Person verbunden bin. */
+  private async fuerVerbundene(werke: WerkVorschau[]): Promise<WerkVorschau[]> {
+    if (!werke.some((w) => w.remixNurVerbunden && !w.remixFrei)) return werke;
+    const verbunden = new Set((await this.kontakte()).map((k) => k.pseudonym.toLowerCase()));
+    return werke.map((w) => (w.remixNurVerbunden && verbunden.has(w.pseudonym.toLowerCase()) ? { ...w, remixFrei: true } : w));
   }
 
   // ---------- Forum ----------
@@ -656,7 +692,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const j = pruef(await db.rpc('profil_ansehen', { p_pseudonym: name })) as ProfilJson | null;
       if (!j) return super.profilAnsehen(pseudonym); // z. B. Beispiel-Pseudonyme aus der Galerie
       const fotos = await this.fotoUrls(db, [j.avatar.pfad, j.titel.pfad]);
-      return zuProfilAnsicht(j, (p) => fotos.get(p) ?? '', (id) => FORUM_BEREICHE.find((b) => b.id === id)?.titel ?? id);
+      const a = zuProfilAnsicht(j, (p) => fotos.get(p) ?? '', (id) => FORUM_BEREICHE.find((b) => b.id === id)?.titel ?? id);
+      return pseudonym && a.beziehung !== 'ich' ? { ...a, verbindung: await this.verbindungStatus(a.pseudonym) } : a;
     }, () => super.profilAnsehen(pseudonym));
   }
 
@@ -695,12 +732,14 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         const ws = pruef(await db.from('moderation_widersprueche').select('nachricht_id').eq('person', uid)) as { nachricht_id: string }[];
         for (const w of ws) gesendet.add(w.nachricht_id);
       } catch { /* Teil 7 noch nicht eingerichtet */ }
-      return [...zeilen.map((z): Nachricht => {
+      const direkt = (await this.direktnachrichten(db)).filter((d) => d.art === 'text')
+        .map((d): Nachricht => ({ id: d.id, von: d.von, zeit: d.erstellt, text: d.text, neu: !d.gelesen, ...(d.antworten ? { antworten: true } : {}) }));
+      return [...direkt, ...zeilen.map((z): Nachricht => {
         const art = ziele.get(z.id);
         const n: Nachricht = { id: z.id, von: 'Moderation', zeit: z.erstellt, text: z.text, neu: !z.gelesen };
         if (art && art !== 'widerspruch') n.widerspruch = gesendet.has(z.id) ? 'gesendet' : 'moeglich';
         return n;
-      }), ...beispiele];
+      }), ...beispiele].sort((a, b) => b.zeit.localeCompare(a.zeit));
     }, async () => beispiele);
   }
 
@@ -709,6 +748,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return this.mit(async (db) => {
       const uid = await this.uid(db);
       if (uid) pruef(await db.from('moderation_nachrichten').update({ gelesen: true }).eq('person', uid).eq('gelesen', false));
+      // Nachrichten von Verbundenen (Teil 12; fehlt die Tabelle noch, macht das nichts)
+      if (uid) await db.from('direktnachrichten').update({ gelesen: true }).eq('an', uid).eq('art', 'text').eq('gelesen', false).then(() => undefined, () => undefined);
     }, async () => undefined);
   }
 
@@ -847,6 +888,142 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async moderationStimmenAutoSetzen(an: boolean): Promise<void> {
     return this.mit(async (db) => {
       pruef(await db.from('moderation_einstellungen').update({ stimmen_auto: an }).eq('id', 1));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  // ---------- Verbunden (Teil 12) ----------
+  // Echte Menschen aus der Datenbank, dazu die Beispiel-Leute (Kranich42 …), solange es noch wenige gibt.
+  // Fehlt Teil 12 noch in der Datenbank, nimmt mit() die Beispieldaten.
+
+  private async direktnachrichten(db: SupabaseClient): Promise<{ id: string; von: string; art: 'text' | 'match'; text: string; gelesen: boolean; erstellt: string; antworten: boolean }[]> {
+    if (!(await this.uid(db))) return [];
+    try {
+      return (pruef(await db.rpc('meine_direktnachrichten')) ?? []) as { id: string; von: string; art: 'text' | 'match'; text: string; gelesen: boolean; erstellt: string; antworten: boolean }[];
+    } catch (fehler) {
+      if (istSchemaFehler(fehler)) return [];
+      throw fehler;
+    }
+  }
+
+  override async einladungen(): Promise<Einladung[]> {
+    const beispiele = await super.einladungen();
+    return this.mit(async (db) => {
+      const match = (await this.direktnachrichten(db)).filter((d) => d.art === 'match')
+        .map((d): Einladung => ({ id: d.id, art: 'match', von: d.von, text: d.text ? `lädt dich zu Match ein: „${d.text}“` : 'lädt dich zu Match ein (Kunst-Tandem).', neu: !d.gelesen }));
+      return [...match, ...beispiele];
+    }, async () => beispiele);
+  }
+
+  override async einladungenGelesen(): Promise<void> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (uid) await db.from('direktnachrichten').update({ gelesen: true }).eq('an', uid).eq('art', 'match').eq('gelesen', false).then(() => undefined, () => undefined);
+    }, async () => undefined);
+  }
+
+  override async kontakte(): Promise<Kontakt[]> {
+    const beispiele = await super.kontakte();
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return beispiele;
+      const zeilen = (pruef(await db.rpc('meine_verbindungen')) ?? []) as { pseudonym: string; ueber: string; seit: string }[];
+      const name: Record<string, string> = { anfrage: 'Anfrage', match: 'Match', 'ping-pong': 'Ping-Pong', remix: 'Remix', gruppe: 'Gruppe' };
+      return [...zeilen.map((z) => ({ pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit })), ...beispiele];
+    }, async () => beispiele);
+  }
+
+  override async anfragen(): Promise<VerbindungsAnfrage[]> {
+    const beispiele = await super.anfragen();
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return beispiele;
+      const zeilen = (pruef(await db.rpc('meine_anfragen')) ?? []) as { id: string; von: string; text: string | null; sticker: string | null; erstellt: string }[];
+      return [...zeilen.map((z): VerbindungsAnfrage => ({
+        id: z.id, von: z.von, zeit: z.erstellt, ...(z.text ? { text: z.text } : {}), ...(z.sticker ? { sticker: z.sticker } : {}),
+      })), ...beispiele];
+    }, async () => beispiele);
+  }
+
+  override async verbindungStatus(pseudonym: string): Promise<VerbindungStatus> {
+    return this.mit(async (db) => {
+      const s = pruef(await db.rpc('verbindung_status', { p_pseudonym: pseudonym })) as VerbindungStatus | null;
+      return s ?? super.verbindungStatus(pseudonym); // nicht in der Datenbank: Beispiel-Person
+    }, () => super.verbindungStatus(pseudonym));
+  }
+
+  /** Gibt es die Person in der Datenbank? (sonst Beispiel-Person auf dem Gerät) */
+  private async echtePerson(db: SupabaseClient, pseudonym: string): Promise<boolean> {
+    return (pruef(await db.rpc('verbindung_status', { p_pseudonym: pseudonym })) ?? null) !== null;
+  }
+
+  override async verbinden(pseudonym: string, text?: string, stickerWerkId?: string): Promise<VerbindungStatus> {
+    const problem = verbindungsTextPruefen(text ?? '');
+    if (problem) throw new Error(problem);
+    return this.mit(async (db) => {
+      if (!(await this.echtePerson(db, pseudonym))) return super.verbinden(pseudonym, text, stickerWerkId);
+      if (stickerWerkId) await this.insDatenbank(db, stickerWerkId); // Sticker liegt evtl. nur auf dem Gerät
+      return pruef(await db.rpc('verbindung_anfragen', { p_pseudonym: pseudonym, p_text: text?.trim() || null, p_sticker: stickerWerkId ?? null })) as VerbindungStatus;
+    }, () => super.verbinden(pseudonym, text, stickerWerkId));
+  }
+
+  override async anfrageBeantworten(id: string, annehmen: boolean): Promise<void> {
+    if (!istUuid(id)) return super.anfrageBeantworten(id, annehmen);
+    return this.mit(async (db) => {
+      pruef(await db.rpc('anfrage_beantworten', { p_id: id, p_annehmen: annehmen }));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async verbindungLoesen(pseudonym: string): Promise<void> {
+    await super.verbindungLoesen(pseudonym);
+    return this.mit(async (db) => {
+      pruef(await db.rpc('verbindung_loesen', { p_pseudonym: pseudonym }));
+    }, async () => undefined);
+  }
+
+  override async blockieren(pseudonym: string): Promise<void> {
+    await super.blockieren(pseudonym);
+    return this.mit(async (db) => {
+      pruef(await db.rpc('person_blockieren', { p_pseudonym: pseudonym }));
+    }, async () => undefined);
+  }
+
+  override async blockierungAufheben(pseudonym: string): Promise<void> {
+    await super.blockierungAufheben(pseudonym);
+    return this.mit(async (db) => {
+      pruef(await db.rpc('blockierung_aufheben', { p_pseudonym: pseudonym }));
+    }, async () => undefined);
+  }
+
+  override async blockierte(): Promise<string[]> {
+    const beispiele = await super.blockierte();
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return beispiele;
+      const zeilen = (pruef(await db.rpc('meine_blockierten')) ?? []) as { pseudonym: string }[];
+      return [...new Set([...zeilen.map((z) => z.pseudonym), ...beispiele])];
+    }, async () => beispiele);
+  }
+
+  override async anfragenErlaubt(): Promise<boolean> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.anfragenErlaubt();
+      const z = pruef(await db.from('einstellungen_person').select('anfragen').eq('id', uid).maybeSingle()) as { anfragen: boolean } | null;
+      return z?.anfragen ?? true;
+    }, () => super.anfragenErlaubt());
+  }
+
+  override async anfragenErlaubtSetzen(an: boolean): Promise<void> {
+    await super.anfragenErlaubtSetzen(an);
+    return this.mit(async (db) => {
+      const uid = await this.mussAngemeldetSein(db);
+      pruef(await db.from('einstellungen_person').upsert({ id: uid, anfragen: an }));
+    }, async () => undefined);
+  }
+
+  override async nachrichtSenden(pseudonym: string, text: string, art: 'text' | 'match' = 'text'): Promise<void> {
+    const problem = verbindungsTextPruefen(text, NACHRICHT_MAX);
+    if (problem) throw new Error(problem);
+    return this.mit(async (db) => {
+      if (!(await this.echtePerson(db, pseudonym))) return super.nachrichtSenden(pseudonym, text, art);
+      pruef(await db.rpc('nachricht_senden', { p_pseudonym: pseudonym, p_text: text.trim(), p_art: art }));
     }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }
 

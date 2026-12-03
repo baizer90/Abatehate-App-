@@ -43,6 +43,8 @@ export interface WerkVorschau {
   werkzeug: string;
   satzId?: string;
   remixFrei?: boolean;
+  /** „Zum Weitermachen frei“ nur für Menschen, mit denen die Person verbunden ist. */
+  remixNurVerbunden?: boolean;
   elternId?: string; // für Roots: aus welchem Werk ist es entstanden?
   /** Nur bei „Foto vom fertigen Werk“ mit Ort: wo es in der echten Welt zu sehen ist. */
   ort?: string;
@@ -132,7 +134,7 @@ export interface Werk {
 
 /** 'profil' = Werk hängt an der eigenen Wand im Profil (Portfolio). Auch das prüft erst die Moderation. */
 /** 'region' = Foto vom fertigen Werk mit Ort, erscheint in den Region-Karten der Startseite (Andy, 03.12.). */
-export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'flip-galerie' | 'newsfeed' | 'profil' | 'region';
+export type TeilZiel = 'galerie' | 'forum' | 'remix' | 'remix-verbunden' | 'flip-galerie' | 'newsfeed' | 'profil' | 'region';
 
 export interface Profil {
   pseudonym: string;
@@ -150,6 +152,8 @@ export interface Nachricht {
   neu: boolean;
   /** Nur Nachrichten der Moderation nach einer Ablehnung: Man kann einmal widersprechen. */
   widerspruch?: 'moeglich' | 'gesendet';
+  /** Direktnachricht von jemandem, mit dem man verbunden ist: man kann antworten. */
+  antworten?: boolean;
 }
 
 export interface Einladung {
@@ -160,11 +164,32 @@ export interface Einladung {
   neu: boolean;
 }
 
+/**
+ * Verbunden (Andy, 03.12.2026): Menschen, die sich gegenseitig zugestimmt haben.
+ * (Früher „Kontakte“, technisch heißt es weiter so.) Keine Zahlen, niemand sieht, wie viele es sind.
+ */
 export interface Kontakt {
   pseudonym: string;
   seit: string;
-  ueber: string; // wodurch der Kontakt entstand (Match, Remix …)
+  ueber: string; // wodurch die Verbindung entstand (Anfrage, Match, Remix …)
 }
+
+/** Eine Anfrage zum Verbinden, die man bekommen hat. Optional mit einem Satz oder einem Sticker (Skizzle). */
+export interface VerbindungsAnfrage {
+  id: string;
+  von: string;
+  zeit: string;
+  text?: string;
+  sticker?: string;
+}
+
+/**
+ * Wie stehe ich zu dieser Person?
+ * moeglich = ich kann anfragen · gesendet = ich habe angefragt (bleibt so, auch wenn still abgelehnt)
+ * erhalten = sie hat mich angefragt · verbunden · aus = sie nimmt keine Anfragen an
+ * blockiert = ich habe sie blockiert · abgemeldet = ich bin nicht angemeldet
+ */
+export type VerbindungStatus = 'moeglich' | 'gesendet' | 'erhalten' | 'verbunden' | 'aus' | 'blockiert' | 'abgemeldet';
 
 export interface Gruppe {
   id: string;
@@ -177,7 +202,7 @@ export interface Gruppe {
 // Grundsatz: Voreinstellung ist immer „privat“. Fotos, eigene Sätze und Werke an der Wand
 // sieht man erst, wenn die Moderation sie freigegeben hat. Keine Zahlen, keine Likes.
 
-/** Wer etwas sehen darf: alle, nur Kontakte oder nur ich. */
+/** Wer etwas sehen darf: alle, nur Verbundene (technisch „kontakte“) oder nur ich. */
 export type Sichtbarkeit = 'oeffentlich' | 'kontakte' | 'privat';
 
 /** Die Bereiche des Profils, für die man die Sichtbarkeit einzeln einstellt. */
@@ -271,6 +296,8 @@ export interface ProfilAnsicht {
   seit: string;
   /** ich = eigenes Profil, kontakt = wir sind Kontakte, besucher = alle anderen. */
   beziehung: 'ich' | 'kontakt' | 'besucher';
+  /** Nur bei fremden Profilen: Verbinden möglich, angefragt, verbunden … */
+  verbindung?: VerbindungStatus;
   sicht: Record<ProfilBereich, Sichtbarkeit>;
   avatar: ProfilBild;
   titel: TitelBild;

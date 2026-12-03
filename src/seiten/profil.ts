@@ -1,5 +1,5 @@
 // Profil: ganz rechts. Oben das Profil als kleine Ausstellung (profil-ansicht.ts),
-// darunter „Nur für dich“: Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen.
+// darunter „Nur für dich“: Nachrichten, Einladungen, Verbunden (früher Kontakte), Gruppen, Einstellungen.
 // Nach außen nur Pseudonym. Keine Glocke: Neues zeigt der Zähler am Reiter.
 import { daten } from '../daten';
 import type { Params } from '../router';
@@ -9,6 +9,8 @@ import { tourStarten } from '../guide/guide';
 import { meldenFenster } from '../ui/melden';
 import { fuerBetrachter } from '../daten/profil-regeln';
 import { profilAktivieren, profilHtml, leuteLink, type Beziehung, type ProfilOptionen } from './profil-ansicht';
+import { anfrageKarteHtml, anfragenAktivieren, matchEinladen, nachrichtFenster, verbindenAktivieren, verbindenFussHtml, verbindenLeisteHtml } from '../ui/verbunden';
+import { leer } from '../ui/leer';
 
 const TIERE = ['Kranich', 'Fuchs', 'Mondschaf', 'Tintenfisch', 'Specht', 'Igel', 'Wal', 'Falter'];
 const DINGE = ['Funken', 'Rhein', 'Pinsel', 'Schere', 'Kreide', 'Leise', 'Laut', 'Bunt'];
@@ -24,11 +26,11 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
   let als: Beziehung = params.als === 'kontakt' || params.als === 'besucher' ? params.als : 'ich';
   let umhaengen = false;
   const zeigen = async (): Promise<void> => {
-    const [a, nachrichten, einladungen, team] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen(), daten.istTeam()]);
+    const [a, nachrichten, einladungen, team, anfragen] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen(), daten.istTeam(), daten.anfragen()]);
     if (!a) return anmeldung(el);
     // Nur fürs Moderationsteam: Kachel „Moderation“ mit der Zahl der offenen Einträge
     const offen = team ? (await daten.moderationListe().catch(() => [])).length : null;
-    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length, offen) };
+    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length, offen, anfragen.length) };
     el.innerHTML = `<div class="seite profil-seite">${profilHtml(fuerBetrachter(a, als), o)}</div>`;
     profilAktivieren(el, a, o, {
       neu: zeigen,
@@ -39,15 +41,15 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
   await zeigen();
 }
 
-/** Nur für dich: Nachrichten, Einladungen, Kontakte, Gruppen, Einstellungen. Neues zeigt der Zähler (Handschrift-Ziffern). */
-function nurFuerDichHtml(nachrichten: number, einladungen: number, moderation: number | null = null): string {
+/** Nur für dich: Nachrichten, Einladungen, Verbunden, Gruppen, Einstellungen. Neues zeigt der Zähler (Handschrift-Ziffern). */
+function nurFuerDichHtml(nachrichten: number, einladungen: number, moderation: number | null = null, anfragen = 0): string {
   const neu = (n: number) => (n ? `<b class="zaehler" role="img" aria-label="${n} neu">${ziffern(n)}</b>` : '');
   const k = (ziel: string, name: string, n = 0) => `<a class="nur-du-kachel" href="#/profil/${ziel}"><span>${name}</span>${neu(n)}</a>`;
   return `
     <nav class="nur-du" aria-label="Nur für dich">
       <p class="nur-du-titel">Nur für dich</p>
       <div class="nur-du-kacheln${moderation !== null ? ' mit-team' : ''}">
-        ${k('nachrichten', 'Nachrichten', nachrichten)}${k('einladungen', 'Einladungen', einladungen)}${k('kontakte', 'Kontakte')}${k('gruppen', 'Gruppen')}${k('einstellungen', 'Einstellungen')}${moderation !== null ? k('moderation', 'Moderation', moderation) : ''}
+        ${k('nachrichten', 'Nachrichten', nachrichten)}${k('einladungen', 'Einladungen', einladungen)}${k('verbunden', 'Verbunden', anfragen)}${k('gruppen', 'Gruppen')}${k('einstellungen', 'Einstellungen')}${moderation !== null ? k('moderation', 'Moderation', moderation) : ''}
       </div>
     </nav>`;
 }
@@ -64,15 +66,15 @@ export async function leuteSeite(el: HTMLElement, p: Params): Promise<void> {
     el.innerHTML = `<div class="seite schmal"><p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p><h1 class="seiten-titel">Nicht gefunden</h1><p>Dieses Pseudonym gibt es (noch) nicht.</p></div>`;
     return;
   }
-  const o: ProfilOptionen = { eigen: false, als: a.beziehung };
+  const o: ProfilOptionen = { eigen: false, als: a.beziehung, verbindenLeiste: verbindenLeisteHtml(a) };
   el.innerHTML = `
     <div class="seite profil-seite">
       <p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p>
       ${profilHtml(a, o)}
-      <p class="profil-fuss"><button class="knopf-text" data-melden>Profil melden oder blockieren</button></p>
+      ${verbindenFussHtml(a)}
     </div>`;
   profilAktivieren(el, a, o, { neu: () => leuteSeite(el, p) });
-  el.querySelector('[data-melden]')!.addEventListener('click', () => meldenFenster('profil', a.pseudonym));
+  verbindenAktivieren(el, a, () => leuteSeite(el, p));
 }
 
 /** Hinweis nach einem E-Mail-Link, der nicht geklappt hat (einmal anzeigen). */
@@ -104,7 +106,15 @@ function anmeldung(el: HTMLElement, art: 'neu' | 'dabei' = 'neu'): void {
         <label class="feld"><span>Dein Pseudonym</span>
           <span class="feld-zeile"><input name="pseudonym" required minlength="3" maxlength="24" value="${pseudonymVorschlag()}"><button type="button" class="knopf knopf-zweit" data-vorschlag aria-label="Anderen Vorschlag">↻</button></span>
         </label>
-        <p class="klein">Nur dieses Pseudonym sehen andere. Wähle keinen echten Namen.</p>` : ''}
+        <p class="klein">Nur dieses Pseudonym sehen andere. Wähle keinen echten Namen.</p>
+        <fieldset class="feld alter-wahl">
+          <legend>Wie alt bist du?</legend>
+          <div class="filter">
+            <label class="chip"><input type="radio" name="alter" value="unter16" required> Unter 16</label>
+            <label class="chip"><input type="radio" name="alter" value="ab16" required> 16 oder älter</label>
+          </div>
+          <p class="klein">Wir speichern dein Alter nicht. Unter 16 nimmst du am Anfang keine Anfragen zum Verbinden an. Das kannst du später in den Einstellungen ändern.</p>
+        </fieldset>` : ''}
         <label class="feld"><span>E-Mail-Adresse</span>
           <input name="email" type="email" inputmode="email" required autocomplete="${neu ? 'email' : 'username'}"></label>
         <label class="feld"><span>Passwort${neu ? ' (mindestens 8 Zeichen)' : ''}</span>
@@ -129,7 +139,8 @@ function anmeldung(el: HTMLElement, art: 'neu' | 'dabei' = 'neu'): void {
     knopf.disabled = true;
     try {
       if (neu) {
-        const ergebnis = await daten.registrieren(feld('pseudonym').value, feld('email').value, feld('passwort').value);
+        const unter16 = (form.elements.namedItem('alter') as RadioNodeList).value === 'unter16';
+        const ergebnis = await daten.registrieren(feld('pseudonym').value, feld('email').value, feld('passwort').value, !unter16);
         if (ergebnis.art === 'bestaetigen') return postfach(el, 'Bestätige deine E-Mail-Adresse',
           'Wir haben dir eine E-Mail geschickt (Betreff „Confirm your email address“). Tippe darin auf den Link. Danach kannst du dich mit E-Mail und Passwort anmelden.');
         meldung(`Willkommen, ${ergebnis.profil.pseudonym}!`);
@@ -194,12 +205,14 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     case 'nachrichten': {
       const n = await daten.nachrichten();
       inhalt = kopf('Nachrichten') + `
-        <p class="klein">Nachrichten bekommst du nur von Kontakten, Match-Partnern und der Moderation.</p>
+        <p class="klein">Nachrichten bekommst du nur von Menschen, mit denen du verbunden bist, und von der Moderation.</p>
+        ${n.length ? '' : leer('forum', 'Noch keine Nachrichten. Verbinde dich mit jemandem, dann könnt ihr euch schreiben.', { text: 'Leute finden', ziel: '#/discover/leute' })}
         ${n.map((x) => `
           <article class="karte karte-flach ${x.neu ? 'ungelesen' : ''}"><div class="karte-text">
             <p class="karte-marke">${esc(x.von)} · ${wann(x.zeit)}${x.neu ? ' · neu' : ''}</p>
             <p>${esc(x.text)}</p>
-            ${x.von !== 'Moderation' ? `<button class="knopf-text" data-melden="${esc(x.id)}">Blockieren oder melden</button>` : ''}
+            ${x.antworten ? `<p><button class="knopf" data-antworten="${esc(x.von)}">Antworten</button></p>` : ''}
+            ${x.von !== 'Moderation' ? `<p class="klein"><button class="knopf-text" data-blockieren="${esc(x.von)}">Blockieren</button> · <button class="knopf-text" data-melden="${esc(x.id)}">Melden</button></p>` : ''}
             ${x.widerspruch === 'moeglich' ? `
               <details class="widerspruch">
                 <summary>Widersprechen</summary>
@@ -216,18 +229,25 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     }
     case 'einladungen': {
       const e = await daten.einladungen();
-      inhalt = kopf('Einladungen') + e.map((x) => `
+      void daten.einladungenGelesen().catch(() => undefined);
+      inhalt = kopf('Einladungen') + (e.length ? '' : leer('forum', 'Gerade keine Einladungen. Lade selbst jemanden zu Match ein, mit dem du verbunden bist.')) + e.map((x) => `
         <article class="karte karte-flach"><div class="karte-text">
           <p><strong>${esc(x.von)}</strong> ${esc(x.text)}</p>
-          <div class="knopf-reihe"><button class="knopf" data-antwort="ja">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>
+          <div class="knopf-reihe"><button class="knopf" data-antwort="ja" data-art="${esc(x.art)}">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>
         </div></article>`).join('');
       break;
     }
-    case 'kontakte': {
-      const k = await daten.kontakte();
-      inhalt = kopf('Kontakte') + `
-        <p class="klein">Kontakte entstehen nur, wenn ihr beide zustimmt, zum Beispiel nach einem Match, Ping-Pong oder Remix.</p>
-        <ul class="liste">${k.map((x) => `<li><a class="leute-link" href="${leuteLink(x.pseudonym)}"><strong>${esc(x.pseudonym)}</strong></a> · über ${esc(x.ueber)} seit ${new Date(x.seit).toLocaleDateString('de-DE')}</li>`).join('')}</ul>`;
+    case 'kontakte': // alte Adresse
+    case 'verbunden': {
+      const [k, anfragen] = await Promise.all([daten.kontakte(), daten.anfragen()]);
+      inhalt = kopf('Verbunden') + `
+        <p class="klein">Verbunden seid ihr, wenn ihr beide zustimmt. Dann könnt ihr euch Nachrichten schreiben und zu Match einladen. Niemand sieht, mit wie vielen du verbunden bist.</p>
+        ${anfragen.length ? `<h2>Anfragen</h2>${anfragen.map((a) => anfrageKarteHtml(a, leuteLink(a.von))).join('')}<h2>Verbunden</h2>` : ''}
+        ${k.length ? `<ul class="liste verbunden-liste">${k.map((x) => `<li>
+          <a class="leute-link" href="${leuteLink(x.pseudonym)}"><strong>${esc(x.pseudonym)}</strong></a> <span class="klein">über ${esc(x.ueber)} seit ${new Date(x.seit).toLocaleDateString('de-DE')}</span>
+          <span class="knopf-reihe klein"><button class="knopf" data-antworten="${esc(x.pseudonym)}">Nachricht</button><button class="knopf knopf-zweit" data-match="${esc(x.pseudonym)}">Zu Match einladen</button></span></li>`).join('')}</ul>`
+          : leer('tandem', 'Du bist noch mit niemandem verbunden. Auf jedem Profil gibt es den Knopf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' })}`;
+      window.setTimeout(() => anfragenAktivieren(el, anfragen, () => profilBereichSeite(el, p)));
       break;
     }
     case 'gruppen': {
@@ -247,8 +267,17 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
       break;
     }
     case 'einstellungen': {
-      const pr = await daten.profil();
+      const [pr, erlaubt, blockierte] = await Promise.all([daten.profil(), daten.anfragenErlaubt(), daten.blockierte()]);
       inhalt = kopf('Einstellungen') + `
+        <section class="einstellung">
+          <h2>Verbinden</h2>
+          <div class="filter" role="group" aria-label="Anfragen zum Verbinden">
+            <button class="chip" data-anfragen="an" aria-pressed="${erlaubt}">Anfragen annehmen</button>
+            <button class="chip" data-anfragen="aus" aria-pressed="${!erlaubt}">Keine Anfragen</button>
+          </div>
+          <p class="klein">${erlaubt ? 'Alle Angemeldeten können dich fragen, ob ihr euch verbindet. Du entscheidest, ob du annimmst.' : 'Niemand kann dich gerade fragen. Bestehende Verbindungen bleiben.'}</p>
+          ${blockierte.length ? `<h3>Blockiert</h3><ul class="liste">${blockierte.map((b) => `<li><strong>${esc(b)}</strong> <button class="knopf-text" data-aufheben="${esc(b)}">Blockierung aufheben</button></li>`).join('')}</ul>` : ''}
+        </section>
         <nav class="menue">
           ${daten.echteAnmeldung ? '<a href="#/profil/neues-passwort">Passwort ändern</a>' : ''}
           <button data-tour>Einstiegstour noch einmal ansehen</button>
@@ -264,6 +293,24 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
   if (p.bereich === 'nachrichten') void daten.nachrichtenGelesen().catch(() => undefined);
 
   el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', () => meldenFenster('nachricht', b.dataset.melden!)));
+  const neu = () => profilBereichSeite(el, p);
+  const versuch = (f: () => Promise<void>) => f().catch((fehler) => meldung((fehler as Error).message));
+  el.querySelectorAll<HTMLButtonElement>('[data-antworten]').forEach((b) => b.addEventListener('click', () => nachrichtFenster(b.dataset.antworten!)));
+  el.querySelectorAll<HTMLButtonElement>('[data-match]').forEach((b) => b.addEventListener('click', () => matchEinladen(b.dataset.match!)));
+  el.querySelectorAll<HTMLButtonElement>('[data-blockieren]:not([data-anfrage] *)').forEach((b) => b.addEventListener('click', () => versuch(async () => {
+    await daten.blockieren(b.dataset.blockieren!);
+    meldung(`${b.dataset.blockieren} ist blockiert und erfährt davon nichts. Aufheben unter Einstellungen.`);
+    neu();
+  })));
+  el.querySelectorAll<HTMLButtonElement>('[data-aufheben]').forEach((b) => b.addEventListener('click', () => versuch(async () => {
+    await daten.blockierungAufheben(b.dataset.aufheben!);
+    meldung('Blockierung aufgehoben.');
+    neu();
+  })));
+  el.querySelectorAll<HTMLButtonElement>('[data-anfragen]').forEach((b) => b.addEventListener('click', () => versuch(async () => {
+    await daten.anfragenErlaubtSetzen(b.dataset.anfragen === 'an');
+    neu();
+  })));
   el.querySelectorAll<HTMLFormElement>('[data-widerspruch]').forEach((f) => f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const knopf = f.querySelector<HTMLButtonElement>('button')!;
@@ -278,7 +325,11 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     }
   }));
   el.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((b) => b.addEventListener('click', () => {
-    meldung(b.dataset.antwort === 'ja' ? 'Angenommen. (Im Prototyp passiert noch nichts weiter.)' : 'Abgelehnt.');
+    if (b.dataset.antwort === 'ja' && b.dataset.art === 'match') {
+      location.hash = '#/werkzeug/match';
+      return;
+    }
+    meldung(b.dataset.antwort === 'ja' ? 'Angenommen. (Im Prototyp passiert noch nichts weiter.)' : 'Abgelehnt. Niemand erfährt davon.');
     b.closest('article')?.remove();
   }));
   el.querySelector('[data-code]')?.addEventListener('submit', (e) => {

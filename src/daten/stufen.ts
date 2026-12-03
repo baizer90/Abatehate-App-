@@ -8,10 +8,15 @@
 // frei = zusätzlich Ziel „remix“. Beides geht erst durch die Moderation (oder die automatische Prüfung).
 // „Frei“ gilt für alle Angemeldeten. Zurücknehmen geht jederzeit: fertige Remixe anderer bleiben,
 // neue sind dann nicht mehr möglich.
+// NEU (Andy, 03.12.2026): „Frei“ geht auch nur für Verbundene (Stufe „frei-verbunden“, Ziel „remix-verbunden“).
+// Im Interface bleibt es bei drei Knöpfen; unter „Zum Weitermachen frei“ wählt man „Alle“ oder „Nur Verbunden“.
 // Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft.
 import type { TeilZiel, Werk } from './typen';
 
-export type Stufe = 'privat' | 'zeigen' | 'frei';
+export type Stufe = 'privat' | 'zeigen' | 'frei' | 'frei-verbunden';
+
+/** Gehört die Stufe zu „Zum Weitermachen frei“ (für alle oder nur Verbundene)? */
+export const istFrei = (s: Stufe): boolean => s === 'frei' || s === 'frei-verbunden';
 
 /** Klänge (Stimme, Mix) zeigt man im Newsfeed, Bilder in der Galerie. Klänge kann man (noch) nicht remixen. */
 const KLANG = ['shoutout', 'soundmixer'];
@@ -22,7 +27,7 @@ export function zeigenZiel(werkzeug: string): TeilZiel {
   return istKlang(werkzeug) ? 'newsfeed' : 'galerie';
 }
 
-/** Welche Stufen es für dieses Werkzeug gibt. */
+/** Welche Stufen es als Knopf gibt (frei-verbunden ist eine Unterwahl von „frei“). */
 export function stufenFuer(werkzeug: string): Stufe[] {
   return istKlang(werkzeug) ? ['privat', 'zeigen'] : ['privat', 'zeigen', 'frei'];
 }
@@ -32,20 +37,21 @@ export function zieleFuer(werkzeug: string, stufe: Stufe): TeilZiel[] {
   const zeigen = zeigenZiel(werkzeug);
   if (stufe === 'privat') return [];
   if (stufe === 'zeigen' || istKlang(werkzeug)) return [zeigen];
-  return [zeigen, 'remix'];
+  return [zeigen, stufe === 'frei-verbunden' ? 'remix-verbunden' : 'remix'];
 }
 
 /** Alle Ziele, die eine Stufe überhaupt setzen kann (für das Zurücknehmen). */
 export function stufenZiele(werkzeug: string): TeilZiel[] {
-  return [zeigenZiel(werkzeug), 'remix'];
+  return [zeigenZiel(werkzeug), 'remix', 'remix-verbunden'];
 }
 
 /** Aktuelle Stufe eines Werks und ob sie noch geprüft wird. */
 export function stufeVon(w: Pick<Werk, 'werkzeug' | 'geteilt'>): { stufe: Stufe; inPruefung: boolean } {
   const zeigen = zeigenZiel(w.werkzeug);
   const g = (ziel: TeilZiel) => w.geteilt.find((x) => x.ziel === ziel);
-  const teile = [g(zeigen), g('remix')].filter(Boolean) as Werk['geteilt'];
-  const stufe: Stufe = g('remix') && !istKlang(w.werkzeug) ? 'frei' : g(zeigen) ? 'zeigen' : 'privat';
+  const teile = [g(zeigen), g('remix'), g('remix-verbunden')].filter(Boolean) as Werk['geteilt'];
+  const klang = istKlang(w.werkzeug);
+  const stufe: Stufe = g('remix') && !klang ? 'frei' : g('remix-verbunden') && !klang ? 'frei-verbunden' : g(zeigen) ? 'zeigen' : 'privat';
   return { stufe, inPruefung: teile.some((x) => x.status === 'in-pruefung') };
 }
 
@@ -74,4 +80,5 @@ export const STUFE_TEXT: Record<Stufe, { name: string; erklaerung: string; klang
   privat: { name: 'Nur für mich', erklaerung: 'Liegt in deinem Atelier. Niemand sonst sieht es.' },
   zeigen: { name: 'Zeigen', erklaerung: 'Andere sehen es in der Galerie, mit deinem Pseudonym.', klang: 'Andere hören es im Newsfeed, mit deinem Pseudonym.' },
   frei: { name: 'Zum Weitermachen frei', erklaerung: 'Andere sehen es und dürfen es remixen. Jeder Remix hängt in Roots an deinem Werk.' },
+  'frei-verbunden': { name: 'Frei für Verbundene', erklaerung: 'Alle sehen es. Remixen dürfen nur Menschen, mit denen du verbunden bist. Jeder Remix hängt in Roots an deinem Werk.' },
 };

@@ -10,7 +10,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Oben steht der Spark des Tages: eine kleine Aufgabe zum Mitmachen.',
       'Darunter siehst du, was Neues passiert ist, die neuesten Sachen zuerst.',
-      'Jede Karte hat genau einen Knopf. Mit den Filtern siehst du nur Kontakte, Gruppen oder deine Region.',
+      'Jede Karte hat genau einen Knopf. Mit den Filtern siehst du nur Menschen, mit denen du verbunden bist, Gruppen oder deine Region.',
       'Rote Knöpfe heißen: selbst mitmachen und etwas gestalten. Weiße Knöpfe heißen: ansehen, anhören oder mehr erfahren.',
       'Du kommst von überall hierher zurück, indem du oben auf das Logo tippst.',
       'Tipp: Leg abate! als App auf deinen Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“). Dann startet es im Vollbild und geht auch offline.',
@@ -37,7 +37,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Atelier',
     text: [
       'Hier liegen deine eigenen Werke. Niemand sonst sieht sie, bis du etwas freigibst.',
-      'Das Schild an jedem Werk zeigt, wer es sehen darf: Schloss = Nur für mich, Auge = Zeigen (in der Galerie), Pfeile = Zum Weitermachen frei (andere dürfen es remixen). Tippe darauf, um es zu ändern. Zurücknehmen geht jederzeit, fertige Remixe anderer bleiben.',
+      'Das Schild an jedem Werk zeigt, wer es sehen darf: Schloss = Nur für mich, Auge = Zeigen (in der Galerie), Pfeile = Zum Weitermachen frei (andere dürfen es remixen, auf Wunsch nur Verbundene). Tippe darauf, um es zu ändern. Zurücknehmen geht jederzeit, fertige Remixe anderer bleiben.',
       'Unauffällige Werke gehen nach der Prüfung automatisch online, alles Fragliche sieht sich vorher das Team an.',
       'Mit den Filtern oben findest du Projekte, Flashbacks, Remixe und Geteiltes.',
       'Flashback zeigt im Zeitraffer, wie dein Werk entstanden ist. Roots zeigt, woraus es entstanden ist.',
@@ -47,15 +47,18 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Profil',
     text: [
       'Dein Profil ist wie eine kleine Ausstellung: oben dein Zeichen, dein Titelbild und dein Satz, darunter vier Räume: Wand, Spuren, Tandems und Sticker-Wand.',
-      'Neben jedem Bereich steht, wer ihn sieht: Nur ich, Kontakte oder Alle. Am Anfang ist alles „Nur ich“. Tippe auf das Schild, um es zu ändern.',
-      'Mit „Ansehen als“ prüfst du, was Kontakte oder alle anderen sehen.',
-      'Unter „Nur für dich“ findest du Nachrichten, Einladungen, Kontakte, Gruppen und Einstellungen. Nach außen zeigen wir nur dein Pseudonym, nie deine E-Mail-Adresse.',
+      'Neben jedem Bereich steht, wer ihn sieht: Nur ich, Verbundene oder Alle. Am Anfang ist alles „Nur ich“. Tippe auf das Schild, um es zu ändern.',
+      'Mit „Ansehen als“ prüfst du, was Verbundene oder alle anderen sehen.',
+      'Unter „Nur für dich“ findest du Nachrichten, Einladungen, Verbunden, Gruppen und Einstellungen. Nach außen zeigen wir nur dein Pseudonym, nie deine E-Mail-Adresse.',
+      'Verbunden: Auf jedem Profil gibt es „Verbinden“. Wenn ihr beide zustimmt, könnt ihr euch Nachrichten schreiben und zu Match einladen. Niemand sieht, mit wie vielen du verbunden bist.',
+      'Ablehnen bleibt still, die andere Person erfährt nichts. Blockieren und Melden gehen mit einem Tipp. In den Einstellungen kannst du Anfragen ganz ausschalten.',
     ],
   },
   'profil-gestalten': {
     titel: 'Profil gestalten',
     text: [
       'Profilbild: ein Zeichen aus deinem Pseudonym, ein eigenes Werk (z. B. ein Sticker) oder ein Foto. Zeichen und Plakat kannst du unter „Farben“ auch in deiner Colorado-Palette zeigen.',
+      'Name: Dein Pseudonym kannst du ganz oben ändern. Wähle keinen echten Namen.',
       'Titelbild: ein Plakat, eine Farbpalette aus Colorado oder ein Werk.',
       'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme.',
       'Fotos und Werke sehen andere erst, wenn das Team sie freigegeben hat. Dein Satz erscheint sofort, wenn er unauffällig ist.',
@@ -74,7 +77,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'So zeigt sich dieser Mensch. Du siehst nur, was diese Person für dich sichtbar gemacht hat.',
       'Es gibt keine Likes und keine Zahlen. Spuren erzählen, wo jemand dabei war.',
-      'Stimmt etwas nicht? Unten kannst du das Profil melden. Niemand erfährt, dass du es warst.',
+      '„Verbinden“ schickt eine Anfrage, gern mit ein paar Worten oder einem Sticker aus Skizzle. Nimmt die Person an, könnt ihr euch schreiben und zu Match einladen. Lehnt sie ab, erfährt niemand etwas.',
+      'Stimmt etwas nicht? Unten kannst du blockieren oder melden. Niemand erfährt, dass du es warst.',
     ],
   },
   cutup: {
@@ -157,7 +161,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Du bekommst ein Gegenüber, das du nicht kennst. Ihr habt dieselbe Aufgabe und 48 Stunden Zeit.',
       'Erst wenn beide fertig sind, seht ihr beide Werke nebeneinander.',
-      'Danach entscheidet ihr: Danke, Kontakt anfragen oder gemeinsam teilen. Kontakt und Teilen nur, wenn beide zustimmen.',
+      'Danach entscheidet ihr: Danke, verbinden oder gemeinsam teilen. Verbinden und Teilen nur, wenn beide zustimmen.',
       'In der Beta ist das Gegenüber noch simuliert.',
     ],
   },
@@ -188,7 +192,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Such dir ein Werk aus, das zum Weitermachen frei ist (roter Knopf „Weitermachen“ in der Galerie), und mal mit dem Finger darauf weiter.',
       'Das Original bleibt unverändert darunter. „Original“ macht es durchsichtiger, damit deine Striche besser zu sehen sind.',
       '„Rahmen“ macht die Fläche größer: Du kannst über den Rand des Bildes hinaus weitermalen.',
-      'Dein Remix erscheint im Stammbaum (Roots) des Originals. Beim Speichern entscheidest du, wer ihn sehen darf, und ob andere selbst daran weitermachen dürfen.',
+      'Dein Remix erscheint im Stammbaum (Roots) des Originals. Beim Speichern entscheidest du, wer ihn sehen darf, und ob andere selbst daran weitermachen dürfen: alle Angemeldeten oder nur Menschen, mit denen du verbunden bist.',
     ],
   },
   rastara: {
@@ -278,13 +282,13 @@ const TOUR: { titel: string; text: string; html?: string }[] = [
   { titel: 'Das Logo bringt dich nach Hause', text: 'Tippe oben auf „abate!“, dann kommst du zur Startseite mit dem Spark des Tages und allem Neuen.' },
   {
     titel: 'Vier Reiter',
-    text: 'Plus = St-art: etwas Neues anfangen. Kompass = Discover: entdecken, was andere machen. Staffelei = Atelier: deine Werke. Person = Profil: Nachrichten, Kontakte, Einstellungen.',
+    text: 'Plus = St-art: etwas Neues anfangen. Kompass = Discover: entdecken, was andere machen. Staffelei = Atelier: deine Werke. Person = Profil: Nachrichten, Verbunden, Einstellungen.',
     // Die vier Reiter mit Andys Schriftzügen (wie im Menü am Computer)
     html: `<ul class="tour-reiter">
       <li>${reiterWort('start')}<span>Plus: etwas Neues anfangen</span></li>
       <li>${reiterWort('discover')}<span>Kompass: entdecken, was andere machen</span></li>
       <li>${reiterWort('atelier')}<span>Staffelei: deine Werke</span></li>
-      <li>${reiterWort('profil')}<span>Person: dein Profil, Nachrichten, Kontakte, Einstellungen</span></li>
+      <li>${reiterWort('profil')}<span>Person: dein Profil, Nachrichten, Verbunden, Einstellungen</span></li>
     </ul>`,
   },
   {

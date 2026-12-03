@@ -14,7 +14,7 @@ function mitmachKnopf(k: { text: string; ziel: string }): boolean {
 
 const FILTER: { wert: Bereich; text: string }[] = [
   { wert: 'alle', text: 'Alle' },
-  { wert: 'kontakte', text: 'Kontakte' },
+  { wert: 'kontakte', text: 'Verbunden' },
   { wert: 'gruppen', text: 'Gruppen' },
   { wert: 'region', text: 'Region' },
 ];
