@@ -9,7 +9,6 @@ import type { Params } from '../router';
 import { esc, wann } from '../ui/hilfen';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
-import { leer } from '../ui/leer';
 
 function werkKachel(w: WerkVorschau): string {
   return `
