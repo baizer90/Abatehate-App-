@@ -35,3 +35,15 @@ export function beispielMeldung(jetzt: number): ModerationsEintrag {
     meldung: { was: 'forum-beitrag', zielId: 'mod-x1', grund: 'beleidigung', anmerkung: 'Das war unter meinem Bild.' },
   };
 }
+
+/** Ein Beispiel-Widerspruch: Jemand findet eine Ablehnung falsch. Eine zweite Person aus dem Team entscheidet. */
+export function beispielWiderspruch(jetzt: number): ModerationsEintrag {
+  return {
+    art: 'widerspruch', id: 'mod-ws1', text: 'Typisch Bonn: alle meckern, keiner macht was.', pseudonym: 'Kiesel_3', zeit: vor(26, jetzt),
+    ampel: 'gelb', gruende: [], ort: 'Widerspruch',
+    widerspruch: {
+      text: 'Das ist doch kein Hass, das ist ein Satz, den ich ständig höre. Ich wollte ihn für Flip vorschlagen.',
+      zielArt: 'satz', zielId: 'mod-s9', selbstEntschieden: false,
+    },
+  };
+}

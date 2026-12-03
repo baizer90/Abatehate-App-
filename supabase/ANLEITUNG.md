@@ -63,7 +63,9 @@ Mit dem Pull Request „Moderation mit Freigabe und Hass-Filter“ kommt **Teil 
 - Die Ampel **entscheidet nie allein** und **löscht nichts**. Zitate in Anführungszeichen und Flip-Sätze werden nie rot.
 - Ablehnen schickt der Person eine kurze Nachricht (unter Profil → Nachrichten, „von Moderation“). Wer etwas gemeldet hat, bleibt unbekannt.
 
-**Wortliste pflegen:** [Table Editor → filter_woerter](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/editor) →
+**Wortliste pflegen:** Am einfachsten in der App unter **PROF!L → Moderation → Einstellungen → Wortliste** (ab Teil 7):
+Wort eintippen, „ganzes Wort“ oder „auch als Teil“, Grund und Ampel wählen, **Hinzufügen**. Wörter werden nicht gelöscht, nur **abgeschaltet**.
+Alternativ im [Table Editor → filter_woerter](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/editor) →
 **Insert row**: `muster` (das Wort, klein), `art` (`wort` = ganzes Wort, `teil` = auch in längeren Wörtern), `grund`
 (`beleidigung`, `abwertung`, `drohung`, `ns`, `sexuell`, `krise`), `stufe` (`gelb` oder `rot`). Ein Wort abschalten: `aktiv` auf `false`.
 Leetspeak (1d10t), Sternchen und Abstände (i d i o t) erkennt die Ampel von selbst. Neue Wörter bitte auch Claude sagen,
@@ -81,6 +83,30 @@ delete from public.moderation_nachrichten where gelesen and erstellt < now() - i
 update public.meldungen set anmerkung = null where erledigt and erstellt < now() - interval '3 months';
 ```
 
+## Neu (03.12.2026): Moderation v2 (Teil 7)
+
+Mit dem Pull Request „Moderation v2“ kommt **Teil 7** dazu (Datei `supabase/migrations/20261203000100_moderation_v2.sql`).
+Wie immer: die ganze **`supabase/einrichten.sql`** kopieren → [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) → **Run** → „Success. No rows returned“.
+Neu im Table Editor: `moderation_widersprueche` und `moderation_notizen` (ohne rotes „Unrestricted“).
+
+- **Widerspruch:** Wer abgelehnt wurde, sieht unter Profil → Nachrichten den Knopf **Widersprechen** (einmal je Entscheidung).
+  Der Widerspruch steht gelb in der Warteschlange. Entscheiden darf nur eine **andere Person aus dem Team** als die, die zuerst
+  abgelehnt hat (Vier-Augen-Prinzip). Dafür muss eine zweite Person in `team` stehen (SQL siehe Schritt 4, mit ihrer E-Mail).
+  Gilt für Ablehnungen ab Teil 7. Ältere Nachrichten haben keinen Widerspruch-Knopf.
+- **Notiz fürs Team:** unter jedem Fall „Notiz fürs Team“. Die Person selbst sieht sie nie.
+- **Wortliste in der App:** siehe oben.
+- **Leute finden:** Discover → **Leute**. Sucht nur im Pseudonym (ab 2 Zeichen, höchstens 20 Treffer). Auf dem Profil
+  sieht man weiter nur, was die Person sichtbar gemacht hat. Neue Werke erscheinen erst nach der Freigabe.
+- **Bilder automatisch freigeben:** Schalter unter Moderation → Einstellungen, **Voreinstellung aus**. Wirkt erst, wenn
+  die Bildprüfung eingerichtet ist (nächster Abschnitt). Bis dahin prüft ein Mensch jedes Bild.
+
+**Aufräumen** (zusätzlich zu „Verlauf aufräumen“, einmal im Jahr):
+
+```sql
+delete from public.moderation_notizen where erstellt < now() - interval '12 months';
+delete from public.moderation_widersprueche where status <> 'offen' and erstellt < now() - interval '12 months';
+```
+
 ### KI-Prüfung (später, noch aus)
 
 Vorbereitet ist eine Supabase **Edge Function** `supabase/functions/ki-pruefung/`. Sie darf die Ampel nur **höher** setzen,
@@ -88,6 +114,16 @@ nie freigeben, nie löschen. Es ist **kein Anbieter angeschlossen**. Erst wenn d
 (Auftragsverarbeitungsvertrag, Server in der EU, Datenschutzerklärung), richten wir sie gemeinsam ein:
 Edge Function hochladen, Secrets `KI_ANBIETER`, `KI_ADRESSE`, `KI_SCHLUESSEL`, `WEBHOOK_GEHEIMNIS` setzen und unter
 **Database → Webhooks** bei INSERT auf `forum_beitraege`, `forum_themen`, `saetze` und UPDATE auf `profil_gestaltung` aufrufen lassen.
+
+**Bildprüfung (automatische Bildfreigabe), ebenfalls noch aus.** Vorschlag: Microsoft Azure AI Content Safety mit Rechenzentrum
+**Germany West Central** (bis 5.000 Bilder im Monat kostenlos). Vorher: Auftragsverarbeitungsvertrag, Datenschutzerklärung ergänzen.
+Dann: im Azure-Portal eine „Content Safety“-Ressource anlegen, Endpunkt und Schlüssel kopieren, in Supabase unter
+**Edge Functions → Secrets** eintragen: `KI_BILD_ANBIETER` = `azure`, `KI_BILD_ADRESSE` = Endpunkt, `KI_BILD_SCHLUESSEL` = Schlüssel.
+Unter **Database → Webhooks** zusätzlich bei **INSERT auf `freigaben`** die Funktion `ki-pruefung` aufrufen lassen.
+Zuletzt in der App unter Moderation → Einstellungen den Schalter **„Bilder automatisch freigeben“** anschalten.
+So arbeitet sie: Bild und Titel grün → sofort sichtbar, steht im Verlauf (dort zurückziehen). Sonst bleibt es in der Warteschlange
+und die Ampel wird höchstens höher gesetzt. Fällt die Prüfung aus, prüft ein Mensch. Gelöscht wird nie etwas.
+Klänge, Stimmen und Profilfotos prüft immer ein Mensch. Wir richten das gern zusammen ein.
 
 ---
 
@@ -141,6 +177,9 @@ on conflict do nothing;
 ```
 
 Jetzt siehst du in der App auch Beiträge, die noch geprüft werden.
+
+**Eine zweite Person ins Team holen** (für Vertretung und den Widerspruch mit Vier-Augen-Prinzip): Die Person registriert sich
+in der App. Dann dasselbe SQL mit **ihrer** E-Mail-Adresse ausführen. Sie sieht danach unter PROF!L die Kachel Moderation.
 
 ---
 

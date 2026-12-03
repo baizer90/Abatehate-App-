@@ -7,7 +7,7 @@
 
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
-  Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau,
+  Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 
 export interface Datenquelle {
@@ -70,6 +70,10 @@ export interface Datenquelle {
   melden(was: string, id: string, grund?: MeldeGrund, anmerkung?: string): Promise<void>;
   /** Nachrichten als gelesen markieren (z. B. die der Moderation). */
   nachrichtenGelesen(): Promise<void>;
+  /** Einmal widersprechen, wenn die Moderation etwas abgelehnt hat. Eine andere Person aus dem Team entscheidet. */
+  widersprechen(nachrichtId: string, text: string): Promise<void>;
+  /** Leute finden (Discover): sucht im Pseudonym, ab 2 Zeichen, höchstens 20 Treffer. */
+  leuteSuchen(text: string): Promise<string[]>;
 
   // Moderation (nur Team, Datenbank prüft das selbst noch einmal)
   istTeam(): Promise<boolean>;
@@ -80,6 +84,16 @@ export interface Datenquelle {
   moderationVerlauf(): Promise<VerlaufEintrag[]>;
   moderationModus(): Promise<ModerationsModus>;
   moderationModusSetzen(modus: ModerationsModus): Promise<void>;
+  /** Interne Notiz zu einem Fall (nur Team sieht sie). */
+  moderationNotiz(art: ModerationsArt, id: string, text: string): Promise<void>;
+  /** Wortliste der Ampel (nur Team). */
+  wortliste(): Promise<WortEintrag[]>;
+  wortHinzufuegen(wort: Omit<WortEintrag, 'id' | 'aktiv'>): Promise<void>;
+  /** Wort an- oder abschalten (nicht löschen, damit man es wieder anschalten kann). */
+  wortAktiv(id: string, aktiv: boolean): Promise<void>;
+  /** Bilder automatisch freigeben, wenn die Bildprüfung grün ist (wirkt erst mit eingerichteter Bildprüfung). */
+  moderationBilderAuto(): Promise<boolean>;
+  moderationBilderAutoSetzen(an: boolean): Promise<void>;
 
   // Profil gestalten (Profilbild, Titelbild, Satz, Gruß, Wand, Sichtbarkeit)
   /** Die eigene Gestaltung, oder null, wenn niemand angemeldet ist. Voreinstellung: alles privat. */

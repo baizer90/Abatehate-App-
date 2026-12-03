@@ -9,7 +9,7 @@ import { daten } from './daten';
 import { nurBeispieldaten } from './daten/konfig';
 import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
-import { discoverSeite, remixSeite, werkSeite } from './seiten/discover';
+import { discoverSeite, leuteFindenSeite, remixSeite, werkSeite } from './seiten/discover';
 import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
 import { atelierSeite, werkAnsichtSeite } from './seiten/atelier';
 import { leuteSeite, profilSeite, profilBereichSeite } from './seiten/profil';
@@ -45,6 +45,7 @@ const ROUTEN: Route[] = [
   { muster: '/discover/forum/thema/:id', seite: themaSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/forum/:unterforum', seite: unterforumSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/werk/:id', seite: werkSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover/leute', seite: leuteFindenSeite, reiter: 'discover', hilfe: 'leute-finden' },
   { muster: '/discover/leute/:pseudonym', seite: leuteSeite, reiter: 'discover', hilfe: 'leute' },
   { muster: '/atelier', seite: atelierSeite, reiter: 'atelier', hilfe: 'atelier' },
   { muster: '/atelier/werk/:id', seite: werkAnsichtSeite, reiter: 'atelier', hilfe: 'atelier' },

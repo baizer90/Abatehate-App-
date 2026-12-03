@@ -200,6 +200,17 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
             <p class="karte-marke">${esc(x.von)} · ${wann(x.zeit)}${x.neu ? ' · neu' : ''}</p>
             <p>${esc(x.text)}</p>
             ${x.von !== 'Moderation' ? `<button class="knopf-text" data-melden="${esc(x.id)}">Blockieren oder melden</button>` : ''}
+            ${x.widerspruch === 'moeglich' ? `
+              <details class="widerspruch">
+                <summary>Widersprechen</summary>
+                <form data-widerspruch="${esc(x.id)}">
+                  <p class="klein">Findest du die Entscheidung falsch? Schreib kurz, warum. Eine andere Person aus dem Team schaut es sich noch einmal an. Das geht einmal.</p>
+                  <label class="feld"><span class="nur-vorlesen">Dein Widerspruch</span>
+                    <textarea name="text" rows="3" maxlength="600" required placeholder="z. B. Das war ein Zitat. Ich wollte zeigen, was mir passiert ist."></textarea></label>
+                  <button class="knopf" type="submit">Widerspruch senden</button>
+                </form>
+              </details>` : ''}
+            ${x.widerspruch === 'gesendet' ? '<p class="klein">Du hast widersprochen. Eine andere Person aus dem Team schaut es sich an.</p>' : ''}
           </div></article>`).join('')}`;
       break;
     }
@@ -253,6 +264,19 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
   if (p.bereich === 'nachrichten') void daten.nachrichtenGelesen().catch(() => undefined);
 
   el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', () => meldenFenster('nachricht', b.dataset.melden!)));
+  el.querySelectorAll<HTMLFormElement>('[data-widerspruch]').forEach((f) => f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const knopf = f.querySelector<HTMLButtonElement>('button')!;
+    knopf.disabled = true;
+    try {
+      await daten.widersprechen(f.dataset.widerspruch!, (f.elements.namedItem('text') as HTMLTextAreaElement).value);
+      meldung('Danke. Eine andere Person aus dem Team schaut es sich noch einmal an. Du bekommst hier eine Nachricht.');
+      f.closest('details')!.outerHTML = '<p class="klein">Du hast widersprochen. Eine andere Person aus dem Team schaut es sich an.</p>';
+    } catch (fehler) {
+      knopf.disabled = false;
+      meldung((fehler as Error).message);
+    }
+  }));
   el.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((b) => b.addEventListener('click', () => {
     meldung(b.dataset.antwort === 'ja' ? 'Angenommen. (Im Prototyp passiert noch nichts weiter.)' : 'Abgelehnt.');
     b.closest('article')?.remove();

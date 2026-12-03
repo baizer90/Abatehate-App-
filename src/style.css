@@ -1025,3 +1025,26 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .melde-gruende { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
 .melde-gruende .filter, .mod-begruendung .filter { flex-wrap: wrap; overflow: visible; }
 .mod-begruendung .chip { white-space: normal; text-align: left; }
+/* Moderation v2: Notizen, Wortliste, Bilder-Schalter */
+.mod-notiz-liste { list-style: none; padding: 0; margin: 8px 0; }
+.mod-notiz-liste li { padding: 8px 0 8px 12px; border-left: 1px solid var(--linie); margin: 6px 0; overflow-wrap: anywhere; }
+.mod-notizen form { margin-top: 8px; }
+.mod-schalter { display: flex; gap: 12px; align-items: flex-start; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 12px 14px; cursor: pointer; }
+.mod-schalter input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--rot); }
+.mod-schalter small { display: block; margin-top: 4px; color: var(--grau); }
+.mod-wort-neu { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 12px 0 16px; }
+@media (min-width: 700px) { .mod-wort-neu { grid-template-columns: 2fr 1fr 1.4fr 1.4fr auto; align-items: end; } }
+.mod-wort-neu .feld { margin: 0; min-width: 0; }
+.mod-wort-neu select { width: 100%; padding: 10px 12px; color: var(--schwarz); border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); }
+.mod-wortliste { list-style: none; padding: 0; margin: 8px 0 24px; }
+.mod-wortliste li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.mod-wortliste li > span:first-child { flex: 1 1 200px; }
+.mod-wortliste li.aus strong { color: var(--grau); text-decoration: line-through; }
+/* Leute finden (Discover) */
+.leute-liste { list-style: none; padding: 0; margin: 16px 0; }
+.leute-treffer { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--linie); color: var(--schwarz); text-decoration: none; }
+.leute-treffer svg { width: 44px; height: 44px; flex: none; border: var(--rahmen) solid var(--schwarz); }
+@media (hover: hover) { .leute-treffer:hover strong { color: var(--rot); } }
+/* Widerspruch unter Profil → Nachrichten */
+.widerspruch { margin-top: 8px; }
+.widerspruch summary { cursor: pointer; color: var(--rot); font-weight: 700; }
