@@ -1,9 +1,13 @@
 // Output am Ende jedes Werkzeugs: Keep (für dich) und Share (mit anderen).
-// Teilen geht immer erst zur Moderation. Wird von allen neueren Werkzeugen benutzt
+// Beim Speichern fragt die App gleich mit, wer es sehen darf (Stufen, src/ui/stufen.ts, Andy 03.12.):
+// Nur für mich (vorgewählt) · Zeigen · Zum Weitermachen frei.
+// Teilen geht immer erst durch die Prüfung. Wird von allen neueren Werkzeugen benutzt
 // (CutUp hat seinen eigenen, weil es zusätzlich an Stencla übergibt).
 import { daten } from '../daten';
 import type { TeilZiel, Werk } from '../daten/typen';
 import { esc, meldung, neueId, sheet } from '../ui/hilfen';
+import { stufeAnwenden, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
+import { stufeVon } from '../daten/stufen';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
 
 export interface OutputDaten {
@@ -23,6 +27,8 @@ export interface OutputDaten {
   hinweis?: string;
   /** Zusätzliche Knöpfe unter Keep, z. B. Rastara: „Als Vorlage groß drucken“, „Foto vom fertigen Werk“. */
   extra?: { text: string; aktion: (werkId?: string) => void }[];
+  /** Frage „Wer darf es sehen?“ beim Speichern zeigen (Bilder: 3 Stufen, Klänge: 2). */
+  stufen?: boolean;
 }
 
 export const ZIEL_NAME: Record<TeilZiel, string> = {
@@ -30,14 +36,17 @@ export const ZIEL_NAME: Record<TeilZiel, string> = {
 };
 
 /** Zeigt das Output-Fenster. "gespeichert" meldet die Werk-ID zurück. */
-export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void): void {
+export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void): Promise<void> {
   let werkId = o.werkId;
+  const vorher = werkId ? await daten.werk(werkId) : null;
+  const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
   sheet('Fertig!', `
     ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
     ${o.hinweis ? `<p class="klein">${esc(o.hinweis)}</p>` : ''}
     <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
     ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
+    ${o.stufen ? stufenWahlHtml(o.werkzeug, stufeVorher) : ''}
     <div class="knopf-reihe">
       <button class="knopf" data-out="speichern">Im Atelier speichern</button>
       ${o.download ? `<button class="knopf knopf-zweit" data-out="laden">${esc(o.download.text ?? 'Herunterladen')}</button>` : ''}
@@ -45,10 +54,12 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
     </div>
     ${o.teilen.length ? `
       <h3>Share: mit anderen</h3>
-      <p class="klein">Alles Geteilte prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym.</p>
+      <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
       <div class="knopf-reihe">${o.teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}`,
   (s) => {
     const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
+    const stufe = o.stufen ? stufenWahlVerbinden(s, o.werkzeug) : () => stufeVorher;
+    let stufeGemeldet = false; // stufeAnwenden hat schon gesagt, was passiert
     s.querySelectorAll<HTMLButtonElement>('[data-extra]').forEach((b) => b.addEventListener('click', () => o.extra?.[Number(b.dataset.extra)]?.aktion(werkId)));
     const speichern = async (): Promise<Werk> => {
       const jetzt = new Date().toISOString();
@@ -67,6 +78,12 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
         ...(o.elternId ? { elternId: o.elternId } : {}),
       });
       werkId = w.id;
+      // Gewählte Stufe übernehmen (ohne Anmeldung bleibt es privat, die App sagt Bescheid)
+      stufeGemeldet = false;
+      if (o.stufen && stufeVon(w).stufe !== stufe()) {
+        await stufeAnwenden(w, stufe());
+        stufeGemeldet = true;
+      }
       gespeichert?.(w.id);
       return w;
     };
@@ -74,7 +91,10 @@ export function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void)
       try { await forumAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
     });
     s.querySelector('[data-out="speichern"]')!.addEventListener('click', async () => {
-      try { await speichern(); meldung('Im Atelier gespeichert.'); } catch (e) { meldung((e as Error).message); }
+      try {
+        await speichern();
+        if (!stufeGemeldet) meldung('Im Atelier gespeichert.');
+      } catch (e) { meldung((e as Error).message); }
     });
     s.querySelector('[data-out="laden"]')?.addEventListener('click', () => {
       const a = document.createElement('a');

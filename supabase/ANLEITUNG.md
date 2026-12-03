@@ -119,11 +119,43 @@ Edge Function hochladen, Secrets `KI_ANBIETER`, `KI_ADRESSE`, `KI_SCHLUESSEL`, `
 **Germany West Central** (bis 5.000 Bilder im Monat kostenlos). Vorher: Auftragsverarbeitungsvertrag, Datenschutzerklärung ergänzen.
 Dann: im Azure-Portal eine „Content Safety“-Ressource anlegen, Endpunkt und Schlüssel kopieren, in Supabase unter
 **Edge Functions → Secrets** eintragen: `KI_BILD_ANBIETER` = `azure`, `KI_BILD_ADRESSE` = Endpunkt, `KI_BILD_SCHLUESSEL` = Schlüssel.
-Unter **Database → Webhooks** zusätzlich bei **INSERT auf `freigaben`** die Funktion `ki-pruefung` aufrufen lassen.
+Unter **Database → Webhooks** zusätzlich bei **INSERT und UPDATE auf `freigaben`** die Funktion `ki-pruefung` aufrufen lassen
+(UPDATE: Ändert jemand ein freigegebenes Werk, wird es so neu geprüft).
 Zuletzt in der App unter Moderation → Einstellungen den Schalter **„Bilder automatisch freigeben“** anschalten.
 So arbeitet sie: Bild und Titel grün → sofort sichtbar, steht im Verlauf (dort zurückziehen). Sonst bleibt es in der Warteschlange
 und die Ampel wird höchstens höher gesetzt. Fällt die Prüfung aus, prüft ein Mensch. Gelöscht wird nie etwas.
-Klänge, Stimmen und Profilfotos prüft immer ein Mensch. Wir richten das gern zusammen ein.
+Klänge (Soundmixer) und Profilfotos prüft immer ein Mensch. ShoutOut: siehe Teil 11. Wir richten das gern zusammen ein.
+
+---
+
+## Neu (03.12.2026): Freigabe-Stufen und automatische Freigabe (Teil 11)
+
+An jedem Werk gibt es jetzt drei Stufen: **Nur für mich** (Voreinstellung) · **Zeigen** (Galerie, bei ShoutOut der Newsfeed) ·
+**Zum Weitermachen frei** (zeigen und andere dürfen remixen). Man wählt sie beim Speichern am Ende jedes Werkzeugs und ändert sie
+im Atelier über das Schild am Werk. In der Galerie steht bei freien Werken der rote Knopf **„Weitermachen“**.
+
+Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im SQL Editor mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+
+Was sich in der Datenbank ändert:
+- Wer ein Werk geteilt hat, darf die Freigabe selbst beenden („Nur für mich“). Abgelehntes bleibt stehen.
+  Fertige Remixe anderer bleiben, neue sind dann nicht mehr möglich.
+- Galerie und „frei“ sind ein Bild: In der Warteschlange steht es **einmal**, deine Entscheidung gilt für beide.
+- Ändert jemand ein freigegebenes Werk (Bild, Titel oder Ton), ist es wieder „in Prüfung“, bis es neu geprüft ist.
+- Neu in Moderation → Einstellungen: Schalter **„ShoutOuts automatisch freigeben“**, Voreinstellung **aus**.
+
+**Automatisch freigeben, ehrlich gesagt:** Ohne Prüfdienst kann die App nicht erkennen, ob ein Bild oder eine Stimme harmlos ist.
+Die Wortliste liest nur Text (Titel). Deshalb gilt bis zur Einrichtung: **Bilder und ShoutOuts prüft ein Mensch**, grüne Texte gehen wie bisher sofort online.
+
+- **Bilder:** greift, sobald die Bildprüfung (Azure, Abschnitt „KI-Prüfung“) eingerichtet ist und der Schalter „Bilder automatisch freigeben“ an ist.
+- **ShoutOut:** Ein Dienst schreibt auf, was gesagt wird (Abschrift der schon verfremdeten Stimme). Die Wortliste prüft Titel und Abschrift.
+  Alles grün → sofort online (steht im Verlauf, dort zurückziehen). Nichts zu verstehen, gelb oder rot → Warteschlange, mit Abschrift.
+  Vorschlag: **Mistral** (Paris, EU), Modell `voxtral-mini-latest`. Vorher: Auftragsverarbeitungsvertrag mit Mistral, Datenschutzerklärung ergänzen.
+  Dann in Supabase unter **Edge Functions → Secrets**: `STIMME_ANBIETER` = `mistral`, `STIMME_SCHLUESSEL` = Schlüssel aus der Mistral-Konsole
+  (optional `STIMME_MODELL`). Webhook wie bei den Bildern (INSERT und UPDATE auf `freigaben`). Zuletzt den Schalter
+  **„ShoutOuts automatisch freigeben“** anschalten.
+- Gelöscht wird nie etwas. Fällt ein Dienst aus, prüft ein Mensch.
 
 ---
 

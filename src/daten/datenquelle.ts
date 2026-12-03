@@ -9,6 +9,7 @@ import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
+import type { Stufe } from './stufen';
 
 export interface Datenquelle {
   /** Name, der im Fußbereich angezeigt wird ("Beispieldaten" oder "Supabase"). */
@@ -50,6 +51,11 @@ export interface Datenquelle {
   werkLoeschen(id: string): Promise<void>;
   /** Teilen heißt immer: erst Moderation, dann sichtbar. */
   werkTeilen(id: string, ziel: TeilZiel): Promise<void>;
+  /**
+   * Freigabe-Stufe setzen (src/daten/stufen.ts): Nur für mich · Zeigen · Zum Weitermachen frei.
+   * Neue Stufen gehen durch die Prüfung, zurücknehmen geht jederzeit (fertige Remixe bleiben).
+   */
+  werkStufeSetzen(id: string, stufe: Stufe): Promise<void>;
 
   // Profil
   profil(): Promise<Profil | null>;
@@ -94,6 +100,9 @@ export interface Datenquelle {
   /** Bilder automatisch freigeben, wenn die Bildprüfung grün ist (wirkt erst mit eingerichteter Bildprüfung). */
   moderationBilderAuto(): Promise<boolean>;
   moderationBilderAutoSetzen(an: boolean): Promise<void>;
+  /** ShoutOuts automatisch freigeben, wenn Abschrift und Titel grün sind (wirkt erst mit eingerichteter Abschrift). */
+  moderationStimmenAuto(): Promise<boolean>;
+  moderationStimmenAutoSetzen(an: boolean): Promise<void>;
 
   // Profil gestalten (Profilbild, Titelbild, Satz, Gruß, Wand, Sichtbarkeit)
   /** Die eigene Gestaltung, oder null, wenn niemand angemeldet ist. Voreinstellung: alles privat. */

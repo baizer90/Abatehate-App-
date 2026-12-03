@@ -1144,3 +1144,20 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .farb-eins:hover { background: var(--rot); color: var(--weiss); }
 .farb-streifen { display: flex; height: 18px; border: 1px solid var(--linie); }
 .farb-streifen i { flex: 1; }
+
+/* ---------- Freigabe-Stufen (Andy, 03.12.): Nur für mich · Zeigen · Zum Weitermachen frei ---------- */
+.werk-kachel-link { display: flex; flex-direction: column; gap: 2px; color: var(--schwarz); text-decoration: none; }
+.werk-kachel-link:focus-visible { outline: none; }
+.stufen-wahl { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.stufen-wahl legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.stufen-wahl .klein { flex-basis: 100%; margin: 2px 0 0; }
+.stufe-knopf { display: inline-flex; align-items: center; gap: 6px; }
+.stufe-knopf .wz-symbol { width: 18px; height: 18px; flex: none; }
+/* Schild am Werk: klickbar = schwarzer Rand, klein und weiß; Hover rot wie alle Knöpfe */
+.stufe-schild {
+  display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin-top: 4px;
+  padding: 3px 8px; font: inherit; font-size: 0.8rem; cursor: pointer;
+  background: var(--weiss); color: var(--schwarz); border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
+}
+.stufe-schild .wz-symbol { width: 15px; height: 15px; flex: none; }
+.stufe-schild:hover, .stufe-schild:focus-visible { background: var(--rot); color: var(--weiss); }

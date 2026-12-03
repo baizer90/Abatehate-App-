@@ -19,7 +19,12 @@ const MAX_ERWEITERUNG = 2; // je Seite
 async function vorlageFinden(p: Params): Promise<Vorlage | null> {
   if (p.werk) {
     const w = await daten.werkVorschau(p.werk);
-    return w ? { bild: w.bild, titel: w.titel, pseudonym: w.pseudonym, elternId: w.id } : null;
+    // Nur Werke, die gerade „zum Weitermachen frei“ sind (Freigabe lässt sich zurücknehmen).
+    if (!w?.remixFrei) {
+      meldung('Dieses Werk ist gerade nicht zum Weitermachen frei.');
+      return null;
+    }
+    return { bild: w.bild, titel: w.titel, pseudonym: w.pseudonym, elternId: w.id };
   }
   if (p.eigen) {
     const w = await daten.werk(p.eigen);
@@ -126,7 +131,8 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       inhalt: { striche: sz.striche, breite: sz.breite, hoehe: sz.hoehe, basis: { x: sz.basis!.x, y: sz.basis!.y, b: sz.basis!.b, h: sz.basis!.h, deckkraft: 1 } },
       bilder: { basis: basis.daten },
       download: { url: bild, name: 'remix.jpg', text: 'Als Bild herunterladen' },
-      teilen: [{ ziel: 'galerie', text: 'In der Galerie zeigen' }, { ziel: 'remix', text: 'Selbst zum Weitermalen freigeben' }],
+      teilen: [],
+      stufen: true,
       hinweis: vorlage.elternId ? `Dein Remix wächst im Stammbaum (Roots) von „${vorlage.titel}“.` : undefined,
     });
   });
@@ -148,7 +154,7 @@ async function auswahl(el: HTMLElement): Promise<void> {
       ${werkzeugKopf('Remix')}
       <h1 class="seiten-titel">Remix</h1>
       <p class="einleitung">Such dir ein Werk aus und mal es weiter. Du kannst sogar über den Rand hinaus malen.</p>
-      <h2>Zum Weitermalen freigegeben</h2>
+      <h2>Zum Weitermachen frei</h2>
       <div class="werk-raster">${frei.map((w) => kachel(`#/werkzeug/remix?werk=${w.id}`, w.bild, w.titel, w.pseudonym)).join('')}</div>
       ${eigene.length ? `<h2>Eigene Werke weitermalen</h2>
         <div class="werk-raster">${eigene.slice(0, 12).map((w) => kachel(`#/werkzeug/remix?eigen=${w.id}`, w.vorschau, w.titel, 'du')).join('')}</div>` : ''}

@@ -28,7 +28,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   discover: {
     titel: 'Discover',
     text: [
-      'Hier siehst du, was andere geteilt haben: Galerie, Flip-Galerie, Werke zum Remixen und das Forum.',
+      'Hier siehst du, was andere geteilt haben: Galerie, Flip-Galerie, Werke zum Remixen und das Forum. Werke mit dem roten Knopf „Weitermachen“ darfst du remixen.',
       'Es gibt keine Likes und keine Zahlen. Alles ist chronologisch sortiert.',
       'Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Bilder, Werke und Fragliches hat vorher das Team geprüft. Siehst du etwas, das nicht passt? Tippe auf „Melden“.',
     ],
@@ -36,7 +36,9 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   atelier: {
     titel: 'Atelier',
     text: [
-      'Hier liegen deine eigenen Werke. Niemand sonst sieht sie, bis du etwas teilst.',
+      'Hier liegen deine eigenen Werke. Niemand sonst sieht sie, bis du etwas freigibst.',
+      'Das Schild an jedem Werk zeigt, wer es sehen darf: Schloss = Nur für mich, Auge = Zeigen (in der Galerie), Pfeile = Zum Weitermachen frei (andere dürfen es remixen). Tippe darauf, um es zu ändern. Zurücknehmen geht jederzeit, fertige Remixe anderer bleiben.',
+      'Unauffällige Werke gehen nach der Prüfung automatisch online, alles Fragliche sieht sich vorher das Team an.',
       'Mit den Filtern oben findest du Projekte, Flashbacks, Remixe und Geteiltes.',
       'Flashback zeigt im Zeitraffer, wie dein Werk entstanden ist. Roots zeigt, woraus es entstanden ist.',
     ],
@@ -183,10 +185,10 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   remix: {
     titel: 'Remix',
     text: [
-      'Such dir ein Werk aus, das zum Weitermalen freigegeben ist, und mal mit dem Finger darauf weiter.',
+      'Such dir ein Werk aus, das zum Weitermachen frei ist (roter Knopf „Weitermachen“ in der Galerie), und mal mit dem Finger darauf weiter.',
       'Das Original bleibt unverändert darunter. „Original“ macht es durchsichtiger, damit deine Striche besser zu sehen sind.',
       '„Rahmen“ macht die Fläche größer: Du kannst über den Rand des Bildes hinaus weitermalen.',
-      'Dein Remix erscheint im Stammbaum (Roots) des Originals.',
+      'Dein Remix erscheint im Stammbaum (Roots) des Originals. Beim Speichern entscheidest du, wer ihn sehen darf, und ob andere selbst daran weitermachen dürfen.',
     ],
   },
   rastara: {
