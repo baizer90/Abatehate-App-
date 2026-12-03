@@ -15,7 +15,9 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <!-- Startbildschirm beim Öffnen der App auf iPhone/iPad (Logo auf Weiß) -->
+    <!-- Startbildschirm beim Öffnen der App: iPhone = Logo auf Weiß, iPad = nur Weiß.
+         Grund: iPadOS nimmt im Querformat oft das Hochformat-Bild und zieht es in die Breite
+         (bekannter Apple-Fehler, WebKit-Bug 241799). Ein weißes Bild kann nicht verzerren. -->
     <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startbild/iphone-430x932.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startbild/iphone-393x852.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startbild/iphone-390x844.png" />
