@@ -1,7 +1,10 @@
 // Offline-Modus: Alles, was die App einmal geladen hat, wird zwischengespeichert.
 // Seiten: erst Netz, bei Offline aus dem Speicher. Dateien (JS, CSS, Schrift, Bilder):
 // sofort aus dem Speicher, im Hintergrund aktualisieren.
-const CACHE = 'abatehate-v7'; // Nummer erhöhen, wenn sich Symbole o. Ä. ändern
+// BAUSTAND wird bei jedem `npm run build` automatisch ersetzt (vite.config.ts).
+// So ist sw.js nach jeder Änderung anders, und die App zeigt sicher „Neu laden“.
+const BAUSTAND = 'entwicklung';
+const CACHE = 'abatehate-v7-' + BAUSTAND; // Nummer erhöhen, wenn sich Symbole o. Ä. ändern
 const START = ['./', './index.html', './manifest.webmanifest', './abate-logo.svg', './icon.svg', './favicon.svg', './icon-192.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
