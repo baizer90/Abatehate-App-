@@ -129,7 +129,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Das Forum hat fünf Bereiche: Treffpunkt (für alle), Projekte (z. B. Schubladendenken), Werkstatt (Unfertiges, Remix-Ketten, Challenges), Gruppen und Orte, Aktionen. Die Hausregeln stehen fest oben.',
       'Jeder Beitrag hat einen roten Knopf: „Antworten“. Danach wählst du, wie: Text, Bild, Stimme oder Klang. Dann das passende Werkzeug.',
       'Am Ende siehst du immer eine Vorschau und tippst auf „Absenden“. Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Bilder, Stimmen, Klänge, neue Themen und fragliche Texte schaut sich zuerst das Team an. Klingt etwas verletzend, fragen wir dich vorher: „Willst du es anders sagen?“ Gelöscht wird nichts automatisch.',
-      'Statt Likes gibt es Sticker: dein eigenes Zeichen als Reaktion, ohne Zähler. „Antwort-Baum“ zeigt, wer auf wen geantwortet hat.',
+      'Statt Likes gibt es Sticker: dein eigenes Zeichen aus Skizzle als Reaktion, ohne Zähler. „Antwort-Baum“ zeigt, wer auf wen geantwortet hat.',
       'Workshop-Räume sind geschlossen. Den Zugangscode bekommst du von der Workshop-Leitung.',
     ],
   },
@@ -240,9 +240,11 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     ],
   },
   sticker: {
-    titel: 'Sticker',
+    titel: 'Skizzle',
     text: [
-      'Zeichne dein eigenes Zeichen. Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop.',
+      'Skizzle ist der einfachste Anfang: Du brauchst kein Foto und keine Vorlage. Zeichne dein eigenes Zeichen, daraus wird dein Sticker.',
+      '↶ nimmt den letzten Strich zurück, ↷ holt ihn wieder.',
+      'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop.',
       '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',
     ],

@@ -138,12 +138,20 @@ function umbrechen(g: CanvasRenderingContext2D, text: string, breite: number): s
   return aus;
 }
 
+/**
+ * Kleines „?“ direkt neben dem Werkzeugnamen (Andy, 03.12.): erklärt das Werkzeug.
+ * Ein Klick öffnet dieselbe Hilfe wie das „?“ oben (src/main.ts hört auf data-wz-hilfe).
+ */
+export function hilfeKnopfHtml(): string {
+  return '<button class="wz-hilfe" data-wz-hilfe aria-label="So geht dieses Werkzeug" title="So geht es">?</button>';
+}
+
 /** Gemeinsamer Kopf aller Werkzeuge. */
-export function werkzeugKopf(name: string, rechts = ''): string {
+export function werkzeugKopf(name: string, rechts = '', beta = true): string {
   return `
     <div class="wz-kopf">
       <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
-      <strong class="wz-name">${esc(name)} <span class="marke">Beta</span></strong>
+      <span class="wz-name"><strong>${esc(name)}</strong>${beta ? ' <span class="marke">Beta</span>' : ''}${hilfeKnopfHtml()}</span>
       ${rechts}
     </div>`;
 }

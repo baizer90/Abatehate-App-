@@ -157,7 +157,7 @@ function bildTeil(g: ProfilGestaltung, werke: Werk[], p: string, basis: number):
       </div>
       <h3>Oder ein eigenes Werk</h3>
       ${auswahl.length ? `<div class="werk-wahl">${auswahl.map((w) => werkKnopf(w, 'data-avatar-werk', g.avatar.art === 'werk' && g.avatar.werkId === w.id)).join('')}</div>` : ''}
-      <p class="klein">Zeichne dir eins: <a href="#/werkzeug/sticker">mit Sticker</a> · <a href="#/werkzeug/stencla">mit Stencla</a> · <a href="#/werkzeug/flip">mit Flip</a> · <a href="#/werkzeug/cutup">als Collage</a>. Danach findest du es hier.</p>
+      <p class="klein">Zeichne dir eins: <a href="#/werkzeug/sticker">mit Skizzle</a> · <a href="#/werkzeug/stencla">mit Stencla</a> · <a href="#/werkzeug/flip">mit Flip</a> · <a href="#/werkzeug/cutup">als Collage</a>. Danach findest du es hier.</p>
       <h3>Oder ein Foto</h3>
       <label class="knopf knopf-zweit datei-knopf">Foto wählen<input type="file" accept="image/*" data-avatar-foto></label>
       <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen weg. Andere sehen es erst nach der Moderation. Tipp: Zeig lieber nicht dein Gesicht.</p>

@@ -141,6 +141,17 @@ Ohne diesen Schritt klappt das Hochladen in die Galerie trotzdem, nur „Auch in
 
 ---
 
+## Neu (03.12.2026): Feedback-Texte im Forum (Teil 9)
+
+Im Forum steht jetzt: Feedback geht in Worten, mit Bild, Stimme, Klang oder Sticker (nicht nur in Worten).
+Die Hausregeln ändern sich mit der App von selbst. Zwei Eröffnungstexte liegen aber in der Datenbank:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im SQL Editor mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+
+Hat das Team die beiden Texte schon selbst geändert, bleiben sie, wie sie sind.
+
+---
+
 ## Schritt 2: Adressen für die Anmeldung eintragen
 
 Links **Authentication** → **URL Configuration**:

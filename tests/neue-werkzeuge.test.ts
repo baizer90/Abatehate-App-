@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { echoVorschlaege, genauer, markieren } from '../src/werkzeuge/echo/regeln';
 import { baum, familie, vorfahren, wurzeln } from '../src/werkzeuge/roots/baum';
-import { rasterMasse, umriss, zellName } from '../src/werkzeuge/rastara/raster';
+import { detailSchwelle, flaechen, rasterMasse, schwarzWeiss, umriss, zellName } from '../src/werkzeuge/rastara/raster';
+import { WERKZEUGE } from '../src/werkzeuge/register';
 import { symmetrisch } from '../src/werkzeuge/sticker/symmetrie';
 
 describe('Echo: Satz entschärfen', () => {
@@ -95,5 +96,36 @@ describe('Sticker: Symmetrie', () => {
   it('alle Kopien haben denselben Abstand zur Mitte', () => {
     const r = (p: { x: number; y: number }) => Math.hypot(p.x - mitte.x, p.y - mitte.y);
     for (const k of symmetrisch(strich, 8, mitte)) expect(r(k[0])).toBeCloseTo(r(strich[0]), 6);
+  });
+});
+
+describe('Rastara: Filter (03.12.)', () => {
+  const pixel = (...hell: number[]) => new Uint8ClampedArray(hell.flatMap((h) => [h, h, h, 255]));
+  it('Flächen zerlegt in genau so viele Grautöne wie gewählt', () => {
+    const d = pixel(...Array.from({ length: 256 }, (_, i) => i));
+    for (const n of [2, 3, 5]) {
+      const aus = flaechen(d, n);
+      const toene = new Set<number>();
+      for (let i = 0; i < aus.length; i += 4) toene.add(aus[i]);
+      expect(toene.size).toBe(n);
+    }
+  });
+  it('Schwarz-Weiß hat keine Farbe mehr und mehr Kontrast', () => {
+    const aus = schwarzWeiss(new Uint8ClampedArray([255, 0, 0, 255, 200, 200, 200, 255]));
+    expect(aus[0]).toBe(aus[1]);
+    expect(aus[1]).toBe(aus[2]);
+    expect(aus[4]).toBeGreaterThan(200);
+  });
+  it('mehr Details = niedrigere Schwelle (mehr Linien)', () => {
+    expect(detailSchwelle(10)).toBeLessThan(detailSchwelle(1));
+    expect(detailSchwelle(99)).toBe(detailSchwelle(10));
+  });
+});
+
+describe('Skizzle (früher Sticker)', () => {
+  it('heißt Skizzle und steht als erstes Werkzeug', () => {
+    expect(WERKZEUGE[0].id).toBe('sticker');
+    expect(WERKZEUGE[0].name).toBe('Skizzle');
+    expect(WERKZEUGE[0].bereich).toBe('create');
   });
 });

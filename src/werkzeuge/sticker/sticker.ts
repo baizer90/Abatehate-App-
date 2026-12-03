@@ -1,4 +1,5 @@
-// Sticker (Beta, neue Idee): ein eigenes Bildzeichen zeichnen. Im Forum ist es die Reaktion
+// Skizzle (Beta, früher „Sticker“, Andy 03.12.): ein eigenes Bildzeichen zeichnen.
+// Was herauskommt, ist dein Sticker. Im Forum ist es die Reaktion
 // statt eines Likes: kein Zähler, sondern ein kleines Zeichen mit Pseudonym.
 // Neu: Kaleidoskop-Symmetrie (2-, 4-, 8-fach), damit auch ohne Übung schöne Zeichen entstehen,
 // und ein weißer Rand wie bei echten Aufklebern.
@@ -24,7 +25,9 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
 
   el.innerHTML = `
     <div class="werkzeug">
-      ${werkzeugKopf('Sticker', '<button class="knopf" data-fertig>Fertig</button>')}
+      ${werkzeugKopf('Skizzle', `<button class="knopf-icon" data-rueck aria-label="Rückgängig" title="Rückgängig" disabled>↶</button>
+        <button class="knopf-icon" data-vor aria-label="Wiederholen" title="Wiederholen" disabled>↷</button>
+        <button class="knopf" data-fertig>Fertig</button>`)}
       <p class="wz-aufgabe">${ausForum ? 'Zeichne dein Zeichen als Reaktion. Statt eines Likes, ohne Zähler.' : 'Zeichne dein eigenes Zeichen. Probier die Symmetrie: Ein Strich wird zum Muster.'}</p>
       ${meine.length && ausForum ? `<div class="sticker-reihe" aria-label="Deine Sticker">
         <span class="klein">Schon fertig:</span>
@@ -35,12 +38,17 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
         ${stiftLeisteHtml(farbe, dicke)}
         ${SYMMETRIEN.map((s) => `<button class="wz-knopf" data-sym="${s.wert}" aria-pressed="${s.wert === sz.symmetrie}"><span>${symbolFuer(s.wert)}</span>${s.text}</button>`).join('')}
         <button class="wz-knopf" data-rand aria-pressed="true"><span>◎</span>Rand</button>
-        <button class="wz-knopf" data-rueck><span>↶</span>Zurück</button>
       </div>
     </div>`;
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
   const mitte = { x: GROESSE / 2, y: GROESSE / 2 };
+  /** Zurückgenommene Striche, damit „Wiederholen“ sie zurückholen kann. */
+  const weg: Strich[] = [];
+  const knoepfe = () => {
+    el.querySelector<HTMLButtonElement>('[data-rueck]')!.disabled = !sz.striche.length;
+    el.querySelector<HTMLButtonElement>('[data-vor]')!.disabled = !weg.length;
+  };
   const kopien = (s: Strich) => symmetrisch(s.punkte, sz.symmetrie ?? 1, mitte).map((punkte) => ({ ...s, punkte }));
 
   const zeichnen = (entwurf?: Strich, hilfslinien = true) => {
@@ -65,7 +73,8 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   stiftAnbinden(cv, {
     neu: (p) => ({ von: 'ich', farbe, dicke, punkte: [p] }),
     zeigen: (s) => zeichnen(s),
-    fertig: (s) => { sz.striche.push(s); zeichnen(); },
+    // Neuer Strich: Wiederholen-Stapel leeren (wie in jedem Malprogramm)
+    fertig: (s) => { sz.striche.push(s); weg.length = 0; knoepfe(); zeichnen(); },
   });
   el.querySelectorAll<HTMLButtonElement>('[data-sym]').forEach((b) => b.addEventListener('click', () => {
     sz.symmetrie = Number(b.dataset.sym) as Symmetrie;
@@ -77,7 +86,19 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
     (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(sz.rand));
     zeichnen();
   });
-  el.querySelector('[data-rueck]')!.addEventListener('click', () => { sz.striche.pop(); zeichnen(); });
+  // Rückgängig und Wiederholen (Andy, 03.12.): Zurückgenommene Striche kommen mit ↷ wieder.
+  el.querySelector('[data-rueck]')!.addEventListener('click', () => {
+    const s = sz.striche.pop();
+    if (s) weg.push(s);
+    knoepfe();
+    zeichnen();
+  });
+  el.querySelector('[data-vor]')!.addEventListener('click', () => {
+    const s = weg.pop();
+    if (s) sz.striche.push(s);
+    knoepfe();
+    zeichnen();
+  });
   el.querySelectorAll<HTMLButtonElement>('[data-nimm]').forEach((b) => b.addEventListener('click', () => forumAbgeben(b.dataset.nimm!)));
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
     if (!sz.striche.length) { meldung('Zeichne zuerst etwas.'); return; }
@@ -92,7 +113,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       download: { url: bild, name: 'sticker.png', text: 'Als Bild herunterladen' },
       teilen: [],
       vorschauHtml: `<img class="output-vorschau sticker-vorschau" src="${bild}" alt="Dein Sticker">`,
-      hinweis: 'Deine Sticker liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
+      hinweis: 'Deine Sticker aus Skizzle liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
     });
   });
   zeichnen();

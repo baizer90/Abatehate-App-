@@ -317,7 +317,16 @@ body.vollbild .fuss { display: none; }
 .werkzeug { display: flex; flex-direction: column; height: calc(100dvh - var(--logo-hoehe) - 21px); max-width: 900px; margin: 0 auto; }
 @media (min-width: 800px) { .werkzeug { height: calc(100dvh - var(--logo-hoehe) - 30px); } }
 .wz-kopf { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--linie); }
-.wz-name { flex: 1; font-size: 1.05rem; }
+.wz-name { flex: 1; display: flex; align-items: center; gap: 0; min-width: 0; font-size: 1.05rem; }
+/* Kleines „?“ neben dem Werkzeugnamen (Andy, 03.12.): wie das große „?“ oben, nur kleiner */
+.wz-hilfe {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: 8px; padding: 0;
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss);
+  color: var(--rot); font: inherit; font-weight: 700; font-size: 0.95rem; line-height: 1; cursor: pointer;
+}
+.wz-hilfe:hover { background: var(--rot); color: var(--weiss); }
+/* Im Werkzeug gibt es das „?“ schon neben dem Namen: das große oben ausblenden, damit es nur eins gibt */
+body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .wz-kopf .knopf { min-height: 38px; padding: 6px 16px; margin-left: 6px; }
 .wz-aufgabe { margin: 0; padding: 8px 16px; background: #fff0f0; border-left: var(--akzent-linie) solid var(--rot); font-weight: 500; }
 .wz-flaeche { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; background: var(--flaeche); }
@@ -1065,3 +1074,60 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .sheet select { width: 100%; padding: 10px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); font: inherit; }
 /* Handy: „In eigenem Fenster“ nur als ↗, damit „Foto vom fertigen Werk“ in eine Zeile passt */
 @media (max-width: 600px) { .stencla-breit { display: none; } .wz-kopf .stencla-zurueck { padding: 6px 10px; white-space: nowrap; font-size: 0.85rem; } }
+
+/* ---------- Atelier: gerade gespeichert (Andy, 03.12.) ---------- */
+.gespeichert {
+  display: grid; gap: 16px; align-items: start; margin: 4px 0 24px; padding: 16px;
+  border: var(--rahmen) solid var(--rot); /* rot umrandet = Information, wie der Spark */
+}
+@media (min-width: 600px) { .gespeichert { grid-template-columns: minmax(160px, 260px) 1fr; } }
+.gespeichert-bild { margin: 0; }
+.gespeichert-bild img { display: block; width: 100%; height: auto; border: var(--rahmen) solid var(--schwarz); box-shadow: 6px 6px 0 var(--rot); }
+.gespeichert-marke { margin: 0; color: var(--rot); font-weight: 700; font-size: 0.85rem; }
+.gespeichert h2 { margin: 2px 0 4px; }
+.gespeichert .knopf-reihe { margin: 8px 0; }
+.werk-kachel.werk-neu img { box-shadow: 6px 6px 0 var(--rot); }
+
+/* ---------- CutUp: Bild hinzufügen (Kamera, Fotos, Atelier) ---------- */
+.bild-quellen { display: grid; gap: 8px; }
+@media (min-width: 500px) { .bild-quellen { grid-template-columns: 1fr 1fr; } }
+.bild-quellen .wz-symbol { width: 20px; height: 20px; }
+.bild-quellen-werke { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.werk-mini { padding: 0; aspect-ratio: 1; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); cursor: pointer; overflow: hidden; }
+.werk-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.werk-mini:hover { box-shadow: 4px 4px 0 var(--rot); }
+.kamera video { display: block; width: 100%; max-height: 60vh; background: var(--schwarz); border: var(--rahmen) solid var(--schwarz); }
+
+/* ---------- Rastara (Andy, 03.12.): Bild oben, immer sichtbar; darunter 1 Filter · 2 Raster · 3 Abzeichnen ---------- */
+.rastara-flaeche { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.rastara-flaeche canvas { min-width: 0; min-height: 0; object-fit: contain; cursor: zoom-in; touch-action: manipulation; border: var(--rahmen) solid var(--schwarz); box-shadow: none; }
+.rastara-panel { border-top: 1px solid var(--linie); background: var(--weiss); padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+.rastara-schritte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 0; }
+.rastara-schritt {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 8px;
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.rastara-schritt b { color: var(--rot); }
+.rastara-schritt[aria-selected='true'] { background: var(--rot); color: var(--weiss); }
+.rastara-schritt[aria-selected='true'] b { color: var(--weiss); }
+.rastara-schritt:hover { background: var(--rot); color: var(--weiss); }
+.rastara-teil .feld { margin: 6px 0; }
+.rastara-teil .klein { margin: 4px 0; }
+.rastara-teil p { margin: 6px 0; }
+.rastara-filter-reihe { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); justify-content: space-between; gap: 8px; }
+.rastara-filter {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; border: 0; background: none;
+  font: inherit; font-size: 0.8rem; color: var(--schwarz); cursor: pointer;
+}
+.rastara-filter canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border: var(--rahmen) solid var(--schwarz); }
+.rastara-filter[aria-pressed='true'] canvas { box-shadow: 4px 4px 0 var(--rot); }
+.rastara-filter[aria-pressed='true'] span { font-weight: 700; color: var(--rot); }
+.rastara-filter:hover canvas { box-shadow: 4px 4px 0 var(--rot); }
+.rastara-wz .rastara-masse { margin: 6px 0; }
+/* Computer und Tablet quer: Bild links groß, Schritte rechts daneben */
+@media (min-width: 800px) {
+  .rastara-wz { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; max-width: 1200px; }
+  .rastara-wz .wz-kopf { grid-column: 1 / -1; }
+  .rastara-panel { border-top: 0; border-left: 1px solid var(--linie); overflow-y: auto; }
+}

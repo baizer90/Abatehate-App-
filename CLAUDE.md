@@ -31,7 +31,9 @@ Hinweise für Claude (und alle, die mitarbeiten).
 ## Interface (fest, Andy-Entscheidungen)
 - Kein Home-Reiter. Logo → Startseite mit Newsfeed: Spark des Tages oben, Karten mit **genau einem Knopf**, chronologisch, **kein Endlos-Scroll** (max. ~20 Karten, dann „Du bist auf dem Laufenden“).
 - Reiter als Symbole: St-art · Discover · Atelier · Profil (Profil immer ganz rechts; Handy unten, Computer oben rechts). **Keine Glocke.**
-- „?“ auf jeder Seite (`src/guide/guide.ts`) + Einstiegstour beim ersten Besuch.
+- „?“ auf jeder Seite (`src/guide/guide.ts`) + Einstiegstour beim ersten Besuch. In Werkzeugen sitzt ein kleines „?“ direkt neben dem Namen (`werkzeugKopf`/`hilfeKnopfHtml` in src/werkzeuge/output.ts), das große oben ist dort ausgeblendet (Andy 03.12.).
+- Nach „Im Atelier speichern“ in CutUp geht es ins Atelier mit dem neuen Werk oben und nächsten Schritten (`#/atelier?neu=<id>`, Andy 03.12.).
+- Rastara: Bild immer oben sichtbar, darunter Reiter 1 Filter · 2 Raster · 3 Abzeichnen; Filter als Vorschaubilder; Großdruck erst nach „Fertig“ (Andy 03.12.).
 - Am Ende jedes Werkzeugs: Output mit Keep (speichern/herunterladen/Stencla) und Share (Ampel: grüne Texte ohne Bild sofort online, alles andere erst Moderation; Andy, 02.12.).
 - Flashback automatisch, Roots als Knopf am Werk.
 - „Foto vom fertigen Werk“ (Zurückbringen, Andy 03.12.): Knopf in Stencla (oben), am Ende von Rastara und im Großdruck (`src/werkzeuge/zurueck.ts`). Foto auf dem Gerät verkleinert → Moderation → Galerie; in Roots Zweig an der gewählten Vorlage (`elternId`); optional Ort (nur Text, kein GPS) → Freigabe-Ziel `region` → Region-Karten der Startseite (`src/daten/region.ts`).
@@ -45,7 +47,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Nach außen **nur Pseudonym**. E-Mail/Zugangscode nie anzeigen.
 - Fragebogen ohne Anmeldung.
 - Bilder werden auf dem Gerät verkleinert und ohne Standortdaten gespeichert, bevor etwas hochgeladen wird.
-- Namen der Werkzeuge: Match, Ping-Pong, Swap, Remix, Flip, Rastara, Stencla (intern Templenator), CutUp, ShoutOut, Backstage, Flashback, Soundmixer, Colorado, Roots. Neue Ideen (Beta): Echo (Satz entschärfen), Sticker (eigenes Zeichen als Reaktion statt Like).
+- Namen der Werkzeuge: Match, Ping-Pong, Swap, Remix, Flip, Rastara, Stencla (intern Templenator), CutUp, ShoutOut, Backstage, Flashback, Soundmixer, Colorado, Roots. Neue Ideen (Beta): Echo (Satz entschärfen), Skizzle (früher „Sticker“, intern id `sticker`; eigenes Zeichen zeichnen, das Ergebnis heißt Sticker und ist die Reaktion statt Like; steht als erstes Werkzeug bei Create, Andy 03.12.).
 - Forum-Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte (Schubladendenken, Archiv) · Werkstatt · Gruppen und Orte · Aktionen, Hausregeln fest oben. Jeder Beitrag hat genau einen roten Knopf „Antworten“ → Text/Bild/Stimme/Klang → Werkzeug → Vorschau → „Absenden“ (Text, Ampel grün: sofort online) bzw. „Absenden zur Moderation“ (Werk, Bild, Stimme, Klang).
 
 ## Technik
