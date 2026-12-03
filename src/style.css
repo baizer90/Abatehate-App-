@@ -94,6 +94,8 @@ main + .fuss { margin-top: calc(-1 * var(--reiter-hoehe)); }
 /* Computer: Reiter oben rechts, mit Text; Profil ganz rechts */
 @media (min-width: 800px) {
   .kopf { padding: calc(14px + env(safe-area-inset-top)) 32px 14px; }
+  /* Menü und „?“ schließen unten bündig mit dem Logo ab (Andy, 03.12.2026), nicht mittig */
+  .kopf { align-items: flex-end; }
   /* Logo hebt sich deutlich ab (Andy, 03.12.2026): knapp dreimal so hoch wie die Menü-Schriftzüge */
   :root { --logo-hoehe: calc(var(--schriftzug-hoehe) * 2.75); }
   .reiter { position: static; height: auto; display: flex; gap: 6px; border: 0; padding: 0; background: none; }
