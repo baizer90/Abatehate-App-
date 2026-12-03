@@ -65,16 +65,17 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
     let verlauf: VerlaufEintrag[] = [];
     let modus: ModerationsModus = 'gruen-sofort';
     let bilderAuto = false;
+    let stimmenAuto = false;
     try {
       if (ansicht === 'liste') liste = await daten.moderationListe();
       if (ansicht === 'verlauf') verlauf = await daten.moderationVerlauf();
-      if (ansicht === 'einstellungen') [modus, bilderAuto, woerter] = await Promise.all([daten.moderationModus(), daten.moderationBilderAuto(), daten.wortliste()]);
+      if (ansicht === 'einstellungen') [modus, bilderAuto, stimmenAuto, woerter] = await Promise.all([daten.moderationModus(), daten.moderationBilderAuto(), daten.moderationStimmenAuto(), daten.wortliste()]);
     } catch (e) {
       meldung((e as Error).message);
     }
     if (ansicht === 'liste') inhalt = listeHtml(liste, filter);
     if (ansicht === 'verlauf') inhalt = verlaufHtml(verlauf);
-    if (ansicht === 'einstellungen') inhalt = einstellungenHtml(modus, bilderAuto, woerter, wortSuche);
+    if (ansicht === 'einstellungen') inhalt = einstellungenHtml(modus, bilderAuto, stimmenAuto, woerter, wortSuche);
     const reiter = (a: Ansicht, t: string) => `<button class="chip" aria-pressed="${ansicht === a}" data-ansicht="${a}">${t}</button>`;
     el.innerHTML = `
       <div class="seite schmal moderation">
@@ -166,6 +167,16 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
       try {
         await daten.moderationBilderAutoSetzen(an);
         meldung(an ? 'Gespeichert. Grüne Bilder gehen automatisch online, sobald die Bildprüfung eingerichtet ist.' : 'Gespeichert. Jedes Bild prüft ein Mensch.');
+      } catch (f) {
+        meldung((f as Error).message);
+        await zeigen();
+      }
+    });
+    el.querySelector<HTMLInputElement>('[data-stimmen-auto]')?.addEventListener('change', async (ev) => {
+      const an = (ev.currentTarget as HTMLInputElement).checked;
+      try {
+        await daten.moderationStimmenAutoSetzen(an);
+        meldung(an ? 'Gespeichert. Grüne ShoutOuts gehen automatisch online, sobald die Abschrift eingerichtet ist.' : 'Gespeichert. Jeden ShoutOut prüft ein Mensch.');
       } catch (f) {
         meldung((f as Error).message);
         await zeigen();
@@ -330,7 +341,7 @@ export function wortZeilen(woerter: WortEintrag[], suche: string): string {
     </li>`).join('');
 }
 
-function einstellungenHtml(modus: ModerationsModus, bilderAuto: boolean, woerter: WortEintrag[], suche: string): string {
+function einstellungenHtml(modus: ModerationsModus, bilderAuto: boolean, stimmenAuto: boolean, woerter: WortEintrag[], suche: string): string {
   const option = (m: ModerationsModus, titel: string, text: string) => `
     <button class="sicht-option mod-modus" aria-pressed="${modus === m}" data-modus="${m}">
       <strong>${titel}</strong><small>${text}</small>
@@ -345,8 +356,15 @@ function einstellungenHtml(modus: ModerationsModus, bilderAuto: boolean, woerter
     <label class="mod-schalter"><input type="checkbox" data-bilder-auto${bilderAuto ? ' checked' : ''}>
       <span><strong>Bilder automatisch freigeben, wenn die Bildprüfung grün ist</strong>
       <small>Eine Bildprüfung in der EU schaut auf jedes geteilte Bild. Ist das Bild unauffällig und der Titel grün, geht es sofort online und steht im Verlauf (dort kannst du es zurückziehen).
-      Alles andere wartet hier. Gelöscht wird nie etwas. Klänge, Stimmen und Profilfotos prüft immer ein Mensch.
+      Alles andere wartet hier. Gelöscht wird nie etwas. Galerie und „zum Weitermachen frei“ sind ein Bild: eine Entscheidung gilt für beide.
       Wirkt erst, wenn die Bildprüfung eingerichtet ist (Anleitung, Abschnitt „KI-Prüfung“). Bis dahin prüft ein Mensch jedes Bild.</small></span>
+    </label>
+    <h2>ShoutOut</h2>
+    <label class="mod-schalter"><input type="checkbox" data-stimmen-auto${stimmenAuto ? ' checked' : ''}>
+      <span><strong>ShoutOuts automatisch freigeben, wenn die Abschrift grün ist</strong>
+      <small>Ein Dienst in der EU schreibt auf, was in der (schon verfremdeten) Stimme gesagt wird. Die Wortliste prüft Titel und Abschrift.
+      Ist alles grün, geht der ShoutOut sofort online und steht im Verlauf. Ist nichts zu verstehen, gelb oder rot, wartet er hier, mit Abschrift.
+      Andere Klänge (Soundmixer) und Profilfotos prüft immer ein Mensch. Wirkt erst, wenn die Abschrift eingerichtet ist (Anleitung, Teil 11).</small></span>
     </label>
     <h2>Ampel ausprobieren</h2>
     <label class="feld"><span>Schreib einen Satz, und sieh, was die Ampel sagt</span>

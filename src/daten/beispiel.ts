@@ -11,6 +11,7 @@ import type {
 import { ampel, WORTLISTE } from './ampel';
 import { feedMischen, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
+import { mitStufe, stufenZiele, zeigenZiel, type Stufe } from './stufen';
 import { beispielMeldung, beispielWarteschlange, beispielWiderspruch } from './moderation-beispiel';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
 import { beispielProfile, beispielSticker, beispielTandems } from './profil-beispiel';
@@ -45,6 +46,7 @@ interface ModerationsSpeicher {
   woerter: WortEintrag[];
   aus: string[];
   bilderAuto: boolean;
+  stimmenAuto?: boolean;
 }
 
 /** Zeitpunkt vor x Stunden als ISO-Text. */
@@ -150,13 +152,26 @@ export class BeispielDatenquelle implements Datenquelle {
 
   // ---------- Discover ----------
   async galerie(): Promise<WerkVorschau[]> {
-    return oeffentlicheWerke(this.uhr()).sort((a, b) => b.zeit.localeCompare(a.zeit));
+    return [...await this.eigeneGalerie(), ...oeffentlicheWerke(this.uhr())].sort((a, b) => b.zeit.localeCompare(a.zeit));
+  }
+  /** Eigene Werke von diesem Gerät, die in der Galerie freigegeben sind (Stufe „Zeigen“ oder „frei“). */
+  protected async eigeneGalerie(): Promise<WerkVorschau[]> {
+    const ich = (await this.profil())?.pseudonym;
+    if (!ich) return [];
+    const frei = (w: Werk, ziel: TeilZiel) => w.geteilt.some((g) => g.ziel === ziel && g.status === 'veroeffentlicht');
+    return this.lies<Werk[]>(SCHLUESSEL.werke, [])
+      .filter((w) => zeigenZiel(w.werkzeug) === 'galerie' && frei(w, 'galerie'))
+      .map((w) => ({
+        id: w.id, titel: w.titel, pseudonym: ich, bild: w.vorschau, zeit: w.geaendert, werkzeug: w.werkzeug,
+        ...(w.satzId ? { satzId: w.satzId } : {}), ...(w.elternId ? { elternId: w.elternId } : {}),
+        ...(frei(w, 'remix') ? { remixFrei: true } : {}),
+      }));
   }
   async remixWerke(): Promise<WerkVorschau[]> {
     return (await this.galerie()).filter((w) => w.remixFrei);
   }
   async werkVorschau(id: string): Promise<WerkVorschau | null> {
-    return oeffentlicheWerke(this.uhr()).find((w) => w.id === id) ?? null;
+    return [...await this.eigeneGalerie(), ...oeffentlicheWerke(this.uhr())].find((w) => w.id === id) ?? null;
   }
   // ---------- Forum ----------
   /** Beispiel-Inhalte plus eigene Beiträge von diesem Gerät. */
@@ -318,6 +333,14 @@ export class BeispielDatenquelle implements Datenquelle {
     this.schreib(SCHLUESSEL.werke, liste);
   }
 
+  async werkStufeSetzen(id: string, stufe: Stufe): Promise<void> {
+    const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
+    const i = liste.findIndex((x) => x.id === id);
+    if (i < 0) throw new Error('Werk nicht gefunden.');
+    liste[i] = mitStufe(liste[i], stufe);
+    this.schreib(SCHLUESSEL.werke, liste);
+  }
+
   // ---------- Profil ----------
   async profil(): Promise<Profil | null> {
     return this.lies<Profil | null>(SCHLUESSEL.profil, null);
@@ -448,11 +471,14 @@ export class BeispielDatenquelle implements Datenquelle {
         zeit: b.zeit, ampel: a.stufe, gruende: a.gruende, ort: `Forum · ${t?.titel ?? ''}`, link: `#/discover/forum/thema/${b.themaId}` });
     }
     for (const w of await this.meineWerke()) {
-      for (const g of w.geteilt.filter((x) => x.status === 'in-pruefung' && x.ziel !== 'forum')) {
+      const zeigtAuch = w.geteilt.some((x) => x.ziel === zeigenZiel(w.werkzeug) && x.status === 'in-pruefung');
+      // „Zeigen“ und „frei“ sind ein Bild: nur einmal prüfen (die Freigabe gilt für beide).
+      for (const g of w.geteilt.filter((x) => x.status === 'in-pruefung' && x.ziel !== 'forum' && !(x.ziel === 'remix' && zeigtAuch))) {
         const a = ampel(g.ziel === 'region' ? `${w.titel} ${(w.daten as { ort?: string } | null)?.ort ?? ''}` : w.titel);
         eigene.push({ art: 'werk', id: `${w.id}|${g.ziel}`, text: w.titel, bild: w.vorschau, pseudonym: ich, zeit: w.geaendert,
           ampel: a.stufe, gruende: a.gruende, ort: g.ziel === 'profil' ? 'Profil (Wand, Profilbild oder Gruß)'
-            : g.ziel === 'region' ? `Region (Startseite) · Ort: ${(w.daten as { ort?: string } | null)?.ort ?? ''}` : g.ziel });
+            : g.ziel === 'region' ? `Region (Startseite) · Ort: ${(w.daten as { ort?: string } | null)?.ort ?? ''}`
+              : stufenZiele(w.werkzeug).includes(g.ziel) ? (w.geteilt.some((x) => x.ziel === 'remix') ? `${g.ziel === 'newsfeed' ? 'Newsfeed' : 'Galerie'} · zum Weitermachen frei` : g.ziel === 'newsfeed' ? 'Newsfeed' : 'Galerie') : g.ziel });
       }
     }
     const g = await this.profilGestaltung();
@@ -523,7 +549,12 @@ export class BeispielDatenquelle implements Datenquelle {
     } else if (art === 'werk') {
       const [werkId, ziel] = id.split('|');
       const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
-      for (const w of liste) if (w.id === werkId) w.geteilt = w.geteilt.map((g) => (g.ziel === ziel ? { ...g, status: 'veroeffentlicht' } : g));
+      for (const w of liste) {
+        if (w.id !== werkId) continue;
+        // Galerie und Remix sind dasselbe Bild: eine Freigabe gilt für beide.
+        const mit = stufenZiele(w.werkzeug).includes(ziel as TeilZiel) ? stufenZiele(w.werkzeug) : [ziel];
+        w.geteilt = w.geteilt.map((g) => (mit.includes(g.ziel) ? { ...g, status: 'veroeffentlicht' } : g));
+      }
       this.schreib(SCHLUESSEL.werke, liste);
     } else if (art === 'profil-satz') {
       const g = this.lies<Partial<ProfilGestaltung>>(SCHLUESSEL.gestaltung, {});
@@ -573,6 +604,15 @@ export class BeispielDatenquelle implements Datenquelle {
   }
   async moderationBilderAuto(): Promise<boolean> {
     return this.mod().bilderAuto;
+  }
+  async moderationStimmenAuto(): Promise<boolean> {
+    return !!this.mod().stimmenAuto;
+  }
+  async moderationStimmenAutoSetzen(an: boolean): Promise<void> {
+    if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');
+    const m = this.mod();
+    m.stimmenAuto = an;
+    this.schreib(SCHLUESSEL.moderation, m);
   }
   async moderationBilderAutoSetzen(an: boolean): Promise<void> {
     if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');

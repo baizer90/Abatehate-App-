@@ -13,6 +13,8 @@ import { daten } from '../../daten';
 import type { TeilZiel, Werk } from '../../daten/typen';
 import type { Params } from '../../router';
 import { esc, meldung, neueId, sheet } from '../../ui/hilfen';
+import { stufeAnwenden, stufenWahlHtml, stufenWahlVerbinden } from '../../ui/stufen';
+import { stufeVon } from '../../daten/stufen';
 import { ausTeil, griffPunkt, inTeil, teilAn, trifft, vereinfache, zuschnitt } from './geometrie';
 import {
   FARBEN, FORMATE, SCHRIFTEN, neueCollage,
@@ -598,27 +600,29 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   async function output() {
     const png = canvas.toDataURL('image/png');
     const satz = meta.satzId;
+    const vorher = meta.werkId ? await daten.werk(meta.werkId) : null;
+    const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
     sheet('Fertig!', `
       <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
       ${p.match && matchLesen() ? '<p><button class="knopf" data-out="match">Für Match abgeben</button></p>' : ''}
       ${forumKnopfHtml()}
       <h3>Keep: für dich</h3>
+      ${stufenWahlHtml(meta.werkzeug, stufeVorher)}
       <div class="knopf-reihe">
         <button class="knopf" data-out="speichern">Im Atelier speichern</button>
         <button class="knopf knopf-zweit" data-out="laden">Als Bild herunterladen</button>
         <button class="knopf knopf-zweit" data-out="stencla">An Stencla übergeben</button>
       </div>
       <h3>Share: mit anderen</h3>
-      <p class="klein">Alles Geteilte prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym.</p>
+      <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
       <div class="knopf-reihe">
         ${satz ? '<button class="knopf" data-out="flip-galerie">In die Flip-Galerie</button>' : ''}
-        <button class="knopf knopf-zweit" data-out="galerie">In der Galerie zeigen</button>
-        <button class="knopf knopf-zweit" data-out="remix">Zum Remixen freigeben</button>
         <button class="knopf knopf-zweit" data-out="forum">Im Forum zeigen</button>
       </div>`,
     (s) => {
       const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
+      const stufe = stufenWahlVerbinden(s, meta.werkzeug);
       titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
       s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
@@ -633,6 +637,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
             return;
           }
           const werk = await speichern();
+          // Gewählte Stufe übernehmen (Nur für mich · Zeigen · Zum Weitermachen frei)
+          if (stufeVon(werk).stufe !== stufe()) await stufeAnwenden(werk, stufe());
           if (was === 'forum-thema') {
             await forumAbgeben(werk.id);
             return;

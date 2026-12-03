@@ -325,6 +325,7 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
       bilder: { basis: bild.daten },
       download: { url: mitRaster, name: 'rastara.jpg', text: 'Rasterbild herunterladen' },
       teilen: [],
+      stufen: true,
       hinweis: 'Im Atelier gespeichert, kannst du später weitermachen: Deine abgehakten Kästchen bleiben erhalten.',
       // Am Ende, nicht am Anfang: Rastara lebt vom Abzeichnen von Hand. Der Druck ist eine Vorlage
       // zum Abpausen (Umrisse) oder ein Plakat zum Kleben (Paste-up).

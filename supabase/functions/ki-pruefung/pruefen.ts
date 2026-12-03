@@ -88,7 +88,7 @@ export function aenderung(tabelle: string, zeile: Record<string, unknown>, ki: K
 // - Bild grün UND Titel grün UND Schalter „Bilder automatisch freigeben“ an → sofort sichtbar,
 //   mit Eintrag im Verlauf („automatisch“). Das Team kann es dort jederzeit zurückziehen.
 // - Sonst: Ampel höchstens HÖHER setzen, das Werk bleibt in der Warteschlange.
-// - Nie löschen. Klänge und Stimmen (ShoutOut) prüft immer ein Mensch.
+// - Nie löschen. Klänge (Soundmixer) prüft immer ein Mensch, ShoutOut siehe unten (Abschrift).
 // Empfehlung (Recherche 02.12.2026): Microsoft Azure AI Content Safety, Rechenzentrum in der EU.
 // ---------------------------------------------------------------------------
 
@@ -154,4 +154,81 @@ export function bildSchritt(zeile: { status?: unknown; ampel?: unknown; ampel_gr
   if (RANG[ki.stufe] <= RANG[vorher]) return null;
   const alt = (zeile.ampel_gruende as string[] | null) ?? [];
   return { art: 'hoeher', ampel: ki.stufe, gruende: [...new Set([...alt, 'ki', ...ki.gruende])] };
+}
+
+// ---------------------------------------------------------------------------
+// ShoutOut: Abschrift der Stimme (Andy, 03.12.2026). NOCH AUS.
+//
+// Idee: Ein Dienst schreibt auf, was in der (schon auf dem Gerät verfremdeten) Stimme gesagt wird.
+// Die Datenbank prüft Titel + Abschrift mit der Wortliste (Trigger ampel_transkript, Teil 11),
+// optional zusätzlich die KI-Textprüfung. Nur wenn alles grün ist UND der Schalter
+// „ShoutOuts automatisch freigeben“ an ist, geht er ohne Mensch online.
+// - Leere oder sehr kurze Abschrift (nichts zu verstehen, nur Musik): ein Mensch hört zu.
+// - Nie löschen. Andere Klänge (Soundmixer) prüft immer ein Mensch.
+// Empfehlung: Mistral (Paris, EU), Modell „voxtral-mini-latest“. Vorher AV-Vertrag abschließen.
+// ---------------------------------------------------------------------------
+
+export interface StimmAnbieter {
+  name: string;
+  /** audio = Datei (WAV), gibt den gesprochenen Text zurück (leer, wenn nichts zu verstehen ist). */
+  abschreiben(audio: Blob): Promise<string>;
+}
+
+export const STIMME_AUS: StimmAnbieter = {
+  name: 'aus',
+  async abschreiben() {
+    return '';
+  },
+};
+
+/** Audio aus einer data-URL (so speichert ShoutOut die Stimme). null, wenn es kein Audio ist. */
+export function audioAusDataUrl(url: unknown): Blob | null {
+  if (typeof url !== 'string') return null;
+  const m = /^data:(audio\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(url);
+  if (!m) return null;
+  const bin = atob(m[2]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: m[1] });
+}
+
+/**
+ * Mistral Abschrift (Server in der EU). Schlüssel aus der Mistral-Konsole.
+ * POST https://api.mistral.ai/v1/audio/transcriptions (multipart: file, model, language) → { text }.
+ */
+export function mistralAbschrift(schluessel: string, modell = 'voxtral-mini-latest', holen: typeof fetch = fetch): StimmAnbieter {
+  return {
+    name: 'mistral',
+    async abschreiben(audio) {
+      const form = new FormData();
+      form.append('file', audio, 'shoutout.wav');
+      form.append('model', modell);
+      form.append('language', 'de');
+      const antwort = await holen('https://api.mistral.ai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${schluessel}` },
+        body: form,
+      });
+      if (!antwort.ok) throw new Error(`Abschrift: Antwort ${antwort.status}`);
+      const j = (await antwort.json()) as { text?: unknown };
+      return typeof j.text === 'string' ? j.text.trim().slice(0, 4000) : '';
+    },
+  };
+}
+
+/** Mindestens so viele Buchstaben, sonst gilt die Abschrift als „nichts zu verstehen“. */
+export const MIN_ABSCHRIFT = 8;
+
+export type StimmSchritt = { art: 'freigeben' } | { art: 'mensch'; grund: string } | null;
+
+/**
+ * Was passiert mit einem ShoutOut, nachdem die Abschrift in der Datenbank steht?
+ * zeile = Zeile aus „freigaben“ NACH der Abschrift (ampel = Wortliste über Titel + Abschrift).
+ * ki = Ergebnis der KI-Textprüfung (aus = grün). stimmenAuto = Schalter.
+ */
+export function stimmSchritt(zeile: { status?: unknown; ampel?: unknown }, abschrift: string, ki: KiErgebnis, stimmenAuto: boolean): StimmSchritt {
+  if (zeile.status !== 'in-pruefung') return null;
+  if (abschrift.replace(/[^\p{L}]/gu, '').length < MIN_ABSCHRIFT) return { art: 'mensch', grund: 'nichts zu verstehen' };
+  if (zeile.ampel !== 'gruen' || ki.stufe !== 'gruen') return { art: 'mensch', grund: 'gelb oder rot' };
+  return stimmenAuto ? { art: 'freigeben' } : null;
 }

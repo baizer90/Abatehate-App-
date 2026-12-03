@@ -34,7 +34,8 @@ export function shoutoutSeite(el: HTMLElement, p: Params): () => void {
       vorschauHtml: `<audio controls src="${e.wav}" class="audio-spieler"></audio>`,
       inhalt: { audio: e.wav, dauer: e.dauer, verfremdung: e.verfremdung, stichwort },
       download: { url: e.wav, name: 'shoutout.wav', text: 'Als Audio herunterladen' },
-      teilen: [{ ziel: 'newsfeed', text: 'Im Newsfeed zeigen' }, { ziel: 'forum', text: 'Im Forum zeigen' }],
+      teilen: [{ ziel: 'forum', text: 'Im Forum zeigen' }],
+      stufen: true,
     });
   });
   return () => stimme.aufraeumen();

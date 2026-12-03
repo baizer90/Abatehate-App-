@@ -14,6 +14,7 @@ import { BeispielDatenquelle } from './beispiel';
 import { feedMischen, regionKarte } from './region';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
+import { stufenWechsel, type Stufe } from './stufen';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
@@ -353,6 +354,26 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const antwort = await db.from('freigaben').insert({ werk_id: id, ziel });
       if (antwort.error && antwort.error.code !== '23505') pruef(antwort); // schon geteilt: in Ordnung
     }, () => super.werkTeilen(id, ziel));
+  }
+
+  /**
+   * Freigabe-Stufe setzen: fehlende Freigaben anlegen (gehen zur Prüfung), überzählige beenden.
+   * Die Datenbank sorgt dafür, dass Galerie und Remix gemeinsam entschieden werden (Teil 11).
+   */
+  override async werkStufeSetzen(id: string, stufe: Stufe): Promise<void> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.werkStufeSetzen(id, stufe);
+      await this.insDatenbank(db, id);
+      const w = await this.werk(id);
+      if (!w) throw new Error('Werk nicht gefunden.');
+      const { dazu, weg } = stufenWechsel(w, stufe);
+      if (weg.length) pruef(await db.from('freigaben').delete().eq('werk_id', id).in('ziel', weg));
+      for (const ziel of dazu) {
+        const antwort = await db.from('freigaben').insert({ werk_id: id, ziel });
+        if (antwort.error && antwort.error.code !== '23505') pruef(antwort); // schon da (oder abgelehnt): in Ordnung
+      }
+    }, () => super.werkStufeSetzen(id, stufe));
   }
 
   /** Ein Werk, das noch nur auf dem Gerät liegt, in die Datenbank übernehmen. */
@@ -800,6 +821,23 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async moderationBilderAutoSetzen(an: boolean): Promise<void> {
     return this.mit(async (db) => {
       pruef(await db.from('moderation_einstellungen').update({ bilder_auto: an }).eq('id', 1));
+    }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
+  }
+
+  override async moderationStimmenAuto(): Promise<boolean> {
+    return this.mit(async (db) => {
+      try {
+        const z = pruef(await db.from('moderation_einstellungen').select('stimmen_auto').eq('id', 1).maybeSingle()) as { stimmen_auto: boolean } | null;
+        return !!z?.stimmen_auto;
+      } catch {
+        return false; // Teil 11 noch nicht eingerichtet
+      }
+    }, () => super.moderationStimmenAuto());
+  }
+
+  override async moderationStimmenAutoSetzen(an: boolean): Promise<void> {
+    return this.mit(async (db) => {
+      pruef(await db.from('moderation_einstellungen').update({ stimmen_auto: an }).eq('id', 1));
     }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }
 

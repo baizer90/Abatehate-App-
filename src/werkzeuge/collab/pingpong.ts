@@ -140,7 +140,8 @@ export function pingpongSeite(el: HTMLElement): () => void {
       vorschau: bild,
       inhalt: { partner, striche },
       download: { url: bild, name: 'ping-pong.jpg', text: 'Als Bild herunterladen' },
-      teilen: [{ ziel: 'galerie', text: 'Gemeinsam in der Galerie zeigen' }],
+      teilen: [],
+      stufen: true,
       vorschauHtml: `<img class="output-vorschau" src="${bild}" alt="Euer Bild">
         <p class="klein">Gemeinsam teilen und Kontakt anfragen geht nur, wenn ${esc(partner)} auch zustimmt. Beta: ${esc(partner)} ist simuliert.</p>`,
     });

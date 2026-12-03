@@ -1,4 +1,6 @@
 // Atelier: die eigenen Werke. Privat, bis man bewusst teilt.
+// An jedem Werk ein kleines Schild mit der Stufe (Andy, 03.12.): Nur für mich · Zeigen · Zum Weitermachen frei.
+// Ein Tipp darauf ändert die Stufe (src/ui/stufen.ts).
 import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
 import type { TeilZiel, Werk } from '../daten/typen';
@@ -8,6 +10,8 @@ import { hatFlashback } from '../werkzeuge/flashback';
 import { WERKZEUGE, werkzeug } from '../werkzeuge/register';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
+import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
+import { STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, zurueckZeile, type ZurueckDaten } from '../werkzeuge/zurueck';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
@@ -26,6 +30,9 @@ const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix
 const MATERIAL = ['colorado', 'soundmixer', 'shoutout', 'sticker'];
 const MITWIRKUNG = ['ping-pong', 'match'];
 const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name])), [ZURUECK_WERKZEUG]: ZURUECK_NAME };
+/** Paletten, Sticker und QR-Geschichten zeigt man nicht in der Galerie: kein Stufen-Schild. */
+const OHNE_STUFE = ['colorado', 'sticker', 'backstage'];
+const hatStufe = (w: Werk) => !OHNE_STUFE.includes(w.werkzeug);
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
   : w.werkzeug === 'rastara' ? `#/werkzeug/rastara?werk=${w.id}` : `#/atelier/werk/${w.id}`);
@@ -56,7 +63,8 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
         <img src="${w.vorschau}" alt="${esc(w.titel)}">
         <span class="werk-titel">${esc(w.titel)}</span>
         <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
-        ${w.geteilt.map((g) => `<span class="marke">${ZIEL[g.ziel]}: ${g.status === 'in-pruefung' ? 'wird geprüft' : 'sichtbar'}</span>`).join(' ')}
+        ${hatStufe(w) ? stufenSchildHtml(w) : ''}
+        ${w.geteilt.filter((g) => !hatStufe(w) || !stufenZiele(w.werkzeug).includes(g.ziel)).map((g) => `<span class="marke">${ZIEL[g.ziel] ?? g.ziel}: ${g.status === 'in-pruefung' ? 'wird geprüft' : 'sichtbar'}</span>`).join(' ')}
         <div class="knopf-reihe klein">
           <a class="knopf" href="${esc(oeffnen(w))}">Öffnen</a>
           ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}" aria-label="Flashback abspielen">⏵</a>` : ''}
@@ -74,6 +82,10 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
           zeigen(filter);
         });
       });
+    }));
+    liste.querySelectorAll<HTMLButtonElement>('[data-stufe-werk]').forEach((b) => b.addEventListener('click', () => {
+      const w = werke.find((x) => x.id === b.dataset.stufeWerk);
+      if (w) stufenFenster(w, () => void zeigen(filter));
     }));
     liste.querySelectorAll<HTMLButtonElement>('[data-roots]').forEach((b) => b.addEventListener('click', () => rootsZeigen(b.dataset.roots!)));
   };
@@ -98,9 +110,9 @@ function geradeGespeichert(w: Werk): string {
       <div>
         <p class="gespeichert-marke">Gespeichert</p>
         <h2>${esc(w.titel)}</h2>
-        <p class="klein">Liegt jetzt in deinem Atelier. Nur du siehst es, bis du es teilst.</p>
+        <p class="klein">Liegt jetzt in deinem Atelier. ${esc(stufeSatz(w))}</p>
         <div class="knopf-reihe">
-          <button class="knopf knopf-zweit" data-teilen-neu>Teilen</button>
+          <button class="knopf knopf-zweit" data-teilen-neu>${hatStufe(w) ? 'Wer darf es sehen?' : 'Teilen'}</button>
           ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">⏵ So ist es entstanden</a>` : ''}
           <a class="knopf knopf-zweit" href="${esc(oeffnen(w))}">Weiter bearbeiten</a>
         </div>
@@ -110,18 +122,38 @@ function geradeGespeichert(w: Werk): string {
     </section>`;
 }
 
+/** Ein Satz, wer das Werk gerade sehen darf. */
+function stufeSatz(w: Werk): string {
+  const { stufe, inPruefung } = stufeVon(w);
+  if (stufe === 'privat') return 'Nur du siehst es, bis du es freigibst.';
+  return `${STUFE_TEXT[stufe].name}${inPruefung ? ': wird gerade geprüft, dann sehen es andere.' : ': andere sehen es.'}`;
+}
+
 function naechsteSchritte(el: HTMLElement, w: Werk): void {
   el.querySelector('[data-teilen-neu]')?.addEventListener('click', () => {
     const ziele: { ziel: TeilZiel; text: string }[] = [
       ...(w.satzId ? [{ ziel: 'flip-galerie' as const, text: 'In die Flip-Galerie' }] : []),
-      { ziel: 'galerie', text: 'In der Galerie zeigen' },
-      { ziel: 'remix', text: 'Zum Remixen freigeben' },
       { ziel: 'forum', text: 'Im Forum zeigen' },
     ];
-    sheet('Teilen', `
-      <p class="klein">Alles Geteilte prüft zuerst die Moderation. Zu sehen ist nur dein Pseudonym.</p>
+    sheet(hatStufe(w) ? 'Wer darf es sehen?' : 'Teilen', `
+      ${hatStufe(w) ? `${stufenWahlHtml(w.werkzeug, stufeVon(w).stufe, false)}
+      <p><button class="knopf" data-stufe-ok>Übernehmen</button></p>
+      <h3>Außerdem</h3>` : ''}
+      <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
       <div class="knopf-reihe">${ziele.map((z) => `<button class="knopf knopf-zweit" data-ziel="${z.ziel}">${esc(z.text)}</button>`).join('')}</div>`,
-    (s, zu) => s.querySelectorAll<HTMLButtonElement>('[data-ziel]').forEach((b) => b.addEventListener('click', async () => {
+    (s, zu) => {
+      const wahl = stufenWahlVerbinden(s, w.werkzeug);
+      s.querySelector('[data-stufe-ok]')?.addEventListener('click', async () => {
+        try {
+          if (await stufeAnwenden(w, wahl())) {
+            zu();
+            location.hash = '#/atelier';
+          }
+        } catch (e) {
+          meldung((e as Error).message);
+        }
+      });
+      s.querySelectorAll<HTMLButtonElement>('[data-ziel]').forEach((b) => b.addEventListener('click', async () => {
       try {
         if (!(await daten.profil())) {
           meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
@@ -133,7 +165,8 @@ function naechsteSchritte(el: HTMLElement, w: Werk): void {
       } catch (e) {
         meldung((e as Error).message);
       }
-    })));
+    }));
+    });
   });
 }
 
@@ -168,6 +201,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
       <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
+      ${hatStufe(w) ? `<p>${stufenSchildHtml(w)}</p>` : ''}
       ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}
       ${extra}
       <div class="knopf-reihe">
@@ -178,4 +212,5 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
       ${d.audio || d.farben || d.echo || d.situation ? '' : `<p class="klein">Weitermachen: <a href="#/werkzeug/remix?eigen=${esc(w.id)}">weitermalen (Remix)</a> · <a href="#/werkzeug/rastara?werk=${esc(w.id)}">an die Wand bringen (Rastara)</a> ${werkzeug('backstage')?.versteckt ? '' : `· <a href="#/werkzeug/backstage?werk=${esc(w.id)}">Geschichte als QR-Code (Backstage)</a>`}</p>`}
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
+  el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
 }

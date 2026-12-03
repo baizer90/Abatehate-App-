@@ -11,13 +11,20 @@ import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
 
+/**
+ * Galerie-Kachel. Ist das Werk zum Weitermachen frei, steht darunter der rote Knopf „Weitermachen“
+ * (Rot = selbst mitmachen, Andy 03.12.). Der Remix hängt dann in Roots am Original.
+ */
 function werkKachel(w: WerkVorschau): string {
   return `
-    <a class="werk-kachel" href="#/discover/werk/${esc(w.id)}">
-      <img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">
-      <span class="werk-titel">${esc(w.titel)}</span>
-      <span class="werk-von">${esc(w.pseudonym)} · ${wann(w.zeit)}</span>
-    </a>`;
+    <div class="werk-kachel">
+      <a class="werk-kachel-link" href="#/discover/werk/${esc(w.id)}">
+        <img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">
+        <span class="werk-titel">${esc(w.titel)}</span>
+        <span class="werk-von">${esc(w.pseudonym)} · ${wann(w.zeit)}</span>
+      </a>
+      ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>` : ''}
+    </div>`;
 }
 
 export async function discoverSeite(el: HTMLElement): Promise<void> {
@@ -90,15 +97,15 @@ export async function remixSeite(el: HTMLElement): Promise<void> {
     <div class="seite">
       ${discoverNav('remix')}
       <h1 class="seiten-titel">Zum Remixen</h1>
-      <p class="einleitung">Diese Werke haben ihre Urheber zum Weitermalen freigegeben. Dein Remix erscheint in deren Roots-Stammbaum.</p>
-      ${werke.length ? '' : leer('atelier', 'Gerade ist nichts zum Weitermalen freigegeben. Gib selbst ein Werk frei, dann können andere daran weiterarbeiten.', { text: 'Etwas gestalten', ziel: '#/st-art' })}
+      <p class="einleitung">Diese Werke sind zum Weitermachen frei. Dein Remix hängt dann in Roots am Original, mit deinem Pseudonym.</p>
+      ${werke.length ? '' : leer('atelier', 'Gerade ist nichts zum Weitermachen frei. Stell ein eigenes Werk im Atelier auf „Zum Weitermachen frei“, dann können andere daran weiterarbeiten.', { text: 'Etwas gestalten', ziel: '#/st-art' })}
       <div class="werk-raster">
         ${werke.map((w) => `
           <div class="werk-kachel">
             <img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">
             <span class="werk-titel">${esc(w.titel)}</span>
             <span class="werk-von">${esc(w.pseudonym)}</span>
-            <a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermalen</a>
+            <a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>
           </div>`).join('')}
       </div>
     </div>`;
@@ -122,7 +129,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       <div class="knopf-reihe">
         <button class="knopf knopf-zweit" data-flashback>⏵ Flashback</button>
         <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
-        ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermalen</a>` : ''}
+        ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>` : ''}
       </div>
       <p><button class="knopf-text" data-melden>Melden</button></p>
     </div>`;

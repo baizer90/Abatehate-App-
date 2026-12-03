@@ -594,7 +594,8 @@ export function soundmixerSeite(el: HTMLElement): () => void {
         spuren: spuren.map(({ name, art, klangId, start, laut, pan, ein, aus, schleife, stumm }) => ({ name, art, klangId, start, laut, pan, ein, aus, schleife, stumm })),
       },
       download: { url: download, name: 'hoerstueck.wav', text: 'Als Audio herunterladen (Stereo)' },
-      teilen: [{ ziel: 'forum', text: 'Im Forum zeigen' }, { ziel: 'newsfeed', text: 'Im Newsfeed zeigen' }],
+      teilen: [{ ziel: 'forum', text: 'Im Forum zeigen' }],
+      stufen: true,
     });
   });
 
