@@ -41,6 +41,8 @@ export const WZ_SYMBOL: Record<string, string> = {
   // Forum-Antworten
   text: s('<path d="M4 6h16M4 12h16M4 18h10"/>'),
   atelier: s('<path d="M4 4h16v10H4zM12 2v2M8 14l-3 8M16 14l3 8M12 14v5"/>'),
+  // Ort: eckige Ortsmarke (Pin) mit quadratischem Loch, ohne Rundungen (Region-Karten im Feed)
+  ort: s('<path d="M5 2h14v12l-7 8-7-8zM9.5 6h5v5h-5z"/>'),
   bild: s('<path d="M3 4h18v16H3z"/><path d="M3 17l6-6 4 4 3-3 5 5"/>'),
   stimme: s('<path d="M9 3h6v10H9zM5.5 10v5h13v-5M12 15v5M8 21h8"/>'),
   klang: s('<path d="M3 15v-6M7 18V6M11 21V3M15 17V7M19 14v-4"/>'),

@@ -75,7 +75,7 @@ const ZEICHEN: Record<FeedKarte['art'], keyof typeof WZ_SYMBOL> = {
   shoutout: 'shoutout',
   flashback: 'flashback',
   aktion: 'cutup',
-  region: 'backstage',
+  region: 'ort',
 };
 
 function karte(k: FeedKarte): string {
