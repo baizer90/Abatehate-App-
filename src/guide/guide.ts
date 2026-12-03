@@ -288,7 +288,7 @@ const TOUR: { titel: string; text: string; html?: string }[] = [
     text: 'Ein roter Knopf heißt: selbst mitmachen und etwas gestalten. Ein weißer Knopf heißt: ansehen, anhören oder mehr erfahren. Alles mit schwarzem Rand kannst du antippen.',
     // Zwei Beispielknöpfe (nur zum Zeigen, nicht klickbar)
     html: `<p>Ein roter Knopf heißt: selbst mitmachen und etwas gestalten. Ein weißer Knopf heißt: ansehen, anhören oder mehr erfahren.</p>
-      <p class="tour-knoepfe" aria-hidden="true"><span class="knopf">Mitmachen</span><span class="knopf knopf-zweit">Ansehen</span></p>`,
+      <p class="tour-beispiel" aria-hidden="true"><span class="knopf">Mitmachen</span><span class="knopf knopf-zweit">Ansehen</span></p>`,
   },
   { titel: 'Hilfe auf jeder Seite', text: 'Das „?“ oben erklärt dir immer, was du auf der aktuellen Seite machen kannst.' },
   { titel: 'Sicher und fair', text: 'Nach außen siehst du nur Pseudonyme. Es gibt keine Likes und keine Zahlen. Alles bleibt privat, bis du es bewusst teilst.' },

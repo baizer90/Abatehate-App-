@@ -957,8 +957,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .sheet-kopf h2 .wort .schriftzug { height: 1.15em; }
 .zurueck .wort .schriftzug { height: 1.1em; }
 .zurueck a:hover .wort, .forum-pfad a:hover .wort { --akzent: var(--schwarz); color: var(--rot); }
-.tour-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start; margin: 12px 0; pointer-events: none; }
-.tour-knoepfe .knopf { margin: 0; flex: none; min-height: 38px; padding: 6px 16px; }
+/* Nur die Beispiel-Knöpfe im Tour-Schritt „Rot oder weiß?“ (nicht anklickbar). Eigener Name, damit „Weiter“/„Überspringen“ klickbar bleiben. */
+.tour-beispiel { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start; margin: 12px 0; pointer-events: none; }
+.tour-beispiel .knopf { margin: 0; flex: none; min-height: 38px; padding: 6px 16px; }
 .tour-reiter { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 12px; }
 .tour-reiter li { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 12px; }
 .tour-reiter .wort .schriftzug { height: 26px; }
