@@ -212,7 +212,9 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .kachel-kurz { font-size: 0.85rem; color: var(--grau); }
 
 /* ---------- Werke (Galerie, Atelier) ---------- */
-.werk-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+/* Galerie luftig: Tablet quer 4, hochkant 3 Spalten, Handy 2 (Andy, 03.12.2026) */
+.werk-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 24px; }
+@media (max-width: 600px) { .werk-raster { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 14px; } }
 .werk-kachel { display: flex; flex-direction: column; gap: 2px; color: var(--schwarz); text-decoration: none; }
 .werk-kachel img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--ecke); background: var(--weiss); }
 /* Werke wie in einer Galerie: einheitlich 2px schwarz gerahmt (= klickbar).

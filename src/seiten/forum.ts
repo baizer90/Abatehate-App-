@@ -68,7 +68,7 @@ function sucheAktivieren(el: HTMLElement): void {
 }
 
 function letzter(l?: { pseudonym: string; zeit: string }): string {
-  return l ? `<span class="forum-wann">${wann(l.zeit)}</span><span class="forum-wer">${esc(l.pseudonym)}</span>` : '<span class="klein">noch nichts</span>';
+  return l ? `<span class="forum-wann">${wann(l.zeit)}</span><span class="forum-wer">${esc(l.pseudonym)}</span>` : '<span class="klein">noch frei: fang an</span>';
 }
 
 function themenZeilen(themen: ForumThema[]): string {
@@ -176,7 +176,7 @@ async function sucheSeite(el: HTMLElement, q: string): Promise<void> {
         <div class="forum-tabelle">
           <div class="forum-kopf" aria-hidden="true"><span>Thema</span><span>Letzter Beitrag</span></div>
           ${themenZeilen(treffer)}
-        </div>` : `<p>Zu „${esc(q)}“ gibt es noch nichts. Vielleicht magst du selbst ein Thema starten?</p>`}
+        </div>` : leer('forum', `Zu „${q}“ gibt es noch kein Thema. Starte doch selbst eins, im Treffpunkt ist Platz.`, { text: 'Zur Forum-Übersicht', ziel: '#/discover' })}
     </div>`;
   sucheAktivieren(el);
 }
