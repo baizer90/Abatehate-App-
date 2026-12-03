@@ -38,5 +38,7 @@ export function kachel(w: Werkzeug): string {
       <span class="kachel-symbol" aria-hidden="true">${w.symbol}</span>
       <span class="kachel-name">${esc(w.name)} ${marke}</span>
       <span class="kachel-kurz">${esc(w.kurz)}</span>
+      ${w.ergebnis ? `<span class="kachel-ergebnis">Ergebnis: ${esc(w.ergebnis)}</span>` : ''}
+      ${w.analog ? `<span class="marke marke-analog">→ ${esc(w.analog)}</span>` : ''}
     </a>`;
 }

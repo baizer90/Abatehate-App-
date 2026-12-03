@@ -16,6 +16,10 @@ export interface Werkzeug {
   name: string;
   auchGenannt: string;
   kurz: string;
+  /** Was am Ende herauskommt, ein paar Worte (steht auf der Kachel unter „Ergebnis:“) */
+  ergebnis?: string;
+  /** Nur wenn das Ergebnis in der echten Welt landet: kleines Schild, z. B. „auf Papier“ (Andy, 03.12.) */
+  analog?: string;
   bereich: Bereich;
   /** aktiv = im Prototyp benutzbar, extern = eigenes Programm (verlinkt), bald = geplant */
   status: 'aktiv' | 'extern' | 'bald';
@@ -32,24 +36,24 @@ export interface Werkzeug {
 
 export const WERKZEUGE: Werkzeug[] = [
   // Create: allein gestalten
-  { id: 'cutup', name: 'CutUp', auchGenannt: 'Collage', kurz: 'Collage aus Fotos, Text und Formen, direkt auf dem Handy.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/cutup', phase: 'Pilot 2027', symbol: WZ_SYMBOL['cutup'] },
-  { id: 'flip', name: 'Flip', auchGenannt: 'Gegenbild', kurz: 'Auf ein Klischee mit einem Bild antworten.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/flip', phase: 'Pilot 2027', symbol: WZ_SYMBOL['flip'] },
-  { id: 'stencla', name: 'Stencla', auchGenannt: 'Schablonen', kurz: 'Foto rein, Sprühschablonen raus.', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/stencla', phase: 'v1.0 Mai 2027', symbol: WZ_SYMBOL['stencla'] },
-  { id: 'swap', name: 'Swap', auchGenannt: 'Perspektivwechsel', kurz: 'Ein Motiv aus einem anderen Blickwinkel neu gestalten.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/swap', phase: 'Pilot 2027', symbol: WZ_SYMBOL['swap'] },
-  { id: 'soundmixer', name: 'Soundmixer', auchGenannt: 'Stimmverfremder', kurz: 'Hörstück aus Stimme, Geräuschen und Musik mischen.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/soundmixer', phase: 'Pilot 2027 (Verfremdung)', symbol: WZ_SYMBOL['soundmixer'] },
-  { id: 'remix', name: 'Remix', auchGenannt: 'Weitermalen', kurz: 'Ein freigegebenes Werk weitermalen, auch über den Rand hinaus.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/remix', phase: 'Ausbau', symbol: WZ_SYMBOL['remix'] },
-  { id: 'echo', name: 'Echo', auchGenannt: 'Satz entschärfen', kurz: 'Einen verletzenden Satz anonym entschärft zurückgeben.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/echo', phase: 'neue Idee', symbol: WZ_SYMBOL['echo'] },
-  { id: 'rastara', name: 'Rastara', auchGenannt: 'Raster', kurz: 'Ein Bild mit Raster Kästchen für Kästchen auf die Wand bringen.', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/rastara', phase: 'ab 2028', symbol: WZ_SYMBOL['rastara'] },
+  { id: 'cutup', name: 'CutUp', auchGenannt: 'Collage', kurz: 'Collage aus Fotos, Text und Formen, direkt auf dem Handy.', ergebnis: 'Collage als Bild', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/cutup', phase: 'Pilot 2027', symbol: WZ_SYMBOL['cutup'] },
+  { id: 'flip', name: 'Flip', auchGenannt: 'Gegenbild', kurz: 'Auf ein Klischee mit einem Bild antworten.', ergebnis: 'Gegenbild zum Klischee', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/flip', phase: 'Pilot 2027', symbol: WZ_SYMBOL['flip'] },
+  { id: 'stencla', name: 'Stencla', auchGenannt: 'Schablonen', kurz: 'Foto rein, Sprühschablonen raus.', ergebnis: 'Schablone zum Sprühen, auch als Großdruck', analog: 'auf Papier', bereich: 'create', status: 'aktiv', ziel: '#/werkzeug/stencla', phase: 'v1.0 Mai 2027', symbol: WZ_SYMBOL['stencla'] },
+  { id: 'swap', name: 'Swap', auchGenannt: 'Perspektivwechsel', kurz: 'Ein Motiv aus einem anderen Blickwinkel neu gestalten.', ergebnis: 'neues Bild aus anderem Blickwinkel', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/swap', phase: 'Pilot 2027', symbol: WZ_SYMBOL['swap'] },
+  { id: 'soundmixer', name: 'Soundmixer', auchGenannt: 'Stimmverfremder', kurz: 'Hörstück aus Stimme, Geräuschen und Musik mischen.', ergebnis: 'Hörstück', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/soundmixer', phase: 'Pilot 2027 (Verfremdung)', symbol: WZ_SYMBOL['soundmixer'] },
+  { id: 'remix', name: 'Remix', auchGenannt: 'Weitermalen', kurz: 'Ein freigegebenes Werk weitermalen, auch über den Rand hinaus.', ergebnis: 'weitergemaltes Werk', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/remix', phase: 'Ausbau', symbol: WZ_SYMBOL['remix'] },
+  { id: 'echo', name: 'Echo', auchGenannt: 'Satz entschärfen', kurz: 'Einen verletzenden Satz anonym entschärft zurückgeben.', ergebnis: 'entschärfter Satz', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/echo', phase: 'neue Idee', symbol: WZ_SYMBOL['echo'] },
+  { id: 'rastara', name: 'Rastara', auchGenannt: 'Raster', kurz: 'Ein Bild mit Raster Kästchen für Kästchen auf die Wand bringen.', ergebnis: 'Vorlage zum Abzeichnen von Hand', analog: 'an die Wand', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/rastara', phase: 'ab 2028', symbol: WZ_SYMBOL['rastara'] },
   // Collaborate: gemeinsam
-  { id: 'match', name: 'Match', auchGenannt: 'Kunst-Tandem', kurz: 'Zu zweit an einem Werk arbeiten.', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/match', phase: 'Ausbau', symbol: WZ_SYMBOL['match'] },
-  { id: 'ping-pong', name: 'Ping-Pong', auchGenannt: 'Linie zur Linie', kurz: 'Abwechselnd eine Linie zeichnen.', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/ping-pong', phase: 'Ausbau', symbol: WZ_SYMBOL['ping-pong'] },
+  { id: 'match', name: 'Match', auchGenannt: 'Kunst-Tandem', kurz: 'Zu zweit an einem Werk arbeiten.', ergebnis: 'gemeinsames Werk zu zweit', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/match', phase: 'Ausbau', symbol: WZ_SYMBOL['match'] },
+  { id: 'ping-pong', name: 'Ping-Pong', auchGenannt: 'Linie zur Linie', kurz: 'Abwechselnd eine Linie zeichnen.', ergebnis: 'gemeinsame Zeichnung', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/ping-pong', phase: 'Ausbau', symbol: WZ_SYMBOL['ping-pong'] },
   // Collect: sammeln
-  { id: 'shoutout', name: 'ShoutOut', auchGenannt: '30 Sekunden Stimme', kurz: 'Eine kurze Sprachnachricht zu deinem Werk.', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/shoutout', phase: 'Pilot 2027', symbol: WZ_SYMBOL['shoutout'] },
-  { id: 'colorado', name: 'Colorado', auchGenannt: 'Farbpalette', kurz: 'Farben aus Fotos sammeln.', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/colorado', phase: 'ab 2028', symbol: WZ_SYMBOL['colorado'] },
-  { id: 'sticker', name: 'Sticker', auchGenannt: 'Eigenes Zeichen', kurz: 'Dein Zeichen als Reaktion im Forum, statt eines Likes.', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/sticker', phase: 'neue Idee', symbol: WZ_SYMBOL['sticker'] },
+  { id: 'shoutout', name: 'ShoutOut', auchGenannt: '30 Sekunden Stimme', kurz: 'Eine kurze Sprachnachricht zu deinem Werk.', ergebnis: 'Sprachnachricht am Werk', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/shoutout', phase: 'Pilot 2027', symbol: WZ_SYMBOL['shoutout'] },
+  { id: 'colorado', name: 'Colorado', auchGenannt: 'Farbpalette', kurz: 'Farben aus Fotos sammeln.', ergebnis: 'eigene Farbpalette', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/colorado', phase: 'ab 2028', symbol: WZ_SYMBOL['colorado'] },
+  { id: 'sticker', name: 'Sticker', auchGenannt: 'Eigenes Zeichen', kurz: 'Dein Zeichen als Reaktion im Forum, statt eines Likes.', ergebnis: 'dein eigenes Zeichen', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/sticker', phase: 'neue Idee', symbol: WZ_SYMBOL['sticker'] },
   // Ausgeblendet (Andy, 02.12.): Backstage mit AR ist für den Anfang zu viel.
   // Zum Zurückholen einfach „versteckt: true“ löschen.
-  { id: 'backstage', name: 'Backstage', auchGenannt: 'QR und AR', kurz: 'QR-Code am Werk führt zur Geschichte dahinter. Mit AR-Probe an der Wand.', bereich: 'output', status: 'aktiv', beta: true, versteckt: true, ziel: '#/werkzeug/backstage', phase: 'ab 2028', symbol: WZ_SYMBOL['backstage'] },
+  { id: 'backstage', name: 'Backstage', auchGenannt: 'QR und AR', kurz: 'QR-Code am Werk führt zur Geschichte dahinter. Mit AR-Probe an der Wand.', ergebnis: 'QR-Code zum Ausdrucken', analog: 'an die Wand', bereich: 'output', status: 'aktiv', beta: true, versteckt: true, ziel: '#/werkzeug/backstage', phase: 'ab 2028', symbol: WZ_SYMBOL['backstage'] },
   // Läuft von selbst (nicht auf St-art): Flashback automatisch, Roots als Knopf am Werk
   { id: 'flashback', name: 'Flashback', auchGenannt: 'Zeitraffer', kurz: 'Zeigt automatisch, wie ein Werk entstanden ist. Auch als Video.', bereich: 'automatisch', status: 'aktiv', beta: true, ziel: '#/werkzeug/flashback', phase: 'automatisch', symbol: WZ_SYMBOL['flashback'] },
   { id: 'roots', name: 'Roots', auchGenannt: 'Versionsbaum', kurz: 'Stammbaum: woraus ein Werk entstanden ist und was daraus wächst.', bereich: 'automatisch', status: 'aktiv', beta: true, ziel: '#/werkzeug/roots', phase: 'Knopf an jedem Werk', symbol: WZ_SYMBOL['roots'] },

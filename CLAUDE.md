@@ -8,7 +8,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Arbeite immer auf einem Branch und öffne einen Pull Request. Nie direkt auf `main`.
 
 ## Gestaltung (fest)
-- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite), am Computer/Tablet 2,75-mal so hoch wie die Menü-Schriftzüge (`--logo-hoehe`, Andy 03.12.: soll sich abheben). Menü und „?“ schließen unten bündig mit dem Logo ab (nicht mittig).
+- Wie www.abatehate.art/start und der Templenator: Logo `public/abate-logo.svg` oben links (Klick = Startseite), am Computer/Tablet 2,75-mal so hoch wie die Menü-Schriftzüge (`--logo-hoehe`, Andy 03.12.: soll sich abheben). Menü und „?“ schließen unten bündig mit dem Logo ab (nicht mittig). Am Computer/Tablet scrollt der Kopf mit weg (nicht fest oben), am Handy bleibt er stehen.
 - App-Symbol: `public/icon.svg` (Logo auf Weiß, daraus icon-192/512.png, apple-touch-icon.png), Browser-Tab: `public/favicon.svg` („a!“ aus dem Logo). Der Cache-Name in `public/sw.js` bekommt bei jedem Build automatisch einen neuen Baustand (vite.config.ts), damit jedes Update „Neu laden“ zeigt.
 - Web-App (installierbar): `public/manifest.webmanifest`, Startbilder `public/startbild/` (in index.html verlinkt), Offline + Update-Hinweis + Hinweis „als App“ (nur im Browser) in `src/ui/webapp.ts`. Neue Version wartet, bis man „Neu laden“ tippt.
 - Schrift **Space Grotesk** (lokal über @fontsource, keine Google-Fonts-Anfrage).
@@ -19,7 +19,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Seitentitel (`.seiten-titel`, Unterseiten wie Forum, Galerie, Wand) einheitlich 1.6rem mit kurzem rotem Strich, nur wenig größer als Abschnittsüberschriften (h2 1.3rem). Rote Markierung links/oben `var(--akzent-linie)`. Graue 1px-Linien nur als Trennlinien.
 - Hauptmenü am Computer: Andys handgezeichnete Schriftzüge St-ART, D!SCOVER, ATEL!ER, PROF!L (`src/ui/schriftzuege.ts`, Dateien mit `npm run schriftzuege` nach `public/schriftzuege/`). Handy: nur eckige Symbole (`src/ui/symbole.ts`).
 - Hauptseiten St-art, Discover, Atelier ohne sichtbare große Überschrift (der rote Reiter zeigt, wo man ist; `h1.nur-vorlesen`).
-- Werkzeug-Symbole eckig wie die Menü-Symbole: `src/ui/werkzeug-symbole.ts`. St-art zeigt nur Create/Collaborate/Collect mit dem Spark des Tages oben und einem Beta-Hinweis (kein Beta-Schild pro Karte). Ausblenden eines Werkzeugs: `versteckt: true` in register.ts (z. B. Backstage).
+- Werkzeug-Symbole eckig wie die Menü-Symbole: `src/ui/werkzeug-symbole.ts`. St-art zeigt nur Create/Collaborate/Collect mit dem Spark des Tages oben und einem Beta-Hinweis (kein Beta-Schild pro Karte). Ausblenden eines Werkzeugs: `versteckt: true` in register.ts (z. B. Backstage). Jede Kachel zeigt unten „Ergebnis: …“ (`ergebnis`); landet das Ergebnis in der echten Welt, kommt ein rotes Schild „→ auf Papier“/„→ an die Wand“ dazu (`analog`). Kein Filter online/offline, keine neuen Abteilungen (Andy, 03.12.).
 - Startbilder iPhone/iPad: alle Größen hoch und quer in index.html; fehlt ein Gerät, zeigt iOS ein verzerrtes Bild. Nach Änderungen App vom Home-Bildschirm löschen und neu hinzufügen (iOS merkt sich das Startbild).
 - Spark des Tages (`src/ui/spark.ts`, Andy 03.12.): weiß mit 2px **roter** Umrandung (rot = Information), „Spark des Tages“ klein rot, Aufgabe, Knopf „Mitmachen“. Kein Stichwort in Handschrift, keine große rote Fläche.
 - Werke wie in einer Galerie: Vorschauen einheitlich 2px schwarz gerahmt, beim Drüberfahren/Antippen roter Druckversatz (wie Profilbild). Titel außerhalb des Rahmens.
