@@ -1008,7 +1008,10 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px;
   background: var(--schwarz); color: var(--weiss); font-weight: 500;
 }
-.update-hinweis .knopf { flex: none; min-height: 38px; padding: 4px 14px; white-space: nowrap; }
+.update-hinweis .knopf { flex: none; min-height: 38px; padding: 4px 14px; white-space: nowrap; background: var(--weiss); color: var(--schwarz); border-color: var(--weiss); }
+/* Auf der schwarzen Leiste: weißer Knopf, Hover rot (sonst wäre der Knopf beim Antippen schwarz auf schwarz) */
+.update-hinweis .knopf:hover { background: var(--rot); color: var(--weiss); border-color: var(--weiss); }
+.update-hinweis .knopf:disabled { background: var(--schwarz); color: var(--weiss); cursor: default; }
 @media (min-width: 800px) { .update-hinweis { bottom: 20px; left: 50%; right: auto; transform: translateX(-50%); width: max-content; } }
 
 /* Mittlere Breite (z. B. iPad hochkant): alles etwas kleiner, damit Logo, „?“ und Menü Platz haben */
