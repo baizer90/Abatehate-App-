@@ -600,7 +600,8 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .roots-abschnitt h2 small { color: var(--grau); font-weight: 400; font-size: 0.9rem; }
 
 /* ---------- Flashback-Spieler ---------- */
-.tempo { display: inline-flex; gap: 4px; align-items: center; }
+.tempo { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tempo-name { color: var(--grau); font-size: 0.9rem; margin-right: 4px; }
 .tempo .chip { padding: 6px 10px; }
 
 /* ---------- Remix ---------- */
