@@ -26,6 +26,25 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (04.12.2026): Schneller laden (Teil 13)
+
+Atelier, Galerie, Startseite und Profil haben bisher für jedes Werk das **große Bild** geladen (oft 0,5 bis 1 MB pro Werk).
+Jetzt gibt es für Listen ein **kleines Vorschaubild**; das große kommt erst, wenn man ein Werk öffnet.
+
+Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im SQL Editor mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu im Table Editor bei `werke`: Spalte **`vorschau_gross`**.
+
+Danach:
+- **Alte Werke** werden von selbst verkleinert, sobald ihre Besitzerin oder ihr Besitzer das **Atelier** öffnet
+  (im Hintergrund, einmal). Ein freigegebenes Werk muss dafür **nicht** neu geprüft werden.
+- Die **Moderation** sieht weiter das große Bild.
+- Ohne das SQL läuft die App wie bisher, nur eben langsamer.
+- Falls die Edge Function `ki-pruefung` schon eingerichtet ist: einmal neu bereitstellen (sie prüft jetzt das große Bild).
+
+---
+
 ## Neu (Dezember 2026): Profil gestalten
 
 Mit dem Pull Request „Profil als Ausstellung“ kommt **Teil 5** dazu (Datei `supabase/migrations/20261202000100_profil.sql`).

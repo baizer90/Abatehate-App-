@@ -1212,3 +1212,15 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .alter-wahl .chip:has(input:checked) { background: var(--schwarz); color: var(--weiss); }
 .alter-wahl .chip:has(input:focus-visible) { outline: 3px solid var(--rot); outline-offset: 2px; }
 .einstellung { margin-bottom: 24px; }
+
+/* ---------- Seite lädt (Andy 04.12.: schneller wirken statt leere Fläche) ---------- */
+.seiten-huelle { display: contents; }
+.laedt-gerade { color: var(--grau); padding-top: 32px; }
+.laedt-gerade p { margin: 0 0 12px; }
+.lade-balken { display: block; width: 120px; height: 4px; background: var(--linie); position: relative; overflow: hidden; }
+.lade-balken::after {
+  content: ''; position: absolute; inset: 0; width: 40%; background: var(--rot);
+  animation: lade-balken 1s ease-in-out infinite alternate;
+}
+@keyframes lade-balken { from { transform: translateX(0); } to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .lade-balken::after { animation: none; } }

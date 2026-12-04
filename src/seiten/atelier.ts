@@ -47,7 +47,7 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
       <div class="filter" role="group" aria-label="Filter">
         ${FILTER.map((f, i) => `<button class="chip" data-filter="${f.wert}" aria-pressed="${i === 0}">${f.text}</button>`).join('')}
       </div>
-      <div class="atelier-liste"></div>
+      <div class="atelier-liste"><p class="klein">Einen Moment, deine Werke kommen …</p></div>
     </div>`;
   const liste = el.querySelector<HTMLElement>('.atelier-liste')!;
 

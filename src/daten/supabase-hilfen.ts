@@ -31,6 +31,31 @@ export function istSchemaFehler(fehler: unknown): boolean {
   return !!code && NICHT_BEREIT.has(code);
 }
 
+/** true, wenn die Datenbank eine Spalte noch nicht kennt (SQL mit dieser Spalte noch nicht ausgeführt). */
+export function spalteFehlt(fehler: unknown, spalte: string): boolean {
+  const f = (fehler ?? {}) as { code?: string; message?: string };
+  return (f.code === '42703' || f.code === 'PGRST204' || f.code === 'PGRST100') && (f.message ?? '').includes(spalte);
+}
+
+/** Abfragen, die nur lesen, obwohl sie als POST verschickt werden (Funktionen in der Datenbank). */
+const LESE_FUNKTIONEN = new Set([
+  'profil_ansehen', 'meine_verbindungen', 'meine_anfragen', 'meine_direktnachrichten', 'meine_blockierten', 'verbindung_status',
+  'ist_im_team', 'leute_suchen', 'moderation_liste', 'moderation_widersprueche_liste', 'moderation_notizen_liste',
+]);
+
+/**
+ * Ändert diese Anfrage etwas (speichern, löschen, anmelden …)? Dann muss der kurze Zwischenspeicher
+ * der App weg, damit man gleich das Neue sieht. Lesen (GET, Lese-Funktionen, Bild-Links) ändert nichts.
+ */
+export function istSchreibAnfrage(adresse: string, methode = 'GET'): boolean {
+  const m = methode.toUpperCase();
+  if (m === 'GET' || m === 'HEAD') return false;
+  const rpc = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(adresse);
+  if (rpc) return !LESE_FUNKTIONEN.has(rpc[1]);
+  if (adresse.includes('/storage/v1/object/sign/')) return false;
+  return true;
+}
+
 /** true, wenn Supabase nicht erreichbar ist (kein Netz, Zeit abgelaufen, Tabellen fehlen noch). */
 export function istNichtErreichbar(fehler: unknown): boolean {
   if (!fehler || typeof fehler !== 'object') return false;
@@ -124,12 +149,19 @@ export interface WerkZeile {
   id: string; titel: string; werkzeug: string; daten: unknown; bilder: Record<string, string> | null; verlauf: string[] | null;
   vorschau: string | null; satz_id: string | null; eltern_id: string | null; erstellt: string; geaendert: string;
   freigaben?: { ziel: TeilZiel; status: Status }[] | null;
+  /** Großes Bild, wenn „vorschau“ nur das kleine ist (Teil 13). Kommt nur beim Laden EINES Werks mit. */
+  vorschau_gross?: string | null;
+  /** Nur in der Werk-Liste: der zweite Zwischenstand. Reicht, um zu wissen, ob es einen Zeitraffer gibt. */
+  verlauf_2?: string | null;
 }
 
 export function zuWerk(z: WerkZeile): Werk {
   return {
     id: z.id, titel: z.titel, werkzeug: z.werkzeug, erstellt: z.erstellt, geaendert: z.geaendert,
-    vorschau: z.vorschau ?? '', daten: z.daten, bilder: z.bilder ?? {}, verlauf: z.verlauf ?? [],
+    // Ein einzelnes Werk bringt das große Bild mit, Listen nur das kleine.
+    vorschau: z.vorschau_gross || z.vorschau || '', daten: z.daten, bilder: z.bilder ?? {},
+    // In der Liste fehlt der lange Verlauf. Zwei Einträge zeigen nur: „Es gibt einen Zeitraffer.“
+    verlauf: z.verlauf ?? (z.verlauf_2 ? ['', z.verlauf_2] : []),
     ...(z.satz_id ? { satzId: z.satz_id } : {}),
     ...(z.eltern_id ? { elternId: z.eltern_id } : {}),
     geteilt: (z.freigaben ?? []).filter((f) => f.status !== 'abgelehnt')
@@ -139,13 +171,15 @@ export function zuWerk(z: WerkZeile): Werk {
 
 export interface VorschauZeile {
   id: string; titel: string; werkzeug: string; vorschau: string | null; erstellt: string; satz_id: string | null; eltern_id: string | null; ort?: string | null;
+  /** Großes Bild (nur beim Öffnen EINES Werks abgefragt, Teil 13) */
+  gross?: string | null;
   profil: Eingebettet<PseudonymZeile>; freigaben: { ziel: TeilZiel; status: Status }[] | null;
 }
 
 export function zuWerkVorschau(z: VorschauZeile): WerkVorschau {
   const frei = (z.freigaben ?? []).filter((f) => f.status === 'veroeffentlicht');
   return {
-    id: z.id, titel: z.titel, pseudonym: eins(z.profil)?.pseudonym ?? 'Unbekannt', bild: z.vorschau ?? '', zeit: z.erstellt, werkzeug: z.werkzeug,
+    id: z.id, titel: z.titel, pseudonym: eins(z.profil)?.pseudonym ?? 'Unbekannt', bild: z.gross || z.vorschau || '', zeit: z.erstellt, werkzeug: z.werkzeug,
     ...(z.satz_id ? { satzId: z.satz_id } : {}),
     ...(z.eltern_id ? { elternId: z.eltern_id } : {}),
     ...(z.ort ? { ort: z.ort } : {}),

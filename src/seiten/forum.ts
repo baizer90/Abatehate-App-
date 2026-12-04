@@ -461,8 +461,10 @@ export function antwortStarten(a: ForumThemaAnsicht, auf: ForumBeitrag): void {
           <button type="button" class="forum-anhang-werk" data-werk="${esc(w.id)}"><img src="${esc(w.vorschau)}" alt=""><span>${esc(w.titel)}</span></button>`).join('')}</div>`
           : leer('atelier', 'Dein Atelier ist noch leer. Antworte lieber mit einem neuen Werk.')}`;
       box.querySelector('[data-zurueck]')!.addEventListener('click', artWaehlen);
-      box.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', () => {
-        const w = werke.find((x) => x.id === b.dataset.werk)!;
+      box.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', async () => {
+        const liste = werke.find((x) => x.id === b.dataset.werk)!;
+        // Die Liste ist schlank (ohne Tonaufnahme). Das ganze Werk erst jetzt laden.
+        const w = (await daten.werk(liste.id).catch(() => null)) ?? liste;
         zu();
         antwortVorschau(ziel, { werkId: w.id, titel: w.titel, bild: w.vorschau, audio: (w.daten as { audio?: string } | null)?.audio });
       }));
