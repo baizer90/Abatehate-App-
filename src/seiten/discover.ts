@@ -11,6 +11,8 @@ import { flashbackQuelle, flashbackSpieler, hatFlashback } from '../werkzeuge/fl
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
+import { stufenFenster, stufenSchildHtml } from '../ui/stufen';
+import { hatStufe } from '../daten/stufen';
 
 /**
  * Galerie-Kachel. Ist das Werk zum Weitermachen frei, steht darunter der rote Knopf „Weitermachen“
@@ -121,7 +123,12 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
   const satz = w.satzId ? (await daten.flipSaetze()).find((s) => s.id === w.satzId) : undefined;
   // Ganzes Werk (für Ton und Zeitraffer). Flashback gibt es nur, wenn es wirklich einen Zeitraffer hat:
   // Beispielwerke (SVG) oder Werke mit Verlauf. Klänge haben keinen (Andy, 03.12.).
-  const werk = await daten.werkAnsehen(w.id).catch(() => null);
+  // Eigenes Werk? Dann kann man hier jederzeit ändern, wer es sehen darf (Andy, 04.12.).
+  const [werk, meins] = await Promise.all([
+    daten.werkAnsehen(w.id).catch(() => null),
+    daten.werk(w.id).catch(() => null),
+  ]);
+  const eigen = meins && hatStufe(meins.werkzeug) ? meins : null;
   const audio = (werk?.daten as { audio?: string } | null)?.audio;
   const beispielSvg = w.bild.endsWith('.svg');
   const mitFlashback = !audio && (beispielSvg || (!!werk && hatFlashback(werk)));
@@ -131,6 +138,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>
+      ${eigen ? `<div class="werk-sicht"><span class="klein">Dein Werk. Wer darf es sehen?</span> ${stufenSchildHtml(eigen)}</div>` : ''}
       ${audio ? `<audio controls src="${esc(audio)}" class="audio-spieler"></audio>` : ''}
       ${w.werkzeug === ZURUECK_WERKZEUG ? `<p>${ZURUECK_NAME}${w.ort ? `, zu sehen in ${esc(w.ort)}` : ''}.</p>` : ''}
       ${satz ? `<p>Gegenbild zu: <a href="#/werkzeug/flip/${satz.id}">„${esc(satz.text)}“</a></p>` : ''}
@@ -139,7 +147,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
         <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
         ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>` : ''}
       </div>
-      <p><button class="knopf-text" data-melden>Melden</button></p>
+      ${eigen ? '' : '<p><button class="knopf-text" data-melden>Melden</button></p>'}
     </div>`;
 
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
@@ -150,7 +158,8 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
     if (q) flashbackSpieler(figur, q, w.titel);
     else meldung('Zu diesem Werk gibt es keinen Zeitraffer.');
   });
-  el.querySelector('[data-melden]')!.addEventListener('click', () => meldenFenster('werk', w.id));
+  el.querySelector('[data-melden]')?.addEventListener('click', () => meldenFenster('werk', w.id));
+  if (eigen) el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(eigen, () => void werkSeite(el, p)));
 }
 
 /** Flashback für Beispielwerke: die Bausteine des Bildes erscheinen nacheinander. */

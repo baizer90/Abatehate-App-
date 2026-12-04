@@ -22,6 +22,13 @@ export const istFrei = (s: Stufe): boolean => s === 'frei' || s === 'frei-verbun
 const KLANG = ['shoutout', 'soundmixer'];
 export const istKlang = (werkzeug: string): boolean => KLANG.includes(werkzeug);
 
+/**
+ * Werke ohne Stufe: Backstage ist nur ein QR-Aufkleber zu einem anderen Werk.
+ * Alles andere (auch Sticker aus Skizzle, Paletten, Swap- und Echo-Karten) fragt „Wer darf es sehen?“ (Andy, 04.12.).
+ */
+const OHNE_STUFE = ['backstage'];
+export const hatStufe = (werkzeug: string): boolean => !OHNE_STUFE.includes(werkzeug);
+
 /** Wohin „Zeigen“ führt. */
 export function zeigenZiel(werkzeug: string): TeilZiel {
   return istKlang(werkzeug) ? 'newsfeed' : 'galerie';

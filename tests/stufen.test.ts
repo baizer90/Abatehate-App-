@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BeispielDatenquelle } from '../src/daten/beispiel';
-import { mitStufe, stufenFuer, stufenWechsel, stufeVon, zieleFuer } from '../src/daten/stufen';
+import { hatStufe, mitStufe, stufenFuer, stufenWechsel, stufeVon, zieleFuer } from '../src/daten/stufen';
 import type { Werk } from '../src/daten/typen';
 import { audioAusDataUrl, MIN_ABSCHRIFT, mistralAbschrift, stimmSchritt } from '../supabase/functions/ki-pruefung/pruefen';
 
@@ -176,5 +176,22 @@ describe('Klänge (Andy, 03.12.)', () => {
     await d.moderationEntscheiden('werk', e.id, 'freigeben');
     expect((await d.feed('alle')).some((k) => k.id === 'klang-werk-1')).toBe(true);
     expect((await d.feed('region')).some((k) => k.id === 'klang-werk-1')).toBe(false);
+  });
+});
+
+describe('Stufen in allen Werkzeugen (Andy, 04.12.)', () => {
+  it('Skizzle-Sticker, Paletten, Swap und Echo fragen „Wer darf es sehen?“, Backstage nicht', () => {
+    for (const wz of ['sticker', 'colorado', 'swap', 'echo', 'cutup', 'flip', 'remix', 'rastara', 'stencla', 'ping-pong', 'shoutout', 'soundmixer']) {
+      expect(hatStufe(wz)).toBe(true);
+    }
+    expect(hatStufe('backstage')).toBe(false);
+    expect(stufenFuer('sticker')).toEqual(['privat', 'zeigen', 'frei']);
+  });
+
+  it('jedes Werkzeug mit Output fragt beim Speichern nach der Stufe (außer Backstage)', () => {
+    const dateien = ['sticker/sticker', 'swap', 'colorado/colorado', 'echo/echo', 'remix', 'rastara/rastara', 'stencla', 'collab/pingpong', 'shoutout', 'soundmixer/soundmixer'];
+    for (const d of dateien) {
+      expect(readFileSync(`src/werkzeuge/${d}.ts`, 'utf8'), d).toMatch(/stufen: true/);
+    }
   });
 });

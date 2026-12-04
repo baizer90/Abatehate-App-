@@ -12,7 +12,7 @@ import { LOESCHEN_SYMBOL, WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
-import { STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
+import { hatStufe as stufeMoeglich, STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, zurueckZeile, type ZurueckDaten } from '../werkzeuge/zurueck';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
@@ -31,9 +31,8 @@ const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix
 const MATERIAL = ['colorado', 'soundmixer', 'shoutout', 'sticker'];
 const MITWIRKUNG = ['ping-pong', 'match'];
 const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name])), [ZURUECK_WERKZEUG]: ZURUECK_NAME };
-/** Paletten, Sticker und QR-Geschichten zeigt man nicht in der Galerie: kein Stufen-Schild. */
-const OHNE_STUFE = ['colorado', 'sticker', 'backstage'];
-const hatStufe = (w: Werk) => !OHNE_STUFE.includes(w.werkzeug);
+/** Fast jedes Werk hat ein Stufen-Schild, nur QR-Geschichten (Backstage) nicht (src/daten/stufen.ts). */
+const hatStufe = (w: Werk) => stufeMoeglich(w.werkzeug);
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
   : w.werkzeug === 'rastara' || w.werkzeug === 'stencla' ? `#/werkzeug/${w.werkzeug}?werk=${w.id}` : `#/atelier/werk/${w.id}`);

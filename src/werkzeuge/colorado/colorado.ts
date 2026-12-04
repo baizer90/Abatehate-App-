@@ -97,6 +97,7 @@ export function coloradoSeite(el: HTMLElement): void {
       inhalt: { farben: hexe },
       download: { url: bild, name: 'palette.jpg', text: 'Als Bild herunterladen' },
       teilen: [{ ziel: 'forum', text: 'Im Forum zeigen' }],
+      stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
     });
   });
 }
