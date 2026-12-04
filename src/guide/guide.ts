@@ -185,8 +185,9 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Flashback',
     text: [
       'Flashback spielt im Zeitraffer ab, wie ein Werk entstanden ist. Das passiert automatisch, du musst nichts dafür tun.',
-      'Mit dem Regler springst du an jede Stelle. 1×, 2× und 4× ändern das Tempo.',
-      '„Als Video speichern“ macht daraus einen kurzen Film, zum Beispiel für eine Präsentation.',
+      'Mit dem Regler springst du an jede Stelle. „⏸ Anhalten“ hält das Bild an, „⏵ Abspielen“ läuft weiter.',
+      'Tempo: 0,25× und 0,5× sind Zeitlupe, 2× und 4× sind schneller. Das Tempo wechselt sofort, auch mitten im Abspielen.',
+      '„Als Video speichern“ macht daraus einen kurzen Film im gewählten Tempo, zum Beispiel für eine Präsentation.',
     ],
   },
   remix: {

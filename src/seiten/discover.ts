@@ -8,6 +8,7 @@ import type { WerkVorschau } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
 import { flashbackQuelle, flashbackSpieler, hatFlashback } from '../werkzeuge/flashback';
+import { gemerktesTempo, tempoAnbinden, tempoKnoepfeHtml } from '../werkzeuge/flashback-tempo';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
@@ -162,7 +163,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
   if (eigen) el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(eigen, () => void werkSeite(el, p)));
 }
 
-/** Flashback für Beispielwerke: die Bausteine des Bildes erscheinen nacheinander. */
+/** Flashback für Beispielwerke: die Bausteine des Bildes erscheinen nacheinander, mit Tempo-Knöpfen. */
 async function svgFlashback(figur: HTMLElement, url: string): Promise<void> {
   const text = await (await fetch(url)).text();
   figur.innerHTML = text;
@@ -171,9 +172,21 @@ async function svgFlashback(figur: HTMLElement, url: string): Promise<void> {
   svg.removeAttribute('width');
   svg.removeAttribute('height');
   const teile = [...svg.children] as SVGElement[];
-  teile.forEach((t) => (t.style.opacity = '0'));
-  teile.forEach((t, i) => setTimeout(() => {
-    t.style.transition = 'opacity .25s';
-    t.style.opacity = '';
-  }, 250 + i * 280));
+  let tempo = gemerktesTempo();
+  let timer: number[] = [];
+  const abspielen = () => {
+    timer.forEach(clearTimeout);
+    teile.forEach((t) => { t.style.transition = 'none'; t.style.opacity = '0'; });
+    timer = teile.map((t, i) => window.setTimeout(() => {
+      t.style.transition = `opacity ${0.25 / tempo}s`;
+      t.style.opacity = '';
+    }, (250 + i * 280) / tempo));
+  };
+  const reihe = document.createElement('div');
+  reihe.className = 'knopf-reihe';
+  reihe.innerHTML = tempoKnoepfeHtml(tempo);
+  figur.append(reihe);
+  // Neues Tempo: noch einmal von vorne abspielen
+  tempoAnbinden(reihe, (wert) => { tempo = wert; abspielen(); });
+  abspielen();
 }

@@ -1,6 +1,6 @@
 // Flashback (Beta): der Zeitraffer. Läuft automatisch: Jedes Werkzeug merkt sich unterwegs,
 // wie das Werk entsteht (Zwischenstände oder Striche). Flashback spielt das ab.
-// Neu: Tempo wählen, mit dem Regler springen und als kleines Video speichern.
+// Tempo wählen (Zeitlupe 0,25× bis 4×, Andy 04.12.), anhalten, mit dem Regler springen und als kleines Video speichern.
 import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
@@ -13,6 +13,7 @@ import { herunterladen, szeneMalen, type StrichSzene } from './gemeinsam';
 import { werkzeugKopf } from './output';
 import { strichKopien, type Symmetrie } from './sticker/symmetrie';
 import { leer } from '../ui/leer';
+import { gemerktesTempo, schrittDauer, tempoAnbinden, tempoKnoepfeHtml } from './flashback-tempo';
 
 export interface FlashbackQuelle {
   breite: number;
@@ -81,40 +82,50 @@ export async function flashbackQuelle(w: Werk): Promise<FlashbackQuelle | null> 
   };
 }
 
-const TEMPI = [{ wert: 1, text: '1×' }, { wert: 2, text: '2×' }, { wert: 4, text: '4×' }];
-
-/** Der Abspieler: Leinwand, Regler, Tempo, Video. Gibt eine Aufräum-Funktion zurück. */
+/** Der Abspieler: Leinwand, Regler, Abspielen/Anhalten, Tempo, Video. Gibt eine Aufräum-Funktion zurück. */
 export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: string): () => void {
   const kannVideo = typeof MediaRecorder !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
+  let tempo = gemerktesTempo();
   el.innerHTML = `
     <canvas class="flashback" width="${q.breite}" height="${q.hoehe}" aria-label="Zeitraffer von ${esc(titel)}"></canvas>
     <input type="range" min="0" max="${q.schritte - 1}" value="0" aria-label="Zeitpunkt" class="flashback-regler">
     <div class="knopf-reihe">
-      <button class="knopf" data-play>⏵ Abspielen</button>
-      <span class="tempo" role="group" aria-label="Tempo">${TEMPI.map((t, i) => `<button class="chip" data-tempo="${t.wert}" aria-pressed="${i === 0}">${t.text}</button>`).join('')}</span>
-      ${kannVideo ? '<button class="knopf knopf-zweit" data-video>Als Video speichern</button>' : ''}
+      <button class="knopf" type="button" data-play>⏸ Anhalten</button>
+      ${tempoKnoepfeHtml(tempo)}
+      ${kannVideo ? '<button class="knopf knopf-zweit" type="button" data-video>Als Video speichern</button>' : ''}
     </div>`;
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
   const regler = el.querySelector<HTMLInputElement>('.flashback-regler')!;
-  let tempo = 1;
+  const play = el.querySelector<HTMLButtonElement>('[data-play]')!;
   let timer = 0;
-  const malen = (i: number) => { q.malen(ctx, i); regler.value = String(i); };
-  const abspielen = (ende?: () => void) => {
-    clearInterval(timer);
-    let i = 0;
-    const takt = Math.max(40, Math.min(400, 5000 / q.schritte)) / tempo;
-    timer = window.setInterval(() => {
-      malen(i);
-      if (++i >= q.schritte) { clearInterval(timer); ende?.(); }
-    }, takt);
+  let i = 0;
+  let laeuft = false;
+  let amEnde: (() => void) | undefined;
+  const malen = (n: number) => { i = n; q.malen(ctx, n); regler.value = String(n); };
+  const knopfZeigen = () => { play.textContent = laeuft ? '⏸ Anhalten' : '⏵ Abspielen'; };
+  const anhalten = () => { clearTimeout(timer); laeuft = false; knopfZeigen(); };
+  // Ein Schritt nach dem anderen. Jeder Schritt fragt das Tempo neu ab,
+  // so wirkt ein Tempo-Wechsel sofort, ohne dass der Flashback von vorne beginnt.
+  const weiter = () => {
+    if (i >= q.schritte - 1) { anhalten(); const e = amEnde; amEnde = undefined; e?.(); return; }
+    timer = window.setTimeout(() => { malen(i + 1); weiter(); }, schrittDauer(q.schritte, tempo));
   };
-  regler.addEventListener('input', () => { clearInterval(timer); malen(Number(regler.value)); });
-  el.querySelector('[data-play]')!.addEventListener('click', () => abspielen());
-  el.querySelectorAll<HTMLButtonElement>('[data-tempo]').forEach((b) => b.addEventListener('click', () => {
-    tempo = Number(b.dataset.tempo);
-    el.querySelectorAll('[data-tempo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  }));
+  /** Abspielen ab der aktuellen Stelle (am Ende: von vorne). */
+  const abspielen = (vonVorne = false, ende?: () => void) => {
+    clearTimeout(timer);
+    amEnde = ende;
+    if (vonVorne || i >= q.schritte - 1) malen(0);
+    laeuft = true;
+    knopfZeigen();
+    weiter();
+  };
+  regler.addEventListener('input', () => { anhalten(); malen(Number(regler.value)); });
+  play.addEventListener('click', () => (laeuft ? anhalten() : abspielen()));
+  tempoAnbinden(el, (wert) => {
+    tempo = wert;
+    if (laeuft) { clearTimeout(timer); weiter(); }
+  });
   el.querySelector('[data-video]')?.addEventListener('click', () => {
     const typ = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t));
     if (!typ) { meldung('Dein Browser kann leider kein Video speichern.'); return; }
@@ -129,11 +140,11 @@ export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: str
     };
     rec.start();
     meldung('Video wird aufgenommen …');
-    abspielen(() => setTimeout(() => rec.stop(), 600));
+    abspielen(true, () => setTimeout(() => rec.stop(), 600));
   });
   malen(0);
   abspielen();
-  return () => clearInterval(timer);
+  return () => clearTimeout(timer);
 }
 
 /** #/atelier/flashback/:id */
