@@ -96,27 +96,26 @@ export function installHinweisEinbauen(ziel: HTMLElement): void {
   ziel.prepend(box);
 }
 
+const AKTUALISIERT = 'abate.aktualisiert';
+
 /**
  * Service Worker starten (Offline) und Updates anbieten:
  * Gibt es eine neue Version, erscheint unten „Neue Version da · Neu laden“.
+ * Nach dem Tippen wird die neue Version aktiv, die Seite lädt neu und zeigt kurz „Aktualisiert“.
  */
 export function serviceWorkerStarten(): void {
   // Hinweis bei fehlender Verbindung (die App läuft mit dem Gespeicherten weiter)
   window.addEventListener('offline', () => meldung('Du bist offline. abate! läuft mit dem, was schon geladen ist.'));
   window.addEventListener('online', () => meldung('Wieder online.'));
+  aktualisiertBestaetigen();
   if (!('serviceWorker' in navigator)) return;
-  let neuGeladen = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (neuGeladen) return;
-    neuGeladen = true;
-    location.reload();
-  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => neuLaden());
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       const pruefen = (w: ServiceWorker | null) => {
         if (!w) return;
-        const fertig = () => { if (w.state === 'installed' && navigator.serviceWorker.controller) updateHinweis(w); };
+        const fertig = () => { if (w.state === 'installed' && navigator.serviceWorker.controller) updateHinweis(reg); };
         fertig();
         w.addEventListener('statechange', fertig);
       };
@@ -128,12 +127,45 @@ export function serviceWorkerStarten(): void {
   });
 }
 
-function updateHinweis(warten: ServiceWorker): void {
+/** Nach dem Neuladen einmal „Aktualisiert“ zeigen (Merker aus dem Klick auf „Neu laden“). */
+function aktualisiertBestaetigen(): void {
+  let war = false;
+  try {
+    war = sessionStorage.getItem(AKTUALISIERT) === '1';
+    sessionStorage.removeItem(AKTUALISIERT);
+  } catch { /* egal */ }
+  if (war) setTimeout(() => meldung('Aktualisiert. Du nutzt jetzt die neue Version von abate!'), 300);
+}
+
+let laedtNeu = false;
+/** Seite genau einmal neu laden. */
+function neuLaden(): void {
+  if (laedtNeu) return;
+  laedtNeu = true;
+  location.reload();
+}
+
+/**
+ * Der Hinweis merkt sich nicht einen bestimmten wartenden Service Worker, sondern fragt beim Tippen
+ * nach dem aktuellen. Früher: Kamen zwei Updates kurz hintereinander (z. B. zwei gemergte PRs),
+ * war der gemerkte schon veraltet, das Tippen bewirkte nichts und der Hinweis blieb stehen.
+ */
+export function updateHinweis(reg: ServiceWorkerRegistration): void {
   if (document.querySelector('.update-hinweis')) return;
   const el = document.createElement('div');
   el.className = 'update-hinweis';
   el.setAttribute('role', 'status');
   el.innerHTML = `<span>Neue Version von abate! ist da.</span><button class="knopf">Neu laden</button>`;
-  el.querySelector('button')!.addEventListener('click', () => warten.postMessage('neu-starten'));
+  const knopf = el.querySelector('button')!;
+  knopf.addEventListener('click', () => {
+    knopf.disabled = true;
+    knopf.textContent = 'Wird geladen …';
+    try { sessionStorage.setItem(AKTUALISIERT, '1'); } catch { /* egal */ }
+    const wartend = reg.waiting;
+    if (wartend) wartend.postMessage('neu-starten');
+    else neuLaden(); // schon aktiv (z. B. in einem anderen Tab übernommen): einfach neu laden
+    // Sicherheitsnetz: Meldet Safari den Wechsel nicht, laden wir nach 3 Sekunden trotzdem neu.
+    setTimeout(neuLaden, 3000);
+  });
   document.body.append(el);
 }
