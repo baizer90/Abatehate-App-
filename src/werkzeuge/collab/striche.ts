@@ -7,6 +7,8 @@ export interface Strich {
   farbe: string;
   dicke: number;
   punkte: Punkt[];
+  /** Skizzle: Symmetrie, mit der DIESER Strich gezeichnet wurde (fehlt bei älteren Werken). */
+  symmetrie?: 1 | 2 | 4 | 8;
 }
 
 /**

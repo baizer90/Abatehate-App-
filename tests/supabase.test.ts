@@ -131,6 +131,14 @@ describe('Supabase-Hilfen', () => {
     expect(istNichtErreichbar(new TypeError('Failed to fetch'))).toBe(true);
     expect(istNichtErreichbar({ code: 'PGRST205', message: '' })).toBe(true);
     expect(istNichtErreichbar({ code: '42501', message: 'permission denied' })).toBe(false);
+    // So meldet Safari eine abgelaufene Wartezeit (Atelier-Absturz, Andy 04.12.)
+    expect(istNichtErreichbar({ code: '', message: 'AbortError: Fetch is aborted' })).toBe(true);
+    expect(istNichtErreichbar({ code: '', message: 'TimeoutError: signal timed out' })).toBe(true);
+  });
+  it('zeigt bei Abbruch eine freundliche Meldung statt Code', () => {
+    const text = fehlerText({ code: '', message: 'AbortError: Fetch is aborted' });
+    expect(text).not.toContain('AbortError');
+    expect(text).toContain('noch einmal');
   });
   it('übersetzt Fehler ins Deutsche', () => {
     expect(fehlerText({ status: 429 })).toContain('zu viele');

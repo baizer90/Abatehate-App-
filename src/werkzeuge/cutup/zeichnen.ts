@@ -87,6 +87,9 @@ function pfad(ctx: CanvasRenderingContext2D, punkte: { x: number; y: number }[])
   ctx.closePath();
 }
 
+/** Dicke der Form „Linie“ in Collage-Pixeln. */
+const LINIE_DICKE = 14;
+
 function zeichneForm(ctx: CanvasRenderingContext2D, t: Teil): void {
   const { w, h } = t;
   const x = -w / 2;
@@ -151,6 +154,11 @@ function zeichneForm(ctx: CanvasRenderingContext2D, t: Teil): void {
       ctx.lineTo(x, y + h * 0.65);
       ctx.closePath();
       ctx.fill();
+      break;
+    case 'linie':
+      // Gerade Linie (Andy, 04.12.). Das Teil ist höher als der Strich, damit man es gut greifen kann.
+      // Drehen und Größe wie bei jeder Form mit zwei Fingern bzw. den Griffen.
+      ctx.fillRect(x, -LINIE_DICKE / 2, w, LINIE_DICKE);
       break;
     default:
       ctx.fillRect(x, y, w, h);

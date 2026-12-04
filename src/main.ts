@@ -7,6 +7,8 @@ import { serviceWorkerStarten } from './ui/webapp';
 import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
 import { daten } from './daten';
 import { nurBeispieldaten } from './daten/konfig';
+import { fehlerText } from './daten/supabase-hilfen';
+import { esc } from './ui/hilfen';
 import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
 import { discoverSeite, leuteFindenSeite, remixSeite, werkSeite } from './seiten/discover';
@@ -149,7 +151,12 @@ async function zeigen(): Promise<void> {
   try {
     aufraeumen = await route.seite(seiteEl, params);
   } catch (fehler) {
-    seiteEl.innerHTML = `<div class="seite"><h1>Hoppla</h1><p>${String((fehler as Error).message)}</p></div>`;
+    // Freundlich statt Fehlercode, und mit einem Weg zurück (Andy, 04.12.)
+    console.error(fehler);
+    seiteEl.innerHTML = `<div class="seite"><h1>Hoppla</h1><p>${esc(fehlerText(fehler))}</p>
+      <div class="knopf-reihe"><button type="button" class="knopf" data-nochmal>Noch einmal versuchen</button>
+      <a class="knopf knopf-zweit" href="#/">Zur Startseite</a></div></div>`;
+    seiteEl.querySelector('[data-nochmal]')!.addEventListener('click', () => void zeigen());
   }
   datenquelleZeigen();
   zaehlerAktualisieren().finally(datenquelleZeigen);

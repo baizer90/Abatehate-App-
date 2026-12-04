@@ -9,7 +9,7 @@ import type { Strich } from '../collab/striche';
 import { forumAbgeben, forumZiel } from '../forumziel';
 import { stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
-import { symmetrisch, type Symmetrie } from './symmetrie';
+import { strichKopien, type Symmetrie } from './symmetrie';
 
 const GROESSE = 512;
 const SYMMETRIEN: { wert: Symmetrie; text: string }[] = [
@@ -43,7 +43,8 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
   const mitte = { x: GROESSE / 2, y: GROESSE / 2 };
-  const kopien = (s: Strich) => symmetrisch(s.punkte, sz.symmetrie ?? 1, mitte).map((punkte) => ({ ...s, punkte }));
+  // Jeder Strich merkt sich seine Symmetrie: Wechseln ändert nur die nächsten Striche (Andy, 04.12.)
+  const kopien = (s: Strich) => strichKopien(s, sz.symmetrie ?? 1, mitte);
 
   const zeichnen = (entwurf?: Strich, hilfslinien = true) => {
     szeneMalen(ctx, entwurf ? { ...sz, striche: [...sz.striche, entwurf] } : sz, undefined, undefined, kopien);
@@ -65,7 +66,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
 
   stiftLeisteAktivieren(el, (f) => (farbe = f), (d) => (dicke = d));
   stiftAnbinden(cv, {
-    neu: (p) => ({ von: 'ich', farbe, dicke, punkte: [p] }),
+    neu: (p) => ({ von: 'ich', farbe, dicke, punkte: [p], symmetrie: sz.symmetrie ?? 1 }),
     zeigen: (s) => zeichnen(s),
     // Neuer Strich: Wiederholen-Stapel leeren (wie in jedem Malprogramm)
     fertig: (s) => { sz.striche.push(s); verlauf.merke(JSON.stringify(sz.striche)); zeichnen(); },

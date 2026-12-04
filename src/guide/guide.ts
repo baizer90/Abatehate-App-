@@ -84,7 +84,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   cutup: {
     titel: 'CutUp',
     text: [
-      'Füge Fotos, Text und Formen hinzu.',
+      'Füge Fotos, Text und Formen hinzu (z. B. Kreis, Pfeil, Linie).',
+      '„Papierfarbe“ färbt nur das Papier deiner Collage, nicht die App. Der graue Rand drumherum ist dein Tisch.',
       'Tippe ein Teil an, um es auszuwählen. Ziehen verschiebt es, das rote Quadrat an der Ecke dreht und vergrößert. Mit zwei Fingern geht beides auch.',
       'Ausschneiden: Teil auswählen, dann „Schneiden“ und mit dem Finger eine Linie ziehen. Das Original bleibt erhalten, du kannst jederzeit neu schneiden.',
       'Deine Arbeit wird auf dem Gerät zwischengespeichert. Am Ende tippst du auf „Fertig“ zum Speichern oder Teilen.',
@@ -252,7 +253,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Skizzle ist der einfachste Anfang: Du brauchst kein Foto und keine Vorlage. Zeichne dein eigenes Zeichen, daraus wird dein Sticker.',
       '„Zurück“ (unten links) nimmt den letzten Strich zurück, „Vor“ holt ihn wieder.',
-      'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop.',
+      'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop. Du kannst jederzeit wechseln und am selben Sticker weiterzeichnen: Was schon da ist, bleibt, wie es ist.',
       '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',
     ],

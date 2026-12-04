@@ -11,7 +11,7 @@ import type { Collage } from './cutup/modell';
 import { ladeBilder, zeichneCollage } from './cutup/zeichnen';
 import { herunterladen, szeneMalen, type StrichSzene } from './gemeinsam';
 import { werkzeugKopf } from './output';
-import { symmetrisch, type Symmetrie } from './sticker/symmetrie';
+import { strichKopien, type Symmetrie } from './sticker/symmetrie';
 import { leer } from '../ui/leer';
 
 export interface FlashbackQuelle {
@@ -72,9 +72,8 @@ export async function flashbackQuelle(w: Werk): Promise<FlashbackQuelle | null> 
   const hoehe = d.hoehe ?? 900;
   const szene: StrichSzene = { breite, hoehe, hintergrund: d.symmetrie ? undefined : '#ffffff', basis, striche: d.striche, rand: d.rand };
   const mitte = { x: breite / 2, y: hoehe / 2 };
-  const kopien = d.symmetrie && d.symmetrie > 1
-    ? (s: Strich) => symmetrisch(s.punkte, d.symmetrie!, mitte).map((punkte) => ({ ...s, punkte }))
-    : undefined;
+  // Skizzle: jeder Strich mit seiner eigenen Symmetrie (ältere Sticker: die des ganzen Stickers)
+  const kopien = d.symmetrie ? (s: Strich) => strichKopien(s, d.symmetrie!, mitte) : undefined;
   const schritte = [{ strich: 0, punkte: 0 }, ...teilschritte(d.striche)];
   return {
     breite, hoehe, schritte: schritte.length,
