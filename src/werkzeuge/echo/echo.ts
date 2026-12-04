@@ -113,6 +113,7 @@ export function echoSeite(el: HTMLElement): void {
       inhalt: { echo, art: art as Art | string },
       download: { url: karte, name: 'echo.jpg', text: 'Als Karte herunterladen' },
       teilen: [{ ziel: 'forum', text: 'Im Forum teilen' }],
+      stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
       hinweis: 'Gespeichert und geteilt wird nur dein Echo, nicht der Originalsatz.',
     });
   });

@@ -256,6 +256,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop. Du kannst jederzeit wechseln und am selben Sticker weiterzeichnen: Was schon da ist, bleibt, wie es ist.',
       '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',
+      'Beim Speichern wählst du, wer deinen Sticker sehen darf: Nur für mich, Zeigen (Galerie) oder Zum Weitermachen frei, für alle oder nur Verbundene. Ändern kannst du das jederzeit im Atelier oder in der Galerie.',
     ],
   },
   bald: {

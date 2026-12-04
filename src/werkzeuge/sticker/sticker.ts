@@ -96,6 +96,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       inhalt: { striche: sz.striche, breite: GROESSE, hoehe: GROESSE, symmetrie: sz.symmetrie, rand: sz.rand },
       download: { url: bild, name: 'sticker.png', text: 'Als Bild herunterladen' },
       teilen: [],
+      stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
       vorschauHtml: `<img class="output-vorschau sticker-vorschau" src="${bild}" alt="Dein Sticker">`,
       hinweis: 'Deine Sticker aus Skizzle liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
     });

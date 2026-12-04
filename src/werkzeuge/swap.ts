@@ -107,6 +107,7 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
       inhalt: { situation, ich, andere, jetzt, audio },
       download: { url: karte, name: 'swap.jpg', text: 'Als Karte herunterladen' },
       teilen: [{ ziel: 'forum', text: 'Im Forum teilen' }],
+      stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
     });
   });
 
