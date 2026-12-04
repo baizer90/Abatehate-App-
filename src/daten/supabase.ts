@@ -36,6 +36,13 @@ const WUNSCH_ANFRAGEN = 'abate.anfragen-wunsch';
 const istUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 /** Nach so vielen Millisekunden ohne Antwort gilt Supabase als nicht erreichbar. */
 const WARTEZEIT = 10_000;
+/**
+ * Länger warten, wenn ein einzelnes Werk mit allen Fotos geladen oder gespeichert wird
+ * (z. B. Stencla: das Foto kann mehrere MB groß sein, am Handy dauert das).
+ */
+const WARTEZEIT_GROSS = 60_000;
+/** Spalten für die Werk-LISTE: alles außer den großen Fotos (bilder). Die holt daten.werk(id). */
+const WERK_LISTE = 'id, titel, werkzeug, daten, verlauf, vorschau, satz_id, eltern_id, erstellt, geaendert, freigaben(ziel, status)';
 /** Nach einem Ausfall wird es nach einer Minute wieder versucht. */
 const NEUER_VERSUCH = 60_000;
 /** Zuletzt geladenes Profil (uid + Pseudonym), damit ein Netz-Aussetzer nicht abmeldet. */
@@ -330,7 +337,9 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return this.mit(async (db) => {
       const uid = await this.uid(db);
       if (!uid) return lokal;
-      const zeilen = pruef(await db.from('werke').select('*, freigaben(ziel, status)').eq('eigentuemer', uid)) as WerkZeile[];
+      // Ohne die großen Fotos: sonst lädt das Atelier alle Fotos auf einmal und bricht nach
+      // 10 Sekunden ab („AbortError: Fetch is aborted“, Andy 04.12.).
+      const zeilen = pruef(await db.from('werke').select(WERK_LISTE).eq('eigentuemer', uid)) as unknown as WerkZeile[];
       const online = zeilen.map(zuWerk);
       const ids = new Set(online.map((w) => w.id));
       return [...online, ...lokal.filter((w) => !ids.has(w.id))].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
@@ -341,7 +350,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return this.mit(async (db) => {
       const uid = await this.uid(db);
       if (uid) {
-        const zeile = pruef(await db.from('werke').select('*, freigaben(ziel, status)').eq('id', id).eq('eigentuemer', uid).maybeSingle()) as WerkZeile | null;
+        const zeile = pruef(await db.from('werke').select('*, freigaben(ziel, status)').eq('id', id).eq('eigentuemer', uid)
+          .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)).maybeSingle()) as WerkZeile | null;
         if (zeile) return zuWerk(zeile);
       }
       return super.werk(id);
@@ -357,8 +367,9 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         titel: werk.titel.slice(0, 120), werkzeug: werk.werkzeug, daten: werk.daten ?? null, bilder: werk.bilder ?? {},
         verlauf: werk.verlauf ?? [], vorschau: werk.vorschau || null, satz_id: werk.satzId ?? null, eltern_id: werk.elternId ?? null, geaendert,
       };
-      const geaendertZeilen = pruef(await db.from('werke').update(felder).eq('id', werk.id).eq('eigentuemer', uid).select('id')) as { id: string }[];
-      if (!geaendertZeilen.length) pruef(await db.from('werke').insert({ id: werk.id, ...felder }).select('id'));
+      const geaendertZeilen = pruef(await db.from('werke').update(felder).eq('id', werk.id).eq('eigentuemer', uid).select('id')
+        .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS))) as { id: string }[];
+      if (!geaendertZeilen.length) pruef(await db.from('werke').insert({ id: werk.id, ...felder }).select('id').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)));
       await super.werkLoeschen(werk.id); // liegt jetzt sicher in der Datenbank
       return { ...werk, geaendert };
     }, () => super.werkSpeichern(werk));

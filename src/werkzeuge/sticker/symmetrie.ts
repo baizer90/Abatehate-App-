@@ -1,6 +1,6 @@
 // Symmetrie für Sticker: Ein Strich wird gespiegelt und gedreht wie in einem Kaleidoskop.
 // So entstehen auch ohne Übung schöne Zeichen. Reine Rechnung, damit sie getestet werden kann.
-import type { Punkt } from '../collab/striche';
+import type { Punkt, Strich } from '../collab/striche';
 
 /** 1 = aus, 2 = gespiegelt, 4 = vierfach, 8 = Kaleidoskop. */
 export type Symmetrie = 1 | 2 | 4 | 8;
@@ -27,4 +27,13 @@ export function symmetrisch(punkte: Punkt[], n: Symmetrie, mitte: Punkt): Punkt[
     aus.push(punkte.map(dreh), punkte.map((p) => dreh(spiegel(p))));
   }
   return aus;
+}
+
+/**
+ * Alle Kopien eines ganzen Strichs. Jeder Strich behält die Symmetrie, mit der er gezeichnet wurde
+ * (Andy, 04.12.): Erst 4-fach, dann Spiegel, dann frei, alles im selben Sticker, ohne zu speichern.
+ * Ältere Werke kennen das noch nicht, dort gilt die Symmetrie des ganzen Stickers ("standard").
+ */
+export function strichKopien(s: Strich, standard: Symmetrie, mitte: Punkt): Strich[] {
+  return symmetrisch(s.punkte, s.symmetrie ?? standard, mitte).map((punkte) => ({ ...s, punkte }));
 }

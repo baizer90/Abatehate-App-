@@ -4,7 +4,7 @@
 
 export interface Punkt { x: number; y: number }
 
-export type FormArt = 'rechteck' | 'kreis' | 'riss' | 'klebeband' | 'schublade' | 'pfeil';
+export type FormArt = 'rechteck' | 'kreis' | 'riss' | 'klebeband' | 'schublade' | 'pfeil' | 'linie';
 
 export interface Teil {
   id: string;

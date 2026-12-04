@@ -330,6 +330,9 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .wz-kopf .knopf { min-height: 38px; padding: 6px 16px; margin-left: 6px; }
 .wz-aufgabe { margin: 0; padding: 8px 16px; background: #fff0f0; border-left: var(--akzent-linie) solid var(--rot); font-weight: 500; }
 .wz-flaeche { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; background: var(--flaeche); }
+/* CutUp: rundum ein sichtbarer Tisch-Rand, damit farbiges Papier nicht wie die ganze App aussieht (Andy, 04.12.) */
+.wz-flaeche.cutup-tisch { padding: clamp(20px, 5vmin, 48px); grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.papier-farbe { display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid var(--schwarz); vertical-align: middle; }
 .wz-flaeche canvas {
   max-width: 100%; max-height: 100%; width: auto; height: auto; touch-action: none;
   background: var(--weiss); box-shadow: 0 2px 16px rgba(0, 0, 0, 0.15);

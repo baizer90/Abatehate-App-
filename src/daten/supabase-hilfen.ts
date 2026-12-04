@@ -38,8 +38,14 @@ export function istNichtErreichbar(fehler: unknown): boolean {
   if (f.name === 'TypeError' || f.name === 'AbortError' || f.name === 'TimeoutError' || f.name === 'AuthRetryableFetchError') return true;
   if (f.code && NICHT_BEREIT.has(f.code)) return true;
   if (typeof f.status === 'number' && (f.status === 0 || f.status >= 500)) return true;
-  return /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(f.message ?? '');
+  return NETZ_FEHLER.test(f.message ?? '');
 }
+
+/**
+ * Meldungen, die „Netz weg oder zu langsam“ bedeuten. Supabase verpackt solche Fehler als Text,
+ * z. B. „AbortError: Fetch is aborted“ (Safari, wenn die Wartezeit abgelaufen ist).
+ */
+const NETZ_FEHLER = /failed to fetch|networkerror|load failed|network request failed|fetch failed|abort|timeout|timed out/i;
 
 /** Verständliche deutsche Meldung zu einem Fehler. */
 export function fehlerText(fehler: unknown): string {
@@ -55,6 +61,9 @@ export function fehlerText(fehler: unknown): string {
     case '23503': return 'Das gehört zu etwas, das es nicht mehr gibt.';
     case '42501': return 'Das darfst du hier nicht. Bist du angemeldet?';
     case 'PGRST116': return 'Nicht gefunden.';
+  }
+  if (f.message && NETZ_FEHLER.test(f.message)) {
+    return 'Die Verbindung ist gerade zu langsam oder weg. Bitte versuch es gleich noch einmal.';
   }
   if (fehler instanceof Error && !(fehler instanceof SupabaseFehler)) return fehler.message;
   return `Das hat nicht geklappt${f.message ? ` (${f.message})` : ''}.`;

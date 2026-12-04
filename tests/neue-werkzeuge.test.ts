@@ -3,7 +3,7 @@ import { echoVorschlaege, genauer, markieren } from '../src/werkzeuge/echo/regel
 import { baum, familie, vorfahren, wurzeln } from '../src/werkzeuge/roots/baum';
 import { detailSchwelle, flaechen, rasterMasse, schwarzWeiss, umriss, zellName } from '../src/werkzeuge/rastara/raster';
 import { WERKZEUGE } from '../src/werkzeuge/register';
-import { symmetrisch } from '../src/werkzeuge/sticker/symmetrie';
+import { strichKopien, symmetrisch } from '../src/werkzeuge/sticker/symmetrie';
 
 describe('Echo: Satz entschärfen', () => {
   it('markiert Verallgemeinerungen, Verstärker und Abwertungen', () => {
@@ -80,6 +80,15 @@ describe('Rastara: Raster', () => {
 describe('Sticker: Symmetrie', () => {
   const strich = [{ x: 300, y: 100 }, { x: 350, y: 150 }];
   const mitte = { x: 256, y: 256 };
+
+  it('jeder Strich behält seine eigene Symmetrie (Funktion wechseln ohne Speichern)', () => {
+    const vier = { von: 'ich' as const, farbe: '#000', dicke: 4, punkte: strich, symmetrie: 4 as const };
+    const spiegel = { ...vier, symmetrie: 2 as const };
+    const alt = { von: 'ich' as const, farbe: '#000', dicke: 4, punkte: strich };
+    expect(strichKopien(vier, 2, mitte).length).toBe(4);
+    expect(strichKopien(spiegel, 8, mitte).length).toBe(2);
+    expect(strichKopien(alt, 8, mitte).length).toBe(8); // ältere Sticker: Symmetrie des ganzen Stickers
+  });
 
   it('liefert die richtige Zahl an Kopien', () => {
     expect(symmetrisch(strich, 1, mitte).length).toBe(1);

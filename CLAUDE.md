@@ -44,6 +44,8 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - „Profil gestalten“: überall schlank weiß mit rotem Stift ✎, in einer Reihe mit „Ansehen als“ (Andy 03.12.).
 - „Profil gestalten“ beginnt mit „Dein Name“: Pseudonym ändern (`pseudonymAendern`, Andy 03.12.).
 - **Verbunden** (Andy 03.12., früher „Kontakte“; technisch heißen Tabelle/Sichtbarkeit weiter `kontakte`): Anfrage an jede angemeldete Person (roter Knopf „Verbinden“ am fremden Profil), optional mit Satz oder Skizzle-Sticker. **Keine Zahlen**, Ablehnen still, Blockieren/Melden mit einem Tipp, unter 16 „Anfragen annehmen“ am Anfang aus (Alter wird nicht gespeichert). Verbundene: Nachrichten und Match-Einladung. Stufe „Zum Weitermachen frei“ wahlweise „Nur Verbundene“ (Stufe `frei-verbunden`, Ziel `remix-verbunden`). Code: `src/daten/verbunden.ts`, `src/ui/verbunden.ts`, Migration Teil 12.
+- Skizzle: Jeder Strich merkt sich seine Symmetrie (`symmetrie` am Strich, `strichKopien`), Wechseln gilt nur für die nächsten Striche (Andy 04.12.).
+- CutUp: Knopf „Papierfarbe“ (färbt nur das Papier), sichtbarer Tisch-Rand um das Papier (`.cutup-tisch`); Form „Linie“ (Andy 04.12.).
 - Höchstens zwei Ebenen, wenige Knöpfe, einfach und intuitiv.
 
 ## Regeln (fest)
@@ -61,5 +63,6 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Datenbank-Änderungen nur als NEUE Datei in `supabase/migrations/` (wiederholbar: `if not exists`, `drop policy if exists`), dann `npm run supabase:sql` (erzeugt `supabase/einrichten.sql`). Jede Tabelle: RLS an, Rechte ausdrücklich per `grant` (automatische Rechte sind im Projekt aus). Hilfsfunktionen ins Schema `privat`. Andy führt SQL selbst im SQL Editor aus (iPad, keine Kommandozeile) → Anleitung in `supabase/ANLEITUNG.md` pflegen.
 - Neues Werkzeug: Status in `src/werkzeuge/register.ts`, Route in `src/main.ts`, Hilfetext in `src/guide/guide.ts`.
 - Stencla wird nicht nachgebaut, sondern per iframe eingebettet (src/werkzeuge/stencla.ts, eigenes Repo baizer90/templenator). Später als Modul. Speichern im Atelier über postMessage (Andy 03.12.): Knopf „Speichern“ oben holt den Stand (Foto in `bilder.foto`, Regler in `daten`), Atelier öffnet `#/werkzeug/stencla?werk=<id>` und schickt den Stand zurück. Gegenstück: `src/app-bruecke.ts` im Templenator (erlaubte Adressen dort pflegen, z. B. app.abatehate.art). Zum Testen `VITE_STENCLA_URL=http://localhost:5174/`.
+- Werk-Listen (`meineWerke`) laden in Supabase KEINE großen Fotos (`bilder`), nur `daten.werk(id)` holt alles (mit 60 s Wartezeit). Sonst bricht das Atelier ab („AbortError“, 04.12.). Fehler nie als Code zeigen: `fehlerText()`.
 - Vor jedem PR: `npm test` und `npm run build` müssen durchlaufen.
 - Lizenz GPL-3.0-or-later.

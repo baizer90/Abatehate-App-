@@ -110,7 +110,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         <button class="knopf" data-aktion="fertig">Fertig</button>
       </div>
       ${meta.aufgabe ? `<p class="wz-aufgabe">${esc(meta.aufgabe)}</p>` : ''}
-      <div class="wz-flaeche"><canvas aria-label="Zeichenfläche der Collage"></canvas></div>
+      <div class="wz-flaeche cutup-tisch"><canvas aria-label="Zeichenfläche der Collage"></canvas></div>
       <p class="wz-hinweis" hidden>Zieh mit dem Finger eine Linie um den Teil, den du behalten willst.</p>
       <div class="wz-leiste" role="toolbar" aria-label="Werkzeuge"></div>
       <input type="file" accept="image/*" hidden data-foto>
@@ -201,7 +201,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     } else if (!t) {
       leiste.innerHTML = [
         k('foto', '▣', 'Foto'), k('text', 'T', 'Text'), k('form', '◆', 'Form'),
-        k('hintergrund', '▢', 'Hintergrund'),
+        // Färbt nur das Papier der Collage, nicht die App. Das Kästchen zeigt die aktuelle Papierfarbe (Andy, 04.12.).
+        `<button class="wz-knopf" data-aktion="hintergrund"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papierfarbe</button>`,
       ].join('');
     } else {
       leiste.innerHTML = [
@@ -379,7 +380,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       case 'text': textBearbeiten(); break;
       case 'text-aendern': if (t) textBearbeiten(t); break;
       case 'form': formWaehlen(); break;
-      case 'hintergrund': farbeWaehlen('Hintergrund', (f) => { collage.hintergrund = f; geaendert(); }); break;
+      case 'hintergrund': farbeWaehlen('Papierfarbe der Collage', (f) => { collage.hintergrund = f; geaendert(); }, collage.hintergrund); break;
       case 'farbe': if (t) farbeWaehlen('Farbe', (f) => { t.farbe = f; geaendert(); }); break;
       case 'schneiden':
         modus = 'schneiden';
@@ -527,6 +528,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       { art: 'klebeband', name: 'Klebeband', w: 320, h: 70 },
       { art: 'schublade', name: 'Schublade', w: 420, h: 220 },
       { art: 'pfeil', name: 'Pfeil', w: 360, h: 180 },
+      { art: 'linie', name: 'Linie', w: 500, h: 48 },
     ];
     let farbe = '#ff3333';
     sheet('Form hinzufügen', `
@@ -548,8 +550,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     });
   }
 
-  function farbeWaehlen(titel: string, fertig: (f: string) => void) {
-    sheet(titel, farbFelder(''), (s, schliessen) => farbFelderAktivieren(s, (f) => { schliessen(); fertig(f); }));
+  function farbeWaehlen(titel: string, fertig: (f: string) => void, aktiv = '') {
+    sheet(titel, farbFelder(aktiv), (s, schliessen) => farbFelderAktivieren(s, (f) => { schliessen(); fertig(f); }));
   }
 
   function zuschnittWaehlen(t: Teil) {
