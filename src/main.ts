@@ -122,6 +122,9 @@ app.innerHTML = `
 const seiteEl = document.getElementById('seite')!;
 let aufraeumen: (() => void) | void;
 let hilfeSchluessel = 'start';
+/** Zählt die Seitenwechsel. So weiß ein alter Seitenaufbau, dass inzwischen eine neue Seite dran ist. */
+let runde = 0;
+const LADEN = `<div class="seite laedt-gerade" role="status"><p>Einen Moment …</p><span class="lade-balken" aria-hidden="true"></span></div>`;
 
 document.querySelector('.hilfe-knopf')!.addEventListener('click', () => hilfeZeigen(hilfeSchluessel));
 // Kleines „?“ im Kopf jedes Werkzeugs (werkzeugKopf in src/werkzeuge/output.ts)
@@ -145,19 +148,39 @@ async function zeigen(): Promise<void> {
     else a.removeAttribute('aria-current');
   });
 
-  seiteEl.innerHTML = '';
+  // Jede Seite bekommt ihre eigene Hülle. Wechselt man schnell weiter, schreibt eine langsame alte Seite
+  // nur noch in ihre alte (nicht mehr sichtbare) Hülle und überdeckt nicht die neue Seite.
+  const huelle = document.createElement('div');
+  huelle.className = 'seiten-huelle';
+  seiteEl.replaceChildren(huelle);
   window.scrollTo(0, 0);
   datenquelleZeigen();
+  const dieseRunde = ++runde;
+  // Braucht die Seite etwas länger (Daten aus dem Netz), zeigen wir „Einen Moment …“ statt einer leeren Fläche.
+  const warten = setTimeout(() => {
+    if (!huelle.childElementCount) huelle.innerHTML = LADEN;
+  }, 250);
   try {
-    aufraeumen = await route.seite(seiteEl, params);
+    const ergebnis = await route.seite(huelle, params);
+    if (dieseRunde !== runde) {
+      // Inzwischen ist eine andere Seite dran: diese gleich wieder aufräumen.
+      if (typeof ergebnis === 'function') ergebnis();
+      return;
+    }
+    aufraeumen = ergebnis;
   } catch (fehler) {
-    // Freundlich statt Fehlercode, und mit einem Weg zurück (Andy, 04.12.)
     console.error(fehler);
-    seiteEl.innerHTML = `<div class="seite"><h1>Hoppla</h1><p>${esc(fehlerText(fehler))}</p>
+    if (dieseRunde !== runde) return;
+    // Freundlich statt Fehlercode, und mit einem Weg zurück (Andy, 04.12.)
+    huelle.innerHTML = `<div class="seite"><h1>Hoppla</h1><p>${esc(fehlerText(fehler))}</p>
       <div class="knopf-reihe"><button type="button" class="knopf" data-nochmal>Noch einmal versuchen</button>
       <a class="knopf knopf-zweit" href="#/">Zur Startseite</a></div></div>`;
-    seiteEl.querySelector('[data-nochmal]')!.addEventListener('click', () => void zeigen());
+    huelle.querySelector('[data-nochmal]')!.addEventListener('click', () => void zeigen());
+  } finally {
+    clearTimeout(warten);
   }
+  // Hat die Seite nichts gezeichnet, soll „Einen Moment …“ nicht stehen bleiben.
+  if (huelle.firstElementChild?.classList.contains('laedt-gerade')) huelle.innerHTML = '';
   datenquelleZeigen();
   zaehlerAktualisieren().finally(datenquelleZeigen);
 }

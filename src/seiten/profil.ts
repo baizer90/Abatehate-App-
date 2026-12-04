@@ -28,10 +28,16 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
   const zeigen = async (): Promise<void> => {
     const [a, nachrichten, einladungen, team, anfragen] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen(), daten.istTeam(), daten.anfragen()]);
     if (!a) return anmeldung(el);
-    // Nur fürs Moderationsteam: Kachel „Moderation“ mit der Zahl der offenen Einträge
-    const offen = team ? (await daten.moderationListe().catch(() => [])).length : null;
-    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length, offen, anfragen.length) };
+    // Nur fürs Moderationsteam: Kachel „Moderation“ mit der Zahl der offenen Einträge.
+    // Die Liste ist groß (mit Bildern). Darum zeigt sich das Profil sofort, die Zahl kommt danach.
+    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length, team ? 0 : null, anfragen.length) };
     el.innerHTML = `<div class="seite profil-seite">${profilHtml(fuerBetrachter(a, als), o)}</div>`;
+    if (team) {
+      void daten.moderationListe().then((liste) => {
+        const kachel = el.querySelector('.nur-du-kachel[href="#/profil/moderation"]');
+        if (kachel && liste.length && !kachel.querySelector('.zaehler')) kachel.insertAdjacentHTML('beforeend', neuZaehler(liste.length));
+      }, () => undefined);
+    }
     profilAktivieren(el, a, o, {
       neu: zeigen,
       als: (b) => { als = b; umhaengen = false; zeigen(); },
@@ -41,9 +47,12 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
   await zeigen();
 }
 
+/** Zähler „neu“ in Andys Handschrift-Ziffern */
+const neuZaehler = (n: number) => `<b class="zaehler" role="img" aria-label="${n} neu">${ziffern(n)}</b>`;
+
 /** Nur für dich: Nachrichten, Einladungen, Verbunden, Gruppen, Einstellungen. Neues zeigt der Zähler (Handschrift-Ziffern). */
 function nurFuerDichHtml(nachrichten: number, einladungen: number, moderation: number | null = null, anfragen = 0): string {
-  const neu = (n: number) => (n ? `<b class="zaehler" role="img" aria-label="${n} neu">${ziffern(n)}</b>` : '');
+  const neu = (n: number) => (n ? neuZaehler(n) : '');
   const k = (ziel: string, name: string, n = 0) => `<a class="nur-du-kachel" href="#/profil/${ziel}"><span>${name}</span>${neu(n)}</a>`;
   return `
     <nav class="nur-du" aria-label="Nur für dich">

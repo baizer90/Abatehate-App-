@@ -83,11 +83,12 @@ async function bildPruefen(record: Record<string, unknown>): Promise<Response> {
   const { data: jetzt } = await db.from('freigaben').select('id, werk_id, ziel, status, ampel, ampel_gruende, transkript').eq('id', record.id).maybeSingle();
   if (!jetzt || jetzt.status !== 'in-pruefung') return new Response('schon entschieden');
   record = jetzt;
-  const { data: werk } = await db.from('werke').select('titel, werkzeug, vorschau, daten').eq('id', record.werk_id).maybeSingle();
+  // Großes Bild prüfen, wenn es eins gibt (Teil 13: „vorschau“ ist dann nur das kleine für Listen)
+  const { data: werk } = await db.from('werke').select('titel, werkzeug, vorschau, vorschau_gross, daten').eq('id', record.werk_id).maybeSingle();
   if (werk?.daten?.audio) return stimmePruefen(db, record, werk); // ShoutOut: Abschrift statt Bild
   const ki = bildAnbieter();
   if (ki.name === 'aus') return new Response('aus');
-  const inhalt = base64AusDataUrl(werk?.vorschau);
+  const inhalt = base64AusDataUrl(werk?.vorschau_gross ?? werk?.vorschau);
   if (!werk || !inhalt) return new Response('Mensch prüft (kein Bild)');
   const { data: einst } = await db.from('moderation_einstellungen').select('bilder_auto').eq('id', 1).maybeSingle();
   // Forum-Anhang: zählt nur zusammen mit dem Beitrag (Text muss auch grün sein)

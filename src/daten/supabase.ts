@@ -16,9 +16,10 @@ import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
 import { stufenWechsel, type Stufe } from './stufen';
 import { verbindungsTextPruefen, NACHRICHT_MAX } from './verbunden';
+import { istGrosseVorschau, vorschauVerkleinern } from './vorschau-klein';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
-  ANMELDE_HINWEIS, anmeldeFehlerText, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  ANMELDE_HINWEIS, anmeldeFehlerText, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
@@ -41,8 +42,21 @@ const WARTEZEIT = 10_000;
  * (z. B. Stencla: das Foto kann mehrere MB groß sein, am Handy dauert das).
  */
 const WARTEZEIT_GROSS = 60_000;
-/** Spalten für die Werk-LISTE: alles außer den großen Fotos (bilder). Die holt daten.werk(id). */
-const WERK_LISTE = 'id, titel, werkzeug, daten, verlauf, vorschau, satz_id, eltern_id, erstellt, geaendert, freigaben(ziel, status)';
+/**
+ * Spalten für die Werk-LISTE: nur, was Atelier & Co. für die Kacheln brauchen.
+ * Ohne die großen Fotos (bilder), ohne den langen Verlauf (nur den 2. Zwischenstand als Merker
+ * „hat einen Zeitraffer“) und ohne großes Vorschaubild. Alles zusammen holt daten.werk(id).
+ */
+const WERK_LISTE = 'id, titel, werkzeug, daten, verlauf_2:verlauf->>1, vorschau, satz_id, eltern_id, erstellt, geaendert, freigaben(ziel, status)';
+/** Klänge: In „daten“ steckt die ganze Tonaufnahme (oft über 0,5 MB). Für die Liste ohne „daten“. */
+const KLANG_WERKZEUGE = ['shoutout', 'soundmixer'];
+const KLANG_LISTE = 'id, titel, werkzeug, vorschau, satz_id, eltern_id, erstellt, geaendert, freigaben(ziel, status)';
+/**
+ * Kurzer Zwischenspeicher: Wer zwischen den Reitern hin und her wechselt, bekommt Listen,
+ * die er vor Kurzem schon geladen hat, sofort (statt jedes Mal neu aus Frankfurt).
+ * Sobald man etwas speichert, löscht oder sich anmeldet, wird alles vergessen.
+ */
+const MERK_DAUER = 30_000;
 /** Nach einem Ausfall wird es nach einer Minute wieder versucht. */
 const NEUER_VERSUCH = 60_000;
 /** Zuletzt geladenes Profil (uid + Pseudonym), damit ein Netz-Aussetzer nicht abmeldet. */
@@ -86,9 +100,48 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   /** Warum Supabase zuletzt als „nicht erreichbar“ galt (kurz, für die Fußzeile und Fehlermeldungen). */
   private ausfallGrund = '';
   private profilMerker?: { uid: string; profil: Profil };
+  /** Zwischenspeicher für Listen (siehe MERK_DAUER) */
+  private merker = new Map<string, { bis: number; wert: Promise<unknown> }>();
+  /** Kennt die Datenbank die Spalte vorschau_gross schon (Teil 13)? Bis das SQL läuft: nein. */
+  private ohneGrossSpalte = false;
+  /** Läuft das Verkleinern alter Vorschaubilder schon? (nur einmal gleichzeitig) */
+  private verkleinertGerade = false;
+  private readonly merkDauer: number;
 
-  constructor(readonly url: string, readonly schluessel: string, speicher: Storage, private fabrik?: ClientFabrik, uhr: () => number = Date.now) {
+  constructor(readonly url: string, readonly schluessel: string, speicher: Storage, private fabrik?: ClientFabrik, uhr: () => number = Date.now, merkDauer?: number) {
     super(speicher, uhr);
+    // Mit nachgebautem Client (Tests) ohne Zwischenspeicher, außer ein Test will ihn ausdrücklich.
+    this.merkDauer = merkDauer ?? (fabrik ? 0 : MERK_DAUER);
+  }
+
+  // ---------- Zwischenspeicher ----------
+  /**
+   * Liefert das gemerkte Ergebnis, wenn es jünger als MERK_DAUER ist. Sonst neu laden.
+   * Laufen zwei gleiche Abfragen gleichzeitig (z. B. Zähler und Seite), wird nur einmal geladen.
+   */
+  private gemerkt<T>(schluessel: string, holen: () => Promise<T>): Promise<T> {
+    if (this.merkDauer <= 0) return holen();
+    const jetzt = this.uhr();
+    const alt = this.merker.get(schluessel);
+    if (alt && alt.bis > jetzt) return alt.wert as Promise<T>;
+    const wert = holen();
+    const eintrag = { bis: jetzt + this.merkDauer, wert };
+    this.merker.set(schluessel, eintrag);
+    const weg = () => { if (this.merker.get(schluessel) === eintrag) this.merker.delete(schluessel); };
+    // Ersatz-Beispieldaten (Supabase gerade weg) und Fehler nicht merken
+    wert.then(() => { if (this.offline()) weg(); }, weg);
+    return wert;
+  }
+
+  /** Alles Gemerkte vergessen (nach jedem Speichern, Löschen, Anmelden …). */
+  vergessen(): void {
+    this.merker.clear();
+  }
+
+  /** Auch was nur auf dem Gerät gespeichert wird (ohne Anmeldung), macht den Zwischenspeicher ungültig. */
+  protected override schreib(schluessel: string, wert: unknown): void {
+    this.vergessen();
+    super.schreib(schluessel, wert);
   }
 
   override get name(): string {
@@ -122,7 +175,16 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'abate.anmeldung' },
       db: { retry: false }, // kein langes Warten: bei Ausfall gleich die Beispieldaten
       global: {
-        fetch: (eingabe, init) => fetch(eingabe, { ...init, signal: init?.signal ?? AbortSignal.timeout(WARTEZEIT) }),
+        fetch: (eingabe, init) => {
+          // Wird etwas geändert, Zwischenspeicher vorher und nachher leeren (siehe MERK_DAUER).
+          const adresse = typeof eingabe === 'string' ? eingabe : eingabe instanceof URL ? eingabe.href : eingabe.url;
+          const methode = init?.method ?? (eingabe instanceof Request ? eingabe.method : 'GET');
+          const schreibt = istSchreibAnfrage(adresse, methode);
+          if (schreibt) this.vergessen();
+          const antwort = fetch(eingabe, { ...init, signal: init?.signal ?? AbortSignal.timeout(WARTEZEIT) });
+          if (schreibt) antwort.finally(() => this.vergessen()).catch(() => undefined);
+          return antwort;
+        },
       },
     });
     if (hatteCode || linkFehler) {
@@ -305,6 +367,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
 
   override async abmelden(): Promise<void> {
     this.profilMerker = undefined;
+    this.vergessen();
     try {
       await (await this.db()).auth.signOut({ scope: 'local' });
     } catch {
@@ -332,18 +395,60 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   // ---------- Eigene Werke (Atelier) ----------
-  override async meineWerke(): Promise<Werk[]> {
-    const lokal = await super.meineWerke();
-    return this.mit(async (db) => {
-      const uid = await this.uid(db);
-      if (!uid) return lokal;
-      // Ohne die großen Fotos: sonst lädt das Atelier alle Fotos auf einmal und bricht nach
-      // 10 Sekunden ab („AbortError: Fetch is aborted“, Andy 04.12.).
-      const zeilen = pruef(await db.from('werke').select(WERK_LISTE).eq('eigentuemer', uid)) as unknown as WerkZeile[];
-      const online = zeilen.map(zuWerk);
-      const ids = new Set(online.map((w) => w.id));
-      return [...online, ...lokal.filter((w) => !ids.has(w.id))].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
-    }, async () => lokal);
+  override meineWerke(): Promise<Werk[]> {
+    return this.gemerkt('meineWerke', async () => {
+      const lokal = await super.meineWerke();
+      return this.mit(async (db) => {
+        const uid = await this.uid(db);
+        if (!uid) return lokal;
+        // Ohne die großen Fotos: sonst lädt das Atelier alle Fotos auf einmal und bricht nach
+        // 10 Sekunden ab („AbortError: Fetch is aborted“, Andy 04.12.). Klänge ohne Tonaufnahme.
+        // Beide Abfragen laufen gleichzeitig.
+        const [bilder, klaenge] = await Promise.all([
+          db.from('werke').select(WERK_LISTE).eq('eigentuemer', uid).not('werkzeug', 'in', `(${KLANG_WERKZEUGE.join(',')})`),
+          db.from('werke').select(KLANG_LISTE).eq('eigentuemer', uid).in('werkzeug', KLANG_WERKZEUGE),
+        ]);
+        const zeilen = [...(pruef(bilder) as unknown as WerkZeile[]), ...(pruef(klaenge) as unknown as WerkZeile[])];
+        const online: Werk[] = [];
+        const ids = new Set<string>();
+        for (const z of zeilen) {
+          if (ids.has(z.id)) continue;
+          ids.add(z.id);
+          online.push(zuWerk({ ...z, daten: z.daten ?? null }));
+        }
+        this.alteVorschauenVerkleinern(db, uid, zeilen);
+        return [...online, ...lokal.filter((w) => !ids.has(w.id))].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
+      }, async () => lokal);
+    });
+  }
+
+  /**
+   * Werke von früher haben oft ein großes Vorschaubild. Einmal im Hintergrund verkleinern
+   * (das große Bild bleibt in vorschau_gross erhalten). Danach sind Atelier und Galerie schnell.
+   * Geht nur, wenn das SQL mit Teil 13 ausgeführt ist. Sonst passiert einfach nichts.
+   */
+  private alteVorschauenVerkleinern(db: SupabaseClient, uid: string, zeilen: WerkZeile[]): void {
+    const gross = zeilen.filter((z) => istGrosseVorschau(z.vorschau));
+    if (!gross.length || this.ohneGrossSpalte || this.verkleinertGerade || typeof document === 'undefined') return;
+    this.verkleinertGerade = true;
+    void (async () => {
+      try {
+        for (const z of gross) {
+          const klein = await vorschauVerkleinern(z.vorschau!);
+          if (!klein) continue;
+          // Nur Bildspalten ändern, nicht „geändert“: Die Reihenfolge im Atelier bleibt.
+          const { error } = await db.from('werke').update({ vorschau: klein, vorschau_gross: z.vorschau }).eq('id', z.id).eq('eigentuemer', uid);
+          if (error) {
+            if (spalteFehlt(error, 'vorschau_gross')) this.ohneGrossSpalte = true;
+            break;
+          }
+        }
+      } catch {
+        // Kein Netz o. Ä.: beim nächsten Mal wieder
+      } finally {
+        this.verkleinertGerade = false;
+      }
+    })();
   }
 
   override async werk(id: string): Promise<Werk | null> {
@@ -363,13 +468,27 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const uid = await this.uid(db);
       if (!uid || !(await this.profil())) return super.werkSpeichern(werk); // nicht angemeldet: auf dem Gerät
       const geaendert = new Date(this.uhr()).toISOString();
-      const felder = {
+      const felder: Record<string, unknown> = {
         titel: werk.titel.slice(0, 120), werkzeug: werk.werkzeug, daten: werk.daten ?? null, bilder: werk.bilder ?? {},
         verlauf: werk.verlauf ?? [], vorschau: werk.vorschau || null, satz_id: werk.satzId ?? null, eltern_id: werk.elternId ?? null, geaendert,
       };
-      const geaendertZeilen = pruef(await db.from('werke').update(felder).eq('id', werk.id).eq('eigentuemer', uid).select('id')
-        .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS))) as { id: string }[];
-      if (!geaendertZeilen.length) pruef(await db.from('werke').insert({ id: werk.id, ...felder }).select('id').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)));
+      // Großes Bild? Für Listen ein kleines in „vorschau“, das große in „vorschau_gross“ (Teil 13).
+      const klein = !this.ohneGrossSpalte && istGrosseVorschau(werk.vorschau) ? await vorschauVerkleinern(werk.vorschau) : null;
+      if (!this.ohneGrossSpalte) Object.assign(felder, klein ? { vorschau: klein, vorschau_gross: werk.vorschau } : { vorschau_gross: null });
+      const speichern = async (f: Record<string, unknown>) => {
+        const geaendertZeilen = pruef(await db.from('werke').update(f).eq('id', werk.id).eq('eigentuemer', uid).select('id')
+          .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS))) as { id: string }[];
+        if (!geaendertZeilen.length) pruef(await db.from('werke').insert({ id: werk.id, ...f }).select('id').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)));
+      };
+      try {
+        await speichern(felder);
+      } catch (fehler) {
+        if (!spalteFehlt(fehler, 'vorschau_gross')) throw fehler;
+        // SQL mit Teil 13 noch nicht ausgeführt: wie früher speichern (großes Bild in „vorschau“).
+        this.ohneGrossSpalte = true;
+        const { vorschau_gross: _weg, ...ohne } = felder;
+        await speichern({ ...ohne, vorschau: werk.vorschau || null });
+      }
       await super.werkLoeschen(werk.id); // liegt jetzt sicher in der Datenbank
       return { ...werk, geaendert };
     }, () => super.werkSpeichern(werk));
@@ -431,40 +550,51 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   /** Startseite: Beispiel-Karten plus freigegebene Fotos vom fertigen Werk mit Ort (Region). */
-  override async feed(bereich: Bereich): Promise<FeedKarte[]> {
-    const basis = await super.feed(bereich);
-    if (bereich !== 'alle' && bereich !== 'region') return basis;
-    return this.mit(async (db) => {
-      // Region: Fotos vom fertigen Werk mit Ort. Newsfeed: Klänge mit Stufe „Zeigen“ (nur unter „Alle“).
-      const ziele = bereich === 'region' ? ['region'] : ['region', 'newsfeed'];
-      const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
-        .in('freigaben.ziel', ziele).eq('freigaben.status', 'veroeffentlicht')
-        .order('erstellt', { ascending: false }).limit(20)) as unknown as VorschauZeile[];
-      const karten = zeilen.flatMap((z) => {
-        const w = zuWerkVorschau(z);
-        const link = `#/discover/werk/${w.id}`;
-        const ziel = new Set((z.freigaben ?? []).map((f) => f.ziel));
-        return [
-          ...(ziel.has('region') && w.ort ? [regionKarte({ ...w, ort: w.ort }, link)] : []),
-          ...(ziel.has('newsfeed') ? [klangKarte(w, link)] : []),
-        ];
-      });
-      return feedMischen(basis, karten);
-    }, async () => basis);
+  override feed(bereich: Bereich): Promise<FeedKarte[]> {
+    return this.gemerkt(`feed:${bereich}`, async () => {
+      const basis = await super.feed(bereich);
+      if (bereich !== 'alle' && bereich !== 'region') return basis;
+      return this.mit(async (db) => {
+        // Region: Fotos vom fertigen Werk mit Ort. Newsfeed: Klänge mit Stufe „Zeigen“ (nur unter „Alle“).
+        const ziele = bereich === 'region' ? ['region'] : ['region', 'newsfeed'];
+        const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
+          .in('freigaben.ziel', ziele).eq('freigaben.status', 'veroeffentlicht')
+          .order('erstellt', { ascending: false }).limit(20)) as unknown as VorschauZeile[];
+        const karten = zeilen.flatMap((z) => {
+          const w = zuWerkVorschau(z);
+          const link = `#/discover/werk/${w.id}`;
+          const ziel = new Set((z.freigaben ?? []).map((f) => f.ziel));
+          return [
+            ...(ziel.has('region') && w.ort ? [regionKarte({ ...w, ort: w.ort }, link)] : []),
+            ...(ziel.has('newsfeed') ? [klangKarte(w, link)] : []),
+          ];
+        });
+        return feedMischen(basis, karten);
+      }, async () => basis);
+    });
   }
 
-  override async galerie(): Promise<WerkVorschau[]> {
-    const beispiele = await super.galerie();
-    return this.mit(async (db) => {
-      const werke = await this.fuerVerbundene((await this.freigegebeneWerke(db)));
-      return [...werke, ...beispiele].sort((a, b) => b.zeit.localeCompare(a.zeit));
-    }, async () => beispiele);
+  override galerie(): Promise<WerkVorschau[]> {
+    return this.gemerkt('galerie', async () => {
+      const beispiele = await super.galerie();
+      return this.mit(async (db) => {
+        const werke = await this.fuerVerbundene((await this.freigegebeneWerke(db)));
+        return [...werke, ...beispiele].sort((a, b) => b.zeit.localeCompare(a.zeit));
+      }, async () => beispiele);
+    });
   }
 
   override async werkVorschau(id: string): Promise<WerkVorschau | null> {
     return this.mit(async (db) => {
-      const zeile = pruef(await db.from('werke').select(VORSCHAU_FELDER.replace('!inner', ''))
-        .eq('id', id).maybeSingle()) as unknown as VorschauZeile | null;
+      // Ein einzelnes Werk: mit großem Bild (Teil 13). Kennt die Datenbank die Spalte noch nicht, ohne.
+      const felder = VORSCHAU_FELDER.replace('!inner', '');
+      const holen = (f: string) => db.from('werke').select(f).eq('id', id).maybeSingle();
+      let antwort = await holen(this.ohneGrossSpalte ? felder : `${felder}, gross:vorschau_gross`);
+      if (antwort.error && spalteFehlt(antwort.error, 'vorschau_gross')) {
+        this.ohneGrossSpalte = true;
+        antwort = await holen(felder);
+      }
+      const zeile = pruef(antwort) as unknown as VorschauZeile | null;
       return zeile ? (await this.fuerVerbundene([zuWerkVorschau(zeile)]))[0] : super.werkVorschau(id);
     }, () => super.werkVorschau(id));
   }
@@ -485,36 +615,42 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       .sort((a, b) => b.letzter.zeit.localeCompare(a.letzter.zeit)); // neueste Aktivität zuerst, keine Rangliste
   }
 
-  override async forumBereiche(): Promise<ForumBereich[]> {
-    return this.mit(async (db) => {
-      const themen = await this.alleThemen(db);
-      return FORUM_BEREICHE.map((b) => ({
-        ...b,
-        unterforen: b.unterforen.map((u) => {
-          const t = themen.find((x) => x.unterforumId === u.id);
-          return { ...u, letzter: t ? { pseudonym: t.letzter.pseudonym, zeit: t.letzter.zeit, themaId: t.id } : undefined };
-        }),
-      }));
-    }, () => super.forumBereiche());
+  override forumBereiche(): Promise<ForumBereich[]> {
+    return this.gemerkt('forumBereiche', async () => {
+      return this.mit(async (db) => {
+        const themen = await this.alleThemen(db);
+        return FORUM_BEREICHE.map((b) => ({
+          ...b,
+          unterforen: b.unterforen.map((u) => {
+            const t = themen.find((x) => x.unterforumId === u.id);
+            return { ...u, letzter: t ? { pseudonym: t.letzter.pseudonym, zeit: t.letzter.zeit, themaId: t.id } : undefined };
+          }),
+        }));
+      }, () => super.forumBereiche());
+    });
   }
 
-  override async forumThemen(unterforumId: string): Promise<ForumThema[]> {
-    return this.mit((db) => this.alleThemen(db, unterforumId), () => super.forumThemen(unterforumId));
+  override forumThemen(unterforumId: string): Promise<ForumThema[]> {
+    return this.gemerkt(`forumThemen:${unterforumId}`, async () => {
+      return this.mit((db) => this.alleThemen(db, unterforumId), () => super.forumThemen(unterforumId));
+    });
   }
 
-  override async forumThema(themaId: string): Promise<ForumThemaAnsicht | null> {
-    return this.mit(async (db) => {
-      const zeile = pruef(await db.from('forum_themen').select(THEMA_FELDER).eq('id', themaId).maybeSingle()) as unknown as ThemaZeile | null;
-      if (!zeile || zeile.status === 'abgelehnt') return null;
-      const thema = zuThema(zeile, TEAM);
-      const bereich = FORUM_BEREICHE.find((b) => b.unterforen.some((u) => u.id === thema.unterforumId));
-      const unterforum = bereich?.unterforen.find((u) => u.id === thema.unterforumId);
-      if (!bereich || !unterforum) return null;
-      const beitraege = (pruef(await db.from('forum_beitraege').select(BEITRAG_FELDER).eq('thema_id', themaId)
-        .order('erstellt', { ascending: true })) as unknown as BeitragZeile[])
-        .filter((b) => b.status !== 'abgelehnt').map((b) => zuBeitrag(b, TEAM));
-      return { bereich, unterforum, thema, beitraege };
-    }, () => super.forumThema(themaId));
+  override forumThema(themaId: string): Promise<ForumThemaAnsicht | null> {
+    return this.gemerkt(`forumThema:${themaId}`, async () => {
+      return this.mit(async (db) => {
+        const zeile = pruef(await db.from('forum_themen').select(THEMA_FELDER).eq('id', themaId).maybeSingle()) as unknown as ThemaZeile | null;
+        if (!zeile || zeile.status === 'abgelehnt') return null;
+        const thema = zuThema(zeile, TEAM);
+        const bereich = FORUM_BEREICHE.find((b) => b.unterforen.some((u) => u.id === thema.unterforumId));
+        const unterforum = bereich?.unterforen.find((u) => u.id === thema.unterforumId);
+        if (!bereich || !unterforum) return null;
+        const beitraege = (pruef(await db.from('forum_beitraege').select(BEITRAG_FELDER).eq('thema_id', themaId)
+          .order('erstellt', { ascending: true })) as unknown as BeitragZeile[])
+          .filter((b) => b.status !== 'abgelehnt').map((b) => zuBeitrag(b, TEAM));
+        return { bereich, unterforum, thema, beitraege };
+      }, () => super.forumThema(themaId));
+    });
   }
 
   override async forumSuchen(text: string): Promise<ForumThema[]> {
@@ -578,12 +714,14 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   // ---------- Flip ----------
-  override async flipSaetze(): Promise<Satz[]> {
-    return this.mit(async (db) => {
-      const zeilen = pruef(await db.from('saetze').select('id, text, kategorie').eq('status', 'aktiv').order('erstellt')) as { id: string; text: string; kategorie: string | null }[];
-      if (!zeilen.length) return super.flipSaetze();
-      return zeilen.map((z) => ({ id: z.id, text: z.text, kategorie: z.kategorie ?? '' }));
-    }, () => super.flipSaetze());
+  override flipSaetze(): Promise<Satz[]> {
+    return this.gemerkt('flipSaetze', async () => {
+      return this.mit(async (db) => {
+        const zeilen = pruef(await db.from('saetze').select('id, text, kategorie').eq('status', 'aktiv').order('erstellt')) as { id: string; text: string; kategorie: string | null }[];
+        if (!zeilen.length) return super.flipSaetze();
+        return zeilen.map((z) => ({ id: z.id, text: z.text, kategorie: z.kategorie ?? '' }));
+      }, () => super.flipSaetze());
+    });
   }
 
   override async flipGalerie(satzId: string): Promise<WerkVorschau[]> {
@@ -622,20 +760,22 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return pruef(await db.from('profil_gestaltung').select('*').eq('id', uid).maybeSingle()) as GestaltungZeile | null;
   }
 
-  override async profilGestaltung(): Promise<ProfilGestaltung | null> {
-    return this.mit(async (db) => {
-      const uid = await this.uid(db);
-      if (!uid || !(await this.profil())) return null;
-      const z = await this.gestaltungZeile(db, uid);
-      const werkIds = [z?.avatar_werk_id, z?.titel_werk_id].filter((x): x is string => !!x);
-      const bilder = new Map<string, string>();
-      if (werkIds.length) {
-        const zeilen = pruef(await db.from('werke').select('id, vorschau').in('id', werkIds)) as { id: string; vorschau: string | null }[];
-        for (const w of zeilen) bilder.set(w.id, w.vorschau ?? '');
-      }
-      const fotos = await this.fotoUrls(db, [z?.avatar_pfad, z?.titel_pfad]);
-      return zuGestaltung(z, (id) => bilder.get(id) ?? '', (p) => fotos.get(p) ?? '');
-    }, () => super.profilGestaltung());
+  override profilGestaltung(): Promise<ProfilGestaltung | null> {
+    return this.gemerkt('profilGestaltung', async () => {
+      return this.mit(async (db) => {
+        const uid = await this.uid(db);
+        if (!uid || !(await this.profil())) return null;
+        const z = await this.gestaltungZeile(db, uid);
+        const werkIds = [z?.avatar_werk_id, z?.titel_werk_id].filter((x): x is string => !!x);
+        const bilder = new Map<string, string>();
+        if (werkIds.length) {
+          const zeilen = pruef(await db.from('werke').select('id, vorschau').in('id', werkIds)) as { id: string; vorschau: string | null }[];
+          for (const w of zeilen) bilder.set(w.id, w.vorschau ?? '');
+        }
+        const fotos = await this.fotoUrls(db, [z?.avatar_pfad, z?.titel_pfad]);
+        return zuGestaltung(z, (id) => bilder.get(id) ?? '', (p) => fotos.get(p) ?? '');
+      }, () => super.profilGestaltung());
+    });
   }
 
   override async profilAendern(a: GestaltungAenderung): Promise<ProfilGestaltung> {
@@ -696,16 +836,18 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, () => super.profilAendern(a));
   }
 
-  override async profilAnsehen(pseudonym?: string): Promise<ProfilAnsicht | null> {
-    return this.mit(async (db) => {
-      const name = pseudonym ?? (await this.profil())?.pseudonym;
-      if (!name) return null;
-      const j = pruef(await db.rpc('profil_ansehen', { p_pseudonym: name })) as ProfilJson | null;
-      if (!j) return super.profilAnsehen(pseudonym); // z. B. Beispiel-Pseudonyme aus der Galerie
-      const fotos = await this.fotoUrls(db, [j.avatar.pfad, j.titel.pfad]);
-      const a = zuProfilAnsicht(j, (p) => fotos.get(p) ?? '', (id) => FORUM_BEREICHE.find((b) => b.id === id)?.titel ?? id);
-      return pseudonym && a.beziehung !== 'ich' ? { ...a, verbindung: await this.verbindungStatus(a.pseudonym) } : a;
-    }, () => super.profilAnsehen(pseudonym));
+  override profilAnsehen(pseudonym?: string): Promise<ProfilAnsicht | null> {
+    return this.gemerkt(`profilAnsehen:${pseudonym ?? ''}`, async () => {
+      return this.mit(async (db) => {
+        const name = pseudonym ?? (await this.profil())?.pseudonym;
+        if (!name) return null;
+        const j = pruef(await db.rpc('profil_ansehen', { p_pseudonym: name })) as ProfilJson | null;
+        if (!j) return super.profilAnsehen(pseudonym); // z. B. Beispiel-Pseudonyme aus der Galerie
+        const fotos = await this.fotoUrls(db, [j.avatar.pfad, j.titel.pfad]);
+        const a = zuProfilAnsicht(j, (p) => fotos.get(p) ?? '', (id) => FORUM_BEREICHE.find((b) => b.id === id)?.titel ?? id);
+        return pseudonym && a.beziehung !== 'ich' ? { ...a, verbindung: await this.verbindungStatus(a.pseudonym) } : a;
+      }, () => super.profilAnsehen(pseudonym));
+    });
   }
 
   override async werkAnsehen(id: string): Promise<Werk | null> {
@@ -726,32 +868,38 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   // ---------- Nachrichten der Moderation ----------
-  override async nachrichten(): Promise<Nachricht[]> {
-    const beispiele = await super.nachrichten();
-    return this.mit(async (db) => {
-      const uid = await this.uid(db);
-      if (!uid) return beispiele;
-      const zeilen = pruef(await db.from('moderation_nachrichten').select('id, text, gelesen, erstellt').eq('person', uid)
-        .order('erstellt', { ascending: false }).limit(20)) as { id: string; text: string; gelesen: boolean; erstellt: string }[];
-      // Widerspruch möglich? (Spalte art kommt mit Teil 7. Fehlt sie noch, geht es ohne.)
-      const ziele = new Map<string, string | null>();
-      const gesendet = new Set<string>();
-      try {
-        const mitArt = pruef(await db.from('moderation_nachrichten').select('id, art').eq('person', uid)
-          .order('erstellt', { ascending: false }).limit(20)) as { id: string; art: string | null }[];
-        for (const z of mitArt) ziele.set(z.id, z.art);
-        const ws = pruef(await db.from('moderation_widersprueche').select('nachricht_id').eq('person', uid)) as { nachricht_id: string }[];
-        for (const w of ws) gesendet.add(w.nachricht_id);
-      } catch { /* Teil 7 noch nicht eingerichtet */ }
-      const direkt = (await this.direktnachrichten(db)).filter((d) => d.art === 'text')
-        .map((d): Nachricht => ({ id: d.id, von: d.von, zeit: d.erstellt, text: d.text, neu: !d.gelesen, ...(d.antworten ? { antworten: true } : {}) }));
-      return [...direkt, ...zeilen.map((z): Nachricht => {
-        const art = ziele.get(z.id);
-        const n: Nachricht = { id: z.id, von: 'Moderation', zeit: z.erstellt, text: z.text, neu: !z.gelesen };
-        if (art && art !== 'widerspruch') n.widerspruch = gesendet.has(z.id) ? 'gesendet' : 'moeglich';
-        return n;
-      }), ...beispiele].sort((a, b) => b.zeit.localeCompare(a.zeit));
-    }, async () => beispiele);
+  override nachrichten(): Promise<Nachricht[]> {
+    return this.gemerkt('nachrichten', async () => {
+      const beispiele = await super.nachrichten();
+      return this.mit(async (db) => {
+        const uid = await this.uid(db);
+        if (!uid) return beispiele;
+        // Alle vier Abfragen laufen gleichzeitig statt nacheinander (schneller, vor allem am iPad).
+        const [grund, mitArtAntwort, wsAntwort, alleDirekt] = await Promise.all([
+          db.from('moderation_nachrichten').select('id, text, gelesen, erstellt').eq('person', uid)
+            .order('erstellt', { ascending: false }).limit(20),
+          // Widerspruch möglich? (Spalte art kommt mit Teil 7. Fehlt sie noch, geht es ohne.)
+          db.from('moderation_nachrichten').select('id, art').eq('person', uid).order('erstellt', { ascending: false }).limit(20),
+          db.from('moderation_widersprueche').select('nachricht_id').eq('person', uid),
+          this.direktnachrichten(db),
+        ]);
+        const zeilen = pruef(grund) as { id: string; text: string; gelesen: boolean; erstellt: string }[];
+        const ziele = new Map<string, string | null>();
+        const gesendet = new Set<string>();
+        try {
+          for (const z of pruef(mitArtAntwort) as { id: string; art: string | null }[]) ziele.set(z.id, z.art);
+          for (const w of pruef(wsAntwort) as { nachricht_id: string }[]) gesendet.add(w.nachricht_id);
+        } catch { /* Teil 7 noch nicht eingerichtet */ }
+        const direkt = alleDirekt.filter((d) => d.art === 'text')
+          .map((d): Nachricht => ({ id: d.id, von: d.von, zeit: d.erstellt, text: d.text, neu: !d.gelesen, ...(d.antworten ? { antworten: true } : {}) }));
+        return [...direkt, ...zeilen.map((z): Nachricht => {
+          const art = ziele.get(z.id);
+          const n: Nachricht = { id: z.id, von: 'Moderation', zeit: z.erstellt, text: z.text, neu: !z.gelesen };
+          if (art && art !== 'widerspruch') n.widerspruch = gesendet.has(z.id) ? 'gesendet' : 'moeglich';
+          return n;
+        }), ...beispiele].sort((a, b) => b.zeit.localeCompare(a.zeit));
+      }, async () => beispiele);
+    });
   }
 
   override async nachrichtenGelesen(): Promise<void> {
@@ -781,11 +929,13 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   // ---------- Moderation (die Datenbank prüft selbst, ob man im Team ist) ----------
-  override async istTeam(): Promise<boolean> {
-    return this.mit(async (db) => {
-      if (!(await this.uid(db))) return false;
-      return pruef(await db.rpc('ist_im_team')) === true;
-    }, () => super.istTeam());
+  override istTeam(): Promise<boolean> {
+    return this.gemerkt('istTeam', async () => {
+      return this.mit(async (db) => {
+        if (!(await this.uid(db))) return false;
+        return pruef(await db.rpc('ist_im_team')) === true;
+      }, () => super.istTeam());
+    });
   }
 
   override async moderationListe(): Promise<ModerationsEintrag[]> {
@@ -906,23 +1056,28 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   // Echte Menschen aus der Datenbank, dazu die Beispiel-Leute (Kranich42 …), solange es noch wenige gibt.
   // Fehlt Teil 12 noch in der Datenbank, nimmt mit() die Beispieldaten.
 
-  private async direktnachrichten(db: SupabaseClient): Promise<{ id: string; von: string; art: 'text' | 'match'; text: string; gelesen: boolean; erstellt: string; antworten: boolean }[]> {
-    if (!(await this.uid(db))) return [];
-    try {
-      return (pruef(await db.rpc('meine_direktnachrichten')) ?? []) as { id: string; von: string; art: 'text' | 'match'; text: string; gelesen: boolean; erstellt: string; antworten: boolean }[];
-    } catch (fehler) {
-      if (istSchemaFehler(fehler)) return [];
-      throw fehler;
-    }
+  /** Nachrichten und Match-Einladungen kommen aus derselben Abfrage: nur einmal laden (gemerkt). */
+  private direktnachrichten(db: SupabaseClient): Promise<{ id: string; von: string; art: 'text' | 'match'; text: string; gelesen: boolean; erstellt: string; antworten: boolean }[]> {
+    return this.gemerkt('direktnachrichten', async () => {
+      if (!(await this.uid(db))) return [];
+      try {
+        return (pruef(await db.rpc('meine_direktnachrichten')) ?? []) as { id: string; von: string; art: 'text' | 'match'; text: string; gelesen: boolean; erstellt: string; antworten: boolean }[];
+      } catch (fehler) {
+        if (istSchemaFehler(fehler)) return [];
+        throw fehler;
+      }
+    });
   }
 
-  override async einladungen(): Promise<Einladung[]> {
-    const beispiele = await super.einladungen();
-    return this.mit(async (db) => {
-      const match = (await this.direktnachrichten(db)).filter((d) => d.art === 'match')
-        .map((d): Einladung => ({ id: d.id, art: 'match', von: d.von, text: d.text ? `lädt dich zu Match ein: „${d.text}“` : 'lädt dich zu Match ein (Kunst-Tandem).', neu: !d.gelesen }));
-      return [...match, ...beispiele];
-    }, async () => beispiele);
+  override einladungen(): Promise<Einladung[]> {
+    return this.gemerkt('einladungen', async () => {
+      const beispiele = await super.einladungen();
+      return this.mit(async (db) => {
+        const match = (await this.direktnachrichten(db)).filter((d) => d.art === 'match')
+          .map((d): Einladung => ({ id: d.id, art: 'match', von: d.von, text: d.text ? `lädt dich zu Match ein: „${d.text}“` : 'lädt dich zu Match ein (Kunst-Tandem).', neu: !d.gelesen }));
+        return [...match, ...beispiele];
+      }, async () => beispiele);
+    });
   }
 
   override async einladungenGelesen(): Promise<void> {
@@ -932,32 +1087,38 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, async () => undefined);
   }
 
-  override async kontakte(): Promise<Kontakt[]> {
-    const beispiele = await super.kontakte();
-    return this.mit(async (db) => {
-      if (!(await this.uid(db))) return beispiele;
-      const zeilen = (pruef(await db.rpc('meine_verbindungen')) ?? []) as { pseudonym: string; ueber: string; seit: string }[];
-      const name: Record<string, string> = { anfrage: 'Anfrage', match: 'Match', 'ping-pong': 'Ping-Pong', remix: 'Remix', gruppe: 'Gruppe' };
-      return [...zeilen.map((z) => ({ pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit })), ...beispiele];
-    }, async () => beispiele);
+  override kontakte(): Promise<Kontakt[]> {
+    return this.gemerkt('kontakte', async () => {
+      const beispiele = await super.kontakte();
+      return this.mit(async (db) => {
+        if (!(await this.uid(db))) return beispiele;
+        const zeilen = (pruef(await db.rpc('meine_verbindungen')) ?? []) as { pseudonym: string; ueber: string; seit: string }[];
+        const name: Record<string, string> = { anfrage: 'Anfrage', match: 'Match', 'ping-pong': 'Ping-Pong', remix: 'Remix', gruppe: 'Gruppe' };
+        return [...zeilen.map((z) => ({ pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit })), ...beispiele];
+      }, async () => beispiele);
+    });
   }
 
-  override async anfragen(): Promise<VerbindungsAnfrage[]> {
-    const beispiele = await super.anfragen();
-    return this.mit(async (db) => {
-      if (!(await this.uid(db))) return beispiele;
-      const zeilen = (pruef(await db.rpc('meine_anfragen')) ?? []) as { id: string; von: string; text: string | null; sticker: string | null; erstellt: string }[];
-      return [...zeilen.map((z): VerbindungsAnfrage => ({
-        id: z.id, von: z.von, zeit: z.erstellt, ...(z.text ? { text: z.text } : {}), ...(z.sticker ? { sticker: z.sticker } : {}),
-      })), ...beispiele];
-    }, async () => beispiele);
+  override anfragen(): Promise<VerbindungsAnfrage[]> {
+    return this.gemerkt('anfragen', async () => {
+      const beispiele = await super.anfragen();
+      return this.mit(async (db) => {
+        if (!(await this.uid(db))) return beispiele;
+        const zeilen = (pruef(await db.rpc('meine_anfragen')) ?? []) as { id: string; von: string; text: string | null; sticker: string | null; erstellt: string }[];
+        return [...zeilen.map((z): VerbindungsAnfrage => ({
+          id: z.id, von: z.von, zeit: z.erstellt, ...(z.text ? { text: z.text } : {}), ...(z.sticker ? { sticker: z.sticker } : {}),
+        })), ...beispiele];
+      }, async () => beispiele);
+    });
   }
 
-  override async verbindungStatus(pseudonym: string): Promise<VerbindungStatus> {
-    return this.mit(async (db) => {
-      const s = pruef(await db.rpc('verbindung_status', { p_pseudonym: pseudonym })) as VerbindungStatus | null;
-      return s ?? super.verbindungStatus(pseudonym); // nicht in der Datenbank: Beispiel-Person
-    }, () => super.verbindungStatus(pseudonym));
+  override verbindungStatus(pseudonym: string): Promise<VerbindungStatus> {
+    return this.gemerkt(`verbindungStatus:${pseudonym}`, async () => {
+      return this.mit(async (db) => {
+        const s = pruef(await db.rpc('verbindung_status', { p_pseudonym: pseudonym })) as VerbindungStatus | null;
+        return s ?? super.verbindungStatus(pseudonym); // nicht in der Datenbank: Beispiel-Person
+      }, () => super.verbindungStatus(pseudonym));
+    });
   }
 
   /** Gibt es die Person in der Datenbank? (sonst Beispiel-Person auf dem Gerät) */
@@ -1003,22 +1164,26 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, async () => undefined);
   }
 
-  override async blockierte(): Promise<string[]> {
-    const beispiele = await super.blockierte();
-    return this.mit(async (db) => {
-      if (!(await this.uid(db))) return beispiele;
-      const zeilen = (pruef(await db.rpc('meine_blockierten')) ?? []) as { pseudonym: string }[];
-      return [...new Set([...zeilen.map((z) => z.pseudonym), ...beispiele])];
-    }, async () => beispiele);
+  override blockierte(): Promise<string[]> {
+    return this.gemerkt('blockierte', async () => {
+      const beispiele = await super.blockierte();
+      return this.mit(async (db) => {
+        if (!(await this.uid(db))) return beispiele;
+        const zeilen = (pruef(await db.rpc('meine_blockierten')) ?? []) as { pseudonym: string }[];
+        return [...new Set([...zeilen.map((z) => z.pseudonym), ...beispiele])];
+      }, async () => beispiele);
+    });
   }
 
-  override async anfragenErlaubt(): Promise<boolean> {
-    return this.mit(async (db) => {
-      const uid = await this.uid(db);
-      if (!uid) return super.anfragenErlaubt();
-      const z = pruef(await db.from('einstellungen_person').select('anfragen').eq('id', uid).maybeSingle()) as { anfragen: boolean } | null;
-      return z?.anfragen ?? true;
-    }, () => super.anfragenErlaubt());
+  override anfragenErlaubt(): Promise<boolean> {
+    return this.gemerkt('anfragenErlaubt', async () => {
+      return this.mit(async (db) => {
+        const uid = await this.uid(db);
+        if (!uid) return super.anfragenErlaubt();
+        const z = pruef(await db.from('einstellungen_person').select('anfragen').eq('id', uid).maybeSingle()) as { anfragen: boolean } | null;
+        return z?.anfragen ?? true;
+      }, () => super.anfragenErlaubt());
+    });
   }
 
   override async anfragenErlaubtSetzen(an: boolean): Promise<void> {
