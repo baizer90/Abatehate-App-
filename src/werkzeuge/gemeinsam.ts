@@ -1,5 +1,6 @@
 // Gemeinsame Bausteine für die neuen Werkzeuge (Remix, Sticker, Rastara, Backstage).
 import type { Punkt, Strich } from './collab/striche';
+import { palettenLeisteHtml } from '../ui/meine-paletten';
 
 /**
  * Bild laden und auf dem Gerät verkleinern. Weil das Bild neu gezeichnet wird,
@@ -98,10 +99,21 @@ export function stiftAnbinden(cv: HTMLCanvasElement, o: {
 export const MALFARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
 export const DICKEN = [{ wert: 4, name: 'Fein' }, { wert: 12, name: 'Mittel' }, { wert: 28, name: 'Dick' }];
 
-/** Leiste mit Farben und Dicken (für Remix und Sticker). */
-export function stiftLeisteHtml(farbe: string, dicke: number, farben = MALFARBEN): string {
-  return `${farben.map((f) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === farbe}"></button>`).join('')}
-    ${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d.wert}" aria-pressed="${d.wert === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d.wert / 2)}px;background:currentColor"></span>${d.name}</button>`).join('')}`;
+/**
+ * Eigene Zeile nur für die Farben (Andy, 05.12.: eine Leiste mit allem war unübersichtlich):
+ * die Grundfarben und daneben „Meine Paletten“ aus Colorado. Sitzt direkt über der Werkzeugleiste.
+ * Für Skizzle, Remix und Ping-Pong.
+ */
+export function farbZeileHtml(farbe: string, paletten: string[][], farben = MALFARBEN): string {
+  return `<div class="wz-farbzeile" role="toolbar" aria-label="Farben">
+      ${farben.map((f) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === farbe}"></button>`).join('')}
+      ${palettenLeisteHtml(paletten, farbe)}
+    </div>`;
+}
+
+/** Knöpfe für die Stiftdicke (Fein, Mittel, Dick) in der Werkzeugleiste. */
+export function dickenHtml(dicke: number): string {
+  return `${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d.wert}" aria-pressed="${d.wert === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d.wert / 2)}px;background:currentColor"></span>${d.name}</button>`).join('')}`;
 }
 
 /**
