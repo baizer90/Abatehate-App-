@@ -10,6 +10,7 @@ import type { Strich } from './collab/striche';
 import { forumZiel } from './forumziel';
 import { bildVerkleinern, stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from './gemeinsam';
 import { outputZeigen, werkzeugKopf } from './output';
+import { meinePaletten, palettenLeisteAnbinden, palettenLeisteHtml } from '../ui/meine-paletten';
 
 interface Vorlage { bild: string; titel: string; pseudonym: string; elternId?: string }
 
@@ -38,7 +39,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
   const vorlage = await vorlageFinden(p);
   if (!vorlage) { await auswahl(el); return () => {}; }
 
-  const basis = await bildVerkleinern(vorlage.bild, 900);
+  const [basis, paletten] = await Promise.all([bildVerkleinern(vorlage.bild, 900), meinePaletten()]);
   const sz: StrichSzene = {
     breite: basis.breite, hoehe: basis.hoehe, hintergrund: '#ffffff',
     basis: { bild: basis.bild, x: 0, y: 0, b: basis.breite, h: basis.hoehe, deckkraft: 1 },
@@ -57,6 +58,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Rahmen">
         ${verlaufKnoepfeHtml()}
         ${stiftLeisteHtml(farbe, dicke)}
+        ${palettenLeisteHtml(paletten, farbe)}
         <button class="wz-knopf" data-rahmen><span>⛶</span>Rahmen</button>
         <button class="wz-knopf" data-original><span>◐</span>Original</button>
       </div>
@@ -89,6 +91,8 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
   }, stand());
   const merken = () => verlauf.merke(stand());
   stiftLeisteAktivieren(el, (f) => (farbe = f), (d) => (dicke = d));
+  // Meine Paletten aus Colorado (Andy, 05.12.)
+  palettenLeisteAnbinden(el, paletten, () => farbe, () => sz.striche.length > 0);
   stiftAnbinden(cv, {
     neu: (pt) => ({ von: 'ich', farbe, dicke, punkte: [pt] }),
     zeigen: (s) => zeichnen(s),

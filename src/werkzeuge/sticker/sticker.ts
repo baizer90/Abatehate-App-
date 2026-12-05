@@ -9,6 +9,7 @@ import type { Strich } from '../collab/striche';
 import { forumAbgeben, forumZiel } from '../forumziel';
 import { stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
+import { meinePaletten, palettenLeisteAnbinden, palettenLeisteHtml } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
 
 const GROESSE = 512;
@@ -20,7 +21,10 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   const sz: StrichSzene = { breite: GROESSE, hoehe: GROESSE, striche: [], symmetrie: 4, rand: true };
   let farbe = '#ff3333';
   let dicke = 28;
-  const meine = (await daten.meineWerke()).filter((w) => w.werkzeug === 'sticker');
+  const [meine, paletten] = await Promise.all([
+    daten.meineWerke().then((ws) => ws.filter((w) => w.werkzeug === 'sticker')),
+    meinePaletten(),
+  ]);
   const ausForum = !!forumZiel();
 
   el.innerHTML = `
@@ -36,6 +40,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
         <!-- Zurück und Vor ganz vorne in der Leiste, mit Text (Andy, 03.12.): oben im Kopf waren sie zu unscheinbar -->
         ${verlaufKnoepfeHtml()}
         ${stiftLeisteHtml(farbe, dicke)}
+        ${palettenLeisteHtml(paletten, farbe)}
         ${SYMMETRIEN.map((s) => `<button class="wz-knopf" data-sym="${s.wert}" aria-pressed="${s.wert === sz.symmetrie}"><span>${symbolFuer(s.wert)}</span>${s.text}</button>`).join('')}
         <button class="wz-knopf" data-rand aria-pressed="true"><span>◎</span>Rand</button>
       </div>
@@ -65,6 +70,8 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   };
 
   stiftLeisteAktivieren(el, (f) => (farbe = f), (d) => (dicke = d));
+  // Meine Paletten aus Colorado (Andy, 05.12.)
+  palettenLeisteAnbinden(el, paletten, () => farbe, () => sz.striche.length > 0);
   stiftAnbinden(cv, {
     neu: (p) => ({ von: 'ich', farbe, dicke, punkte: [p], symmetrie: sz.symmetrie ?? 1 }),
     zeigen: (s) => zeichnen(s),

@@ -5,6 +5,8 @@
 import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { antwortStrich, type Strich } from './striche';
+import { farbWahlAnbinden } from '../gemeinsam';
+import { meinePaletten, palettenLeisteAnbinden, palettenLeisteHtml } from '../../ui/meine-paletten';
 
 const FARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
 const DICKEN = [4, 10, 22];
@@ -12,7 +14,8 @@ const ZUEGE = 10; // je Person
 const PARTNER = ['Leisetreter', 'Kreidefuchs', 'Tintenfisch'];
 const GROESSE = 900;
 
-export function pingpongSeite(el: HTMLElement): () => void {
+export async function pingpongSeite(el: HTMLElement): Promise<() => void> {
+  const paletten = await meinePaletten();
   const partner = PARTNER[Math.floor(Math.random() * PARTNER.length)];
   const striche: Strich[] = [];
   let farbe = FARBEN[0];
@@ -31,6 +34,7 @@ export function pingpongSeite(el: HTMLElement): () => void {
       <div class="wz-leiste" role="toolbar" aria-label="Stift">
         ${FARBEN.map((f) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === farbe}"></button>`).join('')}
         ${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d}" aria-pressed="${d === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d / 2)}px;background:currentColor"></span>${d < 8 ? 'Fein' : d < 15 ? 'Mittel' : 'Dick'}</button>`).join('')}
+        ${palettenLeisteHtml(paletten, farbe)}
         <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>↶</span>Zurück</button>
         <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>↷</span>Vor</button>
         <button class="knopf" data-abgeben>Zug abgeben</button>
@@ -90,10 +94,9 @@ export function pingpongSeite(el: HTMLElement): () => void {
   cv.addEventListener('pointerup', ende);
   cv.addEventListener('pointercancel', ende);
 
-  el.querySelectorAll<HTMLButtonElement>('[data-farbe]').forEach((b) => b.addEventListener('click', () => {
-    farbe = b.dataset.farbe!;
-    el.querySelectorAll('[data-farbe]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  }));
+  farbWahlAnbinden(el, (f) => (farbe = f));
+  // Meine Paletten aus Colorado (Andy, 05.12.)
+  palettenLeisteAnbinden(el, paletten, () => farbe, () => striche.length > 0 || !!entwurf);
   el.querySelectorAll<HTMLButtonElement>('[data-dicke]').forEach((b) => b.addEventListener('click', () => {
     dicke = Number(b.dataset.dicke);
     el.querySelectorAll('[data-dicke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
