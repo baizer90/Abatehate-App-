@@ -246,7 +246,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .werk-zeichen .wz-symbol { width: 46%; height: auto; }
 .werk-kachel:hover .werk-zeichen, .werk-kachel:focus-within .werk-zeichen { box-shadow: 8px 8px 0 var(--rot); transform: translate(-2px, -2px); }
 
-/* Discover-Galerie: schlichte Filterleiste mit drei Fragen (Andy, 05.12.2026). Frage klein grau, Chips wie überall. */
+/* Discover-Galerie: schlichte Filterleiste Crew · Medium · Offen (Andy, 05.12.2026). Überschrift klein grau, Chips wie überall. */
 .discover-filter { display: grid; gap: 2px; margin: 4px 0 22px; }
 .filter-reihe { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .filter-reihe .filter { padding: 4px 0; min-width: 0; }

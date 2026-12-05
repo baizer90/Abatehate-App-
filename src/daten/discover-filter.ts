@@ -1,8 +1,9 @@
-// Filter für die Galerie in Discover (Andy, 05.12.2026): drei schlichte Fragen statt vieler Unter-Reiter.
+// Filter für die Galerie in Discover (Andy, 05.12.2026): drei schlichte Reihen statt vieler Unter-Reiter.
+// Die Überschriften heißen Crew · Medium · Offen (Andy, 05.12.; vorher Wessen? · Was? · Wozu?).
 //
-//   Wessen?  Alle · Verbunden · Meine
-//   Was?     Alle · Bilder · Klänge · Worte · Gemeinsames
-//   Wozu?    Alle · Zum Weitermachen frei
+//   Crew    Alle · Verbunden · Meine
+//   Medium  Alle · Bilder · Klänge · Worte · Gemeinsames
+//   Offen   Alle · Zum Weitermachen frei
 //
 // Keine Zahlen, kein „beliebt“: Es bleibt immer nach Zeit sortiert (neueste zuerst).
 // Der Filter steht in der Adresse (#/discover/galerie?wer=verbunden&was=bilder), damit „Zurück“ funktioniert.
@@ -22,9 +23,9 @@ export interface DiscoverFilter {
 
 /** Die Knöpfe je Frage, in der Reihenfolge, in der sie erscheinen. */
 export const FRAGEN = {
-  wer: { frage: 'Wessen?', wahl: [['alle', 'Alle'], ['verbunden', 'Verbunden'], ['meine', 'Meine']] },
-  was: { frage: 'Was?', wahl: [['alle', 'Alle'], ['bilder', 'Bilder'], ['klaenge', 'Klänge'], ['worte', 'Worte'], ['gemeinsam', 'Gemeinsames']] },
-  wozu: { frage: 'Wozu?', wahl: [['alle', 'Alle'], ['frei', 'Zum Weitermachen frei']] },
+  wer: { frage: 'Crew', wahl: [['alle', 'Alle'], ['verbunden', 'Verbunden'], ['meine', 'Meine']] },
+  was: { frage: 'Medium', wahl: [['alle', 'Alle'], ['bilder', 'Bilder'], ['klaenge', 'Klänge'], ['worte', 'Worte'], ['gemeinsam', 'Gemeinsames']] },
+  wozu: { frage: 'Offen', wahl: [['alle', 'Alle'], ['frei', 'Zum Weitermachen frei']] },
 } as const satisfies Record<keyof DiscoverFilter, { frage: string; wahl: readonly (readonly [string, string])[] }>;
 
 const erlaubt = <T extends string>(wert: string | undefined, liste: readonly (readonly [string, string])[]): T =>

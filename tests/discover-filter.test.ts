@@ -25,7 +25,7 @@ describe('Discover-Filter', () => {
   it('ordnet jedes Werk genau einer Art zu', () => {
     expect(werke.map(artVon)).toEqual(['bilder', 'worte', 'klaenge', 'gemeinsam', 'gemeinsam']);
   });
-  it('filtert nach Wessen, Was und Wozu und lässt die Reihenfolge', () => {
+  it('filtert nach Crew, Medium und Offen und lässt die Reihenfolge', () => {
     const ids = (f: Parameters<typeof filtern>[1]) => filtern(werke, f, wen).map((x) => x.id);
     expect(ids({ wer: 'alle', was: 'alle', wozu: 'alle' })).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(ids({ wer: 'verbunden', was: 'alle', wozu: 'alle' })).toEqual(['a', 'e']);
