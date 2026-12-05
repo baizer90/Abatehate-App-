@@ -16,6 +16,7 @@ import { stufenFenster, stufenSchildHtml } from '../ui/stufen';
 import { hatStufe, istKlang } from '../daten/stufen';
 import { FRAGEN, filterAus, filterLink, filtern, type DiscoverFilter } from '../daten/discover-filter';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
+import { blaetternAnbinden, diashowHtml } from '../ui/diashow';
 
 /**
  * Galerie-Kachel. Ist das Werk zum Weitermachen frei, steht darunter der rote Knopf „Weitermachen“
@@ -88,11 +89,13 @@ export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<vo
       ${f.wozu === 'frei' ? '<p class="einleitung">Diese Werke sind zum Weitermachen frei. Dein Remix hängt dann in Roots am Original, mit deinem Pseudonym.</p>' : ''}
       ${f.was === 'worte' ? flipSaetze : ''}
       <section aria-live="polite">
-        <h2 class="nur-vorlesen">Werke</h2>
-        ${werke.length ? `<div class="werk-raster">${werke.map(werkKachel).join('')}</div>` : leerText(f, !!ich || f.wer === 'alle', galerie.length)}
+        ${diashowHtml(werke)}
+        ${werke.length > 1 ? '<h2 class="galerie-alle">Alle Werke</h2>' : '<h2 class="nur-vorlesen">Werke</h2>'}
+        ${werke.length > 1 ? `<div class="werk-raster">${werke.map(werkKachel).join('')}</div>` : werke.length ? '' : leerText(f, !!ich || f.wer === 'alle', galerie.length)}
       </section>
       ${f.was === 'alle' ? flipSaetze : ''}
     </div>`;
+  blaetternAnbinden(el);
   // Am Handy: Liegt der gewählte Chip rechts außerhalb, die Reihe so weit schieben, dass man ihn sieht.
   el.querySelectorAll<HTMLElement>('.discover-filter [aria-current]').forEach((chip) => {
     const reihe = chip.parentElement!;

@@ -3,6 +3,7 @@
 import { daten } from '../daten';
 import type { Bereich, FeedKarte } from '../daten/typen';
 import { esc, wann } from '../ui/hilfen';
+import { blaetternAnbinden, pfeil } from '../ui/diashow';
 import { installHinweisEinbauen } from '../ui/webapp';
 import { sparkKarte } from '../ui/spark';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
@@ -46,6 +47,7 @@ export async function startSeite(el: HTMLElement): Promise<void> {
         <p>Lust auf mehr? Fang etwas Eigenes an oder mach den Fragebogen, ganz ohne Anmeldung.</p>
         <p><a class="knopf knopf-zweit" href="#/fragebogen">Zum Fragebogen</a></p>
       </div>`;
+    blaetternAnbinden(feedEl);
   };
   el.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -78,13 +80,31 @@ const ZEICHEN: Record<FeedKarte['art'], keyof typeof WZ_SYMBOL> = {
   region: 'ort',
 };
 
+/**
+ * Karte mit mehreren Werken (Andy, 05.12.2026): Der Feed bleibt eine Liste, aber in dieser einen Karte
+ * wischt man durch die Bilder. Darunter zwei kleine eckige Pfeile. Keine Zahlen.
+ */
+function karteBilder(k: FeedKarte, extern: boolean): string {
+  const ziel = `href="${esc(k.knopf.ziel)}" ${extern ? 'target="_blank" rel="noopener"' : ''}`;
+  return `
+      <div class="karte-band-huelle" data-blaettern>
+        <div class="karte-band" data-dia-band tabindex="0" aria-label="Bilder: wischen oder Pfeile">
+          ${k.bilder!.map((b) => `<a class="karte-bild-link" ${ziel} tabindex="-1"><img class="karte-bild" src="${esc(b)}" alt="" loading="lazy" draggable="false"></a>`).join('')}
+        </div>
+        <div class="karte-pfeile">
+          <button class="diashow-pfeil klein" type="button" data-dia="-1" aria-label="Vorheriges Bild">${pfeil('links')}</button>
+          <button class="diashow-pfeil klein" type="button" data-dia="1" aria-label="Nächstes Bild">${pfeil('rechts')}</button>
+        </div>
+      </div>`;
+}
+
 function karte(k: FeedKarte): string {
   const extern = k.knopf.ziel.startsWith('http');
   return `
     <article class="karte">
-      <a class="karte-bild-link" href="${esc(k.knopf.ziel)}" tabindex="-1" aria-hidden="true" ${extern ? 'target="_blank" rel="noopener"' : ''}>${k.bild
+      ${k.bilder && k.bilder.length > 1 ? karteBilder(k, extern) : `<a class="karte-bild-link" href="${esc(k.knopf.ziel)}" tabindex="-1" aria-hidden="true" ${extern ? 'target="_blank" rel="noopener"' : ''}>${k.bild
         ? `<img class="karte-bild" src="${esc(k.bild)}" alt="" loading="lazy">`
-        : `<span class="karte-bild karte-zeichen">${WZ_SYMBOL[ZEICHEN[k.art]]}</span>`}</a>
+        : `<span class="karte-bild karte-zeichen">${WZ_SYMBOL[ZEICHEN[k.art]]}</span>`}</a>`}
       <div class="karte-text">
         <p class="karte-marke">${MARKE[k.art]} · <time datetime="${esc(k.zeit)}">${wann(k.zeit)}</time></p>
         <h2>${esc(k.titel)}</h2>

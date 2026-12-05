@@ -12,6 +12,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Darunter siehst du, was Neues passiert ist, die neuesten Sachen zuerst.',
       'Jede Karte hat genau einen Knopf. Mit den Filtern siehst du nur Menschen, mit denen du verbunden bist, Gruppen oder deine Region.',
       'Rote Knöpfe heißen: selbst mitmachen und etwas gestalten. Weiße Knöpfe heißen: ansehen, anhören oder mehr erfahren.',
+      'Hat eine Karte mehrere Bilder, wisch über das Bild oder tippe auf die kleinen Pfeile darunter.',
       'Du kommst von überall hierher zurück, indem du oben auf das Logo tippst.',
       'Tipp: Leg abate! als App auf deinen Home-Bildschirm (Safari: Teilen → „Zum Home-Bildschirm“). Dann startet es im Vollbild und geht auch offline.',
     ],
@@ -30,6 +31,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Hier siehst du, was andere geteilt haben: das Forum, die Galerie und Leute.',
       'In der Galerie helfen drei Reihen beim Sortieren. Crew: Alle, Verbunden (Menschen, mit denen du verbunden bist) oder Meine. Medium: Bilder, Klänge, Worte (Echo, Flip) oder Gemeinsames (Match, Ping-Pong, Remix). Offen: „Zum Weitermachen frei“ zeigt Werke, die du remixen darfst. Sie haben den roten Knopf „Weitermachen“.',
+      'Oben zeigt die Diashow die neuesten Werke groß. Blättere mit den Pfeilen oder wisch nach links und rechts. Darunter stehen alle Werke.',
       'Es gibt keine Likes und keine Zahlen. Alles ist chronologisch sortiert.',
       'Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Bilder, Werke und Fragliches hat vorher das Team geprüft. Siehst du etwas, das nicht passt? Tippe auf „Melden“.',
     ],
