@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BeispielDatenquelle } from '../src/daten/beispiel';
 import {
-  darfSehen, fuerBetrachter, satzPruefen, standardGestaltung, wandAufhaengen, wandGroesse, wandSortieren, wandVerschieben,
+  alsBildWaehlbar, darfSehen, fuerBetrachter, satzPruefen, standardGestaltung, wandAufhaengen, wandGroesse, wandSortieren, wandVerschieben,
 } from '../src/daten/profil-regeln';
 import { zuProfilAnsicht, type ProfilJson } from '../src/daten/supabase-hilfen';
 import type { ProfilAnsicht, Werk } from '../src/daten/typen';
@@ -152,5 +152,22 @@ describe('Zeichen in eigenen Farben (03.12.)', () => {
     const svg = zeichenAvatar('Kranich42', 3, undefined, ['#f0e8d8', '#1a2b3c', '#00aa55']);
     expect(svg).toContain('#f0e8d8');
     expect(svg).not.toContain('#ff3333');
+  });
+});
+
+describe('Werke als Profilbild/Titelbild (Andy, 05.12.)', () => {
+  const w = (werkzeug: string, vorschau = 'data:image/png;base64,x') => ({ werkzeug, vorschau });
+  it('Klänge nie als Bild', () => {
+    for (const ziel of ['avatar', 'titel'] as const) {
+      expect(alsBildWaehlbar(w('shoutout'), ziel)).toBe(false);
+      expect(alsBildWaehlbar(w('soundmixer'), ziel)).toBe(false);
+      expect(alsBildWaehlbar(w('cutup'), ziel)).toBe(true);
+      expect(alsBildWaehlbar(w('cutup', ''), ziel)).toBe(false);
+    }
+  });
+  it('Sticker als Profilbild ja, als Titelbild nein', () => {
+    expect(alsBildWaehlbar(w('sticker'), 'avatar')).toBe(true);
+    expect(alsBildWaehlbar(w('sticker'), 'titel')).toBe(false);
+    expect(alsBildWaehlbar(w('colorado'), 'titel')).toBe(false);
   });
 });

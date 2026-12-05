@@ -1262,3 +1262,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .rastara-legende:empty { display: none; }
 .rastara-legende span { display: inline-flex; align-items: center; gap: 6px; }
 .rastara-legende i { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--linie); }
+
+/* Profil gestalten: „Meine Werke“ statt großem Raster (Andy, 05.12.) */
+.werk-wahl-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.werk-gewaehlt { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.werk-gewaehlt img { width: 56px; height: 56px; object-fit: cover; border: var(--rahmen) solid var(--schwarz); background: var(--flaeche); }
+.werk-wahl-fenster { margin-top: 10px; }

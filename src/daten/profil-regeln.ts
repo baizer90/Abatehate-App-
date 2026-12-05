@@ -132,3 +132,16 @@ export function spurRemix(titel: string, von: string, zeit: string, ziel?: strin
 export function spurGruppe(name: string, zeit: string, geschlossen = false): Spur {
   return { art: 'gruppe', bereich: 'gruppen', text: name, zeit, geschlossen };
 }
+
+/** Klänge (Stimme, Hörstück) haben kein echtes Bild, nur eine Tonspur-Grafik (Andy, 05.12.). */
+export const KLANG_WERKZEUGE = ['shoutout', 'soundmixer'];
+
+/**
+ * Darf dieses Werk Profilbild oder Titelbild werden? Nur mit Vorschaubild und nie ein Klang
+ * (ShoutOut, Soundmixer). Fürs Titelbild fallen außerdem Sticker und Paletten weg:
+ * dafür gibt es oben eigene Wege (Zeichen, Farbstreifen).
+ */
+export function alsBildWaehlbar(w: { werkzeug: string; vorschau?: string | null }, ziel: 'avatar' | 'titel'): boolean {
+  if (!w.vorschau || KLANG_WERKZEUGE.includes(w.werkzeug)) return false;
+  return ziel === 'avatar' || !['sticker', 'colorado'].includes(w.werkzeug);
+}
