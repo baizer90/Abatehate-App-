@@ -266,7 +266,9 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .clues-wahl > .klein { margin: 0 0 8px; }
 .clues-gewaehlt { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; min-height: 40px; align-items: center; }
 .clues-gewaehlt .chip span { margin-left: 6px; }
-.clues-vorschlaege { padding: 4px 0 8px; }
+.clues-vorschlaege { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 4px; }
+.clues-vorschlaege .chip { min-height: 36px; padding: 4px 11px; }
+.clues-schritt { margin: 10px 0 6px; font-size: 0.8rem; font-weight: 700; color: var(--grau); }
 .clues-eigene { align-items: center; max-width: 420px; }
 .clues-zeichen, .clues-suche > span { font-weight: 700; color: var(--rot); }
 .clues-eigene input, .clues-suche input { font-size: 16px; /* iPhone zoomt sonst beim Tippen */ }

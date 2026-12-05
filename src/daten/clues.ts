@@ -17,8 +17,7 @@ export const ZEICHEN = '//';
 
 /** Vorschläge beim Speichern (Reihenfolge = so stehen sie da). */
 export const VORSCHLAEGE = [
-  'schubladendenken', 'wut', 'angst', 'mut', 'hoffnung', 'wir', 'zuhause',
-  'grenzen', 'vorurteil', 'sprache', 'nachbarschaft', 'zusammen', 'stille', 'bonn',
+  'schubladendenken', 'wut', 'angst', 'mut', 'hoffnung', 'wir', 'zuhause', 'vorurteil', 'nachbarschaft', 'zusammen',
 ] as const;
 
 const MUSTER = /^[a-z0-9äöüß]{2,24}$/;

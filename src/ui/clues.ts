@@ -1,6 +1,6 @@
 // Clues beim Speichern wählen (Andy, 05.12.2026): selbst gewählte Clues statt Hashtags, z. B. //wut.
 // - Gewählte stehen als schwarze Chips da, ein Tipp nimmt sie wieder raus (×).
-// - Darunter Vorschläge als weiße Chips und ein Feld für einen eigenen Clue.
+// - Darunter Vorschläge zum Antippen (alle sichtbar, Andy 05.12.) und ein Feld für einen neuen Clue.
 // - Höchstens 3. Eigene prüft die Ampel-Wortliste (rot geht nicht).
 // Benutzt im Output aller Werkzeuge (src/werkzeuge/output.ts), in CutUp und bei „Foto vom fertigen Werk“.
 import { MAX_CLUES, VORSCHLAEGE, cluePruefen, clueText, cluesAufraeumen } from '../daten/clues';
@@ -13,7 +13,9 @@ export function cluesWahlHtml(): string {
       <legend>Clues <span class="klein">(freiwillig, bis zu ${MAX_CLUES})</span></legend>
       <p class="klein">Clues sind wie Hashtags, mit // davor. Darüber finden andere dein Werk in der Galerie.</p>
       <div class="clues-gewaehlt" data-gewaehlt aria-live="polite"></div>
-      <div class="filter clues-vorschlaege" data-vorschlaege role="group" aria-label="Vorschläge"></div>
+      <p class="clues-schritt">Antippen:</p>
+      <div class="clues-vorschlaege" data-vorschlaege role="group" aria-label="Vorschläge"></div>
+      <p class="clues-schritt">Oder einen neuen Clue erstellen:</p>
       <div class="feld-zeile clues-eigene">
         <span class="clues-zeichen" aria-hidden="true">//</span>
         <input type="text" data-eigene maxlength="26" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"
@@ -46,7 +48,7 @@ export function cluesWahlVerbinden(el: HTMLElement, vorher: readonly string[] = 
       .map((s) => `<button type="button" class="chip clue" data-rein="${s}"${voll ? ' disabled' : ''}>${clueText(s)}</button>`).join('');
     eingabe.disabled = voll;
     dazuKnopf.disabled = voll;
-    eingabe.placeholder = voll ? `${MAX_CLUES} sind genug` : 'eigener Clue';
+    eingabe.placeholder = voll ? `${MAX_CLUES} sind genug` : 'neuer Clue';
   };
 
   const dazu = (text: string) => {
