@@ -7,7 +7,7 @@ import { esc, wann } from './hilfen';
 import { WZ_SYMBOL } from './werkzeug-symbole';
 
 /** Eckiger Pfeil wie die übrigen Symbole (keine Rundungen). */
-const pfeil = (richtung: 'links' | 'rechts') =>
+export const pfeil = (richtung: 'links' | 'rechts') =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${
     richtung === 'links' ? '<path d="M15 4l-8 8 8 8"/>' : '<path d="M9 4l8 8-8 8"/>'}</svg>`;
 
@@ -33,30 +33,35 @@ function dia(w: WerkVorschau): string {
 export function diashowHtml(werke: WerkVorschau[], hoechstens = 12): string {
   if (!werke.length) return '';
   return `
-    <section class="diashow" aria-roledescription="Diashow" aria-label="Diashow: neueste Werke">
+    <section class="diashow" data-blaettern aria-roledescription="Diashow" aria-label="Diashow: neueste Werke">
       <div class="diashow-band" tabindex="0" data-dia-band>${werke.slice(0, hoechstens).map(dia).join('')}</div>
       <button class="diashow-pfeil links" type="button" data-dia="-1" aria-label="Vorheriges Werk">${pfeil('links')}</button>
       <button class="diashow-pfeil rechts" type="button" data-dia="1" aria-label="Nächstes Werk">${pfeil('rechts')}</button>
     </section>`;
 }
 
-/** Pfeile und Tasten anbinden. Am Anfang/Ende wird der jeweilige Pfeil ausgegraut. */
-export function diashowAnbinden(el: HTMLElement): void {
-  const band = el.querySelector<HTMLElement>('[data-dia-band]');
-  if (!band) return;
-  const knoepfe = [...el.querySelectorAll<HTMLButtonElement>('[data-dia]')];
-  const schieben = (schritt: number) => band.scrollBy({ left: schritt * band.clientWidth, behavior: 'smooth' });
-  const pruefen = () => {
-    const ende = band.scrollWidth - band.clientWidth - 4;
-    knoepfe.forEach((k) => { k.disabled = k.dataset.dia === '-1' ? band.scrollLeft <= 4 : band.scrollLeft >= ende; });
-  };
-  knoepfe.forEach((k) => k.addEventListener('click', () => schieben(Number(k.dataset.dia))));
-  band.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      schieben(e.key === 'ArrowLeft' ? -1 : 1);
-    }
+/**
+ * Pfeile und Tasten anbinden, für jede Diashow und jede wischbare Feed-Karte in el ([data-blaettern]).
+ * Am Anfang/Ende wird der jeweilige Pfeil ausgegraut.
+ */
+export function blaetternAnbinden(el: HTMLElement): void {
+  el.querySelectorAll<HTMLElement>('[data-blaettern]').forEach((huelle) => {
+    const band = huelle.querySelector<HTMLElement>('[data-dia-band]');
+    if (!band) return;
+    const knoepfe = [...huelle.querySelectorAll<HTMLButtonElement>('[data-dia]')];
+    const schieben = (schritt: number) => band.scrollBy({ left: schritt * band.clientWidth, behavior: 'smooth' });
+    const pruefen = () => {
+      const ende = band.scrollWidth - band.clientWidth - 4;
+      knoepfe.forEach((k) => { k.disabled = k.dataset.dia === '-1' ? band.scrollLeft <= 4 : band.scrollLeft >= ende; });
+    };
+    knoepfe.forEach((k) => k.addEventListener('click', () => schieben(Number(k.dataset.dia))));
+    band.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        schieben(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    });
+    band.addEventListener('scroll', pruefen, { passive: true });
+    pruefen();
   });
-  band.addEventListener('scroll', pruefen, { passive: true });
-  pruefen();
 }

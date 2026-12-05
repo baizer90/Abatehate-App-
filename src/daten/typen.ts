@@ -23,6 +23,8 @@ export interface FeedKarte {
   titel: string;
   text: string;
   bild?: string;
+  /** Mehrere Werke in einer Karte (z. B. neue Gegenbilder zu einem Satz): Man wischt in der Karte durch (Andy, 05.12.). */
+  bilder?: string[];
   knopf: { text: string; ziel: string }; // ziel = Adresse in der App, z. B. "#/discover"
 }
 

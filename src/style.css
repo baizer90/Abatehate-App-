@@ -278,6 +278,18 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .diashow-pfeil:hover:not(:disabled) { background: var(--rot); color: var(--weiss); }
 .diashow-pfeil:disabled { opacity: 0.25; cursor: default; }
 .galerie-alle { margin-top: 0; }
+/* Feed-Karte mit mehreren Werken: in der Karte wischen, zwei kleine eckige Pfeile darunter (Andy, 05.12.2026). */
+.karte-band-huelle { flex: none; align-self: flex-start; margin: 16px 0 16px 16px; width: 112px; }
+.karte-band { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.karte-band::-webkit-scrollbar { display: none; }
+.karte-band:focus-visible { outline: 3px solid var(--rot); outline-offset: 3px; }
+.karte-band .karte-bild-link { flex: 0 0 100%; margin: 0; scroll-snap-align: start; }
+.karte-band .karte-bild { width: 100%; box-sizing: border-box; }
+.karte-band .karte-bild-link:hover .karte-bild { box-shadow: none; transform: none; } /* kein Versatz, sonst schneidet das Band ihn ab */
+.karte-pfeile { display: flex; justify-content: space-between; margin-top: 8px; }
+.diashow-pfeil.klein { position: static; width: 32px; height: 32px; }
+.diashow-pfeil.klein svg { width: 16px; height: 16px; }
+@media (min-width: 800px) { .karte-band-huelle { width: 132px; } }
 @media (max-width: 600px) {
   /* Handy: Bild fast randlos, Pfeile kleiner über dem Bildrand; Wischen ist hier der Hauptweg. */
   .dia { --dia-hoehe: min(56vh, 520px); }

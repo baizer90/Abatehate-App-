@@ -16,7 +16,7 @@ import { stufenFenster, stufenSchildHtml } from '../ui/stufen';
 import { hatStufe, istKlang } from '../daten/stufen';
 import { FRAGEN, filterAus, filterLink, filtern, type DiscoverFilter } from '../daten/discover-filter';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
-import { diashowAnbinden, diashowHtml } from '../ui/diashow';
+import { blaetternAnbinden, diashowHtml } from '../ui/diashow';
 
 /**
  * Galerie-Kachel. Ist das Werk zum Weitermachen frei, steht darunter der rote Knopf „Weitermachen“
@@ -95,7 +95,7 @@ export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<vo
       </section>
       ${f.was === 'alle' ? flipSaetze : ''}
     </div>`;
-  diashowAnbinden(el);
+  blaetternAnbinden(el);
   // Am Handy: Liegt der gewählte Chip rechts außerhalb, die Reihe so weit schieben, dass man ihn sieht.
   el.querySelectorAll<HTMLElement>('.discover-filter [aria-current]').forEach((chip) => {
     const reihe = chip.parentElement!;
