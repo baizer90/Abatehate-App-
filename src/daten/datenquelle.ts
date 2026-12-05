@@ -73,6 +73,11 @@ export interface Datenquelle {
   abmelden(): Promise<void>;
   /** Pseudonym ändern (Profil gestalten). Ist es schon vergeben, kommt eine Meldung. */
   pseudonymAendern(neu: string): Promise<Profil>;
+  /**
+   * Alles Gemerkte vergessen, auch das eigene Profil. Die App ruft das, wenn man in sie zurückkehrt:
+   * So sieht man geänderte Pseudonyme (eigene und fremde) sofort, nicht erst nach dem Schließen der App.
+   */
+  auffrischen(): void;
   nachrichten(): Promise<Nachricht[]>;
   einladungen(): Promise<Einladung[]>;
   /** Einladungen als gesehen markieren (der Zähler „neu“ geht weg). */
