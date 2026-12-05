@@ -57,7 +57,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   'profil-gestalten': {
     titel: 'Profil gestalten',
     text: [
-      'Profilbild: ein Zeichen aus deinem Pseudonym, ein eigenes Werk (z. B. ein Sticker) oder ein Foto. Zeichen und Plakat kannst du unter „Farben“ auch in deiner Colorado-Palette zeigen.',
+      'Profilbild: ein Zeichen aus deinem Pseudonym, ein eigenes Werk (z. B. ein Sticker, unter „Meine Werke“) oder ein Foto. Klänge wie ShoutOut gehen hier nicht. Zeichen und Plakat kannst du unter „Farben“ auch in deiner Colorado-Palette zeigen.',
       'Name: Dein Pseudonym kannst du ganz oben ändern. Wähle keinen echten Namen.',
       'Titelbild: ein Plakat, eine Farbpalette aus Colorado oder ein Werk.',
       'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme.',

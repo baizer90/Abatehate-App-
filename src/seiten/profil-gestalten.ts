@@ -3,10 +3,10 @@
 // Jede Änderung wird sofort gespeichert, oben sieht man den Kopf so, wie er gleich aussieht.
 import { daten } from '../daten';
 import { vorPruefen } from '../ui/ampel-hinweis';
-import { BEREICHE, BEREICH_TEXT, SICHT_TEXT, satzPruefen, standardSicht, wandAbhaengen, wandAufhaengen } from '../daten/profil-regeln';
+import { BEREICHE, BEREICH_TEXT, SICHT_TEXT, alsBildWaehlbar, satzPruefen, standardSicht, wandAbhaengen, wandAufhaengen } from '../daten/profil-regeln';
 import type { GestaltungAenderung, ProfilGestaltung, Sichtbarkeit, Werk } from '../daten/typen';
 import type { Params } from '../router';
-import { esc, meldung } from '../ui/hilfen';
+import { esc, meldung, sheet } from '../ui/hilfen';
 import { ziffern, reiterWort } from '../ui/schriftzuege';
 import { paletteTitel, zeichenAvatar, zeichenTitel } from '../ui/zeichen';
 import { palettenAus } from '../ui/meine-paletten'; // Colorado-Paletten, derselbe Baustein wie in den Werkzeugen
@@ -110,8 +110,10 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
       aendern({ titel: { art: 'zeichen', saat: g.titel.art === 'zeichen' ? g.titel.saat : titelBasis, farben } });
     }));
     el.querySelector('[data-avatar-mehr]')?.addEventListener('click', () => { avatarBasis += VARIANTEN; zeigen(); });
-    el.querySelectorAll<HTMLButtonElement>('[data-avatar-werk]').forEach((b) => b.addEventListener('click', () =>
-      aendern({ avatar: { art: 'werk', werkId: b.dataset.avatarWerk! } }, 'Gespeichert. Andere sehen dein Werk als Profilbild nach der Moderation.')));
+    // „Meine Werke“ öffnet ein eigenes Fenster mit den eigenen Werken (Andy, 05.12.)
+    el.querySelector('[data-werke-fenster="avatar"]')?.addEventListener('click', () =>
+      werkeFenster('avatar', werke, g.avatar.art === 'werk' ? g.avatar.werkId : null, (werkId) =>
+        aendern({ avatar: { art: 'werk', werkId } }, 'Gespeichert. Andere sehen dein Werk als Profilbild nach der Moderation.')));
     el.querySelector<HTMLInputElement>('[data-avatar-foto]')?.addEventListener('change', async (e) => {
       const bild = await foto(e.currentTarget as HTMLInputElement, 640);
       if (bild) aendern({ avatar: { art: 'foto', bild } }, 'Foto gespeichert. Andere sehen es erst nach der Moderation.');
@@ -122,8 +124,9 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
     el.querySelector('[data-titel-mehr]')?.addEventListener('click', () => { titelBasis += 4; zeigen(); });
     el.querySelectorAll<HTMLButtonElement>('[data-titel-palette]').forEach((b) => b.addEventListener('click', () =>
       aendern({ titel: { art: 'palette', farben: b.dataset.titelPalette!.split(',') } })));
-    el.querySelectorAll<HTMLButtonElement>('[data-titel-werk]').forEach((b) => b.addEventListener('click', () =>
-      aendern({ titel: { art: 'werk', werkId: b.dataset.titelWerk! } }, 'Gespeichert. Andere sehen dein Titelbild nach der Moderation.')));
+    el.querySelector('[data-werke-fenster="titel"]')?.addEventListener('click', () =>
+      werkeFenster('titel', werke, g.titel.art === 'werk' ? g.titel.werkId : null, (werkId) =>
+        aendern({ titel: { art: 'werk', werkId } }, 'Gespeichert. Andere sehen dein Titelbild nach der Moderation.')));
     el.querySelector<HTMLInputElement>('[data-titel-foto]')?.addEventListener('change', async (e) => {
       const bild = await foto(e.currentTarget as HTMLInputElement, 1600);
       if (bild) aendern({ titel: { art: 'foto', bild } }, 'Foto gespeichert. Andere sehen es erst nach der Moderation.');
@@ -188,10 +191,40 @@ function werkKnopf(w: Werk, daten: string, gewaehlt: boolean): string {
   return `<button class="werk-wahl-eins" ${daten}="${esc(w.id)}" aria-pressed="${gewaehlt}"><img src="${esc(w.vorschau)}" alt=""><span>${esc(w.titel)}</span></button>`;
 }
 
+/**
+ * Statt eines großen Rasters nur eine Zeile (Andy, 05.12.): das gewählte Werk klein
+ * und der Knopf „Meine Werke“, der ein eigenes Fenster öffnet.
+ */
+function werkWahlZeile(ziel: 'avatar' | 'titel', werke: Werk[], gewaehltId: string | null): string {
+  const gewaehlt = gewaehltId ? werke.find((w) => w.id === gewaehltId) : undefined;
+  const anzahl = werke.filter((w) => alsBildWaehlbar(w, ziel)).length;
+  return `
+      <div class="werk-wahl-zeile">
+        ${gewaehlt ? `<span class="werk-gewaehlt"><img src="${esc(gewaehlt.vorschau)}" alt=""><span>${esc(gewaehlt.titel)}</span></span>` : ''}
+        <button class="knopf knopf-zweit" data-werke-fenster="${ziel}" ${anzahl ? '' : 'disabled'}>Meine Werke</button>
+      </div>
+      ${anzahl ? '' : `<p class="klein">Noch kein passendes Werk im Atelier. Zeichne dir eins: <a href="#/werkzeug/sticker">mit Skizzle</a> · <a href="#/werkzeug/stencla">mit Stencla</a> · <a href="#/werkzeug/cutup">als Collage</a>.</p>`}`;
+}
+
+/**
+ * Eigenes Fenster mit den eigenen Werken. Klänge (ShoutOut, Soundmixer) stehen nie drin,
+ * beim Profilbild kommen die Sticker zuerst (die sind wie gemacht dafür).
+ */
+function werkeFenster(ziel: 'avatar' | 'titel', werke: Werk[], gewaehltId: string | null, waehlen: (werkId: string) => void): void {
+  const auswahl = werke.filter((w) => alsBildWaehlbar(w, ziel));
+  if (ziel === 'avatar') auswahl.sort((a, b) => Number(b.werkzeug === 'sticker') - Number(a.werkzeug === 'sticker'));
+  sheet(ziel === 'avatar' ? 'Meine Werke als Profilbild' : 'Meine Werke als Titelbild', `
+    <p class="klein">Tipp ein Werk an. Andere sehen es erst nach der Moderation.</p>
+    <div class="werk-wahl werk-wahl-fenster">${auswahl.map((w) => werkKnopf(w, 'data-werk-nehmen', w.id === gewaehltId)).join('')}</div>`,
+  (fenster, schliessen) => {
+    fenster.querySelectorAll<HTMLButtonElement>('[data-werk-nehmen]').forEach((b) => b.addEventListener('click', () => {
+      schliessen();
+      waehlen(b.dataset.werkNehmen!);
+    }));
+  });
+}
+
 function bildTeil(g: ProfilGestaltung, werke: Werk[], p: string, basis: number): string {
-  // Sticker zuerst: die sind wie gemacht für ein Profilbild
-  const auswahl = werke.filter((w) => w.vorschau && w.werkzeug !== 'shoutout')
-    .sort((a, b) => Number(b.werkzeug === 'sticker') - Number(a.werkzeug === 'sticker')).slice(0, 24);
   const saaten = Array.from({ length: VARIANTEN }, (_, i) => basis + i);
   return `
     <section class="gestalten-teil" id="bild">
@@ -203,8 +236,7 @@ function bildTeil(g: ProfilGestaltung, werke: Werk[], p: string, basis: number):
       </div>
       ${farbWahl('avatar', zeichenFarben(g.avatar), palettenAus(werke))}
       <h3>Oder ein eigenes Werk</h3>
-      ${auswahl.length ? `<div class="werk-wahl">${auswahl.map((w) => werkKnopf(w, 'data-avatar-werk', g.avatar.art === 'werk' && g.avatar.werkId === w.id)).join('')}</div>` : ''}
-      <p class="klein">Zeichne dir eins: <a href="#/werkzeug/sticker">mit Skizzle</a> · <a href="#/werkzeug/stencla">mit Stencla</a> · <a href="#/werkzeug/flip">mit Flip</a> · <a href="#/werkzeug/cutup">als Collage</a>. Danach findest du es hier.</p>
+      ${werkWahlZeile('avatar', werke, g.avatar.art === 'werk' ? g.avatar.werkId : null)}
       <h3>Oder ein Foto</h3>
       <label class="knopf knopf-zweit datei-knopf">Foto wählen<input type="file" accept="image/*" data-avatar-foto></label>
       <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen weg. Andere sehen es erst nach der Moderation. Tipp: Zeig lieber nicht dein Gesicht.</p>
@@ -214,7 +246,6 @@ function bildTeil(g: ProfilGestaltung, werke: Werk[], p: string, basis: number):
 
 function titelTeil(g: ProfilGestaltung, werke: Werk[], p: string, basis: number): string {
   const paletten = palettenAus(werke);
-  const bilder = werke.filter((w) => w.vorschau && !['shoutout', 'sticker', 'colorado'].includes(w.werkzeug)).slice(0, 12);
   return `
     <section class="gestalten-teil" id="titel">
       <h2>${nr(2)} Titelbild</h2>
@@ -227,7 +258,8 @@ function titelTeil(g: ProfilGestaltung, werke: Werk[], p: string, basis: number)
       <h3>Oder nur die Farbpalette als Streifen</h3>
       ${paletten.length ? `<div class="titel-wahl">${paletten.map((f) => `<button class="titel-eins" data-titel-palette="${esc(f.join(','))}" aria-pressed="${g.titel.art === 'palette' && g.titel.farben.join(',') === f.join(',')}" aria-label="Palette ${esc(f.join(' '))}">${paletteTitel(f)}</button>`).join('')}</div>`
     : '<p class="klein">Noch keine Palette. <a href="#/werkzeug/colorado">Mit Colorado Farben aus einem Foto holen</a>.</p>'}
-      ${bilder.length ? `<h3>Oder ein Werk</h3><div class="werk-wahl">${bilder.map((w) => werkKnopf(w, 'data-titel-werk', g.titel.art === 'werk' && g.titel.werkId === w.id)).join('')}</div>` : ''}
+      <h3>Oder ein eigenes Werk</h3>
+      ${werkWahlZeile('titel', werke, g.titel.art === 'werk' ? g.titel.werkId : null)}
       <h3>Oder ein Foto</h3>
       <label class="knopf knopf-zweit datei-knopf">Foto wählen<input type="file" accept="image/*" data-titel-foto></label>
       <p class="klein">Wird verkleinert, Standortdaten fallen weg. Sichtbar erst nach der Moderation.</p>
