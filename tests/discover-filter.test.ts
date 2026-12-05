@@ -16,7 +16,7 @@ const wen = { ich: 'Ich', verbunden: ['KRANICH42'] };
 
 describe('Discover-Filter', () => {
   it('liest die Adresse, Unbekanntes wird zu „Alle“', () => {
-    expect(filterAus({ wer: 'verbunden', was: 'quatsch' })).toEqual({ wer: 'verbunden', was: 'alle', wozu: 'alle' });
+    expect(filterAus({ wer: 'verbunden', was: 'quatsch' })).toEqual({ wer: 'verbunden', was: 'alle', wozu: 'alle', clue: 'alle' });
   });
   it('baut kurze Adressen', () => {
     expect(filterLink({ wer: 'alle', was: 'alle', wozu: 'alle' })).toBe('#/discover/galerie');

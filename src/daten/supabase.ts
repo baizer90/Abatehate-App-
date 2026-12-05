@@ -15,6 +15,7 @@ import { feedMischen, klangKarte, regionKarte } from './region';
 import { FORUM_BEREICHE, TEAM } from './forum-beispiel';
 import { farbenPruefen, satzPruefen } from './profil-regeln';
 import { stufenWechsel, type Stufe } from './stufen';
+import { cluesAufraeumen } from './clues';
 import { verbindungsTextPruefen, NACHRICHT_MAX } from './verbunden';
 import { istGrosseVorschau, vorschauVerkleinern } from './vorschau-klein';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
@@ -47,10 +48,10 @@ const WARTEZEIT_GROSS = 60_000;
  * Ohne die großen Fotos (bilder), ohne den langen Verlauf (nur den 2. Zwischenstand als Merker
  * „hat einen Zeitraffer“) und ohne großes Vorschaubild. Alles zusammen holt daten.werk(id).
  */
-const WERK_LISTE = 'id, titel, werkzeug, daten, verlauf_2:verlauf->>1, vorschau, satz_id, eltern_id, erstellt, geaendert, freigaben(ziel, status)';
+const WERK_LISTE = 'id, titel, werkzeug, daten, verlauf_2:verlauf->>1, vorschau, satz_id, eltern_id, clues, erstellt, geaendert, freigaben(ziel, status)';
 /** Klänge: In „daten“ steckt die ganze Tonaufnahme (oft über 0,5 MB). Für die Liste ohne „daten“. */
 const KLANG_WERKZEUGE = ['shoutout', 'soundmixer'];
-const KLANG_LISTE = 'id, titel, werkzeug, vorschau, satz_id, eltern_id, erstellt, geaendert, freigaben(ziel, status)';
+const KLANG_LISTE = 'id, titel, werkzeug, vorschau, satz_id, eltern_id, clues, erstellt, geaendert, freigaben(ziel, status)';
 /**
  * Kurzer Zwischenspeicher: Wer zwischen den Reitern hin und her wechselt, bekommt Listen,
  * die er vor Kurzem schon geladen hat, sofort (statt jedes Mal neu aus Frankfurt).
@@ -72,7 +73,9 @@ const BEITRAG_FELDER = 'id, thema_id, team, ueberschrift, text, status, erstellt
   + 'profil:profile(pseudonym), werk:werke(titel, vorschau, werkzeug, audio:daten->>audio)';
 const THEMA_FELDER = 'id, unterforum_id, titel, team, schlagwoerter, status, erstellt, profil:profile(pseudonym), '
   + 'forum_beitraege(erstellt, team, status, profil:profile(pseudonym))';
-const VORSCHAU_FELDER = 'id, titel, werkzeug, vorschau, erstellt, satz_id, eltern_id, ort:daten->>ort, profil:profile(pseudonym), freigaben!inner(ziel, status)';
+const VORSCHAU_FELDER = 'id, titel, werkzeug, vorschau, erstellt, satz_id, eltern_id, clues, ort:daten->>ort, profil:profile(pseudonym), freigaben!inner(ziel, status)';
+/** Spalten ohne „clues“, solange das SQL mit Teil 14 noch nicht ausgeführt ist. */
+const ohneClues = (felder: string) => felder.replace(', clues', '');
 
 /** Antwort von Supabase prüfen: Fehler werden zu verständlichen deutschen Meldungen. */
 function pruef<T>(antwort: { data: T; error: { code?: string; message: string } | null }): T {
@@ -110,6 +113,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   private merker = new Map<string, { bis: number; wert: Promise<unknown> }>();
   /** Kennt die Datenbank die Spalte vorschau_gross schon (Teil 13)? Bis das SQL läuft: nein. */
   private ohneGrossSpalte = false;
+  /** Kennt die Datenbank die Spalte clues schon (Teil 14)? Bis das SQL läuft: nein. */
+  private ohneCluesSpalte = false;
   /** Läuft das Verkleinern alter Vorschaubilder schon? (nur einmal gleichzeitig) */
   private verkleinertGerade = false;
   private readonly merkDauer: number;
@@ -409,6 +414,18 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }
 
+  /**
+   * Abfrage mit Spalten, in denen „clues“ vorkommt. Kennt die Datenbank die Spalte noch nicht
+   * (SQL Teil 14 nicht ausgeführt), noch einmal ohne: Dann fehlen nur die Clues.
+   */
+  private async mitClues<T extends { error: { code?: string; message: string } | null }>(abfrage: (felder: string) => PromiseLike<T>, felder: string): Promise<T> {
+    if (this.ohneCluesSpalte) return abfrage(ohneClues(felder));
+    const antwort = await abfrage(felder);
+    if (!antwort.error || !spalteFehlt(antwort.error, 'clues')) return antwort;
+    this.ohneCluesSpalte = true;
+    return abfrage(ohneClues(felder));
+  }
+
   // ---------- Eigene Werke (Atelier) ----------
   override meineWerke(): Promise<Werk[]> {
     return this.gemerkt('meineWerke', async () => {
@@ -420,8 +437,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         // 10 Sekunden ab („AbortError: Fetch is aborted“, Andy 04.12.). Klänge ohne Tonaufnahme.
         // Beide Abfragen laufen gleichzeitig.
         const [bilder, klaenge] = await Promise.all([
-          db.from('werke').select(WERK_LISTE).eq('eigentuemer', uid).not('werkzeug', 'in', `(${KLANG_WERKZEUGE.join(',')})`),
-          db.from('werke').select(KLANG_LISTE).eq('eigentuemer', uid).in('werkzeug', KLANG_WERKZEUGE),
+          this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).not('werkzeug', 'in', `(${KLANG_WERKZEUGE.join(',')})`), WERK_LISTE),
+          this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).in('werkzeug', KLANG_WERKZEUGE), KLANG_LISTE),
         ]);
         const zeilen = [...(pruef(bilder) as unknown as WerkZeile[]), ...(pruef(klaenge) as unknown as WerkZeile[])];
         const online: Werk[] = [];
@@ -487,6 +504,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         titel: werk.titel.slice(0, 120), werkzeug: werk.werkzeug, daten: werk.daten ?? null, bilder: werk.bilder ?? {},
         verlauf: werk.verlauf ?? [], vorschau: werk.vorschau || null, satz_id: werk.satzId ?? null, eltern_id: werk.elternId ?? null, geaendert,
       };
+      // Clues (Teil 14) nur mitschicken, wenn das Werk welche kennt: sonst bleiben die alten.
+      if (werk.clues && !this.ohneCluesSpalte) felder.clues = cluesAufraeumen(werk.clues);
       // Großes Bild? Für Listen ein kleines in „vorschau“, das große in „vorschau_gross“ (Teil 13).
       const klein = !this.ohneGrossSpalte && istGrosseVorschau(werk.vorschau) ? await vorschauVerkleinern(werk.vorschau) : null;
       if (!this.ohneGrossSpalte) Object.assign(felder, klein ? { vorschau: klein, vorschau_gross: werk.vorschau } : { vorschau_gross: null });
@@ -495,14 +514,23 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
           .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS))) as { id: string }[];
         if (!geaendertZeilen.length) pruef(await db.from('werke').insert({ id: werk.id, ...f }).select('id').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)));
       };
-      try {
-        await speichern(felder);
-      } catch (fehler) {
-        if (!spalteFehlt(fehler, 'vorschau_gross')) throw fehler;
-        // SQL mit Teil 13 noch nicht ausgeführt: wie früher speichern (großes Bild in „vorschau“).
-        this.ohneGrossSpalte = true;
-        const { vorschau_gross: _weg, ...ohne } = felder;
-        await speichern({ ...ohne, vorschau: werk.vorschau || null });
+      // Fehlt eine neue Spalte (SQL noch nicht ausgeführt), ohne sie noch einmal versuchen.
+      for (let versuch = 0; ; versuch++) {
+        try {
+          await speichern(felder);
+          break;
+        } catch (fehler) {
+          if (versuch < 2 && 'clues' in felder && spalteFehlt(fehler, 'clues')) {
+            // SQL mit Teil 14 noch nicht ausgeführt: ohne Clues speichern.
+            this.ohneCluesSpalte = true;
+            delete felder.clues;
+          } else if (versuch < 2 && 'vorschau_gross' in felder && spalteFehlt(fehler, 'vorschau_gross')) {
+            // SQL mit Teil 13 noch nicht ausgeführt: wie früher speichern (großes Bild in „vorschau“).
+            this.ohneGrossSpalte = true;
+            delete felder.vorschau_gross;
+            felder.vorschau = werk.vorschau || null;
+          } else throw fehler;
+        }
       }
       await super.werkLoeschen(werk.id); // liegt jetzt sicher in der Datenbank
       return { ...werk, geaendert };
@@ -559,8 +587,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
 
   // ---------- Öffentliche Werke (nur freigegebene, nur Pseudonym) ----------
   private async freigegebeneWerke(db: SupabaseClient): Promise<WerkVorschau[]> {
-    const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
-      .eq('freigaben.status', 'veroeffentlicht').order('erstellt', { ascending: false }).limit(60)) as unknown as VorschauZeile[];
+    const zeilen = pruef(await this.mitClues((f) => db.from('werke').select(f)
+      .eq('freigaben.status', 'veroeffentlicht').order('erstellt', { ascending: false }).limit(60), VORSCHAU_FELDER)) as unknown as VorschauZeile[];
     return zeilen.map(zuWerkVorschau);
   }
 
@@ -572,9 +600,9 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       return this.mit(async (db) => {
         // Region: Fotos vom fertigen Werk mit Ort. Newsfeed: Klänge mit Stufe „Zeigen“ (nur unter „Alle“).
         const ziele = bereich === 'region' ? ['region'] : ['region', 'newsfeed'];
-        const zeilen = pruef(await db.from('werke').select(VORSCHAU_FELDER)
+        const zeilen = pruef(await this.mitClues((f) => db.from('werke').select(f)
           .in('freigaben.ziel', ziele).eq('freigaben.status', 'veroeffentlicht')
-          .order('erstellt', { ascending: false }).limit(20)) as unknown as VorschauZeile[];
+          .order('erstellt', { ascending: false }).limit(20), VORSCHAU_FELDER)) as unknown as VorschauZeile[];
         const karten = zeilen.flatMap((z) => {
           const w = zuWerkVorschau(z);
           const link = `#/discover/werk/${w.id}`;
@@ -603,7 +631,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return this.mit(async (db) => {
       // Ein einzelnes Werk: mit großem Bild (Teil 13). Kennt die Datenbank die Spalte noch nicht, ohne.
       const felder = VORSCHAU_FELDER.replace('!inner', '');
-      const holen = (f: string) => db.from('werke').select(f).eq('id', id).maybeSingle();
+      const holen = (f: string) => this.mitClues((g) => db.from('werke').select(g).eq('id', id).maybeSingle(), f);
       let antwort = await holen(this.ohneGrossSpalte ? felder : `${felder}, gross:vorschau_gross`);
       if (antwort.error && spalteFehlt(antwort.error, 'vorschau_gross')) {
         this.ohneGrossSpalte = true;

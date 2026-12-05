@@ -10,6 +10,7 @@ import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
 import { esc, meldung, neueId, sheet } from '../ui/hilfen';
 import { bildVerkleinern } from './gemeinsam';
+import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, ortAufraeumen, type Herkunft, type ZurueckDaten } from './zurueck-regeln';
 
@@ -36,6 +37,7 @@ export async function zurueckbringen(herkunft: Herkunft, vorlageId?: string, tit
     <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen weg. Tipp: Achte darauf, dass keine Gesichter oder Autokennzeichen zu sehen sind.</p>
     <figure class="zurueck-vorschau" data-vorschau hidden><img alt="Dein Foto"></figure>
     <label class="feld"><span>Titel</span><input type="text" maxlength="60" data-titel value="${esc(titel)}"></label>
+    ${cluesWahlHtml()}
     <label class="feld"><span>Zu welcher Vorlage gehört es?</span>
       <select data-vorlage>
         <option value="">Keine Vorlage aus der App</option>
@@ -54,6 +56,8 @@ export async function zurueckbringen(herkunft: Herkunft, vorlageId?: string, tit
     const senden = s.querySelector<HTMLButtonElement>('[data-senden]')!;
     const region = s.querySelector<HTMLInputElement>('[data-region]')!;
     const ortEl = s.querySelector<HTMLInputElement>('[data-ort]')!;
+    // Vorschlag: die Clues der Vorlage (man kann sie ändern)
+    const clues = cluesWahlVerbinden(s, vorlage?.clues);
     region.addEventListener('change', () => {
       s.querySelector<HTMLElement>('[data-ort-feld]')!.hidden = !region.checked;
       s.querySelector<HTMLElement>('[data-ort-hinweis]')!.hidden = !region.checked;
@@ -87,7 +91,7 @@ export async function zurueckbringen(herkunft: Herkunft, vorlageId?: string, tit
           id: neueId('werk'),
           titel: s.querySelector<HTMLInputElement>('[data-titel]')!.value.trim() || `Fertig: ${vorlage?.titel ?? 'mein Werk'}`.slice(0, 60),
           werkzeug: ZURUECK_WERKZEUG, erstellt: jetzt, geaendert: jetzt, vorschau: foto,
-          daten: inhalt, bilder: {}, verlauf: [], geteilt: [],
+          daten: inhalt, bilder: {}, verlauf: [], geteilt: [], clues: clues(),
           ...(elternId ? { elternId } : {}),
         });
         if (!(await daten.profil())) {
