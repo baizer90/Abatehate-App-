@@ -6,6 +6,7 @@ import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { antwortStrich, type Strich } from './striche';
 import { farbWahlAnbinden, farbZeileHtml } from '../gemeinsam';
+import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 
 const FARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
@@ -31,14 +32,15 @@ export async function pingpongSeite(el: HTMLElement): Promise<() => void> {
       ${werkzeugKopf('Ping-Pong', '<button class="knopf knopf-zweit" data-fertig>Fertig</button>')}
       <p class="wz-aufgabe" aria-live="polite" data-status></p>
       <div class="wz-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Gemeinsame Zeichenfläche"></canvas></div>
-      <!-- Farben in eigener Zeile über der Werkzeugleiste (Andy, 05.12.) -->
-      ${farbZeileHtml(farbe, paletten, FARBEN)}
       <div class="wz-leiste" role="toolbar" aria-label="Stift">
+        <!-- Zurück und Vor ganz vorne, eckige Pfeile (Andy, 05.12.) -->
+        <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
+        <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>${LEISTE_SYMBOL.vor}</span>Vor</button>
         ${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d}" aria-pressed="${d === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d / 2)}px;background:currentColor"></span>${d < 8 ? 'Fein' : d < 15 ? 'Mittel' : 'Dick'}</button>`).join('')}
-        <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>↶</span>Zurück</button>
-        <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>↷</span>Vor</button>
         <button class="knopf" data-abgeben>Zug abgeben</button>
       </div>
+      <!-- Erst die Werkzeuge, darunter die Farben (Andy, 05.12.) -->
+      ${farbZeileHtml(farbe, paletten, FARBEN)}
     </div>`;
 
   const cv = el.querySelector('canvas')!;

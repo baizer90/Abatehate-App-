@@ -50,3 +50,33 @@ export const WZ_SYMBOL: Record<string, string> = {
 
 /** Papierkorb, eckig wie die anderen Symbole (statt Emoji). */
 export const LOESCHEN_SYMBOL = s('<path d="M3 6h18M9 6V3h6v3M5.5 6l1.2 15h10.6l1.2-15M10 10v7M14 10v7"/>');
+
+/**
+ * Symbole in den Werkzeugleisten (Andy, 05.12.): eckig wie Logo und Menü, statt Zeichen wie ↶ ◐ ✺.
+ * Auch Zurück und Vor: Pfeil mit rechtwinkligem Haken, ohne Bogen.
+ */
+export const LEISTE_SYMBOL = {
+  zurueck: s('<path d="M8 4L3 9l5 5M3 9h15v10h-8"/>'),
+  vor: s('<path d="M16 4l5 5-5 5M21 9H6v10h8"/>'),
+  // Skizzle: Symmetrie
+  frei: s('<path d="M4 20l1.5-5.5L16 4l4 4L9.5 18.5zM14 6l4 4"/>'),
+  spiegel: s('<path d="M12 2v20" stroke-dasharray="3 2"/>' + voll('M10 6L3 12l7 6zM14 6l7 6-7 6z')),
+  vier: s('<path d="M12 2v20M2 12h20"/>' + voll('M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z')),
+  kaleido: s('<path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/>'),
+  rand: s('<path d="M3 3h18v18H3z"/>' + voll('M8 8h8v8H8z')),
+  // Remix
+  rahmen: s('<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path d="M8 8h8v8H8z" stroke-dasharray="3 2"/>'),
+  original: s('<path d="M3 3h18v18H3z"/>' + voll('M3 3h9v18H3z')),
+  // CutUp
+  foto: s('<path d="M3 4h18v16H3z"/><path d="M3 17l6-6 4 4 3-3 5 5"/>'),
+  text: s('<path d="M4 5h16M12 5v15M8 20h8"/>'),
+  form: s(voll('M12 2l9 10-9 10-9-10z')),
+  schneiden: s('<path d="M7 3l10 14M17 3L7 17M4.5 17h5v4.5h-5zM14.5 17h5v4.5h-5z"/>'),
+  zuschnitt: s('<path d="M6 2v16h16M2 6h16v16"/>'),
+  farbe: s(voll('M4 4h16v16H4z')),
+  vorne: s('<path d="M4 3h16M12 21V8M7 13l5-5 5 5"/>'),
+  hinten: s('<path d="M4 21h16M12 3v13M7 11l5 5 5-5"/>'),
+  deckkraft: s('<path d="M3 3h18v18H3z"/>' + voll('M3 21L21 3v18z')),
+  doppeln: s('<path d="M3 3h12v12H3z"/><path d="M9 9h12v12H9z"/>'),
+  fertig: s('<path d="M3 12l6 6L21 6"/>'),
+};

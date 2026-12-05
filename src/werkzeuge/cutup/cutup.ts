@@ -6,6 +6,7 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
+import { LEISTE_SYMBOL, LOESCHEN_SYMBOL } from '../../ui/werkzeug-symbole';
 import { forumAbgeben, forumKnopfHtml } from '../forumziel';
 import { hilfeKnopfHtml } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
@@ -194,24 +195,24 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     const k = (aktion: string, symbol: string, text: string) =>
       `<button class="wz-knopf" data-aktion="${aktion}"><span aria-hidden="true">${symbol}</span>${text}</button>`;
     // Zurück und Vor immer ganz vorne in der Leiste, wie in allen Werkzeugen (Andy, 03.12.)
-    const verlaufK = `<button class="wz-knopf wz-verlauf" data-aktion="zurueck" aria-label="Rückgängig"><span aria-hidden="true">↶</span>Zurück</button>
-      <button class="wz-knopf wz-verlauf" data-aktion="vor" aria-label="Wiederholen"><span aria-hidden="true">↷</span>Vor</button>`;
+    const verlaufK = `<button class="wz-knopf wz-verlauf" data-aktion="zurueck" aria-label="Rückgängig"><span aria-hidden="true">${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
+      <button class="wz-knopf wz-verlauf" data-aktion="vor" aria-label="Wiederholen"><span aria-hidden="true">${LEISTE_SYMBOL.vor}</span>Vor</button>`;
     if (modus === 'schneiden') {
-      leiste.innerHTML = k('schnitt-ende', '✓', 'Fertig geschnitten');
+      leiste.innerHTML = k('schnitt-ende', LEISTE_SYMBOL.fertig, 'Fertig geschnitten');
     } else if (!t) {
       leiste.innerHTML = [
-        k('foto', '▣', 'Foto'), k('text', 'T', 'Text'), k('form', '◆', 'Form'),
+        k('foto', LEISTE_SYMBOL.foto, 'Foto'), k('text', LEISTE_SYMBOL.text, 'Text'), k('form', LEISTE_SYMBOL.form, 'Form'),
         // Färbt nur das Papier der Collage, nicht die App. Das Kästchen zeigt die aktuelle Papierfarbe (Andy, 04.12.).
         `<button class="wz-knopf" data-aktion="hintergrund"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papierfarbe</button>`,
       ].join('');
     } else {
       leiste.innerHTML = [
-        t.art === 'bild' ? k('schneiden', '✂', 'Schneiden') : '',
-        t.art === 'bild' ? k('zuschnitt', '◯', 'Zuschnitt') : '',
-        t.art === 'text' ? k('text-aendern', 'T', 'Ändern') : '',
-        t.art !== 'bild' ? k('farbe', '●', 'Farbe') : '',
-        k('vorne', '⤒', 'Nach vorn'), k('hinten', '⤓', 'Nach hinten'),
-        k('deckkraft', '◑', 'Deckkraft'), k('doppeln', '⧉', 'Doppeln'), k('loeschen', '🗑', 'Löschen'),
+        t.art === 'bild' ? k('schneiden', LEISTE_SYMBOL.schneiden, 'Schneiden') : '',
+        t.art === 'bild' ? k('zuschnitt', LEISTE_SYMBOL.zuschnitt, 'Zuschnitt') : '',
+        t.art === 'text' ? k('text-aendern', LEISTE_SYMBOL.text, 'Ändern') : '',
+        t.art !== 'bild' ? k('farbe', LEISTE_SYMBOL.farbe, 'Farbe') : '',
+        k('vorne', LEISTE_SYMBOL.vorne, 'Nach vorn'), k('hinten', LEISTE_SYMBOL.hinten, 'Nach hinten'),
+        k('deckkraft', LEISTE_SYMBOL.deckkraft, 'Deckkraft'), k('doppeln', LEISTE_SYMBOL.doppeln, 'Doppeln'), k('loeschen', LOESCHEN_SYMBOL, 'Löschen'),
       ].join('');
     }
     if (modus !== 'schneiden') leiste.insertAdjacentHTML('afterbegin', verlaufK);
