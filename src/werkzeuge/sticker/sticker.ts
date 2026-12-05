@@ -11,6 +11,7 @@ import { dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneM
 import { outputZeigen, werkzeugKopf } from '../output';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
+import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 
 const GROESSE = 512;
 const SYMMETRIEN: { wert: Symmetrie; text: string }[] = [
@@ -36,15 +37,15 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
         ${meine.slice(0, 8).map((w) => `<button class="sticker-mini" data-nimm="${esc(w.id)}" aria-label="${esc(w.titel)} nehmen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}
       </div>` : ''}
       <div class="wz-flaeche sticker-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Sticker-Fläche"></canvas></div>
-      <!-- Farben in eigener Zeile über der Werkzeugleiste (Andy, 05.12.) -->
-      ${farbZeileHtml(farbe, paletten)}
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Symmetrie">
         <!-- Zurück und Vor ganz vorne in der Leiste, mit Text (Andy, 03.12.): oben im Kopf waren sie zu unscheinbar -->
         ${verlaufKnoepfeHtml()}
         ${dickenHtml(dicke)}
         ${SYMMETRIEN.map((s) => `<button class="wz-knopf" data-sym="${s.wert}" aria-pressed="${s.wert === sz.symmetrie}"><span>${symbolFuer(s.wert)}</span>${s.text}</button>`).join('')}
-        <button class="wz-knopf" data-rand aria-pressed="true"><span>◎</span>Rand</button>
+        <button class="wz-knopf" data-rand aria-pressed="true"><span>${LEISTE_SYMBOL.rand}</span>Rand</button>
       </div>
+      <!-- Erst die Werkzeuge, darunter die Farben (Andy, 05.12.) -->
+      ${farbZeileHtml(farbe, paletten)}
     </div>`;
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
@@ -114,5 +115,5 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
 }
 
 function symbolFuer(n: Symmetrie): string {
-  return { 1: '✎', 2: '⟷', 4: '✣', 8: '✺' }[n];
+  return { 1: LEISTE_SYMBOL.frei, 2: LEISTE_SYMBOL.spiegel, 4: LEISTE_SYMBOL.vier, 8: LEISTE_SYMBOL.kaleido }[n];
 }

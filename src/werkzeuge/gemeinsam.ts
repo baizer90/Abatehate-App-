@@ -1,6 +1,7 @@
 // Gemeinsame Bausteine für die neuen Werkzeuge (Remix, Sticker, Rastara, Backstage).
 import type { Punkt, Strich } from './collab/striche';
 import { palettenLeisteHtml } from '../ui/meine-paletten';
+import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
 
 /**
  * Bild laden und auf dem Gerät verkleinern. Weil das Bild neu gezeichnet wird,
@@ -183,11 +184,12 @@ export function szeneMalen(ctx: CanvasRenderingContext2D, sz: StrichSzene, bis =
  */
 export function verlaufKnoepfeHtml(art: 'leiste' | 'reihe' = 'leiste'): string {
   if (art === 'reihe') {
-    return `<button class="knopf knopf-zweit wz-verlauf-reihe" data-zurueck-schritt aria-label="Rückgängig" disabled>↶ Zurück</button>
-      <button class="knopf knopf-zweit wz-verlauf-reihe" data-vor-schritt aria-label="Wiederholen" disabled>↷ Vor</button>`;
+    return `<button class="knopf knopf-zweit wz-verlauf-reihe" data-zurueck-schritt aria-label="Rückgängig" disabled>${LEISTE_SYMBOL.zurueck} Zurück</button>
+      <button class="knopf knopf-zweit wz-verlauf-reihe" data-vor-schritt aria-label="Wiederholen" disabled>${LEISTE_SYMBOL.vor} Vor</button>`;
   }
-  return `<button class="wz-knopf wz-verlauf" data-zurueck-schritt aria-label="Rückgängig" disabled><span>↶</span>Zurück</button>
-    <button class="wz-knopf wz-verlauf" data-vor-schritt aria-label="Wiederholen" disabled><span>↷</span>Vor</button>`;
+  // Eckige Pfeile wie im abate!-Design (Andy, 05.12.)
+  return `<button class="wz-knopf wz-verlauf" data-zurueck-schritt aria-label="Rückgängig" disabled><span>${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
+    <button class="wz-knopf wz-verlauf" data-vor-schritt aria-label="Wiederholen" disabled><span>${LEISTE_SYMBOL.vor}</span>Vor</button>`;
 }
 
 /**

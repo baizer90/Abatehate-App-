@@ -1209,7 +1209,25 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .wz-knopf.wz-verlauf { font-weight: 700; }
 .wz-knopf.wz-verlauf:disabled, .wz-verlauf-reihe:disabled { opacity: 0.35; cursor: default; background: var(--weiss); color: var(--schwarz); }
 .wz-knopf.wz-verlauf:disabled { background: none; }
-.wz-knopf.wz-verlauf + .wz-knopf.wz-verlauf { border-right: 1px solid var(--linie); margin-right: 4px; }
+.wz-knopf.wz-verlauf + .wz-knopf.wz-verlauf { margin-right: 8px; }
+.wz-verlauf-reihe .wz-symbol { vertical-align: -0.15em; }
+
+/* ---------- Werkzeugleiste einheitlich (Andy, 05.12.) ----------
+   Alle Knöpfe gleich groß, eckig, mit schwarzem Rand (schwarzer Rand = klickbar), eckige Symbole.
+   Reihenfolge in Skizzle, Remix, Ping-Pong: oben die Werkzeuge, darunter die Farben. */
+.wz-leiste { gap: 6px; align-items: stretch; }
+.wz-leiste .wz-knopf {
+  flex: none; justify-content: center; width: 80px; min-height: 60px; padding: 4px;
+  border: var(--rahmen) solid var(--schwarz); background: var(--weiss); text-align: center; line-height: 1.15;
+}
+.wz-leiste .wz-knopf > span:first-child:not([style]) { display: flex; align-items: center; justify-content: center; min-height: 26px; font-size: 1.5rem; }
+.wz-leiste .wz-knopf:hover { background: var(--rot); color: var(--weiss); }
+.wz-leiste .wz-knopf[aria-pressed='true'] { background: var(--schwarz); color: var(--weiss); }
+.wz-leiste .wz-knopf.wz-verlauf:disabled { background: var(--weiss); color: var(--schwarz); }
+.wz-leiste .knopf { align-self: center; }
+@media (max-width: 599px) {
+  .wz-leiste .wz-knopf { width: 68px; min-height: 56px; }
+}
 
 /* ---------- Verbunden (Andy, 03.12.2026) ---------- */
 /* Leiste unter dem Kopf eines fremden Profils: Verbinden (rot) oder der Stand. Keine Zahlen. */
@@ -1252,17 +1270,24 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   border-top: 1px solid var(--linie); justify-content: safe center;
 }
 .wz-farbzeile { flex: none; background: var(--weiss); }
-.wz-farbzeile .farbe { flex: none; width: 36px; height: 36px; }
+.wz-farbzeile .farbe { flex: none; width: 40px; height: 40px; border-color: var(--schwarz); }
+/* „Meine Paletten“ in der Farbzeile: gleiche Höhe und gleicher Rand wie die Farbfelder */
+.wz-farbzeile .meine-paletten .wz-knopf { height: 40px; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); }
+.wz-farbzeile .meine-paletten .wz-knopf:hover { background: var(--rot); color: var(--weiss); }
+.wz-farbzeile { border-top: 0; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+/* Dicken-Knöpfe: der Strich steht in einem festen Feld, damit alle Knöpfe gleich hoch sind */
+.wz-leiste .wz-knopf > span[style] { margin: auto 0; }
 /* Mit der zusätzlichen Farbzeile muss die Malfläche schrumpfen dürfen, sonst ragt das Bild über die Zeilen */
-.wz-flaeche:has(+ .wz-farbzeile) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.wz-flaeche:has(+ .wz-leiste + .wz-farbzeile) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 /* Handy: kleinere Farbfelder, beim Paletten-Knopf nur der Farbstreifen (Name steht im aria-label) */
 @media (max-width: 599px) {
-  .wz-farbzeile { gap: 6px; padding: 6px; }
-  .wz-farbzeile .farbe { width: 32px; height: 32px; }
+  .wz-farbzeile { gap: 6px; padding: 6px 6px calc(10px + env(safe-area-inset-bottom)); }
+  .wz-farbzeile .farbe { width: 34px; height: 34px; }
+  .wz-farbzeile .meine-paletten .wz-knopf { height: 34px; }
   .wz-farbzeile .meine-paletten { margin-left: 2px; padding-left: 6px; }
   .wz-farbzeile .meine-paletten .wz-knopf { font-size: 0; padding: 4px; }
 }
-.wz-farbzeile + .wz-leiste { border-top: 0; padding-top: 4px; }
+.wz-leiste:has(+ .wz-farbzeile) { padding-bottom: 4px; }
 .wz-farbzeile .meine-paletten .wz-knopf { flex-direction: row; gap: 6px; min-width: 0; padding: 4px 8px; }
 .meine-paletten { display: flex; flex: none; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--linie); }
 .meine-paletten .farbe { flex: none; }
