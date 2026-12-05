@@ -1,13 +1,13 @@
 // Unter-Reiter von Discover. Discover öffnet mit dem Forum (Andy, 03.12.2026),
 // die Galerie liegt unter #/discover/galerie.
-export type DiscoverBereich = 'forum' | 'galerie' | 'remix' | 'leute';
+// Seit 05.12.2026 nur noch drei Bereiche: „Flip-Galerie“ und „Zum Remixen“ sind Filter der Galerie
+// (Was? Worte · Wozu? Zum Weitermachen frei), damit es übersichtlich bleibt (Andy).
+export type DiscoverBereich = 'forum' | 'galerie' | 'leute';
 
 export function discoverNav(aktiv: DiscoverBereich): string {
-  const reiter: { id: DiscoverBereich | 'flip'; text: string; ziel: string }[] = [
+  const reiter: { id: DiscoverBereich; text: string; ziel: string }[] = [
     { id: 'forum', text: 'Forum', ziel: '#/discover' },
     { id: 'galerie', text: 'Galerie', ziel: '#/discover/galerie' },
-    { id: 'flip', text: 'Flip-Galerie', ziel: '#/werkzeug/flip' },
-    { id: 'remix', text: 'Zum Remixen', ziel: '#/discover/remix' },
     { id: 'leute', text: 'Leute', ziel: '#/discover/leute' },
   ];
   return `<nav class="unter-nav" aria-label="Bereiche">

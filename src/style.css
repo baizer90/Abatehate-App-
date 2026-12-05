@@ -162,7 +162,7 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
   background: var(--weiss); color: var(--schwarz); font: inherit; font-size: 0.95rem; font-weight: 500; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .chip:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
-.chip[aria-pressed='true'], .chip[aria-current='page'] { background: var(--schwarz); color: var(--weiss); }
+.chip[aria-pressed='true'], .chip[aria-current='page'], .chip[aria-current='true'] { background: var(--schwarz); color: var(--weiss); }
 .marke { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   background: var(--flaeche); color: var(--grau); padding: 2px 8px; border-radius: var(--ecke); vertical-align: middle; }
 .marke-extern { background: var(--schwarz); color: var(--weiss); }
@@ -240,6 +240,22 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .werk-titel { font-weight: 700; margin-top: 4px; }
 .werk-von { font-size: 0.85rem; color: var(--grau); }
 .werk-kachel .knopf { margin-top: 6px; }
+/* Werk ohne Bild (Klänge): großes rotes Werkzeug-Zeichen im selben Rahmen wie ein Bild */
+.werk-zeichen { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; color: var(--rot); background: var(--weiss);
+  border: var(--rahmen) solid var(--schwarz); transition: box-shadow 0.12s, transform 0.12s; }
+.werk-zeichen .wz-symbol { width: 46%; height: auto; }
+.werk-kachel:hover .werk-zeichen, .werk-kachel:focus-within .werk-zeichen { box-shadow: 8px 8px 0 var(--rot); transform: translate(-2px, -2px); }
+
+/* Discover-Galerie: schlichte Filterleiste mit drei Fragen (Andy, 05.12.2026). Frage klein grau, Chips wie überall. */
+.discover-filter { display: grid; gap: 2px; margin: 4px 0 22px; }
+.filter-reihe { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.filter-reihe .filter { padding: 4px 0; min-width: 0; }
+.filter-frage { flex: 0 0 5.4em; min-width: 0; font-size: 0.8rem; font-weight: 700; color: var(--grau); }
+@media (max-width: 600px) {
+  .filter-reihe { gap: 8px; }
+  .filter-frage { flex-basis: 5.4em; font-size: 0.75rem; }
+}
+.flip-saetze { margin-top: 28px; }
 .werk-gross { margin: 12px 0; }
 .werk-gross img, .werk-gross svg { width: 100%; height: auto; border-radius: var(--ecke); display: block; }
 .liste { padding-left: 20px; }

@@ -28,7 +28,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   discover: {
     titel: 'Discover',
     text: [
-      'Hier siehst du, was andere geteilt haben: Galerie, Flip-Galerie, Werke zum Remixen und das Forum. Werke mit dem roten Knopf „Weitermachen“ darfst du remixen.',
+      'Hier siehst du, was andere geteilt haben: das Forum, die Galerie und Leute.',
+      'In der Galerie helfen drei Fragen beim Sortieren. Wessen? Alle, Verbunden (Menschen, mit denen du verbunden bist) oder Meine. Was? Bilder, Klänge, Worte (Echo, Flip) oder Gemeinsames (Match, Ping-Pong, Remix). Wozu? Zum Weitermachen frei zeigt Werke, die du remixen darfst: Sie haben den roten Knopf „Weitermachen“.',
       'Es gibt keine Likes und keine Zahlen. Alles ist chronologisch sortiert.',
       'Eine Ampel liest mit: Unauffällige Texte erscheinen sofort. Bilder, Werke und Fragliches hat vorher das Team geprüft. Siehst du etwas, das nicht passt? Tippe auf „Melden“.',
     ],
