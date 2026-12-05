@@ -156,7 +156,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Wähle ein Foto. Colorado findet die 5 bis 8 wichtigsten Farben.',
       'Tippe ins Foto, um eine Farbe direkt aufzunehmen. Ist ein Farbfeld ausgewählt, wird es ersetzt.',
-      'Gespeicherte Paletten findest du im Atelier unter „Material“ und in CutUp bei den Farben.',
+      'Gespeicherte Paletten findest du im Atelier unter „Material“ und beim Malen unter „Meine Paletten“: in Skizzle, Remix, Ping-Pong, CutUp (auch für Match und Flip) und Rastara (Flächen).',
     ],
   },
   match: {

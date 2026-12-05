@@ -90,6 +90,33 @@ export function flaechen(d: Uint8ClampedArray, toene = 3): Uint8ClampedArray<Arr
   return aus;
 }
 
+/** Farben einer Palette von dunkel nach hell sortieren (für die Flächen). */
+export function nachHelligkeit(farben: string[]): string[] {
+  const h = (f: string) => { const n = parseInt(f.slice(1), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
+  return [...farben].sort((a, b) => h(a) - h(b));
+}
+
+/**
+ * Flächen in deinen Farben (Andy, 05.12.): wie flaechen(), aber jede Stufe bekommt eine Farbe
+ * aus deiner Colorado-Palette, die dunkelste Farbe für die Schatten, die hellste fürs Licht.
+ * So siehst du gleich, womit du welche Fläche an der Wand ausmalst.
+ */
+export function flaechenFarbig(d: Uint8ClampedArray, farben: string[]): Uint8ClampedArray<ArrayBuffer> {
+  const sortiert = nachHelligkeit(farben).map((f) => { const n = parseInt(f.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; });
+  const n = sortiert.length;
+  const aus = new Uint8ClampedArray(d.length);
+  if (!n) return aus;
+  for (let i = 0; i < d.length; i += 4) {
+    const stufe = Math.min(n - 1, Math.floor((hell(d, i) / 256) * n));
+    const [r, g, b] = sortiert[stufe];
+    aus[i] = r;
+    aus[i + 1] = g;
+    aus[i + 2] = b;
+    aus[i + 3] = 255;
+  }
+  return aus;
+}
+
 /** Regler „Details“ (1 = wenige Linien, 10 = viele) in die Schwelle für umriss() umrechnen. */
 export function detailSchwelle(detail: number): number {
   const d = Math.min(10, Math.max(1, detail));

@@ -1228,3 +1228,20 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 @keyframes lade-balken { from { transform: translateX(0); } to { transform: translateX(150%); } }
 @media (prefers-reduced-motion: reduce) { .lade-balken::after { animation: none; } }
+
+/* ---------- Meine Paletten (Andy, 05.12.): Colorado-Farben in Skizzle, Remix, Ping-Pong, CutUp, Rastara ---------- */
+/* In der Werkzeugleiste: mit einer feinen Linie von den Grundfarben getrennt */
+.meine-paletten { display: flex; flex: none; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--linie); }
+.meine-paletten .farbe { flex: none; }
+.meine-paletten .wz-knopf .farb-streifen { width: 32px; height: 22px; border-color: var(--schwarz); }
+/* CutUp-Farbfenster: alle Paletten untereinander */
+.meine-paletten-fenster { margin-top: 12px; display: grid; gap: 10px; }
+.meine-paletten-fenster .feld-titel { margin: 0; }
+.meine-paletten-fenster .klein { margin: 0; }
+/* Rastara: „＋ Neue“ sieht aus wie eine Palette, ist aber der Weg zu Colorado */
+.farb-eins.farb-neu { text-decoration: none; }
+.farb-eins.farb-neu .farb-streifen { border-style: dashed; }
+.rastara-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 0; font-size: 0.8rem; color: var(--grau); }
+.rastara-legende:empty { display: none; }
+.rastara-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.rastara-legende i { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--linie); }

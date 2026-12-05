@@ -22,14 +22,14 @@ import {
 } from './modell';
 import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from './zeichnen';
 import { Verlauf, ausduennen } from './verlauf';
-import { letztePalette } from '../colorado/colorado';
+import { meinePaletten, palettenFelderHtml } from '../../ui/meine-paletten';
 import { matchAbgeben, matchLesen } from '../collab/match';
 
 /** Eckiges Kamera-Zeichen (wie die anderen Symbole) */
 const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
 
-/** Farben aus der zuletzt in Colorado gespeicherten Palette. */
-let paletteFarben: string[] = [];
+/** Meine Paletten aus Colorado (Andy, 05.12.: alle, nicht nur die letzte; gilt auch für Match und Flip). */
+let paletten: string[][] = [];
 
 const ENTWURF = 'abate.cutup.entwurf';
 
@@ -97,7 +97,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     }
   }
   await ladeBilder(bilder, bilderGeladen);
-  paletteFarben = await letztePalette();
+  paletten = await meinePaletten();
   verlauf.merke(JSON.stringify(collage));
 
   // ---------- 2. Oberfläche ----------
@@ -774,8 +774,8 @@ function entwurfLaden(): Entwurf | null {
 
 function farbFelder(aktiv: string): string {
   const feld = (f: string) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === aktiv}"></button>`;
-  return `<div class="farben">${FARBEN.map(feld).join('')}</div>` +
-    (paletteFarben.length ? `<p class="klein">Deine Palette aus Colorado</p><div class="farben">${paletteFarben.map(feld).join('')}</div>` : '');
+  // Darunter „Meine Paletten“: derselbe Baustein wie in Skizzle, Remix und Ping-Pong (src/ui/meine-paletten.ts)
+  return `<div class="farben">${FARBEN.map(feld).join('')}</div>` + palettenFelderHtml(paletten, aktiv);
 }
 
 function farbFelderAktivieren(el: HTMLElement, gewaehlt: (f: string) => void): void {

@@ -10,7 +10,8 @@ import { bildVerkleinern } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { grossDrucken } from './grossdruck';
 import { ZURUECK_NAME, zurueckbringen } from '../zurueck';
-import { detailSchwelle, flaechen, rasterMasse, schwarzWeiss, umriss, zellName } from './raster';
+import { detailSchwelle, flaechen, flaechenFarbig, nachHelligkeit, rasterMasse, schwarzWeiss, umriss, zellName } from './raster';
+import { meinePaletten, palettenWahlAnbinden, palettenWahlHtml } from '../../ui/meine-paletten';
 
 type Ansicht = 'foto' | 'sw' | 'flaechen' | 'umriss';
 
@@ -23,6 +24,8 @@ interface Zustand {
   detail?: number;
   /** Flächen: wie viele Grautöne (2 bis 5) */
   toene?: number;
+  /** Flächen in den Farben einer Palette aus Colorado (Andy, 05.12.); leer = Grautöne */
+  palette?: string[];
 }
 
 /** Die Filter (Andy, 03.12.): als kleine Vorschaubilder, damit man die Wirkung sofort sieht. */
@@ -61,7 +64,8 @@ export async function rastaraSeite(el: HTMLElement, p: Params): Promise<void> {
 
 async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zustand, werkId?: string): Promise<void> {
   let bild: Awaited<ReturnType<typeof bildVerkleinern>>;
-  try { bild = await bildVerkleinern(quelle, 1200); } catch { meldung('Dieses Bild konnte nicht geladen werden.'); return; }
+  let paletten: string[][];
+  try { [bild, paletten] = await Promise.all([bildVerkleinern(quelle, 1200), meinePaletten()]); } catch { meldung('Dieses Bild konnte nicht geladen werden.'); return; }
   const z: Zustand = alt ?? { spalten: 6, breiteCm: 200, ansicht: 'foto', erledigt: [] };
 
   z.detail ??= 5;
@@ -90,6 +94,8 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
             <input type="range" min="1" max="10" value="${z.detail}" data-detail class="regler"></label>
           <label class="feld" data-regler-toene><span>Grautöne: <output data-toene-zahl>${z.toene}</output></span>
             <input type="range" min="2" max="5" value="${z.toene}" data-toene class="regler"></label>
+          <!-- Meine Paletten (Andy, 05.12.): die Flächen in deinen Colorado-Farben ausmalen -->
+          <div data-regler-farben>${palettenWahlHtml(paletten, z.palette)}<p class="rastara-legende" data-legende></p></div>
           <p class="klein" data-filter-tipp></p>
         </div>
         <div class="rastara-teil" data-teil="raster" hidden>
@@ -126,11 +132,12 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
   };
   function filterBild(a: Ansicht): CanvasImageSource {
     if (a === 'foto') return bild.bild;
-    const schluessel = a === 'umriss' ? `umriss-${z.detail}` : a === 'flaechen' ? `flaechen-${z.toene}` : 'sw';
+    const farbig = !!z.palette?.length;
+    const schluessel = a === 'umriss' ? `umriss-${z.detail}` : a === 'flaechen' ? (farbig ? `farben-${z.palette!.join(',')}` : `flaechen-${z.toene}`) : 'sw';
     let c = merker.get(schluessel);
     if (!c) {
       c = alsCanvas(a === 'umriss' ? umriss(original, cv.width, cv.height, detailSchwelle(z.detail!))
-        : a === 'flaechen' ? flaechen(original, z.toene) : schwarzWeiss(original));
+        : a === 'flaechen' ? (farbig ? flaechenFarbig(original, z.palette!) : flaechen(original, z.toene)) : schwarzWeiss(original));
       merker.set(schluessel, c);
     }
     return c;
@@ -158,8 +165,14 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
   };
   function filterBedienung() {
     el.querySelector<HTMLElement>('[data-regler-detail]')!.hidden = z.ansicht !== 'umriss';
-    el.querySelector<HTMLElement>('[data-regler-toene]')!.hidden = z.ansicht !== 'flaechen';
-    el.querySelector('[data-filter-tipp]')!.textContent = TIPP[z.ansicht];
+    const farbig = !!z.palette?.length;
+    el.querySelector<HTMLElement>('[data-regler-toene]')!.hidden = z.ansicht !== 'flaechen' || farbig;
+    el.querySelector<HTMLElement>('[data-regler-farben]')!.hidden = z.ansicht !== 'flaechen';
+    el.querySelector('[data-filter-tipp]')!.textContent = z.ansicht === 'flaechen' && farbig
+      ? 'Deine Farben aus Colorado, von dunkel nach hell: So malst du die Flächen an der Wand aus.' : TIPP[z.ansicht];
+    // Legende: welche Farbe für welche Fläche (nur Info, darum ohne schwarzen Rand)
+    el.querySelector('[data-legende]')!.innerHTML = farbig
+      ? nachHelligkeit(z.palette!).map((f, i) => `<span><i style="background:${esc(f)}"></i>${i + 1} · ${esc(f.toUpperCase())}</span>`).join('') : '';
   }
 
   function zeichnen(mitBeschriftung = true) {
@@ -235,6 +248,12 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
     z.toene = Number((e.target as HTMLInputElement).value);
     el.querySelector('[data-toene-zahl]')!.textContent = String(z.toene);
     bald(filterVorschau);
+  });
+  palettenWahlAnbinden(el, (farben) => {
+    z.palette = farben;
+    filterBedienung();
+    filterVorschau();
+    zeichnen();
   });
   el.querySelector('[data-start]')!.addEventListener('click', () => {
     const n = naechstesKaestchen();

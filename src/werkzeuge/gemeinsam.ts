@@ -104,11 +104,23 @@ export function stiftLeisteHtml(farbe: string, dicke: number, farben = MALFARBEN
     ${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d.wert}" aria-pressed="${d.wert === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d.wert / 2)}px;background:currentColor"></span>${d.name}</button>`).join('')}`;
 }
 
-export function stiftLeisteAktivieren(el: HTMLElement, farbe: (f: string) => void, dicke: (d: number) => void): void {
-  el.querySelectorAll<HTMLButtonElement>('[data-farbe]').forEach((b) => b.addEventListener('click', () => {
-    el.querySelectorAll('[data-farbe]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+/**
+ * Farbknöpfe ([data-farbe]) bedienen. Hört auf die ganze Fläche, damit auch Farben gehen,
+ * die später dazukommen (z. B. nach dem Wechsel in „Meine Paletten“, src/ui/meine-paletten.ts).
+ */
+export function farbWahlAnbinden(el: HTMLElement, farbe: (f: string) => void): void {
+  // Am Werkzeug selbst lauschen, nicht an der Seite: die bleibt beim Seitenwechsel bestehen.
+  const ziel = el.querySelector<HTMLElement>('.werkzeug') ?? el;
+  ziel.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-farbe]');
+    if (!b || !ziel.contains(b)) return;
+    ziel.querySelectorAll('[data-farbe]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     farbe(b.dataset.farbe!);
-  }));
+  });
+}
+
+export function stiftLeisteAktivieren(el: HTMLElement, farbe: (f: string) => void, dicke: (d: number) => void): void {
+  farbWahlAnbinden(el, farbe);
   el.querySelectorAll<HTMLButtonElement>('[data-dicke]').forEach((b) => b.addEventListener('click', () => {
     el.querySelectorAll('[data-dicke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     dicke(Number(b.dataset.dicke));

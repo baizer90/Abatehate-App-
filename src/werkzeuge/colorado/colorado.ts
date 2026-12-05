@@ -1,17 +1,23 @@
 // Colorado (Beta): Farbpalette aus einem Foto. Alles auf dem Gerät, das Foto wird nicht gespeichert.
-import { daten } from '../../daten';
-import { meldung } from '../../ui/hilfen';
+import type { Params } from '../../router';
+import { esc, meldung } from '../../ui/hilfen';
+import { paletteMerken, zurueckZiel } from '../../ui/meine-paletten';
+import { WERKZEUGE } from '../register';
 import { verlaufAnbinden, verlaufKnoepfeHtml } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { ausHex, hex, palette, schriftAuf, type RGB } from './palette';
 
-export function coloradoSeite(el: HTMLElement): void {
+export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
   let farben: RGB[] = [];
   let gewaehlt = -1;
+  // Aus einem Werkzeug gekommen („Meine Paletten“, Andy 05.12.)? Dann nach dem Speichern dorthin zurück.
+  const zurueck = zurueckZiel(p.zurueck);
+  const zurueckName = zurueck ? (WERKZEUGE.find((w) => w.id === zurueck.split(/[/?]/)[2])?.name ?? 'deinem Werkzeug') : '';
 
   el.innerHTML = `
     <div class="seite schmal">
       ${werkzeugKopf('Colorado')}
+      ${zurueck ? `<p class="zurueck"><a href="#${esc(zurueck)}">← Zurück zu ${esc(zurueckName)}</a></p>` : ''}
       <h1 class="seiten-titel">Colorado</h1>
       <p class="einleitung">Sammle die Farben aus deinem Alltag: Hauswand, Himmel, Jacke.</p>
       <label class="knopf">Foto wählen oder aufnehmen<input type="file" accept="image/*" hidden data-foto></label>
@@ -25,7 +31,7 @@ export function coloradoSeite(el: HTMLElement): void {
           <button class="knopf knopf-zweit" data-mehr>+ Farbe</button>
           <button class="knopf" data-fertig>Fertig</button>
         </div>
-        <p class="klein">Bildschirmfarben weichen von echten Farben ab. Passende Sprüh- und Acrylfarben mit Herstellercode kommen in einer späteren Version. Deine gespeicherte Palette erscheint in CutUp bei den Farben.</p>
+        <p class="klein">Bildschirmfarben weichen von echten Farben ab. Passende Sprüh- und Acrylfarben mit Herstellercode kommen in einer späteren Version. Deine gespeicherten Paletten findest du beim Malen unter „Meine Paletten“: in Skizzle, Remix, Ping-Pong, CutUp (auch für Match und Flip) und Rastara.</p>
       </div>
     </div>`;
 
@@ -98,6 +104,10 @@ export function coloradoSeite(el: HTMLElement): void {
       download: { url: bild, name: 'palette.jpg', text: 'Als Bild herunterladen' },
       teilen: [{ ziel: 'forum', text: 'Im Forum zeigen' }],
       stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
+    }, () => {
+      // Neue Palette gleich als gewählte merken; kam man aus einem Werkzeug, geht es dorthin zurück
+      paletteMerken(hexe);
+      if (zurueck) setTimeout(() => { location.hash = '#' + zurueck; }, 600);
     });
   });
 }
@@ -116,10 +126,4 @@ export function paletteBild(hexe: string[]): string {
     g.fillText(f.toUpperCase(), 20, i * h + h / 2 + 8);
   });
   return c.toDataURL('image/jpeg', 0.9);
-}
-
-/** Farben der zuletzt gespeicherten Palette (für CutUp). */
-export async function letztePalette(): Promise<string[]> {
-  const w = (await daten.meineWerke()).find((x) => x.werkzeug === 'colorado');
-  return ((w?.daten as { farben?: string[] } | undefined)?.farben) ?? [];
 }

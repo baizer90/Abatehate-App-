@@ -9,6 +9,7 @@ import type { Params } from '../router';
 import { esc, meldung } from '../ui/hilfen';
 import { ziffern, reiterWort } from '../ui/schriftzuege';
 import { paletteTitel, zeichenAvatar, zeichenTitel } from '../ui/zeichen';
+import { palettenAus } from '../ui/meine-paletten'; // Colorado-Paletten, derselbe Baustein wie in den Werkzeugen
 import { bildVerkleinern } from '../werkzeuge/gemeinsam';
 import { avatarHtml, titelHtml } from './profil-ansicht';
 import { leer } from '../ui/leer';
@@ -161,12 +162,6 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
   if (params.teil) document.getElementById(params.teil)?.scrollIntoView({ block: 'start' });
 }
 
-/** Die Colorado-Paletten aus dem Atelier (höchstens 6). */
-function palettenAus(werke: Werk[]): string[][] {
-  return werke.filter((w) => w.werkzeug === 'colorado')
-    .map((w) => ((w.daten as { farben?: string[] } | null)?.farben ?? []))
-    .filter((f) => f.length >= 2).slice(0, 6);
-}
 
 /** Welche Farben hat das Zeichen gerade? (leer = abate!-Farben Rot/Schwarz/Weiß) */
 function zeichenFarben(b: ProfilGestaltung['avatar'] | ProfilGestaltung['titel']): string[] | undefined {
