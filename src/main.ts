@@ -203,3 +203,8 @@ if (tourNoetig()) setTimeout(tourStarten, 900);
 
 // Offline-Modus und Update-Hinweis (nicht beim Entwickeln).
 if (!import.meta.env.DEV) serviceWorkerStarten();
+
+// Zurück in der App (z. B. installierte App auf dem iPad, die tagelang offen bleibt): Gemerktes vergessen,
+// damit die nächste Seite frische Daten zeigt, z. B. ein geändertes Pseudonym (Andy 05.12.).
+// Die offene Seite bleibt, wie sie ist: sonst ginge eine angefangene Zeichnung verloren.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) daten.auffrischen(); });

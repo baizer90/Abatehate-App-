@@ -57,6 +57,12 @@ const KLANG_LISTE = 'id, titel, werkzeug, vorschau, satz_id, eltern_id, erstellt
  * Sobald man etwas speichert, löscht oder sich anmeldet, wird alles vergessen.
  */
 const MERK_DAUER = 30_000;
+/**
+ * So lange gilt das eigene Profil (Pseudonym) als aktuell, dann fragt die App neu nach.
+ * Vorher galt es, bis die App ganz geschlossen wurde: Wer sein Pseudonym auf einem anderen Gerät
+ * geändert hatte, sah hier tagelang noch den alten Namen (Andy 05.12.).
+ */
+const PROFIL_DAUER = 60_000;
 /** Nach einem Ausfall wird es nach einer Minute wieder versucht. */
 const NEUER_VERSUCH = 60_000;
 /** Zuletzt geladenes Profil (uid + Pseudonym), damit ein Netz-Aussetzer nicht abmeldet. */
@@ -99,7 +105,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   private ausfallSeit = 0;
   /** Warum Supabase zuletzt als „nicht erreichbar“ galt (kurz, für die Fußzeile und Fehlermeldungen). */
   private ausfallGrund = '';
-  private profilMerker?: { uid: string; profil: Profil };
+  private profilMerker?: { uid: string; profil: Profil; bis?: number };
   /** Zwischenspeicher für Listen (siehe MERK_DAUER) */
   private merker = new Map<string, { bis: number; wert: Promise<unknown> }>();
   /** Kennt die Datenbank die Spalte vorschau_gross schon (Teil 13)? Bis das SQL läuft: nein. */
@@ -136,6 +142,12 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   /** Alles Gemerkte vergessen (nach jedem Speichern, Löschen, Anmelden …). */
   vergessen(): void {
     this.merker.clear();
+  }
+
+  /** Beim Zurückkehren in die App: Listen UND eigenes Profil neu holen (geänderte Pseudonyme). */
+  override auffrischen(): void {
+    this.vergessen();
+    if (this.profilMerker) this.profilMerker = { ...this.profilMerker, bis: 0 };
   }
 
   /** Auch was nur auf dem Gerät gespeichert wird (ohne Anmeldung), macht den Zwischenspeicher ungültig. */
@@ -245,12 +257,15 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return this.mit(async (db) => {
       const uid = await this.uid(db);
       if (!uid) return null;
-      if (this.profilMerker?.uid === uid) return this.profilMerker.profil;
+      const m = this.profilMerker;
+      if (m?.uid === uid && (m.bis ?? 0) > this.uhr()) return m.profil;
       let zeile = pruef(await db.from('profile').select('pseudonym, erstellt').eq('id', uid).maybeSingle()) as { pseudonym: string; erstellt: string } | null;
       if (!zeile) zeile = await this.profilAnlegen(db);
       const profil: Profil = { pseudonym: zeile.pseudonym, angemeldetSeit: zeile.erstellt };
-      this.profilMerker = { uid, profil };
-      this.schreib(PROFIL_MERKER, this.profilMerker);
+      const neuerName = m?.uid === uid && m.profil.pseudonym !== profil.pseudonym;
+      this.profilMerker = { uid, profil, bis: this.uhr() + PROFIL_DAUER };
+      // Nur speichern (und damit Gemerktes leeren), wenn sich etwas geändert hat.
+      if (!m || m.uid !== uid || neuerName) this.schreib(PROFIL_MERKER, { uid, profil });
       return profil;
     }, async () => {
       // Kurzer Netz-Aussetzer: NICHT abmelden. Gibt es eine gespeicherte Sitzung und kennen wir
@@ -388,8 +403,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (antwort.error?.code === '23505') throw new Error('Dieses Pseudonym ist schon vergeben. Probier ein anderes.');
       const z = pruef(antwort) as { pseudonym: string; erstellt: string };
       const profil: Profil = { pseudonym: z.pseudonym, angemeldetSeit: z.erstellt };
-      this.profilMerker = { uid, profil };
-      this.schreib(PROFIL_MERKER, this.profilMerker);
+      this.profilMerker = { uid, profil, bis: this.uhr() + PROFIL_DAUER };
+      this.schreib(PROFIL_MERKER, { uid, profil });
       return profil;
     }, async () => { throw new Error('Gerade keine Verbindung zur Datenbank. Bitte später noch einmal versuchen.'); });
   }

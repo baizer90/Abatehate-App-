@@ -381,6 +381,9 @@ export class BeispielDatenquelle implements Datenquelle {
   async abmelden(): Promise<void> {
     this.speicher.removeItem(SCHLUESSEL.profil);
   }
+  auffrischen(): void {
+    // Beispieldaten liegen nur auf dem Gerät: nichts zu vergessen.
+  }
   async pseudonymAendern(neu: string): Promise<Profil> {
     const p = await this.profil();
     if (!p) throw new Error('Bitte melde dich erst an.');
