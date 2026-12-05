@@ -8,9 +8,9 @@ import type { Params } from '../router';
 import { esc, meldung, sheet } from '../ui/hilfen';
 import type { Strich } from './collab/striche';
 import { forumZiel } from './forumziel';
-import { bildVerkleinern, stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from './gemeinsam';
+import { bildVerkleinern, dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from './gemeinsam';
 import { outputZeigen, werkzeugKopf } from './output';
-import { meinePaletten, palettenLeisteAnbinden, palettenLeisteHtml } from '../ui/meine-paletten';
+import { meinePaletten, palettenLeisteAnbinden } from '../ui/meine-paletten';
 
 interface Vorlage { bild: string; titel: string; pseudonym: string; elternId?: string }
 
@@ -55,10 +55,11 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       ${werkzeugKopf('Remix', '<button class="knopf" data-fertig>Fertig</button>')}
       <p class="wz-aufgabe">Du malst „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weiter. Das Original bleibt unverändert.</p>
       <div class="wz-flaeche"><canvas aria-label="Remix-Fläche: Original mit deinen Strichen"></canvas></div>
+      <!-- Farben in eigener Zeile über der Werkzeugleiste (Andy, 05.12.) -->
+      ${farbZeileHtml(farbe, paletten)}
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Rahmen">
         ${verlaufKnoepfeHtml()}
-        ${stiftLeisteHtml(farbe, dicke)}
-        ${palettenLeisteHtml(paletten, farbe)}
+        ${dickenHtml(dicke)}
         <button class="wz-knopf" data-rahmen><span>⛶</span>Rahmen</button>
         <button class="wz-knopf" data-original><span>◐</span>Original</button>
       </div>

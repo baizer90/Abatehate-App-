@@ -7,9 +7,9 @@ import { daten } from '../../daten';
 import { esc, meldung } from '../../ui/hilfen';
 import type { Strich } from '../collab/striche';
 import { forumAbgeben, forumZiel } from '../forumziel';
-import { stiftAnbinden, stiftLeisteAktivieren, stiftLeisteHtml, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
+import { dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
-import { meinePaletten, palettenLeisteAnbinden, palettenLeisteHtml } from '../../ui/meine-paletten';
+import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
 
 const GROESSE = 512;
@@ -36,11 +36,12 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
         ${meine.slice(0, 8).map((w) => `<button class="sticker-mini" data-nimm="${esc(w.id)}" aria-label="${esc(w.titel)} nehmen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}
       </div>` : ''}
       <div class="wz-flaeche sticker-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Sticker-Fläche"></canvas></div>
+      <!-- Farben in eigener Zeile über der Werkzeugleiste (Andy, 05.12.) -->
+      ${farbZeileHtml(farbe, paletten)}
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Symmetrie">
         <!-- Zurück und Vor ganz vorne in der Leiste, mit Text (Andy, 03.12.): oben im Kopf waren sie zu unscheinbar -->
         ${verlaufKnoepfeHtml()}
-        ${stiftLeisteHtml(farbe, dicke)}
-        ${palettenLeisteHtml(paletten, farbe)}
+        ${dickenHtml(dicke)}
         ${SYMMETRIEN.map((s) => `<button class="wz-knopf" data-sym="${s.wert}" aria-pressed="${s.wert === sz.symmetrie}"><span>${symbolFuer(s.wert)}</span>${s.text}</button>`).join('')}
         <button class="wz-knopf" data-rand aria-pressed="true"><span>◎</span>Rand</button>
       </div>
