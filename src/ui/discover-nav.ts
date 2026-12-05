@@ -1,7 +1,7 @@
 // Unter-Reiter von Discover. Discover öffnet mit dem Forum (Andy, 03.12.2026),
 // die Galerie liegt unter #/discover/galerie.
 // Seit 05.12.2026 nur noch drei Bereiche: „Flip-Galerie“ und „Zum Remixen“ sind Filter der Galerie
-// (Was? Worte · Wozu? Zum Weitermachen frei), damit es übersichtlich bleibt (Andy).
+// (Medium: Worte · Offen: Zum Weitermachen frei), damit es übersichtlich bleibt (Andy).
 export type DiscoverBereich = 'forum' | 'galerie' | 'leute';
 
 export function discoverNav(aktiv: DiscoverBereich): string {

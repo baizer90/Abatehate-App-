@@ -38,7 +38,7 @@ function werkKachel(w: WerkVorschau): string {
     </div>`;
 }
 
-/** Die schlichte Filterleiste: drei Fragen, je eine Reihe Chips (Andy, 05.12.2026). */
+/** Die schlichte Filterleiste: Crew · Medium · Offen, je eine Reihe Chips (Andy, 05.12.2026). */
 function filterLeiste(f: DiscoverFilter): string {
   const reihen = (Object.keys(FRAGEN) as (keyof DiscoverFilter)[]).map((k) => {
     const { frage, wahl } = FRAGEN[k];
