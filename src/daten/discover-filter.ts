@@ -1,0 +1,77 @@
+// Filter für die Galerie in Discover (Andy, 05.12.2026): drei schlichte Fragen statt vieler Unter-Reiter.
+//
+//   Wessen?  Alle · Verbunden · Meine
+//   Was?     Alle · Bilder · Klänge · Worte · Gemeinsames
+//   Wozu?    Alle · Zum Weitermachen frei
+//
+// Keine Zahlen, kein „beliebt“: Es bleibt immer nach Zeit sortiert (neueste zuerst).
+// Der Filter steht in der Adresse (#/discover/galerie?wer=verbunden&was=bilder), damit „Zurück“ funktioniert.
+// Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft.
+import type { WerkVorschau } from './typen';
+import { istKlang } from './stufen';
+
+export type Wer = 'alle' | 'verbunden' | 'meine';
+export type Was = 'alle' | 'bilder' | 'klaenge' | 'worte' | 'gemeinsam';
+export type Wozu = 'alle' | 'frei';
+
+export interface DiscoverFilter {
+  wer: Wer;
+  was: Was;
+  wozu: Wozu;
+}
+
+/** Die Knöpfe je Frage, in der Reihenfolge, in der sie erscheinen. */
+export const FRAGEN = {
+  wer: { frage: 'Wessen?', wahl: [['alle', 'Alle'], ['verbunden', 'Verbunden'], ['meine', 'Meine']] },
+  was: { frage: 'Was?', wahl: [['alle', 'Alle'], ['bilder', 'Bilder'], ['klaenge', 'Klänge'], ['worte', 'Worte'], ['gemeinsam', 'Gemeinsames']] },
+  wozu: { frage: 'Wozu?', wahl: [['alle', 'Alle'], ['frei', 'Zum Weitermachen frei']] },
+} as const satisfies Record<keyof DiscoverFilter, { frage: string; wahl: readonly (readonly [string, string])[] }>;
+
+const erlaubt = <T extends string>(wert: string | undefined, liste: readonly (readonly [string, string])[]): T =>
+  (liste.some(([id]) => id === wert) ? wert : 'alle') as T;
+
+/** Filter aus der Adresse lesen. Unbekannte Werte werden zu „Alle“. */
+export function filterAus(p: Record<string, string | undefined>): DiscoverFilter {
+  return {
+    wer: erlaubt<Wer>(p.wer, FRAGEN.wer.wahl),
+    was: erlaubt<Was>(p.was, FRAGEN.was.wahl),
+    wozu: erlaubt<Wozu>(p.wozu, FRAGEN.wozu.wahl),
+  };
+}
+
+/** Adresse für einen Filter. „Alle“ lässt man weg, damit die Adresse kurz bleibt. */
+export function filterLink(f: DiscoverFilter): string {
+  const teile = (Object.keys(f) as (keyof DiscoverFilter)[]).filter((k) => f[k] !== 'alle').map((k) => `${k}=${f[k]}`);
+  return `#/discover/galerie${teile.length ? `?${teile.join('&')}` : ''}`;
+}
+
+/** Was für ein Werk ist es? Jedes Werk gehört genau zu einer Art. */
+const WORTE = ['echo', 'flip'];
+const GEMEINSAM = ['match', 'ping-pong', 'remix'];
+export function artVon(w: Pick<WerkVorschau, 'werkzeug' | 'elternId'>): Exclude<Was, 'alle'> {
+  if (istKlang(w.werkzeug)) return 'klaenge';
+  if (WORTE.includes(w.werkzeug)) return 'worte';
+  // Gemeinsames: zu zweit entstanden oder an einem Werk von jemand anderem weitergemacht (hat Wurzeln in Roots).
+  if (GEMEINSAM.includes(w.werkzeug) || w.elternId) return 'gemeinsam';
+  return 'bilder';
+}
+
+/** Wen man kennt: das eigene Pseudonym und die Verbundenen (Groß-/Kleinschreibung egal). */
+export interface Bekannte {
+  ich?: string;
+  verbunden: string[];
+}
+
+/** Werke filtern. Die Reihenfolge (nach Zeit) bleibt, es wird nur weggelassen. */
+export function filtern(werke: WerkVorschau[], f: DiscoverFilter, wen: Bekannte): WerkVorschau[] {
+  const ich = wen.ich?.toLowerCase();
+  const verbunden = new Set(wen.verbunden.map((n) => n.toLowerCase()));
+  return werke.filter((w) => {
+    const name = w.pseudonym.toLowerCase();
+    if (f.wer === 'meine' && name !== ich) return false;
+    if (f.wer === 'verbunden' && !verbunden.has(name)) return false;
+    if (f.was !== 'alle' && artVon(w) !== f.was) return false;
+    if (f.wozu === 'frei' && !w.remixFrei) return false;
+    return true;
+  });
+}

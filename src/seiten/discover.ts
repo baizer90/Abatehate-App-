@@ -13,17 +13,24 @@ import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
 import { stufenFenster, stufenSchildHtml } from '../ui/stufen';
-import { hatStufe } from '../daten/stufen';
+import { hatStufe, istKlang } from '../daten/stufen';
+import { FRAGEN, filterAus, filterLink, filtern, type DiscoverFilter } from '../daten/discover-filter';
+import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 
 /**
  * Galerie-Kachel. Ist das Werk zum Weitermachen frei, steht darunter der rote Knopf „Weitermachen“
  * (Rot = selbst mitmachen, Andy 03.12.). Der Remix hängt dann in Roots am Original.
+ * Klänge (ShoutOut, Soundmixer) haben kein Bild: Dann steht das Werkzeug-Zeichen im selben Rahmen.
  */
 function werkKachel(w: WerkVorschau): string {
+  const zeichen = WZ_SYMBOL[w.werkzeug as keyof typeof WZ_SYMBOL] ?? WZ_SYMBOL.klang;
+  const bild = w.bild && !istKlang(w.werkzeug)
+    ? `<img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">`
+    : `<span class="werk-zeichen" role="img" aria-label="${esc(w.titel)}">${zeichen}</span>`;
   return `
     <div class="werk-kachel">
       <a class="werk-kachel-link" href="#/discover/werk/${esc(w.id)}">
-        <img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">
+        ${bild}
         <span class="werk-titel">${esc(w.titel)}</span>
         <span class="werk-von">${esc(w.pseudonym)} · ${wann(w.zeit)}</span>
       </a>
@@ -31,25 +38,68 @@ function werkKachel(w: WerkVorschau): string {
     </div>`;
 }
 
-export async function discoverSeite(el: HTMLElement): Promise<void> {
-  const [galerie, saetze] = await Promise.all([daten.galerie(), daten.flipSaetze()]);
-  el.innerHTML = `
-    <div class="seite">
-      <h1 class="nur-vorlesen">Discover: Galerie</h1>
-      ${discoverNav('galerie')}
-      <section>
-        <h2>Galerie</h2>
-        ${galerie.length ? `<div class="werk-raster">${galerie.map(werkKachel).join('')}</div>` : leer('wand', 'Die Galerie wartet auf das erste Werk. Mach den Anfang mit einer Collage.', { text: 'Collage mit CutUp', ziel: '#/werkzeug/cutup' })}
-      </section>
-      <section>
+/** Die schlichte Filterleiste: drei Fragen, je eine Reihe Chips (Andy, 05.12.2026). */
+function filterLeiste(f: DiscoverFilter): string {
+  const reihen = (Object.keys(FRAGEN) as (keyof DiscoverFilter)[]).map((k) => {
+    const { frage, wahl } = FRAGEN[k];
+    const chips = wahl.map(([id, text]) =>
+      `<a class="chip" href="${filterLink({ ...f, [k]: id })}"${f[k] === id ? ' aria-current="true"' : ''}>${text}</a>`).join('');
+    return `<div class="filter-reihe" role="group" aria-label="${frage}"><span class="filter-frage">${frage}</span><div class="filter">${chips}</div></div>`;
+  });
+  return `<div class="discover-filter">${reihen.join('')}</div>`;
+}
+
+/** Was steht da, wenn nach dem Filtern nichts übrig bleibt? Immer mit einem ersten Schritt. */
+function leerText(f: DiscoverFilter, angemeldet: boolean, gesamt: number): string {
+  if (f.wer !== 'alle' && !angemeldet) return leer('forum', 'Melde dich an, dann siehst du hier deine eigenen Werke und die von Menschen, mit denen du verbunden bist.', { text: 'Zum Profil', ziel: '#/profil' });
+  if (f.wer === 'verbunden' && f.was === 'alle' && f.wozu === 'alle') return leer('forum', 'Von Menschen, mit denen du verbunden bist, ist noch nichts zu sehen. Such Leute über ihr Pseudonym.', { text: 'Leute finden', ziel: '#/discover/leute' });
+  if (f.wer === 'meine' && f.was === 'alle' && f.wozu === 'alle') return leer('atelier', 'Du zeigst noch kein Werk. Im Atelier kannst du bei jedem Werk wählen, wer es sehen darf.', { text: 'Zum Atelier', ziel: '#/atelier' });
+  if (f.was === 'klaenge' && f.wozu === 'frei') return leer('stimme', 'Klänge kann man (noch) nicht weitermachen. Hör sie dir an oder nimm selbst etwas auf.', { text: 'Klänge zeigen', ziel: filterLink({ ...f, wozu: 'alle' }) });
+  if (!gesamt) return leer('wand', 'Die Galerie wartet auf das erste Werk. Mach den Anfang mit einer Collage.', { text: 'Collage mit CutUp', ziel: '#/werkzeug/cutup' });
+  return leer('wand', 'Dazu gibt es gerade nichts. Probier eine andere Auswahl.', { text: 'Alles zeigen', ziel: filterLink({ wer: 'alle', was: 'alle', wozu: 'alle' }) });
+}
+
+/**
+ * Galerie mit Filtern (Andy, 05.12.2026). „Zum Remixen“ und die Flip-Sätze stecken jetzt in den Filtern
+ * („Zum Weitermachen frei“, „Worte“), damit oben nur noch Forum · Galerie · Leute steht.
+ */
+export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<void> {
+  const f = filterAus(p);
+  const [galerie, saetze, ich, verbunden] = await Promise.all([
+    daten.galerie(),
+    f.was === 'alle' || f.was === 'worte' ? daten.flipSaetze() : Promise.resolve([]),
+    f.wer !== 'alle' ? daten.profil().catch(() => null) : Promise.resolve(null),
+    f.wer === 'verbunden' ? daten.kontakte().catch(() => []) : Promise.resolve([]),
+  ]);
+  const werke = filtern(galerie, f, { ich: ich?.pseudonym, verbunden: verbunden.map((k) => k.pseudonym) });
+  const flipSaetze = saetze.length ? `
+      <section class="flip-saetze">
         <h2>Flip: Sätze mit Gegenbildern</h2>
         <ul class="liste">
           ${saetze.slice(0, 3).map((s) => `<li><a href="#/werkzeug/flip/${s.id}">„${esc(s.text)}“</a></li>`).join('')}
         </ul>
+        <p><a href="#/werkzeug/flip">Alle Sätze in der Flip-Galerie</a></p>
+      </section>` : '';
+  el.innerHTML = `
+    <div class="seite">
+      <h1 class="nur-vorlesen">Discover: Galerie</h1>
+      ${discoverNav('galerie')}
+      ${filterLeiste(f)}
+      ${f.wozu === 'frei' ? '<p class="einleitung">Diese Werke sind zum Weitermachen frei. Dein Remix hängt dann in Roots am Original, mit deinem Pseudonym.</p>' : ''}
+      ${f.was === 'worte' ? flipSaetze : ''}
+      <section aria-live="polite">
+        <h2 class="nur-vorlesen">Werke</h2>
+        ${werke.length ? `<div class="werk-raster">${werke.map(werkKachel).join('')}</div>` : leerText(f, !!ich || f.wer === 'alle', galerie.length)}
       </section>
+      ${f.was === 'alle' ? flipSaetze : ''}
     </div>`;
+  // Am Handy: Liegt der gewählte Chip rechts außerhalb, die Reihe so weit schieben, dass man ihn sieht.
+  el.querySelectorAll<HTMLElement>('.discover-filter [aria-current]').forEach((chip) => {
+    const reihe = chip.parentElement!;
+    const links = chip.offsetLeft - reihe.offsetLeft;
+    if (links + chip.offsetWidth > reihe.clientWidth) reihe.scrollLeft = links - 8;
+  });
 }
-
 /**
  * Leute finden: Suche nach Pseudonym. Man sieht nur Pseudonym und Zeichen,
  * auf dem Profil nur, was die Person selbst sichtbar gemacht hat (Voreinstellung privat).
@@ -95,24 +145,9 @@ export async function leuteFindenSeite(el: HTMLElement, p: Params = {}): Promise
   if (feld.value) void suchen();
 }
 
-export async function remixSeite(el: HTMLElement): Promise<void> {
-  const werke = await daten.remixWerke();
-  el.innerHTML = `
-    <div class="seite">
-      ${discoverNav('remix')}
-      <h1 class="seiten-titel">Zum Remixen</h1>
-      <p class="einleitung">Diese Werke sind zum Weitermachen frei. Dein Remix hängt dann in Roots am Original, mit deinem Pseudonym.</p>
-      ${werke.length ? '' : leer('atelier', 'Gerade ist nichts zum Weitermachen frei. Stell ein eigenes Werk im Atelier auf „Zum Weitermachen frei“, dann können andere daran weiterarbeiten.', { text: 'Etwas gestalten', ziel: '#/st-art' })}
-      <div class="werk-raster">
-        ${werke.map((w) => `
-          <div class="werk-kachel">
-            <img src="${esc(w.bild)}" alt="${esc(w.titel)}" loading="lazy">
-            <span class="werk-titel">${esc(w.titel)}</span>
-            <span class="werk-von">${esc(w.pseudonym)}</span>
-            <a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>
-          </div>`).join('')}
-      </div>
-    </div>`;
+/** Alte Adresse #/discover/remix: zeigt die Galerie mit dem Filter „Zum Weitermachen frei“. */
+export function remixSeite(el: HTMLElement): Promise<void> {
+  return discoverSeite(el, { wozu: 'frei' });
 }
 
 export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {

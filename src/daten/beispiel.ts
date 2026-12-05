@@ -168,7 +168,7 @@ export class BeispielDatenquelle implements Datenquelle {
     if (!ich) return [];
     const frei = (w: Werk, ziel: TeilZiel) => w.geteilt.some((g) => g.ziel === ziel && g.status === 'veroeffentlicht');
     return this.lies<Werk[]>(SCHLUESSEL.werke, [])
-      .filter((w) => zeigenZiel(w.werkzeug) === 'galerie' && frei(w, 'galerie'))
+      .filter((w) => frei(w, zeigenZiel(w.werkzeug))) // Bilder: Galerie, Klänge: Newsfeed (beide in Discover)
       .map((w) => ({
         id: w.id, titel: w.titel, pseudonym: ich, bild: w.vorschau, zeit: w.geaendert, werkzeug: w.werkzeug,
         ...(w.satzId ? { satzId: w.satzId } : {}), ...(w.elternId ? { elternId: w.elternId } : {}),
