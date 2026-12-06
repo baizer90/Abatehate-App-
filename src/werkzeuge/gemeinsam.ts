@@ -3,6 +3,7 @@ import type { Punkt, Strich } from './collab/striche';
 import { sprayKoerner } from './sticker/formen';
 import { palettenLeisteHtml } from '../ui/meine-paletten';
 import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
+import { ZOOM_GESTE } from './zoom';
 
 /**
  * Bild laden und auf dem Gerät verkleinern. Weil das Bild neu gezeichnet wird,
@@ -91,6 +92,8 @@ export function stiftAnbinden(cv: HTMLCanvasElement, o: {
   zeigen: (s: Strich) => void;
   fertig: (s: Strich) => void;
   umrechnen?: (p: Punkt) => Punkt;
+  /** Zwei Finger zoomen (zoom.ts): der angefangene Strich wird verworfen, hier neu zeichnen. */
+  verwerfen?: () => void;
 }): void {
   let s: Strich | null = null;
   const punkt = (e: PointerEvent): Punkt => {
@@ -118,6 +121,11 @@ export function stiftAnbinden(cv: HTMLCanvasElement, o: {
   };
   cv.addEventListener('pointerup', ende);
   cv.addEventListener('pointercancel', ende);
+  cv.addEventListener(ZOOM_GESTE, () => {
+    if (!s) return;
+    s = null;
+    o.verwerfen?.();
+  });
 }
 
 /** Farben zum Malen: die Farben der Marke plus Grau. */

@@ -17,6 +17,7 @@ import { dickenHtml, farbWahlAnbinden, farbZeileHtml, dickeAnbinden } from '../g
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import type { Params } from '../../router';
+import { ZOOM_GESTE, zoomAnbinden } from '../zoom';
 
 const FARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
 const GROESSE = 900;
@@ -77,8 +78,10 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     <div class="werkzeug" data-runde>
       ${werkzeugKopf('Ping-Pong', '<button class="knopf knopf-zweit" data-fertig>Fertig</button>')}
       <p class="wz-aufgabe" aria-live="polite" data-status></p>
+      <!-- Am breiten Bildschirm stehen Leiste und Farben rechts neben der Fläche (Andy, 06.12.) -->
+      <div class="wz-arbeit">
       <div class="wz-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Gemeinsame Zeichenfläche"></canvas></div>
-      <div data-spiel>
+      <div class="wz-seite" data-spiel>
         <div class="wz-leiste" role="toolbar" aria-label="Stift">
           <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
           <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>${LEISTE_SYMBOL.vor}</span>Vor</button>
@@ -88,10 +91,12 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
         ${farbZeileHtml(farbe, paletten, FARBEN)}
         <p class="klein runde-fuss"><button class="knopf-text" data-nicht></button> · <button class="knopf-text" data-melden>Melden oder blockieren</button></p>
       </div>
+      </div>
       <div data-danach></div>
     </div>`;
 
   const cv = el.querySelector('canvas')!;
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv); // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.)
   const ctx = cv.getContext('2d')!;
   const status = el.querySelector<HTMLElement>('[data-status]')!;
   const abgeben = el.querySelector<HTMLButtonElement>('[data-abgeben]')!;
@@ -160,6 +165,13 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
   };
   cv.addEventListener('pointerup', ende);
   cv.addEventListener('pointercancel', ende);
+  // Zwei Finger zoomen: angefangenen Strich verwerfen
+  cv.addEventListener(ZOOM_GESTE, () => {
+    if (!malt) return;
+    malt = false;
+    entwurf = null;
+    zeichnen();
+  });
 
   farbWahlAnbinden(el, (f) => (farbe = f));
   palettenLeisteAnbinden(el, paletten, () => farbe, () => striche.length > 0 || !!entwurf);

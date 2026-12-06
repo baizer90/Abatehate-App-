@@ -16,6 +16,7 @@ import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
 import { formPunkte, type FormArt, type Pinsel } from './formen';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
+import { zoomAnbinden } from '../zoom';
 
 const GROESSE = 512;
 const PINSEL: { wert: Pinsel | 'formen'; text: string; symbol: string }[] = [
@@ -50,7 +51,10 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
         <span class="klein">Schon fertig:</span>
         ${meine.slice(0, 8).map((w) => `<button class="sticker-mini" data-nimm="${esc(w.id)}" aria-label="${esc(w.titel)} nehmen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}
       </div>` : ''}
+      <!-- Am breiten Bildschirm stehen Leiste und Farben rechts neben der Fläche (Andy, 06.12.) -->
+      <div class="wz-arbeit">
       <div class="wz-flaeche sticker-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Sticker-Fläche"></canvas></div>
+      <div class="wz-seite">
       <div class="wz-leiste sticker-leiste" role="toolbar" aria-label="Pinsel und Symmetrie">
         <!-- Zurück und Vor ganz vorne in der Leiste, mit Text (Andy, 03.12.): oben im Kopf waren sie zu unscheinbar -->
         ${verlaufKnoepfeHtml()}
@@ -69,9 +73,13 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       </div>
       <!-- Erst die Werkzeuge, darunter die Farben (Andy, 05.12.) -->
       ${farbZeileHtml(farbe, paletten)}
+      </div>
+      </div>
     </div>`;
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
+  // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.)
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv);
   const mitte = { x: GROESSE / 2, y: GROESSE / 2 };
   // Jeder Strich merkt sich seine Symmetrie: Wechseln ändert nur die nächsten Striche (Andy, 04.12.)
   const kopien = (s: Strich) => strichKopien(s, sz.symmetrie ?? 1, mitte);
@@ -113,6 +121,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       else s.punkte.push(p);
     },
     zeigen: (s) => zeichnen(s),
+    verwerfen: () => zeichnen(),
     // Neuer Strich: Wiederholen-Stapel leeren (wie in jedem Malprogramm)
     fertig: (s) => { sz.striche.push(s); verlauf.merke(JSON.stringify(sz.striche)); zeichnen(); },
   });
