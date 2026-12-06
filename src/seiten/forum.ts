@@ -306,14 +306,14 @@ function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean,
               <img src="${esc(x.werk!.bild)}" alt="Sticker von ${esc(x.pseudonym)}"><small>${esc(x.pseudonym)}</small></span>`).join('')}
           </div>` : ''}
           ${b.inPruefung || archiviert ? '' : `<p class="forum-antworten-zeile"><button class="knopf knopf-klein" data-antworten="${esc(b.id)}">Antworten</button>${skizze && b.id !== alle[0]?.id
-            ? (skizze.geholt.has(b.id) ? '<span class="klein forum-ins-skizzenbuch">✓ im Blackbook</span>' : `<button class="knopf knopf-zweit knopf-klein forum-ins-skizzenbuch" data-ins-skizzenbuch="${esc(b.id)}">✎ Ins Blackbook</button>`) : ''}</p>`}
+            ? (skizze.geholt.has(b.id) ? '<span class="klein forum-ins-skizzenbuch">✓ in den Notizen</span>' : `<button class="knopf knopf-zweit knopf-klein forum-ins-skizzenbuch" data-ins-skizzenbuch="${esc(b.id)}">✎ In die Notizen</button>`) : ''}</p>`}
         </div>
       </div>
     </article>`;
 }
 
 function werkzeugName(id: string): string {
-  return WERKZEUGE.find((w) => w.id === id)?.name ?? (id === ZURUECK_WERKZEUG ? ZURUECK_NAME : id === SEITENBILD_WERKZEUG ? 'Blackbook' : id);
+  return WERKZEUGE.find((w) => w.id === id)?.name ?? (id === ZURUECK_WERKZEUG ? ZURUECK_NAME : id === SEITENBILD_WERKZEUG ? 'Notizen' : id);
 }
 
 export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
@@ -325,7 +325,7 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
   const { bereich, unterforum, thema, beitraege } = a;
   const archiviert = !!bereich.projekt?.archiviert;
   const sichtbar = beitraege.filter((b) => !istSticker(b));
-  // Gehört das Thema zu einer meiner Blackbook-Seiten? Dann kann ich Antworten als Zettel zurückholen (Andy, 06.12.).
+  // Gehört das Thema zu einer meiner Notiz-Seiten? Dann kann ich Antworten als Zettel zurückholen (Andy, 06.12.).
   const meineSeite = await seiteZumThema(thema.id);
   const geholt = new Set(meineSeite ? ((await daten.skizze(meineSeite.id))?.zettel ?? []).map((z) => z.ausForum?.beitragId).filter((x): x is string => !!x) : []);
   const skizze = meineSeite ? { geholt } : undefined;
@@ -338,7 +338,7 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
         { text: thema.titel },
       ])}
       <h1 class="seiten-titel">${esc(thema.titel)}</h1>
-      ${meineSeite ? `<p class="forum-skizze-hinweis klein">Dieses Thema kommt aus deinem Blackbook: <a href="#/atelier/skizzenbuch/${esc(meineSeite.id)}">${esc(meineSeite.titel)}</a>. Mit „Ins Blackbook“ legst du eine Antwort als Zettel auf deine Seite.</p>` : ''}
+      ${meineSeite ? `<p class="forum-skizze-hinweis klein">Dieses Thema kommt aus deinen Notizen: <a href="#/atelier/skizzenbuch/${esc(meineSeite.id)}">${esc(meineSeite.titel)}</a>. Mit „In die Notizen“ legst du eine Antwort als Zettel auf deine Seite.</p>` : ''}
       <div class="forum-thema-leiste">
         ${thema.schlagwoerter?.length ? `<p class="forum-schlagwoerter">Schlagwörter: ${thema.schlagwoerter.map((s) => `<a href="#/discover/forum?suche=${encodeURIComponent(s)}">${esc(s)}</a>`).join(', ')}</p>` : '<span></span>'}
         ${sichtbar.length > 1 ? '<button class="knopf knopf-zweit knopf-klein" data-baum>⑂ Antwort-Baum</button>' : ''}
@@ -366,8 +366,8 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
     k.disabled = true;
     try {
       await antwortInsSkizzenbuch(meineSeite.id, b);
-      k.outerHTML = '<span class="klein forum-ins-skizzenbuch">✓ im Blackbook</span>';
-      meldung('Liegt jetzt als Zettel in deinem Blackbook.');
+      k.outerHTML = '<span class="klein forum-ins-skizzenbuch">✓ in den Notizen</span>';
+      meldung('Liegt jetzt als Zettel in deinen Notizen.');
     } catch (e) {
       k.disabled = false;
       meldung((e as Error).message);

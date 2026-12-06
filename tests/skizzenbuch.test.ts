@@ -57,14 +57,14 @@ describe('Hilfen', () => {
     expect(werkDazu(['a', 'b'], 'b')).toEqual(['a', 'b']);
   });
   it('Forum-Text nimmt nur Text-Zettel, sonst ein freundlicher Satz', () => {
-    expect(forumText({ zettel: [{ id: '1', zeit: '', art: 'stimme', audio: 'data:audio/wav;base64,A', text: 'geheim' }] })).toMatch(/Blackbook/);
+    expect(forumText({ zettel: [{ id: '1', zeit: '', art: 'stimme', audio: 'data:audio/wav;base64,A', text: 'geheim' }] })).toMatch(/Notizen/);
     expect(forumText({ zettel: [{ id: '1', zeit: '', art: 'text', text: 'A' }, { id: '2', zeit: '', art: 'text', text: 'B' }] })).toBe('A\n\nB');
   });
   it('Werkzeuge für „Daraus ein Werk machen“ gibt es alle', () => {
     for (const a of AUS_IDEE) expect(WERKZEUGE.some((w) => w.id === a.id)).toBe(true);
   });
   it('„?“ erklärt das Skizzenbuch', () => {
-    expect(HILFE.skizzenbuch.text.join(' ')).toMatch(/Ins Blackbook/);
+    expect(HILFE.skizzenbuch.text.join(' ')).toMatch(/In die Notizen/);
   });
 });
 
@@ -205,7 +205,7 @@ describe('Skizzenbuch wie Notizen (Andy 06.12.2026)', () => {
   });
 });
 
-describe('Blackbook: Einfügen dort, wo man schreibt (Andy 06.12.2026)', () => {
+describe('Notizen: Einfügen dort, wo man schreibt (Andy 06.12.2026)', () => {
   const z = (id: string, zeit: string, pos?: number) => ({ id, zeit, ...(pos !== undefined ? { pos } : {}) });
   it('ordnet nach Platz, ältere Zettel ohne Platz nach ihrer Zeit', () => {
     const t1 = '2026-12-06T10:00:00.000Z';

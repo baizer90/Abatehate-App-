@@ -1,4 +1,4 @@
-// Blackbook im Atelier (Andy, 06.12.2026), aufgebaut wie Apple Notizen:
+// Notizen im Atelier (Andy, 06.12.2026), aufgebaut wie Apple Notizen:
 // - Die offene Seite steht groß da, wie ein Blatt ohne Kästchen. Beim Öffnen die zuletzt benutzte.
 // - „☰ Seiten“ klappt die Liste auf (Titel, Datum, erste Zeile), ein Tipp auf eine Seite klappt sie zu.
 // - Man schreibt einfach los, die erste Zeile ist der Titel.
@@ -54,7 +54,7 @@ async function ansicht(el: HTMLElement, id: string | null): Promise<void> {
 
   el.innerHTML = `
     <div class="seite blackbook">
-      <h1 class="nur-vorlesen">Atelier: Blackbook</h1>
+      <h1 class="nur-vorlesen">Atelier: Notizen</h1>
       ${atelierNav('skizzenbuch')}
       <div class="bb-flaeche" data-flaeche>
         <aside class="bb-liste" id="bb-liste" aria-label="Deine Seiten">${listeHtml(seiten, geteilt, offenId)}</aside>
@@ -106,7 +106,7 @@ function listeHtml(seiten: SkizzenKurz[], geteilt: SkizzenKurz[], offenId: strin
       <button class="knopf" data-neue-seite>＋ Neue Seite</button>
     </div>`;
   const leerHtml = !seiten.length && !geteilt.length
-    ? leer('skizzenbuch', 'Dein Blackbook ist noch leer. Tipp auf „Neue Seite“ und schreib einfach los. Nur du siehst es.')
+    ? leer('skizzenbuch', 'Deine Notizen sind noch leer. Tipp auf „Neue Seite“ und schreib einfach los. Nur du siehst sie.')
     : '';
   const zeilen = (liste: SkizzenKurz[]) => `<ul class="notiz-liste">${liste.map((s) => zeileHtml(s, s.id === offenId)).join('')}</ul>`;
   return `${kopf}${leerHtml}${seiten.length ? zeilen(seiten) : ''}
@@ -485,7 +485,7 @@ function werkFenster(seite: SkizzenSeite): void {
 }
 
 function seiteVerlassen(seite: SkizzenSeite): void {
-  sheet('Seite verlassen?', `<p>„${esc(seite.titel)}“ verschwindet aus deinem Blackbook. Was du geschrieben hast, bleibt auf der Seite.</p>
+  sheet('Seite verlassen?', `<p>„${esc(seite.titel)}“ verschwindet aus deinen Notizen. Was du geschrieben hast, bleibt auf der Seite.</p>
     <p><button class="knopf" data-ja>Ja, verlassen</button></p>`, (s, zu) => {
     s.querySelector('[data-ja]')!.addEventListener('click', async () => {
       try {
@@ -850,7 +850,7 @@ async function seitenBild(seite: SkizzenSeite): Promise<string> {
   });
   g.fillStyle = '#3a3a3a';
   g.font = "500 22px 'Space Grotesk', sans-serif";
-  g.fillText('aus dem Blackbook', B - 290, H - 30);
+  g.fillText('aus den Notizen', B - 290, H - 30);
   return cv.toDataURL('image/jpeg', 0.85);
 }
 
@@ -867,9 +867,9 @@ function umbrechen(g: CanvasRenderingContext2D, text: string, breite: number): s
   return aus;
 }
 
-// ---------- Aus dem Forum zurück ins Blackbook ----------
+// ---------- Aus dem Forum zurück in die Notizen ----------
 
-/** Gehört dieses Forum-Thema zu einer meiner Blackbook-Seiten? */
+/** Gehört dieses Forum-Thema zu einer meiner Notiz-Seiten? */
 export async function seiteZumThema(themaId: string): Promise<SkizzenKurz | null> {
   try {
     return (await daten.skizzen()).find((s) => s.forum?.themaId === themaId) ?? null;
@@ -878,7 +878,7 @@ export async function seiteZumThema(themaId: string): Promise<SkizzenKurz | null
   }
 }
 
-/** Eine Antwort aus dem Forum als Zettel ins Blackbook legen. */
+/** Eine Antwort aus dem Forum als Zettel in die Notizen legen. */
 export async function antwortInsSkizzenbuch(seiteId: string, b: { id: string; themaId: string; pseudonym: string; text: string; werk?: { bild: string; titel: string } }): Promise<void> {
   const bild = b.werk?.bild?.startsWith('data:image/') ? b.werk.bild : undefined;
   const text = b.text.trim() || b.werk?.titel || `Antwort von ${b.pseudonym}`;
