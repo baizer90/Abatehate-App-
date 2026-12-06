@@ -90,8 +90,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Hier gestaltest du zusammen mit den Menschen, mit denen du verbunden bist. Die Seite ist aufgebaut wie das Forum: vier Abschnitte, jede Zeile kannst du antippen.',
       'Oben rechts startest du mit „Neues Match“ oder „Neues Ping-Pong“ eine Runde. Tipp dann auf die Person, mit der du gestalten möchtest.',
-      '1 Zusammen gestalten: Rechts steht der Stand. „Du bist dran“ (rot) heißt, jemand wartet auf dich. Fertige Matches zeigen beide Werke nebeneinander.',
-      '2 Gemeinsame Notizen: Seiten, die jemand mit dir geteilt hat. 3 Neues: neue Werke und Forum-Beiträge deiner Verbundenen, höchstens 20. 4 Deine Verbundenen: ein Tipp öffnet das Profil.',
+      '1 Neues: neue Werke und Forum-Beiträge deiner Verbundenen, höchstens 20. 2 Deine Verbundenen: ein Tipp öffnet das Profil.',
+      '3 Zusammen gestalten: Rechts steht der Stand. „Du bist dran“ (rot) heißt, jemand wartet auf dich. Fertige Matches zeigen beide Werke nebeneinander. 4 Gemeinsame Notizen: Seiten, die jemand mit dir geteilt hat.',
       'Es gibt keine Zahlen: Niemand sieht, mit wie vielen du verbunden bist.',
     ],
   },

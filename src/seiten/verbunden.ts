@@ -4,8 +4,9 @@
 //   Kopfzeile: Seitentitel „Verbunden“ links, rechts die roten Knöpfe „Neues Match“ und „Neues Ping-Pong“
 //   Anfragen zum Verbinden (nur wenn es welche gibt)
 //   Sprung-Chips zu den Abschnitten, dann nummerierte Abschnitte mit Tabellen-Zeilen wie im Forum:
-//     1 Zusammen gestalten (Match und Ping-Pong: Du bist dran · Die anderen sind dran · Zusammen fertig)
-//     2 Gemeinsame Notizen   3 Neues von deinen Verbundenen (höchstens 20)   4 Deine Verbundenen
+//     1 Neues von deinen Verbundenen (höchstens 20)   2 Deine Verbundenen
+//     3 Zusammen gestalten (Match und Ping-Pong: Du bist dran · Die anderen sind dran · Zusammen fertig)
+//     4 Gemeinsame Notizen
 // Jede Zeile ist ganz anklickbar (schwarzer Rand, Hover rot), rechts steht der Stand. Keine Zahlen, keine Likes.
 // Die Regeln (ohne Browser-Befehle) stehen in src/daten/verbunden.ts.
 import { daten } from '../daten';
@@ -27,10 +28,11 @@ type Wie = 'match' | 'ping-pong';
 const NAME: Record<Wie, string> = { match: 'Match', 'ping-pong': 'Ping-Pong' };
 
 const ABSCHNITTE = [
-  { id: 'zusammen', titel: 'Zusammen gestalten', text: 'Match und Ping-Pong mit Menschen, mit denen du verbunden bist. Oben steht, wo du dran bist.' },
-  { id: 'notizen', titel: 'Gemeinsame Notizen', text: 'Seiten, die jemand mit dir geteilt hat. Ihr legt beide Zettel dazu.' },
+  // Reihenfolge Andy 06.12.2026: Neues · Deine Verbundenen · Zusammen gestalten · Gemeinsame Notizen
   { id: 'neues', titel: 'Neues von deinen Verbundenen', text: 'Neue Werke und Forum-Beiträge, das Neueste zuerst.' },
   { id: 'menschen', titel: 'Deine Verbundenen', text: 'Ein Tipp öffnet das Profil. Niemand sieht, mit wie vielen du verbunden bist.' },
+  { id: 'zusammen', titel: 'Zusammen gestalten', text: 'Match und Ping-Pong mit Menschen, mit denen du verbunden bist. Oben steht, wo du dran bist.' },
+  { id: 'notizen', titel: 'Gemeinsame Notizen', text: 'Seiten, die jemand mit dir geteilt hat. Ihr legt beide Zettel dazu.' },
 ] as const;
 
 export async function verbundenSeite(el: HTMLElement): Promise<void> {

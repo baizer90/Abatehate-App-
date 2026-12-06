@@ -80,4 +80,11 @@ describe('Discover › Verbunden', () => {
     expect(fertig[0].bilder).toEqual(['mein.jpg', 'm.svg']);
     expect(fertig[1]).toMatchObject({ mit: 'Kranich42', bilder: ['p.jpg'], ziel: '#/atelier/werk/p1' });
   });
+
+  it('Abschnitte in Andys Reihenfolge: Neues · Deine Verbundenen · Zusammen gestalten · Gemeinsame Notizen', () => {
+    const q = readFileSync('src/seiten/verbunden.ts', 'utf8');
+    const pos = ['Neues von deinen Verbundenen', 'Deine Verbundenen\'', 'Zusammen gestalten\'', 'Gemeinsame Notizen\''].map((t) => q.indexOf(`titel: '${t}`));
+    expect(pos.every((x) => x > 0)).toBe(true);
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  });
 });
