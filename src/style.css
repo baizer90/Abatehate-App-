@@ -1290,15 +1290,12 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* Atelier-Kachel: „Öffnen“ und Löschen (eckiges Symbol) unter dem Werk (Andy, 03.12.) */
 .werk-kachel-knoepfe { margin-top: 6px; flex-wrap: nowrap; }
 .werk-kachel-knoepfe .knopf { margin-top: 0; }
-/* Clues unter jedem Werk im Atelier (Andy, 06.12.2026): schlank, weiß, roter Stift wie „Profil gestalten“. Ein Tipp ändert sie. */
+/* „Clues ändern“ im geöffneten Werk (Andy, 06.12.2026): schlank, weiß, roter Stift wie „Profil gestalten“. */
 .clues-knopf { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; font-weight: 600; gap: 6px; justify-content: flex-start; text-align: left;
   background: var(--weiss); color: var(--schwarz); max-width: 100%; }
-.werk-kachel .clues-knopf { margin-top: 8px; align-self: flex-start; }
 .clues-knopf .stift { color: var(--rot); font-size: 1rem; line-height: 1; flex: none; }
-.clues-knopf-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.clues-knopf-leer .clues-knopf-text { color: var(--grau); font-weight: 400; }
 .clues-knopf:hover { background: var(--rot); color: var(--weiss); }
-.clues-knopf:hover .stift, .clues-knopf:hover .clues-knopf-text { color: var(--weiss); }
+.clues-knopf:hover .stift { color: var(--weiss); }
 .werk-clues { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .werk-clues .clues-zeile { margin: 0; }
 .knopf-symbol { display: inline-flex; align-items: center; justify-content: center; padding-left: 10px; padding-right: 10px; }

@@ -12,7 +12,7 @@ import { LOESCHEN_SYMBOL, WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
 import { filterLink } from '../daten/discover-filter';
-import { cluesFenster, cluesKnopfHtml, cluesLinksHtml } from '../ui/clues';
+import { cluesFenster, cluesLinksHtml } from '../ui/clues';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
 import { hatStufe as stufeMoeglich, STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, zurueckZeile, type ZurueckDaten } from '../werkzeuge/zurueck';
@@ -60,8 +60,8 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
         ${leer('atelier', filter === 'alle' ? 'Dein Atelier ist noch leer. Hier landet alles, was du gestaltest.' : filter === 'material' || filter === 'mitwirkungen' ? 'Hier ist noch nichts. Material und Mitwirkungen kommen mit späteren Werkzeugen.' : 'Hier ist noch nichts.', { text: 'Etwas Neues anfangen', ziel: '#/st-art' })}`;
       return;
     }
-    // Kachel = Bild, Titel, Werkzeug und darunter zwei Knöpfe: „Öffnen“ und Löschen als eckiges Symbol
-    // (Andy, 03.12.). Im geöffneten Werk stehen „Wer darf es sehen?“, Flashback, Roots und Weitermachen.
+    // Kachel = Bild, Titel, Werkzeug und darunter nur zwei Knöpfe: „Öffnen“ und Löschen als eckiges Symbol
+    // (Andy, 03.12.; Clues NICHT hier, nur im geöffneten Werk, Andy 06.12.). Im geöffneten Werk stehen „Wer darf es sehen?“, Flashback, Roots und Weitermachen.
     liste.innerHTML = `<div class="werk-raster">${werke.map((w) => `
       <article class="werk-kachel ${w.id === neu?.id ? 'werk-neu' : ''}">
         <a class="werk-kachel-link" href="#/atelier/werk/${esc(w.id)}">
@@ -69,7 +69,6 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
           <span class="werk-titel">${esc(w.titel)}</span>
           <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
         </a>
-        ${cluesKnopfHtml(w)}
         <div class="knopf-reihe klein werk-kachel-knoepfe">
           <a class="knopf" href="#/atelier/werk/${esc(w.id)}">Öffnen</a>
           <button class="knopf knopf-zweit knopf-symbol" data-loeschen="${esc(w.id)}" aria-label="„${esc(w.titel)}“ löschen" title="Löschen">${LOESCHEN_SYMBOL}</button>
@@ -78,11 +77,6 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
     liste.querySelectorAll<HTMLButtonElement>('[data-loeschen]').forEach((b) => b.addEventListener('click', () => {
       const w = werke.find((x) => x.id === b.dataset.loeschen);
       if (w) loeschenFragen(w, () => void zeigen(filter));
-    }));
-    // Clues unter jedem Werk nachträglich ändern (Andy, 06.12.)
-    liste.querySelectorAll<HTMLButtonElement>('[data-clues-werk]').forEach((b) => b.addEventListener('click', () => {
-      const w = werke.find((x) => x.id === b.dataset.cluesWerk);
-      if (w) cluesFenster(w, () => void zeigen(filter));
     }));
   };
 

@@ -3,7 +3,7 @@
 // - Darunter Vorschläge zum Antippen (alle sichtbar, Andy 05.12.) und ein Feld für einen neuen Clue.
 // - Höchstens 3. Eigene prüft die Ampel-Wortliste (rot geht nicht).
 // Benutzt im Output aller Werkzeuge (src/werkzeuge/output.ts), in CutUp und bei „Foto vom fertigen Werk“.
-// Nachträglich ändern: im Atelier unter jedem Werk und im geöffneten Werk (cluesFenster, Andy 06.12.).
+// Nachträglich ändern: nur im geöffneten Werk im Atelier (cluesFenster, Andy 06.12.), nicht in der Übersicht.
 import { MAX_CLUES, VORSCHLAEGE, cluePruefen, clueText, cluesAufraeumen, cluesNeuPruefen } from '../daten/clues';
 import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
@@ -95,17 +95,6 @@ export function cluesLinksHtml(liste: readonly string[] | undefined, link: (s: s
   if (!liste?.length) return '';
   return `<p class="clues-zeile">${liste.map((s) =>
     `<a class="chip clue" href="${esc(link(s))}">${esc(clueText(s))}</a>`).join('')}</p>`;
-}
-
-/**
- * Schlanker weißer Knopf mit rotem Stift (wie „Profil gestalten“) unter jedem Werk im Atelier:
- * zeigt die Clues des Werks, ein Tipp öffnet cluesFenster. Ohne Clues: „Clues dazu“.
- */
-export function cluesKnopfHtml(w: Pick<Werk, 'id' | 'titel' | 'clues'>): string {
-  const liste = w.clues ?? [];
-  const text = liste.length ? liste.map((s) => esc(clueText(s))).join(' ') : 'Clues dazu';
-  return `<button type="button" class="knopf clues-knopf${liste.length ? '' : ' clues-knopf-leer'}" data-clues-werk="${esc(w.id)}"
-    aria-label="Clues von „${esc(w.titel)}“ ändern${liste.length ? `: ${esc(liste.map(clueText).join(' '))}` : ''}"><span class="stift" aria-hidden="true">✎</span><span class="clues-knopf-text">${text}</span></button>`;
 }
 
 /**
