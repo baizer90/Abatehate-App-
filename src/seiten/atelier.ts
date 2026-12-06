@@ -36,7 +36,7 @@ const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix
 /** Paletten und Stimmen sind Material; gemeinsame Werke sind Mitwirkungen. */
 const MATERIAL = ['colorado', 'soundmixer', 'shoutout', 'sticker'];
 const MITWIRKUNG = ['ping-pong', 'match'];
-const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name])), [ZURUECK_WERKZEUG]: ZURUECK_NAME, [SEITENBILD_WERKZEUG]: 'Skizzenbuch' };
+const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name])), [ZURUECK_WERKZEUG]: ZURUECK_NAME, [SEITENBILD_WERKZEUG]: 'Blackbook' };
 /** Fast jedes Werk hat ein Stufen-Schild, nur QR-Geschichten (Backstage) nicht (src/daten/stufen.ts). */
 const hatStufe = (w: Werk) => stufeMoeglich(w.werkzeug);
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
@@ -44,7 +44,7 @@ const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
   : w.werkzeug === 'rastara' || w.werkzeug === 'stencla' ? `#/werkzeug/${w.werkzeug}?werk=${w.id}` : `#/atelier/werk/${w.id}`);
 
 /**
- * Atelier mit zwei Bereichen (Andy, 06.12.2026): Werke · Skizzenbuch.
+ * Atelier mit zwei Bereichen (Andy, 06.12.2026): Werke · Blackbook.
  * Die alten Filter (Projekte, Flashbacks …) stecken hinter der Taste „Filter“ wie in der Galerie.
  * Der gewählte Filter steht in der Adresse (#/atelier?filter=remixe), daneben als ×-Chip.
  */
@@ -250,7 +250,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
       <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
-      ${idee ? `<p class="klein werk-idee-link">✎ Aus der Idee <a href="#/atelier/skizzenbuch/${esc(idee.id)}">${esc(idee.titel)}</a> in deinem Skizzenbuch</p>` : ''}
+      ${idee ? `<p class="klein werk-idee-link">✎ Aus der Idee <a href="#/atelier/skizzenbuch/${esc(idee.id)}">${esc(idee.titel)}</a> in deinem Blackbook</p>` : ''}
       ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}
       ${extra}
       <div class="knopf-reihe werk-aktionen">

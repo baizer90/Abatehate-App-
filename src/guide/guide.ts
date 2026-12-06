@@ -40,7 +40,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   atelier: {
     titel: 'Atelier',
     text: [
-      'Oben gibt es zwei Bereiche: Werke und Skizzenbuch.',
+      'Oben gibt es zwei Bereiche: Werke und Blackbook.',
       'Unter „Werke“ liegen deine eigenen Werke. Niemand sonst sieht sie, bis du etwas freigibst.',
       'Die Taste „Filter“ öffnet die Auswahl: Projekte, Flashbacks, Remixe, Geteiltes, Material und Mitwirkungen. Was gerade an ist, steht daneben, ein Tipp auf × nimmt es wieder weg.',
       'Das Schild an jedem Werk zeigt, wer es sehen darf: Schloss = Nur für mich, Auge = Zeigen (in der Galerie), Pfeile = Zum Weitermachen frei (andere dürfen es remixen, auf Wunsch nur Verbundene). Tippe darauf, um es zu ändern. Zurücknehmen geht jederzeit, fertige Remixe anderer bleiben.',
@@ -49,14 +49,14 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     ],
   },
   skizzenbuch: {
-    titel: 'Skizzenbuch',
+    titel: 'Blackbook',
     text: [
-      'Im Skizzenbuch sammelst du Ideen, bevor sie Werke werden. Es funktioniert wie Notizen: links (am Handy zuerst) die Liste deiner Seiten, daneben die offene Seite. Nur du siehst sie.',
+      'Im Blackbook sammelst du Ideen, bevor sie Werke werden. Es funktioniert wie Notizen: links (am Handy zuerst) die Liste deiner Seiten, daneben die offene Seite. Nur du siehst sie.',
       '„Neue Seite“ und einfach losschreiben. Die erste Zeile ist der Titel. Gespeichert wird von selbst, einen Speichern-Knopf gibt es nicht.',
       'Mit „＋“ fügst du ein Kritzel, ein Foto, eine Sprachnotiz oder Farben ein. Fotos werden auf deinem Gerät verkleinert, Standortdaten fallen weg. Von Sprachnotizen wird nur die verfremdete Stimme gespeichert.',
-      'Unten stehen drei Knöpfe. „Werk daraus machen“ startet ein Werkzeug, das fertige Werk hängt dann an der Seite. „Teilen“ holt Menschen dazu, mit denen du verbunden bist: Sie finden die Seite unter „Mit mir geteilt“ und schreiben mit. Texte sind gleich da, wenn die Ampel grün ist, Fotos, Kritzel und Sprachnotizen erst nach der Prüfung. „Im Forum zeigen“ macht aus der Seite ein Thema in der Werkstatt (Sprachnotizen bleiben privat). Antworten holst du dort mit „Ins Skizzenbuch“ zurück.',
+      'Unten stehen drei Knöpfe. „Werk daraus machen“ startet ein Werkzeug, das fertige Werk hängt dann an der Seite. „Teilen“ holt Menschen dazu, mit denen du verbunden bist: Sie finden die Seite unter „Mit mir geteilt“ und schreiben mit. Texte sind gleich da, wenn die Ampel grün ist, Fotos, Kritzel und Sprachnotizen erst nach der Prüfung. „Im Forum zeigen“ macht aus der Seite ein Thema in der Werkstatt (Sprachnotizen bleiben privat). Antworten holst du dort mit „Ins Blackbook“ zurück.',
       'Eine geteilte Seite kannst du jederzeit wieder nur für dich machen (Häkchen weg) oder als Gast verlassen. Was du geschrieben hast, bleibt dann auf der Seite.',
-      'Es gibt keine Zahlen und keine Likes, auch nicht im Skizzenbuch.',
+      'Es gibt keine Zahlen und keine Likes, auch nicht im Blackbook.',
     ],
   },
   profil: {

@@ -311,7 +311,7 @@ function eintragHtml(e: ModerationsEintrag): string {
 const WIDERSPRUCH_ART: Record<string, string> = {
   beitrag: 'Forum-Beitrag', thema: 'neues Forum-Thema', satz: 'Satz-Vorschlag für Flip', werk: 'geteiltes Werk', sticker: 'Sticker',
   'profil-satz': 'Satz im Profil', 'profil-foto': 'Profilfoto', 'titel-foto': 'Titelbild', meldung: 'nach einer Meldung zurückgezogen',
-  zettel: 'Zettel im geteilten Skizzenbuch',
+  zettel: 'Zettel im geteilten Blackbook',
 };
 
 function verlaufHtml(v: VerlaufEintrag[]): string {

@@ -1,4 +1,4 @@
-// Skizzenbuch im Atelier (Andy, 06.12.2026), aufgebaut wie Apple Notizen:
+// Blackbook im Atelier (Andy, 06.12.2026), aufgebaut wie Apple Notizen:
 // - Links (Tablet/Computer) bzw. zuerst (Handy) eine schlichte Liste: Titel, Datum, erste Zeile.
 // - Eine Seite ist einfach Text: Man schreibt los, die erste Zeile ist der Titel.
 // - Ein „＋“ fügt Kritzel, Foto, Sprachnotiz oder Farben in den Text ein.
@@ -59,7 +59,7 @@ async function ansicht(el: HTMLElement, id: string | null): Promise<void> {
 
   el.innerHTML = `
     <div class="seite notizen${breit ? ' notizen-breit' : ''}">
-      <h1 class="nur-vorlesen">Atelier: Skizzenbuch</h1>
+      <h1 class="nur-vorlesen">Atelier: Blackbook</h1>
       ${listeZeigen ? atelierNav('skizzenbuch') : ''}
       <div class="notizen-flaeche">
         ${listeZeigen ? `<aside class="notizen-spalte" aria-label="Deine Seiten">${listeHtml(seiten, geteilt, offenId)}</aside>` : ''}
@@ -88,7 +88,7 @@ function listeHtml(seiten: SkizzenKurz[], geteilt: SkizzenKurz[], offenId: strin
       <button class="knopf" data-neue-seite>＋ Neue Seite</button>
     </div>`;
   const leerHtml = !seiten.length && !geteilt.length
-    ? leer('skizzenbuch', 'Dein Skizzenbuch ist noch leer. Tipp auf „Neue Seite“ und schreib einfach los.')
+    ? leer('skizzenbuch', 'Dein Blackbook ist noch leer. Tipp auf „Neue Seite“ und schreib einfach los.')
     : '';
   const zeilen = (liste: SkizzenKurz[]) => `<ul class="notiz-liste">${liste.map((s) => zeileHtml(s, s.id === offenId)).join('')}</ul>`;
   return `${kopf}${leerHtml}${seiten.length ? zeilen(seiten) : ''}
@@ -123,7 +123,7 @@ async function neueSeite(): Promise<void> {
 // ---------- Eine Seite: einfach Text ----------
 
 interface NotizOptionen {
-  /** Handy: Link „← Skizzenbuch“ zeigen. */
+  /** Handy: Link „← Blackbook“ zeigen. */
   zurueck: boolean;
   /** Alles neu laden (nach Einfügen, Teilen, Forum). */
   neuZeigen: () => void;
@@ -134,8 +134,8 @@ interface NotizOptionen {
 async function notizZeigen(spalte: HTMLElement, id: string, o: NotizOptionen): Promise<void> {
   const [seite, werke] = await Promise.all([daten.skizze(id), daten.meineWerke().catch(() => [] as Werk[])]);
   if (!seite) {
-    spalte.innerHTML = `${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>' : ''}
-      ${leer('skizzenbuch', 'Diese Seite gibt es nicht mehr.', { text: 'Zum Skizzenbuch', ziel: '#/atelier/skizzenbuch' })}`;
+    spalte.innerHTML = `${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Blackbook</a></p>' : ''}
+      ${leer('skizzenbuch', 'Diese Seite gibt es nicht mehr.', { text: 'Zum Blackbook', ziel: '#/atelier/skizzenbuch' })}`;
     return;
   }
   const eigen = !seite.von;
@@ -147,7 +147,7 @@ async function notizZeigen(spalte: HTMLElement, id: string, o: NotizOptionen): P
   const titelWert = seite.titel === NEUE_IDEE ? '' : seite.titel;
 
   spalte.innerHTML = `
-    ${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>' : ''}
+    ${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Blackbook</a></p>' : ''}
     <article class="notiz">
       <div class="notiz-leiste">
         <p class="notiz-meta">${wann(seite.geaendert)} · ${wer}</p>
@@ -393,7 +393,7 @@ function werkFenster(seite: SkizzenSeite): void {
 }
 
 function seiteVerlassen(seite: SkizzenSeite): void {
-  sheet('Seite verlassen?', `<p>„${esc(seite.titel)}“ verschwindet aus deinem Skizzenbuch. Was du geschrieben hast, bleibt auf der Seite.</p>
+  sheet('Seite verlassen?', `<p>„${esc(seite.titel)}“ verschwindet aus deinem Blackbook. Was du geschrieben hast, bleibt auf der Seite.</p>
     <p><button class="knopf" data-ja>Ja, verlassen</button></p>`, (s, zu) => {
     s.querySelector('[data-ja]')!.addEventListener('click', async () => {
       try {
@@ -757,7 +757,7 @@ async function seitenBild(seite: SkizzenSeite): Promise<string> {
   });
   g.fillStyle = '#3a3a3a';
   g.font = "500 22px 'Space Grotesk', sans-serif";
-  g.fillText('aus dem Skizzenbuch', B - 290, H - 30);
+  g.fillText('aus dem Blackbook', B - 290, H - 30);
   return cv.toDataURL('image/jpeg', 0.85);
 }
 
@@ -774,9 +774,9 @@ function umbrechen(g: CanvasRenderingContext2D, text: string, breite: number): s
   return aus;
 }
 
-// ---------- Aus dem Forum zurück ins Skizzenbuch ----------
+// ---------- Aus dem Forum zurück ins Blackbook ----------
 
-/** Gehört dieses Forum-Thema zu einer meiner Skizzenbuch-Seiten? */
+/** Gehört dieses Forum-Thema zu einer meiner Blackbook-Seiten? */
 export async function seiteZumThema(themaId: string): Promise<SkizzenKurz | null> {
   try {
     return (await daten.skizzen()).find((s) => s.forum?.themaId === themaId) ?? null;
@@ -785,7 +785,7 @@ export async function seiteZumThema(themaId: string): Promise<SkizzenKurz | null
   }
 }
 
-/** Eine Antwort aus dem Forum als Zettel ins Skizzenbuch legen. */
+/** Eine Antwort aus dem Forum als Zettel ins Blackbook legen. */
 export async function antwortInsSkizzenbuch(seiteId: string, b: { id: string; themaId: string; pseudonym: string; text: string; werk?: { bild: string; titel: string } }): Promise<void> {
   const bild = b.werk?.bild?.startsWith('data:image/') ? b.werk.bild : undefined;
   const text = b.text.trim() || b.werk?.titel || `Antwort von ${b.pseudonym}`;
