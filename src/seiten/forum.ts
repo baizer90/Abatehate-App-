@@ -11,6 +11,8 @@
 //
 // Strukturbaum (Andy, 01.12.2026): Treffpunkt · Projekte · Werkstatt · Gruppen und Orte · Aktionen,
 // Hausregeln fest oben.
+import { antwortInsSkizzenbuch, seiteZumThema } from './skizzenbuch';
+import { SEITENBILD_WERKZEUG } from '../daten/skizzenbuch';
 import { discoverNav } from '../ui/discover-nav';
 import { mitSchriftzuegen } from '../ui/schriftzuege';
 import { leuteLink } from './profil-ansicht';
@@ -271,7 +273,7 @@ export async function unterforumSeite(el: HTMLElement, p: Params): Promise<void>
 
 const istSticker = (b: ForumBeitrag) => b.werk?.werkzeug === 'sticker' && !!b.antwortAuf;
 
-function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean): string {
+function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean, skizze?: { geholt: Set<string> }): string {
   const zeilen = b.text.split('\n').filter((z) => z.trim());
   const bezug = b.antwortAuf ? alle.find((x) => x.id === b.antwortAuf) : undefined;
   const sticker = alle.filter((x) => istSticker(x) && x.antwortAuf === b.id);
@@ -303,14 +305,15 @@ function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean)
             ${sticker.map((x) => `<span class="forum-sticker-eins ${x.inPruefung ? 'in-pruefung' : ''}" title="Sticker von ${esc(x.pseudonym)}${x.inPruefung ? ' (wartet auf Moderation)' : ''}">
               <img src="${esc(x.werk!.bild)}" alt="Sticker von ${esc(x.pseudonym)}"><small>${esc(x.pseudonym)}</small></span>`).join('')}
           </div>` : ''}
-          ${b.inPruefung || archiviert ? '' : `<p class="forum-antworten-zeile"><button class="knopf knopf-klein" data-antworten="${esc(b.id)}">Antworten</button></p>`}
+          ${b.inPruefung || archiviert ? '' : `<p class="forum-antworten-zeile"><button class="knopf knopf-klein" data-antworten="${esc(b.id)}">Antworten</button>${skizze && b.id !== alle[0]?.id
+            ? (skizze.geholt.has(b.id) ? '<span class="klein forum-ins-skizzenbuch">✓ im Skizzenbuch</span>' : `<button class="knopf knopf-zweit knopf-klein forum-ins-skizzenbuch" data-ins-skizzenbuch="${esc(b.id)}">✎ Ins Skizzenbuch</button>`) : ''}</p>`}
         </div>
       </div>
     </article>`;
 }
 
 function werkzeugName(id: string): string {
-  return WERKZEUGE.find((w) => w.id === id)?.name ?? (id === ZURUECK_WERKZEUG ? ZURUECK_NAME : id);
+  return WERKZEUGE.find((w) => w.id === id)?.name ?? (id === ZURUECK_WERKZEUG ? ZURUECK_NAME : id === SEITENBILD_WERKZEUG ? 'Skizzenbuch' : id);
 }
 
 export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
@@ -322,6 +325,10 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
   const { bereich, unterforum, thema, beitraege } = a;
   const archiviert = !!bereich.projekt?.archiviert;
   const sichtbar = beitraege.filter((b) => !istSticker(b));
+  // Gehört das Thema zu einer meiner Skizzenbuch-Seiten? Dann kann ich Antworten als Zettel zurückholen (Andy, 06.12.).
+  const meineSeite = await seiteZumThema(thema.id);
+  const geholt = new Set(meineSeite ? ((await daten.skizze(meineSeite.id))?.zettel ?? []).map((z) => z.ausForum?.beitragId).filter((x): x is string => !!x) : []);
+  const skizze = meineSeite ? { geholt } : undefined;
   el.innerHTML = `
     <div class="seite">
       ${brotkrumen([
@@ -331,13 +338,14 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
         { text: thema.titel },
       ])}
       <h1 class="seiten-titel">${esc(thema.titel)}</h1>
+      ${meineSeite ? `<p class="forum-skizze-hinweis klein">Dieses Thema kommt aus deinem Skizzenbuch: <a href="#/atelier/skizzenbuch/${esc(meineSeite.id)}">${esc(meineSeite.titel)}</a>. Mit „Ins Skizzenbuch“ legst du eine Antwort als Zettel auf deine Seite.</p>` : ''}
       <div class="forum-thema-leiste">
         ${thema.schlagwoerter?.length ? `<p class="forum-schlagwoerter">Schlagwörter: ${thema.schlagwoerter.map((s) => `<a href="#/discover/forum?suche=${encodeURIComponent(s)}">${esc(s)}</a>`).join(', ')}</p>` : '<span></span>'}
         ${sichtbar.length > 1 ? '<button class="knopf knopf-zweit knopf-klein" data-baum>⑂ Antwort-Baum</button>' : ''}
       </div>
       <div class="forum-tabelle">
         <div class="forum-kopf forum-kopf-beitrag" aria-hidden="true"><span>Autor</span><span>Beitrag</span></div>
-        ${sichtbar.map((b) => beitragHtml(b, beitraege, archiviert)).join('')}
+        ${sichtbar.map((b) => beitragHtml(b, beitraege, archiviert, skizze)).join('')}
       </div>
       ${archiviert ? '<p class="hinweis">Dieses Projekt ist abgeschlossen. Du kannst lesen, aber nicht mehr antworten.</p>' : ''}
     </div>`;
@@ -352,6 +360,19 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
   }));
   el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', () => meldenFenster('forum-beitrag', b.dataset.melden!)));
   el.querySelector('[data-baum]')?.addEventListener('click', () => antwortBaum(sichtbar));
+  el.querySelectorAll<HTMLButtonElement>('[data-ins-skizzenbuch]').forEach((k) => k.addEventListener('click', async () => {
+    const b = beitraege.find((x) => x.id === k.dataset.insSkizzenbuch);
+    if (!b || !meineSeite) return;
+    k.disabled = true;
+    try {
+      await antwortInsSkizzenbuch(meineSeite.id, b);
+      k.outerHTML = '<span class="klein forum-ins-skizzenbuch">✓ im Skizzenbuch</span>';
+      meldung('Liegt jetzt als Zettel in deinem Skizzenbuch.');
+    } catch (e) {
+      k.disabled = false;
+      meldung((e as Error).message);
+    }
+  }));
 }
 
 /** Roots im Forum: Wer hat auf wen geantwortet? Ohne Angabe gilt die Antwort dem Eröffnungsbeitrag. */

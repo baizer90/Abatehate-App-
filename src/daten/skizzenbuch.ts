@@ -1,0 +1,91 @@
+// Skizzenbuch im Atelier (Andy, 06.12.2026): Regeln, die überall gleich gelten
+// (Beispieldaten, Supabase, Oberfläche). Ohne Bildschirm-Code, damit es sich testen lässt.
+import type { SkizzenKurz, SkizzenSeite, Zettel, ZettelArt } from './typen';
+
+export const TITEL_MAX = 80;
+export const ZETTEL_TEXT_MAX = 1000;
+/** Mehr Zettel passen nicht sinnvoll auf eine Seite (und die Seite bleibt schnell). */
+export const ZETTEL_MAX = 40;
+export const FARBEN_MAX = 8;
+/** Forum-Werkstatt, in die „Im Forum zeigen“ ein Thema legt. */
+export const FORUM_UNTERFORUM = 'work-in-progress';
+/** Werkzeug-Name des Seitenbilds, das beim „Im Forum zeigen“ als Werk entsteht. */
+export const SEITENBILD_WERKZEUG = 'skizzenbuch';
+
+export const ZETTEL_NAME: Record<ZettelArt, string> = {
+  text: 'Text', kritzel: 'Kritzel', foto: 'Foto', stimme: 'Sprachnotiz', farben: 'Farben',
+};
+
+/** Sieht aus wie eine Farbe (#rrggbb)? */
+const istFarbe = (f: unknown) => typeof f === 'string' && /^#[0-9a-f]{6}$/i.test(f);
+
+/**
+ * Prüft einen neuen Zettel. Gibt einen verständlichen Satz zurück, wenn etwas nicht passt, sonst null.
+ * Bilder und Stimmen kommen nur als data-URL vom Gerät (verkleinert bzw. verfremdet).
+ */
+export function zettelPruefen(z: Omit<Zettel, 'id' | 'zeit'>): string | null {
+  const text = (z.text ?? '').trim();
+  if (text.length > ZETTEL_TEXT_MAX) return `Ein Zettel hat Platz für ${ZETTEL_TEXT_MAX} Zeichen.`;
+  switch (z.art) {
+    case 'text':
+      return text ? null : 'Schreib etwas auf den Zettel.';
+    case 'kritzel':
+    case 'foto':
+      return z.bild?.startsWith('data:image/') ? null : 'Das Bild fehlt.';
+    case 'stimme':
+      return z.audio?.startsWith('data:audio/') ? null : 'Die Sprachnotiz fehlt.';
+    case 'farben':
+      return z.farben?.length && z.farben.length <= FARBEN_MAX && z.farben.every(istFarbe) ? null : 'Wähle mindestens eine Farbe.';
+    default:
+      return 'Diesen Zettel kenne ich nicht.';
+  }
+}
+
+/** Titel aufräumen: ohne Leerzeichen am Rand, nicht zu lang, nie leer. */
+export function titelAufraeumen(titel: string): string {
+  return titel.replace(/\s+/g, ' ').trim().slice(0, TITEL_MAX) || 'Neue Idee';
+}
+
+/**
+ * Kurzfassung einer Seite für die Liste: Anfang des ersten Textes, erste Farben,
+ * erstes Bild (das verkleinert die Datenquelle noch, bevor es in die Liste kommt).
+ */
+export function kurzAus(zettel: Pick<Zettel, 'art' | 'text' | 'bild' | 'farben'>[]): { kurztext?: string; farben?: string[]; bild?: string } {
+  const text = zettel.find((z) => z.art === 'text' && z.text?.trim())?.text?.trim();
+  const farben = zettel.find((z) => z.art === 'farben' && z.farben?.length)?.farben;
+  const bild = zettel.find((z) => (z.art === 'kritzel' || z.art === 'foto') && z.bild)?.bild;
+  return {
+    ...(text ? { kurztext: text.length > 120 ? `${text.slice(0, 117)} …` : text } : {}),
+    ...(farben ? { farben: farben.slice(0, FARBEN_MAX) } : {}),
+    ...(bild ? { bild } : {}),
+  };
+}
+
+/** Werk an eine Idee hängen (ohne doppelt). */
+export function werkDazu(werke: string[], werkId: string): string[] {
+  return werke.includes(werkId) ? werke : [...werke, werkId];
+}
+
+/** Text für das Forum-Thema: alle Text-Zettel, kurz. Bilder kommen als Seitenbild dazu. */
+export function forumText(seite: Pick<SkizzenSeite, 'zettel'>): string {
+  const texte = seite.zettel.filter((z) => z.art === 'text' && z.text?.trim()).map((z) => z.text!.trim());
+  const text = texte.join('\n\n').slice(0, 1800);
+  return text || 'Eine Idee aus meinem Skizzenbuch. Was fällt dir dazu ein?';
+}
+
+/** Werke, die man aus einer Idee starten kann (Werkzeug-ID und kurzer Satz). */
+export const AUS_IDEE: { id: string; text: string }[] = [
+  { id: 'sticker', text: 'Ein Zeichen kritzeln' },
+  { id: 'cutup', text: 'Eine Collage machen' },
+  { id: 'colorado', text: 'Eine Farbpalette machen' },
+  { id: 'echo', text: 'Einen Satz entschärfen' },
+  { id: 'swap', text: 'Die Seite wechseln' },
+  { id: 'shoutout', text: 'Laut sagen' },
+  { id: 'soundmixer', text: 'Einen Klang mischen' },
+  { id: 'rastara', text: 'Groß an die Wand bringen' },
+];
+
+/** Liste neueste zuerst. */
+export function sortieren<T extends Pick<SkizzenKurz, 'geaendert'>>(liste: T[]): T[] {
+  return [...liste].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
+}

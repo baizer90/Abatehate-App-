@@ -7,7 +7,9 @@ import type { Datenquelle } from './datenquelle';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
+import { kurzAus, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
 import { ampel, WORTLISTE } from './ampel';
 import { cluesAufraeumen, cluesNeuPruefen } from './clues';
 import { feedMischen, klangKarte, regionKarte } from './region';
@@ -35,6 +37,7 @@ const SCHLUESSEL = {
   moderation: 'abate.moderation', // Beispiel-Moderation: Entscheidungen, Verlauf, Meldungen, Nachrichten
   team: 'abate.team-vorschau', // Moderation ausprobieren (App mit ?beispiel&team öffnen)
   verbunden: 'abate.verbunden', // Verbunden: Anfragen, Verbindungen, Blockierte (nur auf diesem Gerät)
+  skizzenbuch: 'abate.skizzenbuch', // Skizzenbuch-Seiten mit Zetteln (nur auf diesem Gerät)
 };
 
 /** Was die Beispiel-Moderation auf dem Gerät speichert. */
@@ -335,6 +338,71 @@ export class BeispielDatenquelle implements Datenquelle {
   async werkLoeschen(id: string): Promise<void> {
     this.schreib(SCHLUESSEL.werke, this.lies<Werk[]>(SCHLUESSEL.werke, []).filter((w) => w.id !== id));
   }
+  // ---------- Skizzenbuch (nur auf diesem Gerät) ----------
+  private seitenLesen(): SkizzenSeite[] {
+    return this.lies<SkizzenSeite[]>(SCHLUESSEL.skizzenbuch, []);
+  }
+  /** Eine Seite ändern und dabei „geändert“ und die Kurzfassung neu setzen. */
+  private seiteAendern(id: string, aendern: (s: SkizzenSeite) => void): void {
+    const liste = this.seitenLesen();
+    const seite = liste.find((x) => x.id === id);
+    if (!seite) throw new Error('Diese Seite gibt es nicht mehr.');
+    aendern(seite);
+    const kurz = kurzAus(seite.zettel);
+    seite.kurztext = kurz.kurztext;
+    seite.farben = kurz.farben;
+    seite.vorschau = kurz.bild;
+    seite.geaendert = new Date(this.uhr()).toISOString();
+    this.schreib(SCHLUESSEL.skizzenbuch, liste);
+  }
+  async skizzen(): Promise<SkizzenKurz[]> {
+    return sortieren(this.seitenLesen().map(({ zettel: _z, ...kurz }) => kurz));
+  }
+  async skizze(id: string): Promise<SkizzenSeite | null> {
+    return this.seitenLesen().find((x) => x.id === id) ?? null;
+  }
+  async skizzeAnlegen(titel: string): Promise<SkizzenSeite> {
+    const jetzt = new Date(this.uhr()).toISOString();
+    const seite: SkizzenSeite = {
+      id: `skizze-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      titel: titelAufraeumen(titel), erstellt: jetzt, geaendert: jetzt, werke: [], zettel: [],
+    };
+    this.schreib(SCHLUESSEL.skizzenbuch, [...this.seitenLesen(), seite]);
+    return seite;
+  }
+  async skizzeAendern(id: string, a: SkizzenAenderung): Promise<void> {
+    this.seiteAendern(id, (s) => {
+      if (a.titel !== undefined) s.titel = titelAufraeumen(a.titel);
+      if (a.werke) s.werke = [...new Set(a.werke)];
+      if (a.forum) s.forum = a.forum;
+    });
+  }
+  async skizzeLoeschen(id: string): Promise<void> {
+    this.schreib(SCHLUESSEL.skizzenbuch, this.seitenLesen().filter((x) => x.id !== id));
+  }
+  async zettelDazu(skizzeId: string, z: Omit<Zettel, 'id' | 'zeit'>): Promise<Zettel> {
+    const problem = zettelPruefen(z);
+    if (problem) throw new Error(problem);
+    const neu: Zettel = { ...z, ...(z.text !== undefined ? { text: z.text.trim() } : {}), id: `zettel-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, zeit: new Date(this.uhr()).toISOString() };
+    this.seiteAendern(skizzeId, (s) => {
+      if (s.zettel.length >= ZETTEL_MAX) throw new Error(`Auf eine Seite passen ${ZETTEL_MAX} Zettel. Fang eine neue Seite an.`);
+      s.zettel.push(neu);
+    });
+    return neu;
+  }
+  async zettelAendern(skizzeId: string, zettelId: string, text: string): Promise<void> {
+    this.seiteAendern(skizzeId, (s) => {
+      const z = s.zettel.find((x) => x.id === zettelId);
+      if (!z) throw new Error('Diesen Zettel gibt es nicht mehr.');
+      const problem = zettelPruefen({ ...z, text });
+      if (problem) throw new Error(problem);
+      z.text = text.trim();
+    });
+  }
+  async zettelLoeschen(skizzeId: string, zettelId: string): Promise<void> {
+    this.seiteAendern(skizzeId, (s) => { s.zettel = s.zettel.filter((x) => x.id !== zettelId); });
+  }
+
   async werkTeilen(id: string, ziel: TeilZiel): Promise<void> {
     const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
     const w = liste.find((x) => x.id === id);

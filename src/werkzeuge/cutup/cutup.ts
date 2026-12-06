@@ -8,6 +8,7 @@
 //   5. Output: speichern, herunterladen, teilen
 import { LEISTE_SYMBOL, LOESCHEN_SYMBOL } from '../../ui/werkzeug-symbole';
 import { forumAbgeben, forumKnopfHtml } from '../forumziel';
+import { ideeHinweisHtml, ideeVerknuepfen } from '../ideeziel';
 import { hilfeKnopfHtml } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
 import { daten } from '../../daten';
@@ -612,6 +613,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
       ${cluesWahlHtml()}
+      ${ideeHinweisHtml()}
       ${p.match && matchLesen() ? '<p><button class="knopf" data-out="match">Für Match abgeben</button></p>' : ''}
       ${forumKnopfHtml()}
       <h3>Keep: für dich</h3>
@@ -697,6 +699,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     };
     const gespeichert = await daten.werkSpeichern(werk);
     meta.werkId = gespeichert.id;
+    await ideeVerknuepfen(gespeichert.id);
     entwurfSpeichern();
     return gespeichert;
   }

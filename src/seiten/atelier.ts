@@ -16,6 +16,10 @@ import { cluesFenster, cluesLinksHtml } from '../ui/clues';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
 import { hatStufe as stufeMoeglich, STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, zurueckZeile, type ZurueckDaten } from '../werkzeuge/zurueck';
+import { atelierNav } from '../ui/atelier-nav';
+import { FILTER_SYMBOL } from '../ui/werkzeug-symbole';
+import { SEITENBILD_WERKZEUG } from '../daten/skizzenbuch';
+import { ideeZielLoeschen } from '../werkzeuge/ideeziel';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
   { wert: 'alle', text: 'Alle', passt: () => true },
@@ -32,32 +36,42 @@ const ZIEL: Record<string, string> = { galerie: 'Galerie', forum: 'Forum', remix
 /** Paletten und Stimmen sind Material; gemeinsame Werke sind Mitwirkungen. */
 const MATERIAL = ['colorado', 'soundmixer', 'shoutout', 'sticker'];
 const MITWIRKUNG = ['ping-pong', 'match'];
-const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name])), [ZURUECK_WERKZEUG]: ZURUECK_NAME };
+const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) => [w.id, w.name])), [ZURUECK_WERKZEUG]: ZURUECK_NAME, [SEITENBILD_WERKZEUG]: 'Skizzenbuch' };
 /** Fast jedes Werk hat ein Stufen-Schild, nur QR-Geschichten (Backstage) nicht (src/daten/stufen.ts). */
 const hatStufe = (w: Werk) => stufeMoeglich(w.werkzeug);
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
   : w.werkzeug === 'rastara' || w.werkzeug === 'stencla' ? `#/werkzeug/${w.werkzeug}?werk=${w.id}` : `#/atelier/werk/${w.id}`);
 
+/**
+ * Atelier mit zwei Bereichen (Andy, 06.12.2026): Werke · Skizzenbuch.
+ * Die alten Filter (Projekte, Flashbacks …) stecken hinter der Taste „Filter“ wie in der Galerie.
+ * Der gewählte Filter steht in der Adresse (#/atelier?filter=remixe), daneben als ×-Chip.
+ */
 export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<void> {
+  ideeZielLoeschen(); // wer im Atelier ist, arbeitet gerade nicht an einer Idee
+  const filter = FILTER.find((x) => x.wert === p.filter) ?? FILTER[0];
+  const offen = maskeOffenLassen;
+  maskeOffenLassen = false;
   const neu = p.neu ? await daten.werk(p.neu) : null;
   el.innerHTML = `
     <div class="seite">
-      <h1 class="nur-vorlesen">Atelier</h1>
+      <h1 class="nur-vorlesen">Atelier: Werke</h1>
+      ${atelierNav('werke')}
       ${neu ? geradeGespeichert(neu) : ''}
-      <div class="filter" role="group" aria-label="Filter">
-        ${FILTER.map((f, i) => `<button class="chip" data-filter="${f.wert}" aria-pressed="${i === 0}">${f.text}</button>`).join('')}
-      </div>
+      ${filterLeiste(filter.wert, offen)}
       <div class="atelier-liste"><p class="klein">Einen Moment, deine Werke kommen …</p></div>
     </div>`;
+  filterAnbinden(el);
   const liste = el.querySelector<HTMLElement>('.atelier-liste')!;
 
-  const zeigen = async (filter: string) => {
-    const f = FILTER.find((x) => x.wert === filter)!;
-    const werke = (await daten.meineWerke()).filter(f.passt);
+  const zeigen = async () => {
+    const [alle, ideen] = await Promise.all([daten.meineWerke(), daten.skizzen().catch(() => [])]);
+    const werke = alle.filter((w) => w.werkzeug !== SEITENBILD_WERKZEUG).filter(filter.passt);
+    const ausIdee = new Map(ideen.flatMap((s) => s.werke.map((id) => [id, s] as const)));
     if (!werke.length) {
       liste.innerHTML = `
-        ${leer('atelier', filter === 'alle' ? 'Dein Atelier ist noch leer. Hier landet alles, was du gestaltest.' : filter === 'material' || filter === 'mitwirkungen' ? 'Hier ist noch nichts. Material und Mitwirkungen kommen mit späteren Werkzeugen.' : 'Hier ist noch nichts.', { text: 'Etwas Neues anfangen', ziel: '#/st-art' })}`;
+        ${leer('atelier', filter.wert === 'alle' ? 'Dein Atelier ist noch leer. Hier landet alles, was du gestaltest.' : filter.wert === 'material' || filter.wert === 'mitwirkungen' ? 'Hier ist noch nichts. Material und Mitwirkungen kommen mit späteren Werkzeugen.' : 'Hier ist noch nichts.', filter.wert === 'alle' ? { text: 'Etwas Neues anfangen', ziel: '#/st-art' } : { text: 'Alle Werke zeigen', ziel: '#/atelier' })}`;
       return;
     }
     // Kachel = Bild, Titel, Werkzeug und darunter nur zwei Knöpfe: „Öffnen“ und Löschen als eckiges Symbol
@@ -68,6 +82,7 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
           <img src="${w.vorschau}" alt="${esc(w.titel)}">
           <span class="werk-titel">${esc(w.titel)}</span>
           <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
+          ${ausIdee.has(w.id) ? `<span class="werk-idee">✎ aus „${esc(ausIdee.get(w.id)!.titel)}“</span>` : ''}
         </a>
         <div class="knopf-reihe klein werk-kachel-knoepfe">
           <a class="knopf" href="#/atelier/werk/${esc(w.id)}">Öffnen</a>
@@ -76,16 +91,48 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
       </article>`).join('')}</div>`;
     liste.querySelectorAll<HTMLButtonElement>('[data-loeschen]').forEach((b) => b.addEventListener('click', () => {
       const w = werke.find((x) => x.id === b.dataset.loeschen);
-      if (w) loeschenFragen(w, () => void zeigen(filter));
+      if (w) loeschenFragen(w, () => void zeigen());
     }));
   };
 
-  el.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => {
-    el.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    zeigen(b.dataset.filter!);
-  }));
   if (neu) naechsteSchritte(el, neu);
-  await zeigen('alle');
+  await zeigen();
+}
+
+/** War die Filter-Maske offen, als man einen Filter angetippt hat? Dann bleibt sie offen (wie in der Galerie). */
+let maskeOffenLassen = false;
+
+/** Taste „Filter“, daneben der aktive Filter als ×-Chip. Die Maske zeigt alle Filter. */
+function filterLeiste(aktiv: string, offen: boolean): string {
+  const f = FILTER.find((x) => x.wert === aktiv)!;
+  const link = (wert: string) => (wert === 'alle' ? '#/atelier' : `#/atelier?filter=${wert}`);
+  return `
+    <div class="discover-filter atelier-filter">
+      <div class="filter-zeile">
+        <button type="button" class="chip filter-knopf" aria-expanded="${offen}" aria-controls="filter-maske" data-filter-knopf>${FILTER_SYMBOL}Filter</button>
+        ${aktiv !== 'alle' ? `<a class="chip filter-aktiv" href="#/atelier" aria-label="Filter ${esc(f.text)} entfernen">${esc(f.text)}<span aria-hidden="true">×</span></a>` : ''}
+      </div>
+      <div class="filter-maske" id="filter-maske" data-filter-maske${offen ? '' : ' hidden'}>
+        <div class="filter-reihe" role="group" aria-label="Zeigen"><span class="filter-frage">Zeigen</span>
+          <div class="filter">${FILTER.map((x) => `<a class="chip" href="${link(x.wert)}"${x.wert === aktiv ? ' aria-current="true"' : ''}>${x.text}</a>`).join('')}</div>
+        </div>
+        <div class="filter-maske-fuss"><button type="button" class="knopf knopf-zweit" data-filter-zu>Fertig</button></div>
+      </div>
+    </div>`;
+}
+
+function filterAnbinden(el: HTMLElement): void {
+  const knopf = el.querySelector<HTMLButtonElement>('[data-filter-knopf]')!;
+  const maske = el.querySelector<HTMLElement>('[data-filter-maske]')!;
+  const zeigen = (auf: boolean) => {
+    maske.hidden = !auf;
+    knopf.setAttribute('aria-expanded', String(auf));
+  };
+  knopf.addEventListener('click', () => zeigen(maske.hidden));
+  maske.querySelector('[data-filter-zu]')!.addEventListener('click', () => { zeigen(false); knopf.focus(); });
+  maske.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a.chip')) maskeOffenLassen = true;
+  });
 }
 
 /**
@@ -162,7 +209,8 @@ function naechsteSchritte(el: HTMLElement, w: Werk): void {
 
 /** Ansicht für Werke, die nicht mit CutUp entstanden sind (Stimme, Palette, Swap, Ping-Pong). */
 export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void> {
-  const w = await daten.werk(p.id);
+  const [w, ideen] = await Promise.all([daten.werk(p.id), daten.skizzen().catch(() => [])]);
+  const idee = ideen.find((s) => s.werke.includes(p.id));
   if (!w) {
     el.innerHTML = '<div class="seite"><h1>Werk nicht gefunden</h1></div>';
     return;
@@ -202,6 +250,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
       <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
+      ${idee ? `<p class="klein werk-idee-link">✎ Aus der Idee <a href="#/atelier/skizzenbuch/${esc(idee.id)}">${esc(idee.titel)}</a> in deinem Skizzenbuch</p>` : ''}
       ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}
       ${extra}
       <div class="knopf-reihe werk-aktionen">

@@ -15,7 +15,7 @@ import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
 import { stufenFenster, stufenSchildHtml } from '../ui/stufen';
 import { hatStufe, istKlang } from '../daten/stufen';
 import { FRAGEN, aktiveFilter, filterAus, filterLink, filtern, type DiscoverFilter } from '../daten/discover-filter';
-import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
+import { FILTER_SYMBOL, WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { blaetternAnbinden, diashowHtml } from '../ui/diashow';
 import { istClue, clueNormal, clueText, cluesIn } from '../daten/clues';
 import { cluesLinksHtml } from '../ui/clues';
@@ -41,13 +41,6 @@ function werkKachel(w: WerkVorschau): string {
     </div>`;
 }
 
-/** Zeichen für die Taste „Filter“: drei Linien mit eckigen Reglern (eckig wie die Menü-Symbole). */
-const FILTER_SYMBOL = `<svg class="filter-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-  <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" fill="none"/>
-  <rect x="6" y="3.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
-  <rect x="13" y="9.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
-  <rect x="5" y="15.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
-</svg>`;
 
 /**
  * War die Filter-Maske offen, als man einen Filter angetippt hat? Dann bleibt sie nach dem Neuladen offen,

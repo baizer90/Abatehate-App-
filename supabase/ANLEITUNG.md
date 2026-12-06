@@ -26,6 +26,23 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (06.12.2026): Skizzenbuch im Atelier (Teil 15)
+
+Im Atelier gibt es jetzt zwei Bereiche: **Werke** und **Skizzenbuch**. Im Skizzenbuch sammelt man Ideen auf Seiten
+(Text, Kritzel, Foto, Sprachnotiz, Farben). Damit die Seiten auch auf dem iPad und am Handy gleich sind, kommen sie in die Datenbank.
+
+Dafür einmal die Datenbank ergänzen:
+1. In GitHub die Datei **`supabase/einrichten.sql`** öffnen → **„Copy raw file“** (zwei Rechtecke).
+2. [SQL Editor im Projekt abatehate-test](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) öffnen → alles einfügen → **„Run“**.
+   Falls gefragt wird: **„Run this query“** bestätigen.
+3. Erwartet: **„Success. No rows returned“**.
+4. Kontrolle: im [Table Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/editor) gibt es die neuen Tabellen **`skizzen`** und **`skizzen_zettel`**.
+
+Gut zu wissen:
+- Skizzenbuch-Seiten sieht **nur die Person selbst**. Auch das Team sieht sie nicht in der App.
+- „Im Forum zeigen“ macht daraus ein Thema in der Werkstatt. Das läuft durch die normale Moderation (Warteschlange wie immer).
+- Ohne das SQL funktioniert das Skizzenbuch trotzdem, die Seiten liegen dann nur auf dem Gerät.
+
 ## Neu (05.12.2026): Clues an Werken (Teil 14)
 
 Clues sind wie Hashtags, nur mit **//** davor, z. B. **//wut**. Beim Speichern kann man jedem Werk bis zu 3 Clues geben,

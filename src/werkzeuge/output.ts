@@ -11,6 +11,7 @@ import { stufeAnwenden, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen
 import { stufeVon } from '../daten/stufen';
 import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
+import { ideeHinweisHtml, ideeVerknuepfen } from './ideeziel';
 
 export interface OutputDaten {
   werkId?: string;
@@ -47,6 +48,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     ${o.hinweis ? `<p class="klein">${esc(o.hinweis)}</p>` : ''}
     <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
     ${cluesWahlHtml()}
+    ${ideeHinweisHtml()}
     ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
     ${o.stufen ? stufenWahlHtml(o.werkzeug, stufeVorher) : ''}
@@ -83,6 +85,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
         ...(o.elternId ? { elternId: o.elternId } : {}),
       });
       werkId = w.id;
+      await ideeVerknuepfen(w.id);
       // Gewählte Stufe übernehmen (ohne Anmeldung bleibt es privat, die App sagt Bescheid)
       stufeGemeldet = false;
       if (o.stufen && stufeVon(w).stufe !== stufe()) {

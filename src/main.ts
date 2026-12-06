@@ -14,6 +14,7 @@ import { startArtSeite } from './seiten/st-art';
 import { discoverSeite, leuteFindenSeite, remixSeite, werkSeite } from './seiten/discover';
 import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
 import { atelierSeite, werkAnsichtSeite } from './seiten/atelier';
+import { skizzeSeite, skizzenbuchSeite } from './seiten/skizzenbuch';
 import { leuteSeite, profilSeite, profilBereichSeite } from './seiten/profil';
 import { profilGestaltenSeite } from './seiten/profil-gestalten';
 import { moderationSeite } from './seiten/moderation';
@@ -51,6 +52,8 @@ const ROUTEN: Route[] = [
   { muster: '/discover/leute/:pseudonym', seite: leuteSeite, reiter: 'discover', hilfe: 'leute' },
   { muster: '/atelier', seite: atelierSeite, reiter: 'atelier', hilfe: 'atelier' },
   { muster: '/atelier/werk/:id', seite: werkAnsichtSeite, reiter: 'atelier', hilfe: 'atelier' },
+  { muster: '/atelier/skizzenbuch', seite: skizzenbuchSeite, reiter: 'atelier', hilfe: 'skizzenbuch' },
+  { muster: '/atelier/skizzenbuch/:id', seite: skizzeSeite, reiter: 'atelier', hilfe: 'skizzenbuch' },
   { muster: '/atelier/flashback/:id', seite: flashbackSeite, reiter: 'atelier', hilfe: 'flashback' },
   { muster: '/profil', seite: profilSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/profil/gestalten', seite: profilGestaltenSeite, reiter: 'profil', hilfe: 'profil-gestalten' },
