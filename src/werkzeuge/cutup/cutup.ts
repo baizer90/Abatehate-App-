@@ -114,7 +114,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         <button class="knopf" data-aktion="fertig">Fertig</button>
       </div>
       ${meta.aufgabe ? `<p class="wz-aufgabe">${esc(meta.aufgabe)}</p>` : ''}
-      <!-- Am breiten Bildschirm steht die Leiste rechts neben der Fläche (Andy, 06.12.) -->
+      <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
       <div class="wz-arbeit">
       <div class="wz-flaeche cutup-tisch"><canvas aria-label="Zeichenfläche der Collage"></canvas></div>
       <div class="wz-seite">
