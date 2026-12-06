@@ -1426,7 +1426,6 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
    gleicher Rahmen, gleiche Abstände. Der Regler ist genau zwei Knöpfe breit. */
 .wz-trenner { flex: none; width: 1px; align-self: stretch; background: var(--linie); margin: 0 4px; }
 .wz-unterzeile {
-  --knopf-b: 72px; --knopf-h: 60px; --luecke: 6px;
   flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: var(--luecke);
 }
 .wz-auswahl { display: flex; gap: var(--luecke); }
@@ -1438,23 +1437,30 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss);
   font-size: 0.75rem; cursor: pointer;
 }
-.wz-unterzeile .wz-dicke { width: calc(2 * var(--knopf-b) + var(--luecke)); min-height: var(--knopf-h); padding: 6px 8px; }
+/* Andy 06.12.: Skizzle ist die Vorlage für alle Zeichenwerkzeuge (Remix, Ping-Pong, CutUp mit Match/Flip).
+   Überall: Knöpfe gleich groß, Dicken-Regler genau zwei Knöpfe breit und so hoch wie ein Knopf,
+   ein roter Knopf in der Leiste (z. B. „Zug abgeben“) ebenfalls so hoch wie die Knöpfe. */
+.wz-leiste { --knopf-b: 72px; --knopf-h: 60px; --luecke: 6px; }
+.wz-leiste .wz-knopf { width: var(--knopf-b); min-width: 0; min-height: var(--knopf-h); }
+.wz-leiste .wz-dicke { width: calc(2 * var(--knopf-b) + var(--luecke)); min-height: var(--knopf-h); padding: 6px 8px; }
+.wz-leiste > .knopf { align-self: stretch; box-sizing: border-box; width: calc(2 * var(--knopf-b) + var(--luecke)); min-height: var(--knopf-h); margin-left: 0; padding: 0 6px; font-size: 0.9rem; }
 .wz-dicke-probe { display: flex; align-items: center; height: 28px; }
 .wz-dicke-probe span { display: block; width: 28px; max-height: 100%; background: var(--schwarz); }
 .wz-dicke-text { line-height: 1.1; text-align: right; }
 .wz-dicke input[type='range'] { grid-column: 1 / 3; width: 100%; margin: 0; padding: 0; border: 0; accent-color: var(--rot); }
 @media (max-width: 599px) {
-  .wz-leiste > .wz-dicke { min-height: 54px; width: 150px; }
+  /* Handy: alle Zeichenwerkzeuge wie Skizzle (Andy 06.12.), 6 Knöpfe passen in eine Reihe */
+  .wz-leiste { --knopf-b: 58px; --knopf-h: 48px; --luecke: 5px; }
+  .wz-leiste .wz-knopf { font-size: 0.66rem; }
+  .wz-leiste .wz-knopf > span:first-child:not([style]) { min-height: 22px; font-size: 1.3rem; }
+  .wz-leiste > .knopf { font-size: 0.8rem; }
+  .wz-leiste .wz-dicke { padding: 3px 6px; }
+  .wz-leiste .wz-dicke-probe { height: 20px; }
+  .wz-leiste .wz-dicke-probe span { width: 20px; }
   .wz-trenner { display: none; }
   /* Skizzle hat am Handy viele Knöpfe: etwas schmaler, damit 6 in eine Reihe passen */
-  .wz-leiste.sticker-leiste .wz-knopf { width: 58px; min-width: 0; min-height: 48px; font-size: 0.66rem; }
-  .wz-leiste.sticker-leiste .wz-knopf > span:first-child:not([style]) { min-height: 22px; font-size: 1.3rem; }
-  .wz-unterzeile { --knopf-b: 58px; --knopf-h: 48px; --luecke: 5px; }
-  .wz-unterzeile .wz-dicke { padding: 3px 6px; }
-  .wz-unterzeile .wz-dicke-probe { height: 20px; }
-  .wz-unterzeile .wz-dicke-probe span { width: 20px; }
   /* „Rechteck“ passt sonst nicht in eine Zeile */
-  .wz-leiste.sticker-leiste .wz-unterzeile .wz-knopf { font-size: 0.6rem; overflow-wrap: normal; }
+  .wz-leiste .wz-unterzeile .wz-knopf { font-size: 0.6rem; overflow-wrap: normal; }
 }
 /* Langes Drücken auf Knöpfe markiert keinen Text (iPad) */
 .wz-leiste, .wz-farbzeile { -webkit-user-select: none; user-select: none; }
