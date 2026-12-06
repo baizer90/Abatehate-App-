@@ -1,6 +1,6 @@
 // Gemeinsame Bausteine für die neuen Werkzeuge (Remix, Sticker, Rastara, Backstage).
 import type { Punkt, Strich } from './collab/striche';
-import { sprayKoerner, stempelDrehung, stempelGroesse } from './sticker/formen';
+import { sprayKoerner } from './sticker/formen';
 import { palettenLeisteHtml } from '../ui/meine-paletten';
 import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
 
@@ -42,12 +42,11 @@ export function herunterladen(url: string, name: string): void {
 
 /**
  * Einen Strich zeichnen (runde Enden, wie Ping-Pong).
- * Skizzle kennt außerdem Sprühdose und Stempel (Strich.art, Andy 06.12.).
+ * Skizzle kennt außerdem die Sprühdose (Strich.art, Andy 06.12.).
  */
 export function strichMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
   if (s.punkte.length < 1) return;
   if (s.art === 'spray') { sprayMalen(ctx, s); return; }
-  if (s.art === 'stempel') { stempelMalen(ctx, s); return; }
   ctx.save();
   ctx.strokeStyle = s.farbe;
   ctx.fillStyle = s.farbe;
@@ -73,40 +72,9 @@ function sprayMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
   ctx.restore();
 }
 
-/** Stempel: an jedem Punkt ein Abdruck der Form, leicht gedreht wie von Hand gestempelt. */
-function stempelMalen(ctx: CanvasRenderingContext2D, s: Strich, randBreite = 0): void {
-  const f = s.stempel;
-  if (!f) return;
-  const g = stempelGroesse(s.dicke);
-  ctx.save();
-  ctx.fillStyle = s.farbe;
-  ctx.strokeStyle = s.farbe;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  s.punkte.forEach((p, i) => {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(stempelDrehung(s.saat ?? 1, i));
-    ctx.beginPath();
-    for (const linie of f.linien) {
-      linie.forEach((q, k) => (k ? ctx.lineTo(q.x * g, q.y * g) : ctx.moveTo(q.x * g, q.y * g)));
-      if (f.voll) ctx.closePath();
-    }
-    if (f.voll && !randBreite) ctx.fill('evenodd');
-    else {
-      if (f.voll) ctx.fill();
-      ctx.lineWidth = (f.voll ? 0 : Math.max(1, (f.breite ?? 0.1) * g)) + randBreite;
-      if (ctx.lineWidth > 0) ctx.stroke();
-    }
-    ctx.restore();
-  });
-  ctx.restore();
-}
-
 /** Der weiße Aufkleber-Rand unter einem Strich (Skizzle, Schalter „Rand“). */
 function randMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
   const weiss = { ...s, farbe: '#ffffff' };
-  if (s.art === 'stempel') { stempelMalen(ctx, weiss, 18); return; }
   // Sprühdose: kein Rand, die Wolke bleibt luftig (ein weißer Hof um jedes Korn sah fleckig aus)
   if (s.art === 'spray') return;
   strichMalen(ctx, { ...weiss, dicke: s.dicke + 18 });
@@ -173,7 +141,7 @@ export const DICKE_MAX = 60;
 
 /**
  * Regler für die Strichdicke (Andy, 06.12.: statt drei fester Stufen frei einstellbar).
- * Links zeigt ein Balken, wie dick der Strich wird. Gilt für den nächsten Strich, Linie, Form, Stempel und Sprühdose.
+ * Links zeigt ein Balken, wie dick der Strich wird. Gilt für den nächsten Strich, die nächste Form und die Sprühdose.
  */
 export function dickenHtml(dicke: number): string {
   return `<label class="wz-dicke">

@@ -11,23 +11,15 @@ export interface Strich {
   symmetrie?: 1 | 2 | 4 | 8;
   /**
    * Skizzle (Andy, 06.12.): wie der Strich gemalt wird. Fehlt = normaler Stift.
-   * 'spray' = Sprühdose (Körner um den Weg), 'stempel' = an jedem Punkt ein Abdruck.
+   * 'spray' = Sprühdose (Körner um den Weg).
    * Formen (Linie, Kreis, Rechteck) sind normale Striche, ihre Punkte wackeln schon von selbst.
    */
-  art?: 'spray' | 'stempel';
+  art?: 'spray';
   /** Nur zur Info: Diese Form wurde mit dem Formen-Werkzeug gezogen. */
   form?: 'linie' | 'kreis' | 'rechteck';
-  /** Startwert für den Zufall (Sprühkörner, Wackeln, Drehung der Stempel): sieht immer gleich aus. */
+  /** Startwert für den Zufall (Sprühkörner, Wackeln): sieht immer gleich aus. */
   saat?: number;
-  /** Die Stempelform, auf -1 bis 1 gerechnet. */
-  stempel?: StempelForm;
 }
-
-/**
- * Eine Stempelform, auf -1 bis 1 gerechnet. "voll" = ausgefüllte Fläche,
- * sonst Linien mit der Linienstärke "breite" (Anteil der Größe), z. B. ein eigener Sticker.
- */
-export interface StempelForm { linien: Punkt[][]; voll: boolean; breite?: number }
 
 /**
  * Antwort auf den letzten Strich. Vier Arten, sich zu beziehen:
