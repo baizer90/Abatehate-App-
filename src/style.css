@@ -1511,7 +1511,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   border: var(--rahmen) solid var(--schwarz); background: var(--weiss); padding: 22px 28px 28px;
   min-height: 62vh; box-sizing: border-box; cursor: text; display: flex; flex-direction: column;
 }
-@media (max-width: 599px) { .notiz { padding: 16px 16px 20px; min-height: 58vh; } }
+@media (max-width: 599px) { .notiz { padding: 16px 16px 20px; min-height: max(200px, 34vh); } } /* Handy: Leiste ohne Scrollen sichtbar (Andy 06.12.) */
 .notiz .notiz-fluss { flex: 1; }
 /* Seiten-Knopf über dem Blatt: breit und gut zu treffen (Andy 06.12.) */
 .bb-liste-knopf { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 200px; min-height: 52px; margin: 0 0 12px; padding: 10px 24px; font-size: 1.1rem; font-weight: 700; }
