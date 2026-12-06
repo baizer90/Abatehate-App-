@@ -17,7 +17,7 @@ export interface Spark {
 /** Eine Karte im Newsfeed. Jede Karte hat genau EINEN Knopf. Keine Zahlen, keine Likes. */
 export interface FeedKarte {
   id: string;
-  art: 'neues-werk' | 'roots' | 'flip' | 'shoutout' | 'flashback' | 'aktion' | 'region';
+  art: 'neues-werk' | 'roots' | 'flip' | 'shoutout' | 'flashback' | 'aktion' | 'region' | 'forum';
   bereich: Exclude<Bereich, 'alle'>;
   zeit: string; // ISO-Zeitpunkt
   titel: string;

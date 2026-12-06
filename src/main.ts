@@ -12,6 +12,7 @@ import { esc } from './ui/hilfen';
 import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
 import { discoverSeite, leuteFindenSeite, remixSeite, werkSeite } from './seiten/discover';
+import { verbundenSeite } from './seiten/verbunden';
 import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
 import { atelierSeite, werkAnsichtSeite } from './seiten/atelier';
 import { skizzeSeite, skizzenbuchSeite } from './seiten/skizzenbuch';
@@ -48,6 +49,7 @@ const ROUTEN: Route[] = [
   { muster: '/discover/forum/thema/:id', seite: themaSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/forum/:unterforum', seite: unterforumSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/werk/:id', seite: werkSeite, reiter: 'discover', hilfe: 'discover' },
+  { muster: '/discover/verbunden', seite: verbundenSeite, reiter: 'discover', hilfe: 'verbunden' },
   { muster: '/discover/leute', seite: leuteFindenSeite, reiter: 'discover', hilfe: 'leute-finden' },
   { muster: '/discover/leute/:pseudonym', seite: leuteSeite, reiter: 'discover', hilfe: 'leute' },
   { muster: '/atelier', seite: atelierSeite, reiter: 'atelier', hilfe: 'atelier' },

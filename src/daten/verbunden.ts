@@ -7,7 +7,7 @@
 // - Wer verbunden ist, kann sich Nachrichten schreiben und zu Match einladen.
 // Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft. Die Datenbank prüft dasselbe noch einmal.
 import { ampel } from './ampel';
-import type { Kontakt, VerbindungStatus } from './typen';
+import type { Einladung, FeedKarte, ForumThema, Kontakt, VerbindungStatus, WerkVorschau } from './typen';
 
 export const ANFRAGE_TEXT_MAX = 200;
 export const NACHRICHT_MAX = 600;
@@ -86,4 +86,81 @@ export function blockieren(s: VerbundenSpeicher, pseudonym: string): VerbundenSp
     anfragen: s.anfragen.map((a) => (gleich(a.von, pseudonym) ? { ...a, still: true } : a)),
     gesendet: s.gesendet.filter((x) => !gleich(x, pseudonym)),
   };
+}
+
+// ---------- Discover › Verbunden (Andy, 06.12.2026) ----------
+// Oben Anfragen und „Du bist dran“, darunter gemeinsame Notizen, dann der Verlauf, unten die Verbundenen als Kacheln.
+// Wie der Newsfeed: chronologisch, jede Karte genau ein Knopf, kein Endlos-Scroll, keine Zahlen.
+
+/** Höchstens so viele Karten im Verlauf, dann „Du bist auf dem Laufenden“. */
+export const VERLAUF_MAX = 20;
+
+/**
+ * Neues von den Verbundenen: ihre freigegebenen Werke und Forum-Themen, in denen sie zuletzt geschrieben
+ * oder die sie gestartet haben. Neueste zuerst, höchstens max Karten.
+ */
+export function verbundenVerlauf(namen: string[], werke: WerkVorschau[], themen: ForumThema[], max = VERLAUF_MAX): FeedKarte[] {
+  const karten: FeedKarte[] = [];
+  for (const w of werke) {
+    if (!enthaelt(namen, w.pseudonym)) continue;
+    karten.push({
+      id: `vw-${w.id}`, art: 'neues-werk', bereich: 'kontakte', zeit: w.zeit,
+      titel: `Neues Werk von ${w.pseudonym}`, text: `„${w.titel}“ ist in der Galerie.`, bild: w.bild,
+      knopf: { text: 'Ansehen', ziel: `#/discover/werk/${encodeURIComponent(w.id)}` },
+    });
+  }
+  for (const t of themen) {
+    if (t.inPruefung) continue;
+    const ziel = { text: 'Lesen', ziel: `#/discover/forum/thema/${encodeURIComponent(t.id)}` };
+    // Wer zuletzt geschrieben hat, zählt zuerst (das ist das Neueste). Sonst: wer das Thema gestartet hat.
+    if (enthaelt(namen, t.letzter.pseudonym) && t.letzter.zeit > t.zeit) {
+      karten.push({ id: `vf-${t.id}`, art: 'forum', bereich: 'kontakte', zeit: t.letzter.zeit,
+        titel: `${t.letzter.pseudonym} schreibt im Forum`, text: `Im Thema „${t.titel}“.`, knopf: ziel });
+    } else if (enthaelt(namen, t.pseudonym)) {
+      karten.push({ id: `vf-${t.id}`, art: 'forum', bereich: 'kontakte', zeit: t.zeit,
+        titel: `${t.pseudonym} hat ein Thema gestartet`, text: `„${t.titel}“`, knopf: ziel });
+    }
+  }
+  return karten.sort((a, b) => b.zeit.localeCompare(a.zeit)).slice(0, max);
+}
+
+/** Ein Eintrag unter „Du bist dran“: ein Satz und genau ein (roter) Knopf. */
+export interface DranEintrag {
+  id: string;
+  werkzeug: 'match' | 'ping-pong';
+  mit: string;
+  text: string;
+  knopf: { text: string; ziel: string };
+}
+
+/** Was vom laufenden Match auf dem Gerät gebraucht wird (src/werkzeuge/collab/match.ts). */
+export interface LaufendesMatch {
+  phase: 'wartet' | 'gestalten' | 'abgegeben' | 'enthuellt';
+  partner: string;
+  aufgabe: string;
+}
+
+/** Werkzeug öffnen und gleich mit dieser Person spielen. */
+export function mitLink(werkzeug: 'match' | 'ping-pong', pseudonym: string): string {
+  return `#/werkzeug/${werkzeug}?mit=${encodeURIComponent(pseudonym)}`;
+}
+
+/**
+ * „Du bist dran“: das eigene laufende Match (wenn ich noch gestalten muss) und Einladungen
+ * zu Match oder Ping-Pong. Andere Einladungen (Remix, Gruppe) bleiben unter Profil › Einladungen.
+ */
+export function duBistDran(einladungen: Einladung[], match: LaufendesMatch | null): DranEintrag[] {
+  const liste: DranEintrag[] = [];
+  if (match && (match.phase === 'wartet' || match.phase === 'gestalten')) {
+    liste.push({ id: 'laufend-match', werkzeug: 'match', mit: match.partner,
+      text: `Euer Match läuft, du und ${match.partner}: „${match.aufgabe}“`,
+      knopf: { text: 'Weitermachen', ziel: '#/werkzeug/match' } });
+  }
+  for (const e of einladungen) {
+    if (e.art !== 'match' && e.art !== 'ping-pong') continue;
+    if (match && match.phase !== 'enthuellt' && e.art === 'match' && gleich(e.von, match.partner)) continue; // läuft schon
+    liste.push({ id: e.id, werkzeug: e.art, mit: e.von, text: `${e.von} ${e.text}`,
+      knopf: { text: 'Mitmachen', ziel: mitLink(e.art, e.von) } });
+  }
+  return liste;
 }

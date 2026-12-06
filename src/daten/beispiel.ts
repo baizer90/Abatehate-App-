@@ -235,6 +235,9 @@ export class BeispielDatenquelle implements Datenquelle {
       beitraege: beitraege.filter((b) => b.themaId === themaId).sort((a, b) => a.zeit.localeCompare(b.zeit)),
     };
   }
+  async forumNeueste(): Promise<ForumThema[]> {
+    return [...this.forumAlles().themen].sort((a, b) => b.letzter.zeit.localeCompare(a.letzter.zeit));
+  }
   async forumSuchen(text: string): Promise<ForumThema[]> {
     const q = text.trim().toLowerCase();
     if (!q) return [];
