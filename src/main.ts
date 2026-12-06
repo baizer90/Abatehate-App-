@@ -194,7 +194,11 @@ async function zeigen(): Promise<void> {
 async function zaehlerAktualisieren(): Promise<void> {
   const el = document.querySelector<HTMLElement>('.reiter .zaehler')!;
   if (!(await daten.profil())) { el.hidden = true; return; }
-  const neu = (await daten.nachrichten()).filter((n) => n.neu).length + (await daten.einladungen()).filter((e) => e.neu).length;
+  // Match/Ping-Pong (Teil 18): Einladung, „du bist dran“ und „zusammen fertig“ zählen als neu.
+  const [nachrichten, einladungen, runden] = await Promise.all([
+    daten.nachrichten(), daten.einladungen(), daten.runden().catch(() => []),
+  ]);
+  const neu = nachrichten.filter((n) => n.neu).length + einladungen.filter((e) => e.neu && !e.ziel).length + runden.filter((r) => r.neu).length;
   el.hidden = neu === 0;
   el.innerHTML = ziffern(neu); // handgezeichnete Ziffern, ab 10 „9+“
   el.setAttribute('aria-label', `${neu} neu`);

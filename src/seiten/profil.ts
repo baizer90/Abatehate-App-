@@ -9,6 +9,7 @@ import { tourStarten } from '../guide/guide';
 import { meldenFenster } from '../ui/melden';
 import { fuerBetrachter } from '../daten/profil-regeln';
 import { profilAktivieren, profilHtml, leuteLink, type Beziehung, type ProfilOptionen } from './profil-ansicht';
+import { ART_NAME, rundenZeilen } from '../daten/runden';
 import { anfrageKarteHtml, anfragenAktivieren, matchEinladen, nachrichtFenster, verbindenAktivieren, verbindenFussHtml, verbindenLeisteHtml } from '../ui/verbunden';
 import { leer } from '../ui/leer';
 
@@ -27,11 +28,13 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
   let als: Beziehung = params.als === 'kontakt' || params.als === 'besucher' ? params.als : 'ich';
   let umhaengen = false;
   const zeigen = async (): Promise<void> => {
-    const [a, nachrichten, einladungen, team, anfragen] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen(), daten.istTeam(), daten.anfragen()]);
+    const [a, nachrichten, einladungen, team, anfragen, runden] = await Promise.all([daten.profilAnsehen(), daten.nachrichten(), daten.einladungen(), daten.istTeam(), daten.anfragen(), daten.runden().catch(() => [])]);
+    // Match/Ping-Pong: Neues (du bist dran, zusammen fertig) zählt bei „Einladungen“ mit, Einladungen selbst nur einmal.
+    const rundenNeu = rundenZeilen(runden).filter((z) => z.neu && !einladungen.some((e) => e.id === z.id)).length;
     if (!a) return anmeldung(el);
     // Nur fürs Moderationsteam: Kachel „Moderation“ mit der Zahl der offenen Einträge.
     // Die Liste ist groß (mit Bildern). Darum zeigt sich das Profil sofort, die Zahl kommt danach.
-    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length, team ? 0 : null, anfragen.length) };
+    const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length + rundenNeu, team ? 0 : null, anfragen.length) };
     el.innerHTML = `<div class="seite profil-seite">${pseudonymHinweis ? `<p class="hinweis" role="alert"><strong>${esc(pseudonymHinweis)}</strong></p>` : ''}${profilHtml(fuerBetrachter(a, als), o)}</div>`;
     pseudonymHinweis = null; // nur einmal zeigen
     if (team) {
@@ -250,12 +253,17 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
       break;
     }
     case 'einladungen': {
-      const e = await daten.einladungen();
+      const [einladungen, runden] = await Promise.all([daten.einladungen(), daten.runden().catch(() => [])]);
       void daten.einladungenGelesen().catch(() => undefined);
+      // Dazu Neues aus Match und Ping-Pong (du bist dran, zusammen fertig), mit Link zur Runde
+      const neuesAusRunden = rundenZeilen(runden).filter((z) => z.neu && !einladungen.some((x) => x.id === z.id))
+        .map((z) => ({ id: z.id, art: z.art, von: z.mit, text: `${ART_NAME[z.art]}: ${z.stand === 'fertig' ? 'Ihr seid zusammen fertig.' : z.text}`, neu: true, ziel: z.ziel }));
+      const e = [...einladungen, ...neuesAusRunden];
       inhalt = kopf('Einladungen') + (e.length ? '' : leer('forum', 'Gerade keine Einladungen. Lade selbst jemanden zu Match ein, mit dem du verbunden bist.')) + e.map((x) => `
         <article class="karte karte-flach"><div class="karte-text">
           <p><strong>${esc(x.von)}</strong> ${esc(x.text)}</p>
-          <div class="knopf-reihe"><button class="knopf" data-antwort="ja" data-art="${esc(x.art)}">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>
+          ${x.ziel ? `<div class="knopf-reihe"><a class="knopf" href="${esc(x.ziel)}">Ansehen</a></div>`
+            : `<div class="knopf-reihe"><button class="knopf" data-antwort="ja" data-art="${esc(x.art)}">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>`}
         </div></article>`).join('');
       break;
     }
@@ -347,10 +355,6 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     }
   }));
   el.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.antwort === 'ja' && b.dataset.art === 'match') {
-      location.hash = '#/werkzeug/match';
-      return;
-    }
     meldung(b.dataset.antwort === 'ja' ? 'Angenommen. (Im Prototyp passiert noch nichts weiter.)' : 'Abgelehnt. Niemand erfährt davon.');
     b.closest('article')?.remove();
   }));

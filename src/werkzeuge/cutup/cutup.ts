@@ -26,7 +26,7 @@ import {
 import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from './zeichnen';
 import { Verlauf, ausduennen } from './verlauf';
 import { meinePaletten, palettenFelderHtml } from '../../ui/meine-paletten';
-import { matchAbgeben, matchLesen } from '../collab/match';
+import { rundenKnopfHtml, rundenZiel, rundenZielAbgeben } from '../collab/rundenziel';
 
 /** Eckiges Kamera-Zeichen (wie die anderen Symbole) */
 const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
@@ -88,7 +88,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     }
   } else if (p.match) {
     // Match: neues Werk zur gemeinsamen Aufgabe
-    meta = { titel: 'Mein Match-Werk', werkzeug: 'cutup', aufgabe: matchLesen()?.aufgabe };
+    meta = { titel: 'Mein Match-Werk', werkzeug: 'cutup', aufgabe: rundenZiel()?.aufgabe };
   } else {
     const e = entwurfLaden();
     if (e) {
@@ -614,7 +614,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
       ${cluesWahlHtml()}
       ${ideeHinweisHtml()}
-      ${p.match && matchLesen() ? '<p><button class="knopf" data-out="match">Für Match abgeben</button></p>' : ''}
+      ${rundenKnopfHtml('cutup')}
       ${forumKnopfHtml()}
       <h3>Keep: für dich</h3>
       ${stufenWahlHtml(meta.werkzeug, stufeVorher)}
@@ -635,6 +635,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       const clues = cluesWahlVerbinden(s, vorher?.clues);
       titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
       s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
+      s.querySelector<HTMLButtonElement>('[data-runden-ziel]')?.setAttribute('data-out', 'match');
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
         const was = b.dataset.out!;
         try {
@@ -654,9 +655,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
             return;
           }
           if (was === 'match') {
-            matchAbgeben(werk.id);
-            document.querySelector('.sheet-huelle')?.remove();
-            location.hash = '#/werkzeug/match';
+            await rundenZielAbgeben(werk.id);
             return;
           }
           if (was === 'speichern') {

@@ -26,6 +26,17 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (06.12.2026): Match und Ping-Pong mit echten Verbundenen (Teil 18)
+
+Match und Ping-Pong laufen jetzt mit echten Menschen, mit denen du verbunden bist (kein simuliertes Gegenüber, kein „Mondschaf“ mehr). Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Kontrolle: Im **Table Editor** gibt es zwei neue Tabellen **`runden`** und **`runden_zuege`**, beide ohne „RLS disabled“.
+4. Ausprobieren mit zwei Konten, die verbunden sind: Discover › Verbunden › **Neues Match** › Person antippen › Aufgabe wählen › **Einladen**. Das andere Konto sieht die Einladung unter Verbunden (und den Zähler „neu“ am Profil).
+
+Was in den Tabellen steht: wer mit wem (`person_a` hat eingeladen), Stand (`eingeladen`, `laeuft`, `fertig`, `abgelehnt` = still, `beendet`), die abgegebenen Werke, wer „Zeigen“ will, die Sticker. In `runden_zuege` liegen die Ping-Pong-Striche. Niemand liest die Tabellen direkt, alles läuft über Funktionen (`meine_runden`, `runde_starten` …). Gezeigt wird erst, wenn beide Ja sagen, dann landet es wie immer unter `freigaben` zur Moderation.
+Ohne Teil 18 sagt die App unter Verbunden: „… gehen erst, wenn Teil 18 der Datenbank eingerichtet ist“.
+
 ## Neu (06.12.2026): Profilbilder deiner Verbundenen (Teil 17)
 
 Unter Discover › Verbunden stehen deine Verbundenen jetzt als Kacheln mit Profilbild und Name. Damit dort das echte Profilbild erscheint (und nicht nur das Zeichen aus dem Pseudonym), einmal die Datenbank ergänzen:

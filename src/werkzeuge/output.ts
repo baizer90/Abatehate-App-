@@ -12,6 +12,7 @@ import { stufeVon } from '../daten/stufen';
 import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from './ideeziel';
+import { rundenKnopfHtml, rundenZielAbgeben } from './collab/rundenziel';
 
 export interface OutputDaten {
   werkId?: string;
@@ -49,6 +50,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
     ${cluesWahlHtml()}
     ${ideeHinweisHtml()}
+    ${rundenKnopfHtml(o.werkzeug)}
     ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
     ${o.stufen ? stufenWahlHtml(o.werkzeug, stufeVorher) : ''}
@@ -95,6 +97,9 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       gespeichert?.(w.id);
       return w;
     };
+    s.querySelector('[data-runden-ziel]')?.addEventListener('click', async () => {
+      try { await rundenZielAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
+    });
     s.querySelector('[data-forum-antwort]')?.addEventListener('click', async () => {
       try { await forumAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
     });

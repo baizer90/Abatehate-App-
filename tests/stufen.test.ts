@@ -189,7 +189,9 @@ describe('Stufen in allen Werkzeugen (Andy, 04.12.)', () => {
   });
 
   it('jedes Werkzeug mit Output fragt beim Speichern nach der Stufe (außer Backstage)', () => {
-    const dateien = ['sticker/sticker', 'swap', 'colorado/colorado', 'echo/echo', 'remix', 'rastara/rastara', 'stencla', 'collab/pingpong', 'shoutout', 'soundmixer/soundmixer'];
+    // Ping-Pong (Teil 18) fragt nicht: gezeigt wird dort nur, wenn beide Ja sagen (src/ui/runde.ts).
+    const dateien = ['sticker/sticker', 'swap', 'colorado/colorado', 'echo/echo', 'remix', 'rastara/rastara', 'stencla', 'shoutout', 'soundmixer/soundmixer'];
+    expect(readFileSync('src/ui/runde.ts', 'utf8')).toContain('data-zeigen');
     for (const d of dateien) {
       expect(readFileSync(`src/werkzeuge/${d}.ts`, 'utf8'), d).toMatch(/stufen: true/);
     }

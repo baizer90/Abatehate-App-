@@ -7,7 +7,7 @@
 
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
-  Nachricht, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
 import type { Stufe } from './stufen';
@@ -139,6 +139,30 @@ export interface Datenquelle {
   anfragenErlaubtSetzen(an: boolean): Promise<void>;
   /** Direktnachricht an eine verbundene Person. art 'match' = Einladung zu Match. */
   nachrichtSenden(pseudonym: string, text: string, art?: 'text' | 'match'): Promise<void>;
+
+  // Match und Ping-Pong mit echten Verbundenen (Andy, 06.12.2026, DB Teil 18). Alles aus meiner Sicht.
+  /** Meine Runden (ohne Striche), neueste zuerst. Ohne Anmeldung leer. */
+  runden(): Promise<Runde[]>;
+  /** Eine Runde mit allen Strichen und, wenn fertig, dem Werk der anderen Person. */
+  runde(id: string): Promise<Runde | null>;
+  /** Neue Runde mit einer verbundenen Person. Läuft mit ihr schon eine gleiche Runde, kommt diese zurück. */
+  rundeStarten(start: RundeStart): Promise<Runde>;
+  /** Match-Einladung annehmen (true) oder still „Nicht jetzt“ (false). */
+  rundeAntworten(id: string, annehmen: boolean): Promise<Runde | null>;
+  /** Match: eigenes Werk abgeben. Ping-Pong: eigene Kopie im Atelier merken. */
+  rundeAbgeben(id: string, werkId: string): Promise<Runde | null>;
+  /** Ping-Pong: einen Strich setzen (nur, wenn ich dran bin). */
+  rundeZug(id: string, zug: Omit<RundeZug, 'von'>): Promise<Runde | null>;
+  /** Ping-Pong: „Fertig“. Wenn beide fertig sind, ist das Bild fertig. */
+  rundeFertig(id: string): Promise<Runde | null>;
+  /** Zusammen fertig: zeigen (ja) oder nicht. Erst wenn beide Ja sagen, geht es zur Moderation (Galerie). */
+  rundeZeigen(id: string, ja: boolean): Promise<Runde | null>;
+  /** Sticker statt Like: eigenen Sticker (Werk aus Skizzle) an die Runde kleben. */
+  rundeSticker(id: string, werkId: string): Promise<Runde | null>;
+  /** Neues gesehen (Zähler „neu“ geht weg). */
+  rundeGesehen(id: string): Promise<void>;
+  /** Einladung zurücknehmen oder Runde verlassen (nur, solange sie nicht fertig ist). */
+  rundeBeenden(id: string): Promise<void>;
   gruppen(): Promise<Gruppe[]>;
   /** Melden geht ohne Anmeldung. Wer meldet, wird nicht gespeichert. */
   melden(was: string, id: string, grund?: MeldeGrund, anmerkung?: string): Promise<void>;
