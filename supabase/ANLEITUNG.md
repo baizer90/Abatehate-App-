@@ -26,6 +26,21 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (06.12.2026): Skizzenbuch mit Verbundenen teilen (Teil 16)
+
+Eine Skizzenbuch-Seite kann man jetzt mit Menschen teilen, mit denen man verbunden ist („Gemeinsam denken“). Alle legen Zettel dazu.
+
+Dafür einmal die Datenbank ergänzen (Teil 15 muss schon laufen, er ist in derselben Datei):
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu im Table Editor: Tabelle **`skizzen_mitglieder`**, bei `skizzen_zettel` die Spalten **`status`**, **`ampel`**, **`ampel_gruende`**.
+
+So läuft die Prüfung:
+- Auf einer **nicht geteilten** Seite prüft niemand etwas (Status `privat`, nur die Person selbst sieht es).
+- Auf einer **geteilten** Seite: Text und Farben mit grüner Ampel sind sofort für die anderen da (`frei`).
+  Fotos, Kritzel, Sprachnotizen und alles Gelbe/Rote landen in der **Moderation** (Art „Zettel im geteilten Skizzenbuch“).
+- Ablehnen schickt der Person eine kurze Nachricht. Sie sieht ihren Zettel weiter, die anderen nicht. Nichts wird automatisch gelöscht.
+
 ## Neu (06.12.2026): Skizzenbuch im Atelier (Teil 15)
 
 Im Atelier gibt es jetzt zwei Bereiche: **Werke** und **Skizzenbuch**. Im Skizzenbuch sammelt man Ideen auf Seiten

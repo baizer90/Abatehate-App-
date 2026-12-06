@@ -78,6 +78,14 @@ export interface Datenquelle {
   /** Nur den Text eines Zettels ändern. */
   zettelAendern(skizzeId: string, zettelId: string, text: string): Promise<void>;
   zettelLoeschen(skizzeId: string, zettelId: string): Promise<void>;
+  // Gemeinsam denken (Teil 16): Seiten mit Verbundenen teilen. Alle legen Zettel dazu.
+  // Text/Farben mit grüner Ampel sind sofort für die anderen da, alles andere nach der Moderation.
+  /** Seiten, die andere mit mir geteilt haben (mit „von“ = Pseudonym). */
+  skizzenGeteilt(): Promise<SkizzenKurz[]>;
+  /** Mit genau diesen Verbundenen teilen (leere Liste = nicht mehr teilen). */
+  skizzeTeilen(id: string, pseudonyme: string[]): Promise<void>;
+  /** Eine geteilte Seite verlassen. Meine Zettel bleiben dort. */
+  skizzeVerlassen(id: string): Promise<void>;
 
   // Profil
   profil(): Promise<Profil | null>;

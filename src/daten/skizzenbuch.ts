@@ -1,6 +1,7 @@
 // Skizzenbuch im Atelier (Andy, 06.12.2026): Regeln, die überall gleich gelten
 // (Beispieldaten, Supabase, Oberfläche). Ohne Bildschirm-Code, damit es sich testen lässt.
-import type { SkizzenKurz, SkizzenSeite, Zettel, ZettelArt } from './typen';
+import type { SkizzenKurz, SkizzenSeite, Zettel, ZettelArt, ZettelStatus } from './typen';
+import { ampel } from './ampel';
 
 export const TITEL_MAX = 80;
 export const ZETTEL_TEXT_MAX = 1000;
@@ -88,4 +89,41 @@ export const AUS_IDEE: { id: string; text: string }[] = [
 /** Liste neueste zuerst. */
 export function sortieren<T extends Pick<SkizzenKurz, 'geaendert'>>(liste: T[]): T[] {
   return [...liste].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
+}
+
+// ---------- Gemeinsam denken: Seiten mit Verbundenen teilen (Andy 06.12.2026, Teil 16) ----------
+
+/** Mit höchstens so vielen Menschen kann man eine Seite teilen. */
+export const MITGLIEDER_MAX = 20;
+
+/**
+ * Welchen Status bekommt ein Zettel? (gleiche Regel wie privat.zettel_status in Teil 16)
+ * Nicht geteilt: privat. Geteilt: Text und Farben mit grüner Ampel sofort frei,
+ * Fotos, Kritzel, Sprachnotizen und alles Gelbe/Rote erst nach der Moderation.
+ */
+export function zettelStatus(art: ZettelArt, text: string | undefined, geteilt: boolean): ZettelStatus {
+  if (!geteilt) return 'privat';
+  return (art === 'text' || art === 'farben') && ampel(text ?? '').stufe === 'gruen' ? 'frei' : 'in-pruefung';
+}
+
+/** Sehen die anderen auf der Seite diesen Zettel? */
+export const fuerAndereSichtbar = (z: Pick<Zettel, 'status'>) => z.status === 'frei';
+
+/** Kurzer Satz unter einem eigenen Zettel auf einer geteilten Seite (oder null). */
+export function statusSatz(z: Pick<Zettel, 'status' | 'von'>): string | null {
+  if (z.von) return null; // fremde Zettel sehe ich nur, wenn sie frei sind
+  if (z.status === 'in-pruefung') return 'Wird geprüft, dann sehen ihn die anderen.';
+  if (z.status === 'abgelehnt') return 'Nicht freigegeben, nur du siehst ihn.';
+  return null;
+}
+
+/** Nur Verbundene, ohne doppelte, höchstens MITGLIEDER_MAX. */
+export function mitgliederAufraeumen(wahl: string[], verbunden: string[]): string[] {
+  const erlaubt = new Map(verbunden.map((p) => [p.toLowerCase(), p]));
+  const aus: string[] = [];
+  for (const p of wahl) {
+    const echt = erlaubt.get(p.toLowerCase());
+    if (echt && !aus.includes(echt)) aus.push(echt);
+  }
+  return aus.slice(0, MITGLIEDER_MAX);
 }

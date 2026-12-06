@@ -1551,3 +1551,13 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* Forum: Antwort ins Skizzenbuch holen */
 .forum-skizze-hinweis { border-left: var(--akzent-linie) solid var(--rot); padding: 6px 12px; }
 .forum-ins-skizzenbuch { margin-left: 10px; }
+
+/* Gemeinsam denken: geteilte Skizzenbuch-Seiten (Andy, 06.12.2026) */
+.teilen-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 12px 0 16px; }
+.teilen-person { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: var(--rahmen) solid var(--schwarz); cursor: pointer; font-weight: 600; }
+.teilen-person input { width: 20px; height: 20px; accent-color: var(--rot); margin: 0; }
+.teilen-person:has(input:checked) { box-shadow: 4px 4px 0 var(--rot); }
+.zettel-fremd .zettel-fuss span:first-child { color: var(--schwarz); font-weight: 600; }
+.zettel-wartet > img, .zettel-wartet > audio, .zettel-wartet > p:not(.zettel-status) { opacity: 0.55; }
+.zettel-status { font-size: 0.8rem; font-weight: 600; border-left: var(--akzent-linie) solid var(--rot); padding-left: 8px; }
+.skizze-geteilt-hinweis { margin: 8px 0 18px; }

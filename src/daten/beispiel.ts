@@ -9,7 +9,7 @@ import type {
   Nachricht, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
-import { kurzAus, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
+import { fuerAndereSichtbar, kurzAus, mitgliederAufraeumen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen, zettelStatus } from './skizzenbuch';
 import { ampel, WORTLISTE } from './ampel';
 import { cluesAufraeumen, cluesNeuPruefen } from './clues';
 import { feedMischen, klangKarte, regionKarte } from './region';
@@ -38,6 +38,7 @@ const SCHLUESSEL = {
   team: 'abate.team-vorschau', // Moderation ausprobieren (App mit ?beispiel&team öffnen)
   verbunden: 'abate.verbunden', // Verbunden: Anfragen, Verbindungen, Blockierte (nur auf diesem Gerät)
   skizzenbuch: 'abate.skizzenbuch', // Skizzenbuch-Seiten mit Zetteln (nur auf diesem Gerät)
+  skizzenGeteilt: 'abate.skizzenbuch-beispiel', // Beispiel-Seite „mit mir geteilt“ schon angelegt?
 };
 
 /** Was die Beispiel-Moderation auf dem Gerät speichert. */
@@ -339,8 +340,29 @@ export class BeispielDatenquelle implements Datenquelle {
     this.schreib(SCHLUESSEL.werke, this.lies<Werk[]>(SCHLUESSEL.werke, []).filter((w) => w.id !== id));
   }
   // ---------- Skizzenbuch (nur auf diesem Gerät) ----------
+  // Eigene Seiten und (zum Ausprobieren) eine Beispiel-Seite, die eine verbundene Person mit mir teilt.
+  // Prüfen tut hier niemand: Zettel „in Prüfung“ bleiben so, bis Supabase angeschlossen ist.
   private seitenLesen(): SkizzenSeite[] {
-    return this.lies<SkizzenSeite[]>(SCHLUESSEL.skizzenbuch, []);
+    return this.lies<SkizzenSeite[]>(SCHLUESSEL.skizzenbuch, []).map((s) => ({ ...s, geteiltMit: s.geteiltMit ?? [] }));
+  }
+  /** Die Beispiel-Seite „von jemand anderem“ einmal anlegen (nur in der Vorschau mit ?beispiel). */
+  private beispielGeteilt(): void {
+    if (this.lies<boolean>(SCHLUESSEL.skizzenGeteilt, false)) return;
+    this.schreib(SCHLUESSEL.skizzenGeteilt, true);
+    if (!nurBeispieldaten()) return;
+    const zeit = (h: number) => new Date(this.uhr() - h * 3600_000).toISOString();
+    const seite: SkizzenSeite = {
+      id: 'skizze-beispiel-geteilt', titel: 'Wand am Jugendzentrum', erstellt: zeit(50), geaendert: zeit(3), werke: [],
+      von: 'Kranich42', geteiltMit: ['Kranich42', 'Funkenflug'],
+      zettel: [
+        { id: 'bz1', art: 'text', zeit: zeit(50), text: 'Die Wand am Jugendzentrum darf bemalt werden. Was soll drauf?', von: 'Kranich42', status: 'frei' },
+        { id: 'bz2', art: 'farben', zeit: zeit(30), farben: ['#ff3333', '#111111', '#f2c14e', '#ffffff'], von: 'Funkenflug', status: 'frei' },
+        { id: 'bz3', art: 'text', zeit: zeit(3), text: 'Vielleicht Hände, die Schubladen aufziehen?', von: 'Funkenflug', status: 'frei' },
+      ],
+    };
+    seite.kurztext = kurzAus(seite.zettel).kurztext;
+    seite.farben = kurzAus(seite.zettel).farben;
+    this.schreib(SCHLUESSEL.skizzenbuch, [...this.lies<SkizzenSeite[]>(SCHLUESSEL.skizzenbuch, []), seite]);
   }
   /** Eine Seite ändern und dabei „geändert“ und die Kurzfassung neu setzen. */
   private seiteAendern(id: string, aendern: (s: SkizzenSeite) => void): void {
@@ -348,29 +370,46 @@ export class BeispielDatenquelle implements Datenquelle {
     const seite = liste.find((x) => x.id === id);
     if (!seite) throw new Error('Diese Seite gibt es nicht mehr.');
     aendern(seite);
-    const kurz = kurzAus(seite.zettel);
+    const kurz = kurzAus(seite.zettel.filter((z) => !z.von || fuerAndereSichtbar(z)));
     seite.kurztext = kurz.kurztext;
     seite.farben = kurz.farben;
     seite.vorschau = kurz.bild;
     seite.geaendert = new Date(this.uhr()).toISOString();
     this.schreib(SCHLUESSEL.skizzenbuch, liste);
   }
+  private meineSeite(id: string): SkizzenSeite {
+    const s = this.seitenLesen().find((x) => x.id === id);
+    if (!s) throw new Error('Diese Seite gibt es nicht mehr.');
+    if (s.von) throw new Error('Das kann nur die Person, der die Seite gehört.');
+    return s;
+  }
+  private kurz({ zettel: _z, geteiltMit: _g, ...kurz }: SkizzenSeite): SkizzenKurz {
+    return kurz;
+  }
   async skizzen(): Promise<SkizzenKurz[]> {
-    return sortieren(this.seitenLesen().map(({ zettel: _z, ...kurz }) => kurz));
+    return sortieren(this.seitenLesen().filter((s) => !s.von).map((s) => this.kurz(s)));
+  }
+  async skizzenGeteilt(): Promise<SkizzenKurz[]> {
+    this.beispielGeteilt();
+    return sortieren(this.seitenLesen().filter((s) => s.von).map((s) => this.kurz(s)));
   }
   async skizze(id: string): Promise<SkizzenSeite | null> {
-    return this.seitenLesen().find((x) => x.id === id) ?? null;
+    const s = this.seitenLesen().find((x) => x.id === id);
+    if (!s) return null;
+    // Fremde Zettel nur, wenn sie frei sind (wie die Regeln in der Datenbank)
+    return { ...s, zettel: s.zettel.filter((z) => !z.von || fuerAndereSichtbar(z)) };
   }
   async skizzeAnlegen(titel: string): Promise<SkizzenSeite> {
     const jetzt = new Date(this.uhr()).toISOString();
     const seite: SkizzenSeite = {
       id: `skizze-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-      titel: titelAufraeumen(titel), erstellt: jetzt, geaendert: jetzt, werke: [], zettel: [],
+      titel: titelAufraeumen(titel), erstellt: jetzt, geaendert: jetzt, werke: [], zettel: [], geteiltMit: [],
     };
     this.schreib(SCHLUESSEL.skizzenbuch, [...this.seitenLesen(), seite]);
     return seite;
   }
   async skizzeAendern(id: string, a: SkizzenAenderung): Promise<void> {
+    this.meineSeite(id);
     this.seiteAendern(id, (s) => {
       if (a.titel !== undefined) s.titel = titelAufraeumen(a.titel);
       if (a.werke) s.werke = [...new Set(a.werke)];
@@ -378,29 +417,60 @@ export class BeispielDatenquelle implements Datenquelle {
     });
   }
   async skizzeLoeschen(id: string): Promise<void> {
+    const s = this.seitenLesen().find((x) => x.id === id);
+    if (s?.von) throw new Error('Das kann nur die Person, der die Seite gehört. Du kannst die Seite verlassen.');
+    this.schreib(SCHLUESSEL.skizzenbuch, this.seitenLesen().filter((x) => x.id !== id));
+  }
+  async skizzeTeilen(id: string, pseudonyme: string[]): Promise<void> {
+    this.meineSeite(id);
+    if (pseudonyme.length && !(await this.profil())) throw new Error('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
+    const mitglieder = mitgliederAufraeumen(pseudonyme, (await this.kontakte()).map((k) => k.pseudonym));
+    this.seiteAendern(id, (s) => {
+      s.geteiltMit = mitglieder;
+      // Zum ersten Mal geteilt: private Zettel bekommen jetzt einen Status (Fotos usw. gehen zur Prüfung)
+      if (mitglieder.length) {
+        for (const z of s.zettel) if (!z.status || z.status === 'privat') z.status = zettelStatus(z.art, z.text, true);
+      }
+    });
+  }
+  async skizzeVerlassen(id: string): Promise<void> {
+    const s = this.seitenLesen().find((x) => x.id === id);
+    if (!s?.von) throw new Error('Das ist deine eigene Seite.');
     this.schreib(SCHLUESSEL.skizzenbuch, this.seitenLesen().filter((x) => x.id !== id));
   }
   async zettelDazu(skizzeId: string, z: Omit<Zettel, 'id' | 'zeit'>): Promise<Zettel> {
     const problem = zettelPruefen(z);
     if (problem) throw new Error(problem);
-    const neu: Zettel = { ...z, ...(z.text !== undefined ? { text: z.text.trim() } : {}), id: `zettel-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, zeit: new Date(this.uhr()).toISOString() };
+    let neu: Zettel | null = null;
     this.seiteAendern(skizzeId, (s) => {
       if (s.zettel.length >= ZETTEL_MAX) throw new Error(`Auf eine Seite passen ${ZETTEL_MAX} Zettel. Fang eine neue Seite an.`);
+      const text = z.text?.trim();
+      neu = {
+        ...z, ...(z.text !== undefined ? { text } : {}), von: undefined,
+        id: `zettel-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, zeit: new Date(this.uhr()).toISOString(),
+        status: zettelStatus(z.art, text, !!s.von || s.geteiltMit.length > 0),
+      };
       s.zettel.push(neu);
     });
-    return neu;
+    return neu!;
   }
   async zettelAendern(skizzeId: string, zettelId: string, text: string): Promise<void> {
     this.seiteAendern(skizzeId, (s) => {
       const z = s.zettel.find((x) => x.id === zettelId);
       if (!z) throw new Error('Diesen Zettel gibt es nicht mehr.');
+      if (z.von) throw new Error('Ändern kann nur, wer den Zettel geschrieben hat.');
       const problem = zettelPruefen({ ...z, text });
       if (problem) throw new Error(problem);
       z.text = text.trim();
+      z.status = zettelStatus(z.art, z.text, !!s.von || s.geteiltMit.length > 0);
     });
   }
   async zettelLoeschen(skizzeId: string, zettelId: string): Promise<void> {
-    this.seiteAendern(skizzeId, (s) => { s.zettel = s.zettel.filter((x) => x.id !== zettelId); });
+    this.seiteAendern(skizzeId, (s) => {
+      const z = s.zettel.find((x) => x.id === zettelId);
+      if (z?.von && s.von) throw new Error('Löschen kann nur, wer den Zettel geschrieben hat.');
+      s.zettel = s.zettel.filter((x) => x.id !== zettelId);
+    });
   }
 
   async werkTeilen(id: string, ziel: TeilZiel): Promise<void> {
