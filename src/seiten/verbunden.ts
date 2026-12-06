@@ -1,13 +1,13 @@
-// Discover › Verbunden als Tandem-Brett (Andy, 06.12.2026: Variante C).
+// Discover › Verbunden im Format des Forums (Andy, 06.12.2026): übersichtlich und schlicht.
 // Reihenfolge der Reiter: Forum · Galerie · Verbunden · Leute.
-// Aufbau von oben nach unten:
-//   1. Anfragen zum Verbinden (nur wenn es welche gibt)
-//   2. Zwei rote Knöpfe: „Neues Match“ und „Neues Ping-Pong“ (erst Person wählen)
-//   3. Das Brett mit drei Spalten: Du bist dran · Die anderen sind dran · Zusammen fertig (Werke als Paar)
-//   4. Gemeinsame Notizen: Seiten, die Verbundene mit mir geteilt haben
-//   5. Neues: Werke und Forum der Verbundenen, kompakt, höchstens 20, dann „Du bist auf dem Laufenden“
-//   6. Deine Verbundenen als Reihe (Tipp öffnet das Profil)
-// Keine Zahlen, keine Likes. Die Regeln (ohne Browser-Befehle) stehen in src/daten/verbunden.ts.
+// Aufbau wie die Forum-Übersicht:
+//   Kopfzeile: Seitentitel „Verbunden“ links, rechts die roten Knöpfe „Neues Match“ und „Neues Ping-Pong“
+//   Anfragen zum Verbinden (nur wenn es welche gibt)
+//   Sprung-Chips zu den Abschnitten, dann nummerierte Abschnitte mit Tabellen-Zeilen wie im Forum:
+//     1 Zusammen gestalten (Match und Ping-Pong: Du bist dran · Die anderen sind dran · Zusammen fertig)
+//     2 Gemeinsame Notizen   3 Neues von deinen Verbundenen (höchstens 20)   4 Deine Verbundenen
+// Jede Zeile ist ganz anklickbar (schwarzer Rand, Hover rot), rechts steht der Stand. Keine Zahlen, keine Likes.
+// Die Regeln (ohne Browser-Befehle) stehen in src/daten/verbunden.ts.
 import { daten } from '../daten';
 import {
   dieAnderenSindDran, duBistDran, mitLink, verbundenVerlauf, zusammenFertig,
@@ -26,11 +26,18 @@ import { leuteLink } from './profil-ansicht';
 type Wie = 'match' | 'ping-pong';
 const NAME: Record<Wie, string> = { match: 'Match', 'ping-pong': 'Ping-Pong' };
 
+const ABSCHNITTE = [
+  { id: 'zusammen', titel: 'Zusammen gestalten', text: 'Match und Ping-Pong mit Menschen, mit denen du verbunden bist. Oben steht, wo du dran bist.' },
+  { id: 'notizen', titel: 'Gemeinsame Notizen', text: 'Seiten, die jemand mit dir geteilt hat. Ihr legt beide Zettel dazu.' },
+  { id: 'neues', titel: 'Neues von deinen Verbundenen', text: 'Neue Werke und Forum-Beiträge, das Neueste zuerst.' },
+  { id: 'menschen', titel: 'Deine Verbundenen', text: 'Ein Tipp öffnet das Profil. Niemand sieht, mit wie vielen du verbunden bist.' },
+] as const;
+
 export async function verbundenSeite(el: HTMLElement): Promise<void> {
-  const kopf = `<h1 class="nur-vorlesen">Discover: Verbunden</h1>${discoverNav('verbunden')}`;
   const ich = await daten.profil();
   if (!ich) {
-    el.innerHTML = `<div class="seite schmal">${kopf}
+    el.innerHTML = `<div class="seite">${discoverNav('verbunden')}
+      <h1 class="seiten-titel">Verbunden</h1>
       ${leer('tandem', 'Melde dich an. Dann siehst du hier, was du mit den Menschen machst, mit denen du verbunden bist.', { text: 'Anmelden', ziel: '#/profil' })}</div>`;
     return;
   }
@@ -53,57 +60,50 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
   const fertig = zusammenFertig((ansicht?.tandems ?? []) as Tandem[], eigene, match, meinMatch?.vorschau);
   const verlauf = verbundenVerlauf(kontakte.map((k) => k.pseudonym), werke, themen);
 
+  const inhalt: Record<(typeof ABSCHNITTE)[number]['id'], string> = {
+    zusammen: dran.length + warten.length + fertig.length
+      ? tabelle('Runde', 'Stand', [...dran.map(dranZeile), ...warten.map(warteZeile), ...fertig.map(fertigZeile)])
+      : leer('tandem', 'Noch keine Runde. Starte oben ein Match oder ein Ping-Pong.'),
+    notizen: notizen.length
+      ? tabelle('Seite', 'Zuletzt', notizen.map(notizZeile))
+      : '<p class="klein">Noch hat niemand eine Seite mit dir geteilt. Du kannst selbst eine Seite aus deinen <a href="#/atelier/skizzenbuch">Notizen</a> teilen.</p>',
+    neues: verlauf.length
+      ? `${tabelle('Was', 'Wann', verlauf.map(neuZeile))}<p class="klein verbunden-ende"><strong>Du bist auf dem Laufenden.</strong></p>`
+      : `<p class="klein">${kontakte.length ? 'Gerade gibt es nichts Neues.' : 'Sobald du mit jemandem verbunden bist, siehst du hier neue Werke und Forum-Beiträge.'}</p>`,
+    menschen: kontakte.length
+      ? `${tabelle('Pseudonym', 'Verbunden seit', kontakte.map(personZeile))}<p class="klein"><a href="#/discover/leute">Weitere Leute finden</a></p>`
+      : leer('tandem', 'Du bist noch mit niemandem verbunden. Auf jedem Profil gibt es den Knopf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' }),
+  };
+
   el.innerHTML = `
-    <div class="seite verbunden-seite">
-      ${kopf}
-      ${anfragen.length ? `<section class="verbunden-teil verbunden-schmal">
-        <h2>Anfragen</h2>
+    <div class="seite">
+      ${discoverNav('verbunden')}
+      <div class="forum-kopfzeile">
+        <h1 class="seiten-titel">Verbunden</h1>
+        <div class="knopf-reihe verbunden-start">
+          <button class="knopf" data-neu="match">${WZ_SYMBOL.match} Neues Match</button>
+          <button class="knopf" data-neu="ping-pong">${WZ_SYMBOL['ping-pong']} Neues Ping-Pong</button>
+        </div>
+      </div>
+      ${anfragen.length ? `<section class="verbunden-anfragen" aria-label="Anfragen zum Verbinden">
         ${anfragen.map((a) => anfrageKarteHtml(a, leuteLink(a.von))).join('')}
       </section>` : ''}
-
-      <div class="knopf-reihe brett-start">
-        <button class="knopf" data-neu="match">${WZ_SYMBOL.match} Neues Match</button>
-        <button class="knopf" data-neu="ping-pong">${WZ_SYMBOL['ping-pong']} Neues Ping-Pong</button>
-      </div>
-
-      <div class="brett">
-        <section class="brett-spalte" aria-labelledby="brett-dran">
-          <h2 id="brett-dran">Du bist dran</h2>
-          ${dran.length ? dran.map(dranHtml).join('') : '<p class="klein">Gerade wartet niemand auf dich.</p>'}
-        </section>
-        <section class="brett-spalte" aria-labelledby="brett-warten">
-          <h2 id="brett-warten">Die anderen sind dran</h2>
-          ${warten.length ? warten.map(warteHtml).join('') : '<p class="klein">Hier steht, wo du auf jemanden wartest.</p>'}
-        </section>
-        <section class="brett-spalte" aria-labelledby="brett-fertig">
-          <h2 id="brett-fertig">Zusammen fertig</h2>
-          ${fertig.length ? `<div class="brett-fertig-raster">${fertig.map(paarHtml).join('')}</div>` : '<p class="klein">Eure gemeinsamen Bilder erscheinen hier.</p>'}
-        </section>
-      </div>
-
-      ${notizen.length ? `<section class="verbunden-teil">
-        <h2>Gemeinsame Notizen</h2>
-        <ul class="brett-liste">${notizen.map(notizHtml).join('')}</ul>
-      </section>` : ''}
-
-      <section class="verbunden-teil">
-        <h2>Neues</h2>
-        ${verlauf.length
-          ? `<ul class="brett-liste">${verlauf.map(neuHtml).join('')}</ul>
-             <div class="feed-ende"><p><strong>Du bist auf dem Laufenden.</strong></p></div>`
-          : `<p class="klein">${kontakte.length ? 'Gerade gibt es nichts Neues. Neue Werke und Forum-Beiträge deiner Verbundenen erscheinen hier.' : 'Sobald du mit jemandem verbunden bist, siehst du hier neue Werke und Forum-Beiträge.'}</p>`}
-      </section>
-
-      <section class="verbunden-teil">
-        <h2>Deine Verbundenen</h2>
-        ${kontakte.length
-          ? `<ul class="verbunden-reihe">${kontakte.map(personHtml).join('')}</ul>
-             <p class="klein">Niemand sieht, mit wie vielen du verbunden bist. <a href="#/discover/leute">Weitere Leute finden</a></p>`
-          : leer('tandem', 'Du bist noch mit niemandem verbunden. Auf jedem Profil gibt es den Knopf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' })}
-      </section>
+      <nav class="unter-nav forum-ebenen" aria-label="Abschnitte">
+        ${ABSCHNITTE.map((a) => `<button class="chip" data-springe="${a.id}">${esc(a.titel)}</button>`).join('')}
+      </nav>
+      ${ABSCHNITTE.map((a, i) => `
+        <section class="forum-ebene" id="ebene-${a.id}">
+          <h2><span class="nummer">${i + 1}</span> ${esc(a.titel)}</h2>
+          <p class="einleitung">${esc(a.text)}</p>
+          ${inhalt[a.id]}
+        </section>`).join('')}
+      <p class="klein">Match und Ping-Pong sind Beta: Das Gegenüber ist in dieser Version noch simuliert. Zu sehen ist nur dein Pseudonym.</p>
     </div>`;
 
   anfragenAktivieren(el, anfragen, () => void verbundenSeite(el));
+  el.querySelectorAll<HTMLButtonElement>('[data-springe]').forEach((b) => b.addEventListener('click', () => {
+    el.querySelector(`#ebene-${b.dataset.springe}`)?.scrollIntoView({ behavior: 'smooth' });
+  }));
   el.querySelectorAll<HTMLButtonElement>('[data-neu]').forEach((b) => b.addEventListener('click', () => {
     const wie = b.dataset.neu as Wie;
     // Noch niemand verbunden: das Werkzeug wie bisher mit einem (simulierten) Gegenüber öffnen
@@ -112,54 +112,60 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
   }));
 }
 
-/** Kopf einer Brett-Karte: Werkzeug-Zeichen, Zeichen der Person, Pseudonym. */
-function kartenKopf(werkzeug: Wie, mit: string): string {
-  return `<p class="brett-kopf"><span class="brett-wz" title="${NAME[werkzeug]}">${WZ_SYMBOL[werkzeug]}</span>
-    ${zeichenAvatar(mit)}<a class="leute-link" href="${leuteLink(mit)}">${esc(mit)}</a></p>`;
+/** Tabelle wie im Forum: schlichter Kopf (schwarze Großschrift, rote Linie), darunter Zeilen. */
+function tabelle(links: string, rechts: string, zeilen: string[]): string {
+  return `<div class="forum-tabelle">
+    <div class="forum-kopf" aria-hidden="true"><span>${links}</span><span>${rechts}</span></div>
+    ${zeilen.join('')}
+  </div>`;
 }
 
-function dranHtml(d: DranEintrag): string {
-  // Der Satz beginnt mit dem Namen. Im Kopf steht er schon, darum hier ohne.
-  const text = d.text.startsWith(d.mit) ? d.text.slice(d.mit.length).trim() : d.text;
-  return `<article class="brett-karte">
-    ${kartenKopf(d.werkzeug, d.mit)}
-    <p>${esc(text)}</p>
-    <a class="knopf" href="${esc(d.knopf.ziel)}">${esc(d.knopf.text)}</a>
-  </article>`;
+/** Eine Zeile wie im Forum: links Bild/Zeichen, Titel und eine Zeile Text, rechts der Stand. */
+function zeile(ziel: string, bild: string, titel: string, text: string, stand: string): string {
+  return `<a class="forum-zeile verbunden-zeile" href="${esc(ziel)}">
+    <span class="verbunden-haupt">
+      <span class="verbunden-bild">${bild}</span>
+      <span class="forum-zelle-haupt"><strong class="forum-titel">${titel}</strong><span class="forum-beschreibung">${text}</span></span>
+    </span>
+    <span class="forum-zelle-letzter">${stand}</span>
+  </a>`;
 }
 
-function warteHtml(w: WarteKarte): string {
-  return `<article class="brett-karte">${kartenKopf(w.werkzeug, w.mit)}<p>${esc(w.text)}</p></article>`;
+const symbol = (wz: string) => `<span class="verbunden-zeichen">${WZ_SYMBOL[wz]}</span>`;
+/** Der Satz beginnt oft mit dem Namen. Im Titel steht er schon, darum hier ohne. */
+const ohneName = (text: string, name: string) => (text.startsWith(name) ? text.slice(name.length).trim() : text);
+
+function dranZeile(d: DranEintrag): string {
+  return zeile(d.knopf.ziel, symbol(d.werkzeug), `${NAME[d.werkzeug]} mit ${esc(d.mit)}`, esc(ohneName(d.text, d.mit)),
+    `<span class="verbunden-dran">Du bist dran</span><span class="forum-wer">${esc(d.knopf.text)}</span>`);
 }
 
-function paarHtml(p: FertigesPaar): string {
-  const bilder = `<div class="brett-paar${p.bilder.length > 1 ? ' zwei' : ''}">${p.bilder.map((b) => `<img src="${esc(b)}" alt="" loading="lazy">`).join('')}</div>`;
-  return `<figure class="brett-fertig${p.bilder.length > 1 ? ' paar-breit' : ''}">
-    ${p.ziel ? `<a href="${esc(p.ziel)}" aria-label="${esc(`${NAME[p.werkzeug]} mit ${p.mit} ansehen`)}">${bilder}</a>` : bilder}
-    <figcaption><span class="brett-wz">${WZ_SYMBOL[p.werkzeug]}</span> ${NAME[p.werkzeug]} mit ${esc(p.mit)}</figcaption>
-  </figure>`;
+function warteZeile(w: WarteKarte): string {
+  return zeile('#/werkzeug/match', symbol(w.werkzeug), `${NAME[w.werkzeug]} mit ${esc(w.mit)}`, esc(w.text),
+    `<span class="forum-wann">${esc(w.mit)} ist dran</span>`);
 }
 
-function notizHtml(s: SkizzenKurz): string {
-  return `<li class="brett-zeile">
-    <span class="brett-zeile-bild">${s.vorschau ? `<img src="${esc(s.vorschau)}" alt="">` : WZ_SYMBOL.skizzenbuch}</span>
-    <span class="brett-zeile-text"><strong>${esc(s.titel || 'Ohne Titel')}</strong>
-      <small>${s.von ? `von ${esc(s.von)} · ` : ''}<time datetime="${esc(s.geaendert)}">${wann(s.geaendert)}</time></small></span>
-    <a class="knopf knopf-zweit" href="#/atelier/skizzenbuch/${esc(encodeURIComponent(s.id))}">Öffnen</a>
-  </li>`;
+function fertigZeile(p: FertigesPaar): string {
+  const bilder = `<span class="verbunden-paar${p.bilder.length > 1 ? ' zwei' : ''}">${p.bilder.map((b) => `<img src="${esc(b)}" alt="" loading="lazy">`).join('')}</span>`;
+  return zeile(p.ziel ?? leuteLink(p.mit), bilder, `${NAME[p.werkzeug]} mit ${esc(p.mit)}`, esc(p.titel),
+    `<span class="forum-wann">Zusammen fertig</span>${p.zeit ? `<span class="forum-wer">${wann(p.zeit)}</span>` : ''}`);
 }
 
-function neuHtml(k: FeedKarte): string {
-  return `<li class="brett-zeile">
-    <span class="brett-zeile-bild">${k.bild ? `<img src="${esc(k.bild)}" alt="" loading="lazy">` : WZ_SYMBOL[k.art === 'forum' ? 'forum' : 'atelier']}</span>
-    <span class="brett-zeile-text"><strong>${esc(k.titel)}</strong>
-      <small>${esc(k.text)} · <time datetime="${esc(k.zeit)}">${wann(k.zeit)}</time></small></span>
-    <a class="knopf knopf-zweit" href="${esc(k.knopf.ziel)}">${esc(k.knopf.text)}</a>
-  </li>`;
+function notizZeile(s: SkizzenKurz): string {
+  return zeile(`#/atelier/skizzenbuch/${encodeURIComponent(s.id)}`,
+    s.vorschau ? `<img src="${esc(s.vorschau)}" alt="">` : symbol('skizzenbuch'),
+    esc(s.titel || 'Ohne Titel'), s.von ? `von ${esc(s.von)}` : 'mit dir geteilt',
+    `<span class="forum-wann">${wann(s.geaendert)}</span>`);
 }
 
-function personHtml(k: Kontakt): string {
-  return `<li><a class="verbunden-person" href="${leuteLink(k.pseudonym)}">${zeichenAvatar(k.pseudonym)}<span>${esc(k.pseudonym)}</span></a></li>`;
+function neuZeile(k: FeedKarte): string {
+  return zeile(k.knopf.ziel, k.bild ? `<img src="${esc(k.bild)}" alt="" loading="lazy">` : symbol(k.art === 'forum' ? 'forum' : 'atelier'),
+    esc(k.titel), esc(k.text), `<span class="forum-wann">${wann(k.zeit)}</span><span class="forum-wer">${esc(k.knopf.text)}</span>`);
+}
+
+function personZeile(k: Kontakt): string {
+  return zeile(leuteLink(k.pseudonym), zeichenAvatar(k.pseudonym), esc(k.pseudonym), `verbunden über ${esc(k.ueber)}`,
+    `<span class="forum-wann">${new Date(k.seit).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}</span>`);
 }
 
 /**
