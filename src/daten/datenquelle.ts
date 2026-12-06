@@ -83,7 +83,8 @@ export interface Datenquelle {
   /** Seiten, die andere mit mir geteilt haben (mit „von“ = Pseudonym). */
   skizzenGeteilt(): Promise<SkizzenKurz[]>;
   /** Mit genau diesen Verbundenen teilen (leere Liste = nicht mehr teilen). */
-  skizzeTeilen(id: string, pseudonyme: string[]): Promise<void>;
+  /** Gibt zurück, mit wem die Seite danach wirklich geteilt ist. */
+  skizzeTeilen(id: string, pseudonyme: string[]): Promise<string[]>;
   /** Eine geteilte Seite verlassen. Meine Zettel bleiben dort. */
   skizzeVerlassen(id: string): Promise<void>;
 

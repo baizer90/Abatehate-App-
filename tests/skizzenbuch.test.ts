@@ -148,7 +148,8 @@ describe('Gemeinsam denken (Teil 16)', () => {
     await d.zettelDazu(s.id, { art: 'text', text: 'Idee' });
     await d.zettelDazu(s.id, { art: 'foto', bild: 'data:image/jpeg;base64,A' });
     expect((await d.skizze(s.id))!.zettel.map((z) => z.status)).toEqual(['privat', 'privat']);
-    await d.skizzeTeilen(s.id, ['Kranich42', 'Fremde']);
+    // gibt zurück, mit wem wirklich geteilt ist: „Fremde“ ist nicht verbunden (Meldung in der App)
+    expect(await d.skizzeTeilen(s.id, ['Kranich42', 'Fremde'])).toEqual(['Kranich42']);
     const geteilt = (await d.skizze(s.id))!;
     expect(geteilt.geteiltMit).toEqual(['Kranich42']);
     expect(geteilt.zettel.map((z) => z.status)).toEqual(['frei', 'in-pruefung']);
