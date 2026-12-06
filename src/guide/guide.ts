@@ -4,6 +4,10 @@
 import { esc, sheet } from '../ui/hilfen';
 import { mitSchriftzuegen, reiterWort } from '../ui/schriftzuege';
 
+/** Zoom in den Zeichenflächen (Andy 06.12.): steht in der Kurzanleitung jedes Werkzeugs mit Zoom. */
+const ZOOM = 'Zoom: Mit − und + unten rechts an der Fläche vergrößerst du sie, ein Tipp auf die Prozentzahl zeigt wieder alles. Am Computer geht es auch mit Strg (Mac: ⌘) und Mausrad, am Handy und iPad mit zwei Fingern: auseinanderziehen vergrößert, ziehen verschiebt. Mit einem Finger malst du ganz normal weiter.';
+const ZOOM_CUTUP = `${ZOOM} Ist ein Teil ausgewählt, drehen und vergrößern zwei Finger das Teil, nicht die Ansicht.`;
+
 export const HILFE: Record<string, { titel: string; text: string[] }> = {
   start: {
     titel: 'Startseite',
@@ -120,6 +124,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Tippe ein Teil an, um es auszuwählen. Ziehen verschiebt es, das rote Quadrat an der Ecke dreht und vergrößert. Mit zwei Fingern geht beides auch.',
       'Ausschneiden: Teil auswählen, dann „Schneiden“ und mit dem Finger eine Linie ziehen. Das Original bleibt erhalten, du kannst jederzeit neu schneiden.',
       'Deine Arbeit wird auf dem Gerät zwischengespeichert. Am Ende tippst du auf „Fertig“ zum Speichern oder Teilen.',
+      ZOOM_CUTUP,
     ],
   },
   flip: {
@@ -129,6 +134,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Antworte darauf nicht mit Worten, sondern mit einem Gegenbild.',
       'Unter jedem Satz siehst du die Gegenbilder anderer, ohne Zahlen.',
       'Du kannst auch einen eigenen Satz vorschlagen. Die Moderation prüft ihn vorher.',
+      `Dein Gegenbild gestaltest du in CutUp. ${ZOOM_CUTUP}`,
     ],
   },
   stencla: {
@@ -205,6 +211,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Jede Person gestaltet für sich, mit CutUp, Skizzle oder einem Werk aus dem Atelier, und gibt es ab.',
       'Erst wenn beide abgegeben haben, geht die Schublade auf: Ihr seht beide Werke nebeneinander.',
       'Danach: Sticker statt Like aufkleben. Gezeigt wird nur, wenn ihr beide Ja sagt, und erst nach der Moderation.',
+      `In CutUp, Skizzle und Remix kannst du die Fläche vergrößern. ${ZOOM}`,
     ],
   },
   'ping-pong': {
@@ -214,6 +221,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Ihr zeichnet abwechselnd: Jede Person setzt einen Strich und tippt auf „Zug abgeben“. Wer dran ist, sieht den Zähler „neu“.',
       'Nach 10 Zügen je Person, oder wenn ihr beide „Fertig“ tippt, ist euer Bild fertig. Dann läuft es wie ein Film Strich für Strich ab.',
       'Das Bild liegt danach bei euch beiden im Atelier. Gezeigt wird nur, wenn ihr beide Ja sagt.',
+      ZOOM,
     ],
   },
   fragebogen: {
@@ -236,6 +244,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Das Original bleibt unverändert darunter. „Original“ macht es durchsichtiger, damit deine Striche besser zu sehen sind.',
       '„Rahmen“ macht die Fläche größer: Du kannst über den Rand des Bildes hinaus weitermalen.',
       'Dein Remix erscheint im Stammbaum (Roots) des Originals. Beim Speichern entscheidest du, wer ihn sehen darf, und ob andere selbst daran weitermachen dürfen: alle Angemeldeten oder nur Menschen, mit denen du verbunden bist.',
+      ZOOM,
     ],
   },
   rastara: {
@@ -297,6 +306,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Mit dem Regler „Dicke“ stellst du ein, wie dick der nächste Strich, die nächste Form oder die Sprühfarbe wird.',
       'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop. Du kannst jederzeit wechseln und am selben Sticker weiterzeichnen: Was schon da ist, bleibt, wie es ist.',
       '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
+      ZOOM,
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',
       'Beim Speichern wählst du, wer deinen Sticker sehen darf: Nur für mich, Zeigen (Galerie) oder Zum Weitermachen frei, für alle oder nur Verbundene. Ändern kannst du das jederzeit im Atelier oder in der Galerie.',
     ],
