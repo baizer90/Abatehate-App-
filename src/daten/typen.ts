@@ -50,6 +50,8 @@ export interface WerkVorschau {
   elternId?: string; // für Roots: aus welchem Werk ist es entstanden?
   /** Nur bei „Foto vom fertigen Werk“ mit Ort: wo es in der echten Welt zu sehen ist. */
   ort?: string;
+  /** Selbst gewählte Clues, z. B. ['wut', 'mut'] (ohne „//“, höchstens 3; src/daten/clues.ts). */
+  clues?: string[];
 }
 
 // ---------- Forum ----------
@@ -131,6 +133,8 @@ export interface Werk {
   verlauf: string[]; // Zwischenstände für Flashback (Zeitraffer)
   satzId?: string;
   elternId?: string;
+  /** Selbst gewählte Clues statt Hashtags (ohne „//“, höchstens 3). */
+  clues?: string[];
   geteilt: { ziel: TeilZiel; status: 'in-pruefung' | 'veroeffentlicht' }[];
 }
 

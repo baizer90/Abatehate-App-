@@ -46,6 +46,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - **Verbunden** (Andy 03.12., früher „Kontakte“; technisch heißen Tabelle/Sichtbarkeit weiter `kontakte`): Anfrage an jede angemeldete Person (roter Knopf „Verbinden“ am fremden Profil), optional mit Satz oder Skizzle-Sticker. **Keine Zahlen**, Ablehnen still, Blockieren/Melden mit einem Tipp, unter 16 „Anfragen annehmen“ am Anfang aus (Alter wird nicht gespeichert). Verbundene: Nachrichten und Match-Einladung. Stufe „Zum Weitermachen frei“ wahlweise „Nur Verbundene“ (Stufe `frei-verbunden`, Ziel `remix-verbunden`). Code: `src/daten/verbunden.ts`, `src/ui/verbunden.ts`, Migration Teil 12.
 - Skizzle: Jeder Strich merkt sich seine Symmetrie (`symmetrie` am Strich, `strichKopien`), Wechseln gilt nur für die nächsten Striche (Andy 04.12.).
 - CutUp: Knopf „Papierfarbe“ (färbt nur das Papier), sichtbarer Tisch-Rand um das Papier (`.cutup-tisch`); Form „Linie“ (Andy 04.12.).
+- **Clues** statt Hashtags (Andy 05.12.): Oberbegriff „Clue“/„Clues“, vor jedem Clue steht „//“ (z. B. //wut). Bis zu 3 pro Werk beim Speichern (Output aller Werkzeuge, CutUp, Foto vom fertigen Werk), Vorschläge + eigene (Ampel-Wortliste prüft), klein, ohne Leerzeichen. Galerie: Reihe „Clues“ unter Crew · Medium · Offen (Suchfeld + Chips nach dem Alphabet, keine Zahlen). Code `src/daten/clues.ts`, `src/ui/clues.ts`, Spalte `werke.clues` (Teil 14).
 - Höchstens zwei Ebenen, wenige Knöpfe, einfach und intuitiv.
 
 ## Regeln (fest)

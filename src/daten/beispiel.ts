@@ -80,12 +80,12 @@ export const SAETZE: Satz[] = [
 
 function oeffentlicheWerke(jetzt: number): WerkVorschau[] {
   return [
-    { id: 'w1', titel: 'Schublade auf', pseudonym: 'Kranich42', bild: 'beispiel/werk-1.svg', zeit: vor(2, jetzt), werkzeug: 'cutup', remixFrei: true },
-    { id: 'w2', titel: 'Zusammen laut', pseudonym: 'Funkenflug', bild: 'beispiel/werk-2.svg', zeit: vor(9, jetzt), werkzeug: 'cutup' },
-    { id: 'w3', titel: 'Wir sind viele', pseudonym: 'Rheinlicht', bild: 'beispiel/werk-3.svg', zeit: vor(20, jetzt), werkzeug: 'flip', satzId: 's1' },
+    { id: 'w1', titel: 'Schublade auf', pseudonym: 'Kranich42', bild: 'beispiel/werk-1.svg', zeit: vor(2, jetzt), werkzeug: 'cutup', remixFrei: true, clues: ['schubladendenken', 'mut'] },
+    { id: 'w2', titel: 'Zusammen laut', pseudonym: 'Funkenflug', bild: 'beispiel/werk-2.svg', zeit: vor(9, jetzt), werkzeug: 'cutup', clues: ['wut', 'zusammen'] },
+    { id: 'w3', titel: 'Wir sind viele', pseudonym: 'Rheinlicht', bild: 'beispiel/werk-3.svg', zeit: vor(20, jetzt), werkzeug: 'flip', satzId: 's1', clues: ['vorurteil', 'wir'] },
     { id: 'w4', titel: 'Kann ich doch', pseudonym: 'Mondschaf', bild: 'beispiel/werk-4.svg', zeit: vor(30, jetzt), werkzeug: 'flip', satzId: 's2' },
-    { id: 'w5', titel: 'Brücke', pseudonym: 'Kranich42', bild: 'beispiel/werk-5.svg', zeit: vor(50, jetzt), werkzeug: 'cutup', remixFrei: true },
-    { id: 'w6', titel: 'Brücke, weitergebaut', pseudonym: 'Leisetreter', bild: 'beispiel/werk-6.svg', zeit: vor(26, jetzt), werkzeug: 'cutup', elternId: 'w5' },
+    { id: 'w5', titel: 'Brücke', pseudonym: 'Kranich42', bild: 'beispiel/werk-5.svg', zeit: vor(50, jetzt), werkzeug: 'cutup', remixFrei: true, clues: ['nachbarschaft', 'bonn'] },
+    { id: 'w6', titel: 'Brücke, weitergebaut', pseudonym: 'Leisetreter', bild: 'beispiel/werk-6.svg', zeit: vor(26, jetzt), werkzeug: 'cutup', elternId: 'w5', clues: ['nachbarschaft', 'hoffnung'] },
     { id: 'w7', titel: 'Bunte Mitte', pseudonym: 'Tintenfisch', bild: 'beispiel/werk-2.svg', zeit: vor(60, jetzt), werkzeug: 'flip', satzId: 's1' },
   ];
 }
@@ -173,6 +173,7 @@ export class BeispielDatenquelle implements Datenquelle {
         id: w.id, titel: w.titel, pseudonym: ich, bild: w.vorschau, zeit: w.geaendert, werkzeug: w.werkzeug,
         ...(w.satzId ? { satzId: w.satzId } : {}), ...(w.elternId ? { elternId: w.elternId } : {}),
         ...(frei(w, 'remix') ? { remixFrei: true } : {}),
+        ...(w.clues?.length ? { clues: w.clues } : {}),
       }));
   }
   async remixWerke(): Promise<WerkVorschau[]> {

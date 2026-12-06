@@ -26,6 +26,25 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (05.12.2026): Clues an Werken (Teil 14)
+
+Clues sind wie Hashtags, nur mit **//** davor, z. B. **//wut**. Beim Speichern kann man jedem Werk bis zu 3 Clues geben,
+in Discover > Galerie kann man danach suchen.
+
+Dafür einmal die Datenbank ergänzen:
+1. In GitHub die Datei **`supabase/einrichten.sql`** öffnen → **„Copy raw file“** (zwei Rechtecke).
+2. [SQL Editor im Projekt abatehate-test](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) öffnen → alles einfügen → **„Run“**.
+   Falls gefragt wird: **„Run this query“** bestätigen.
+3. Erwartet: **„Success. No rows returned“**.
+4. Kontrolle: im [Table Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/editor) bei `werke` gibt es die neue Spalte **`clues`**.
+
+Gut zu wissen:
+- Ohne das SQL läuft die App weiter, nur werden die Clues dann nicht gespeichert.
+- Die Clues stehen ohne „//“ in der Datenbank (also `wut`), die App setzt „//“ davor.
+- Eigene Clues prüft die Ampel-Wortliste mit. Die Moderation sieht die Clues in der Warteschlange.
+
+---
+
 ## Neu (04.12.2026): Schneller laden (Teil 13)
 
 Atelier, Galerie, Startseite und Profil haben bisher für jedes Werk das **große Bild** geladen (oft 0,5 bis 1 MB pro Werk).

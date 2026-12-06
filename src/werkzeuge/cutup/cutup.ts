@@ -15,6 +15,7 @@ import type { TeilZiel, Werk } from '../../daten/typen';
 import type { Params } from '../../router';
 import { esc, meldung, neueId, sheet } from '../../ui/hilfen';
 import { stufeAnwenden, stufenWahlHtml, stufenWahlVerbinden } from '../../ui/stufen';
+import { cluesWahlHtml, cluesWahlVerbinden } from '../../ui/clues';
 import { stufeVon } from '../../daten/stufen';
 import { ausTeil, griffPunkt, inTeil, teilAn, trifft, vereinfache, zuschnitt } from './geometrie';
 import {
@@ -610,6 +611,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     sheet('Fertig!', `
       <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
+      ${cluesWahlHtml()}
       ${p.match && matchLesen() ? '<p><button class="knopf" data-out="match">Für Match abgeben</button></p>' : ''}
       ${forumKnopfHtml()}
       <h3>Keep: für dich</h3>
@@ -628,6 +630,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     (s) => {
       const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
       const stufe = stufenWahlVerbinden(s, meta.werkzeug);
+      const clues = cluesWahlVerbinden(s, vorher?.clues);
       titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
       s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
@@ -641,7 +644,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
             }
             return;
           }
-          const werk = await speichern();
+          const werk = await speichern(clues());
           // Gewählte Stufe übernehmen (Nur für mich · Zeigen · Zum Weitermachen frei)
           if (stufeVon(werk).stufe !== stufe()) await stufeAnwenden(werk, stufe());
           if (was === 'forum-thema') {
@@ -674,7 +677,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     });
   }
 
-  async function speichern(): Promise<Werk> {
+  async function speichern(clues: string[]): Promise<Werk> {
     const jetzt = new Date().toISOString();
     const alt = meta.werkId ? await daten.werk(meta.werkId) : null;
     const werk: Werk = {
@@ -689,6 +692,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       verlauf: ausduennen([...altesProtokoll, ...verlauf.protokoll], 60),
       satzId: meta.satzId,
       elternId: meta.elternId,
+      clues,
       geteilt: alt?.geteilt ?? [],
     };
     const gespeichert = await daten.werkSpeichern(werk);

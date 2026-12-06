@@ -17,6 +17,8 @@ import { hatStufe, istKlang } from '../daten/stufen';
 import { FRAGEN, filterAus, filterLink, filtern, type DiscoverFilter } from '../daten/discover-filter';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { blaetternAnbinden, diashowHtml } from '../ui/diashow';
+import { istClue, clueNormal, clueText, cluesIn } from '../daten/clues';
+import { cluesLinksHtml } from '../ui/clues';
 
 /**
  * Galerie-Kachel. Ist das Werk zum Weitermachen frei, steht darunter der rote Knopf „Weitermachen“
@@ -39,25 +41,73 @@ function werkKachel(w: WerkVorschau): string {
     </div>`;
 }
 
-/** Die schlichte Filterleiste: Crew · Medium · Offen, je eine Reihe Chips (Andy, 05.12.2026). */
-function filterLeiste(f: DiscoverFilter): string {
-  const reihen = (Object.keys(FRAGEN) as (keyof DiscoverFilter)[]).map((k) => {
+/**
+ * Die schlichte Filterleiste: Crew · Medium · Offen, je eine Reihe Chips (Andy, 05.12.2026).
+ * Darunter „Clues“: Suchfeld plus alle Clues, die in der Galerie vorkommen (nach dem Alphabet, ohne Zahlen).
+ */
+function filterLeiste(f: DiscoverFilter, clues: string[]): string {
+  const reihen = (Object.keys(FRAGEN) as (keyof typeof FRAGEN)[]).map((k) => {
     const { frage, wahl } = FRAGEN[k];
     const chips = wahl.map(([id, text]) =>
       `<a class="chip" href="${filterLink({ ...f, [k]: id })}"${f[k] === id ? ' aria-current="true"' : ''}>${text}</a>`).join('');
     return `<div class="filter-reihe" role="group" aria-label="${frage}"><span class="filter-frage">${frage}</span><div class="filter">${chips}</div></div>`;
   });
-  return `<div class="discover-filter">${reihen.join('')}</div>`;
+  return `<div class="discover-filter">${reihen.join('')}${cluesReihe(f, clues)}</div>`;
+}
+
+/** Reihe „Clues“ (Andy, 05.12.2026): Alle · Suchfeld · //angst · //mut … */
+function cluesReihe(f: DiscoverFilter, vorhanden: string[]): string {
+  const liste = f.clue !== 'alle' && !vorhanden.includes(f.clue) ? [f.clue, ...vorhanden] : vorhanden;
+  const chips = liste.map((s) =>
+    `<a class="chip clue" data-clue="${esc(s)}" href="${filterLink({ ...f, clue: s })}"${f.clue === s ? ' aria-current="true"' : ''}>${esc(clueText(s))}</a>`).join('');
+  return `
+    <div class="filter-reihe" role="group" aria-label="Clues">
+      <span class="filter-frage">Clues</span>
+      <div class="filter">
+        <a class="chip" href="${filterLink({ ...f, clue: 'alle' })}"${f.clue === 'alle' ? ' aria-current="true"' : ''}>Alle</a>
+        <form class="clues-suche" role="search" data-clues-suche>
+          <span aria-hidden="true">//</span><input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"
+            maxlength="26" placeholder="suchen" aria-label="Clue suchen">
+        </form>
+        ${chips}
+      </div>
+    </div>`;
+}
+
+/** Suchfeld: Beim Tippen bleiben nur passende Clues stehen, Enter öffnet die erste (oder die getippte). */
+function cluesSucheAnbinden(el: HTMLElement, f: DiscoverFilter): void {
+  const form = el.querySelector<HTMLFormElement>('[data-clues-suche]');
+  if (!form) return;
+  const feld = form.querySelector('input')!;
+  const chips = [...el.querySelectorAll<HTMLElement>('[data-clue]')];
+  const passende = () => {
+    const t = clueNormal(feld.value);
+    return chips.filter((c) => c.dataset.clue!.includes(t));
+  };
+  feld.addEventListener('input', () => {
+    const sauber = feld.value.toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
+    if (sauber !== feld.value) feld.value = sauber;
+    const zeigen = new Set(passende());
+    chips.forEach((c) => { c.hidden = !zeigen.has(c); });
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = clueNormal(feld.value);
+    if (!t) return;
+    const ziel = chips.find((c) => c.dataset.clue === t)?.dataset.clue ?? passende()[0]?.dataset.clue ?? t;
+    if (istClue(ziel)) location.hash = filterLink({ ...f, clue: ziel });
+  });
 }
 
 /** Was steht da, wenn nach dem Filtern nichts übrig bleibt? Immer mit einem ersten Schritt. */
 function leerText(f: DiscoverFilter, angemeldet: boolean, gesamt: number): string {
+  if (f.clue !== 'alle') return leer('wand', `Zu ${clueText(f.clue)} gibt es hier noch nichts. Gib beim Speichern deinem eigenen Werk diesen Clue.`, { text: 'Alle Clues', ziel: filterLink({ ...f, clue: 'alle' }) });
   if (f.wer !== 'alle' && !angemeldet) return leer('forum', 'Melde dich an, dann siehst du hier deine eigenen Werke und die von Menschen, mit denen du verbunden bist.', { text: 'Zum Profil', ziel: '#/profil' });
   if (f.wer === 'verbunden' && f.was === 'alle' && f.wozu === 'alle') return leer('forum', 'Von Menschen, mit denen du verbunden bist, ist noch nichts zu sehen. Such Leute über ihr Pseudonym.', { text: 'Leute finden', ziel: '#/discover/leute' });
   if (f.wer === 'meine' && f.was === 'alle' && f.wozu === 'alle') return leer('atelier', 'Du zeigst noch kein Werk. Im Atelier kannst du bei jedem Werk wählen, wer es sehen darf.', { text: 'Zum Atelier', ziel: '#/atelier' });
   if (f.was === 'klaenge' && f.wozu === 'frei') return leer('stimme', 'Klänge kann man (noch) nicht weitermachen. Hör sie dir an oder nimm selbst etwas auf.', { text: 'Klänge zeigen', ziel: filterLink({ ...f, wozu: 'alle' }) });
   if (!gesamt) return leer('wand', 'Die Galerie wartet auf das erste Werk. Mach den Anfang mit einer Collage.', { text: 'Collage mit CutUp', ziel: '#/werkzeug/cutup' });
-  return leer('wand', 'Dazu gibt es gerade nichts. Probier eine andere Auswahl.', { text: 'Alles zeigen', ziel: filterLink({ wer: 'alle', was: 'alle', wozu: 'alle' }) });
+  return leer('wand', 'Dazu gibt es gerade nichts. Probier eine andere Auswahl.', { text: 'Alles zeigen', ziel: filterLink({}) });
 }
 
 /**
@@ -85,7 +135,8 @@ export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<vo
     <div class="seite">
       <h1 class="nur-vorlesen">Discover: Galerie</h1>
       ${discoverNav('galerie')}
-      ${filterLeiste(f)}
+      ${filterLeiste(f, cluesIn(galerie))}
+      ${f.clue !== 'alle' ? `<p class="einleitung">Werke mit dem Clue <strong>${esc(clueText(f.clue))}</strong>. Die Clues haben sich die Leute selbst ausgesucht.</p>` : ''}
       ${f.wozu === 'frei' ? '<p class="einleitung">Diese Werke sind zum Weitermachen frei. Dein Remix hängt dann in Roots am Original, mit deinem Pseudonym.</p>' : ''}
       ${f.was === 'worte' ? flipSaetze : ''}
       <section aria-live="polite">
@@ -96,6 +147,7 @@ export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<vo
       ${f.was === 'alle' ? flipSaetze : ''}
     </div>`;
   blaetternAnbinden(el);
+  cluesSucheAnbinden(el, f);
   // Am Handy: Liegt der gewählte Chip rechts außerhalb, die Reihe so weit schieben, dass man ihn sieht.
   el.querySelectorAll<HTMLElement>('.discover-filter [aria-current]').forEach((chip) => {
     const reihe = chip.parentElement!;
@@ -177,6 +229,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>
+      ${cluesLinksHtml(w.clues, (s) => filterLink({ clue: s }))}
       ${eigen ? `<div class="werk-sicht"><span class="klein">Dein Werk. Wer darf es sehen?</span> ${stufenSchildHtml(eigen)}</div>` : ''}
       ${audio ? `<audio controls src="${esc(audio)}" class="audio-spieler"></audio>` : ''}
       ${w.werkzeug === ZURUECK_WERKZEUG ? `<p>${ZURUECK_NAME}${w.ort ? `, zu sehen in ${esc(w.ort)}` : ''}.</p>` : ''}

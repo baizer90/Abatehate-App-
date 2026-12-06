@@ -153,6 +153,8 @@ export interface WerkZeile {
   vorschau_gross?: string | null;
   /** Nur in der Werk-Liste: der zweite Zwischenstand. Reicht, um zu wissen, ob es einen Zeitraffer gibt. */
   verlauf_2?: string | null;
+  /** Selbst gewählte Clues (Teil 14), fehlt, solange das SQL nicht ausgeführt ist. */
+  clues?: string[] | null;
 }
 
 export function zuWerk(z: WerkZeile): Werk {
@@ -164,6 +166,7 @@ export function zuWerk(z: WerkZeile): Werk {
     verlauf: z.verlauf ?? (z.verlauf_2 ? ['', z.verlauf_2] : []),
     ...(z.satz_id ? { satzId: z.satz_id } : {}),
     ...(z.eltern_id ? { elternId: z.eltern_id } : {}),
+    ...(z.clues?.length ? { clues: z.clues } : {}),
     geteilt: (z.freigaben ?? []).filter((f) => f.status !== 'abgelehnt')
       .map((f) => ({ ziel: f.ziel, status: f.status as 'in-pruefung' | 'veroeffentlicht' })),
   };
@@ -173,6 +176,7 @@ export interface VorschauZeile {
   id: string; titel: string; werkzeug: string; vorschau: string | null; erstellt: string; satz_id: string | null; eltern_id: string | null; ort?: string | null;
   /** Großes Bild (nur beim Öffnen EINES Werks abgefragt, Teil 13) */
   gross?: string | null;
+  clues?: string[] | null;
   profil: Eingebettet<PseudonymZeile>; freigaben: { ziel: TeilZiel; status: Status }[] | null;
 }
 
@@ -183,6 +187,7 @@ export function zuWerkVorschau(z: VorschauZeile): WerkVorschau {
     ...(z.satz_id ? { satzId: z.satz_id } : {}),
     ...(z.eltern_id ? { elternId: z.eltern_id } : {}),
     ...(z.ort ? { ort: z.ort } : {}),
+    ...(z.clues?.length ? { clues: z.clues } : {}),
     ...(frei.some((f) => f.ziel === 'remix') ? { remixFrei: true } : {}),
     ...(frei.some((f) => f.ziel === 'remix-verbunden') ? { remixNurVerbunden: true } : {}),
   };

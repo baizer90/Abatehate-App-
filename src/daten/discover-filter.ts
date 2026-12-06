@@ -4,12 +4,14 @@
 //   Crew    Alle · Verbunden · Meine
 //   Medium  Alle · Bilder · Klänge · Worte · Gemeinsames
 //   Offen   Alle · Zum Weitermachen frei
+//   Clues  Alle · //wut · //mut …  (selbst gewählte Clues statt Hashtags, Andy 05.12.)
 //
 // Keine Zahlen, kein „beliebt“: Es bleibt immer nach Zeit sortiert (neueste zuerst).
 // Der Filter steht in der Adresse (#/discover/galerie?wer=verbunden&was=bilder), damit „Zurück“ funktioniert.
 // Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft.
 import type { WerkVorschau } from './typen';
 import { istKlang } from './stufen';
+import { istClue, clueNormal } from './clues';
 
 export type Wer = 'alle' | 'verbunden' | 'meine';
 export type Was = 'alle' | 'bilder' | 'klaenge' | 'worte' | 'gemeinsam';
@@ -19,6 +21,8 @@ export interface DiscoverFilter {
   wer: Wer;
   was: Was;
   wozu: Wozu;
+  /** Ein Clue (ohne „//“) oder 'alle'. */
+  clue: string;
 }
 
 /** Die Knöpfe je Frage, in der Reihenfolge, in der sie erscheinen. */
@@ -26,7 +30,7 @@ export const FRAGEN = {
   wer: { frage: 'Crew', wahl: [['alle', 'Alle'], ['verbunden', 'Verbunden'], ['meine', 'Meine']] },
   was: { frage: 'Medium', wahl: [['alle', 'Alle'], ['bilder', 'Bilder'], ['klaenge', 'Klänge'], ['worte', 'Worte'], ['gemeinsam', 'Gemeinsames']] },
   wozu: { frage: 'Offen', wahl: [['alle', 'Alle'], ['frei', 'Zum Weitermachen frei']] },
-} as const satisfies Record<keyof DiscoverFilter, { frage: string; wahl: readonly (readonly [string, string])[] }>;
+} as const satisfies Record<Exclude<keyof DiscoverFilter, 'clue'>, { frage: string; wahl: readonly (readonly [string, string])[] }>;
 
 const erlaubt = <T extends string>(wert: string | undefined, liste: readonly (readonly [string, string])[]): T =>
   (liste.some(([id]) => id === wert) ? wert : 'alle') as T;
@@ -37,12 +41,20 @@ export function filterAus(p: Record<string, string | undefined>): DiscoverFilter
     wer: erlaubt<Wer>(p.wer, FRAGEN.wer.wahl),
     was: erlaubt<Was>(p.was, FRAGEN.was.wahl),
     wozu: erlaubt<Wozu>(p.wozu, FRAGEN.wozu.wahl),
+    clue: clueAus(p.clue),
   };
 }
 
+function clueAus(wert: string | undefined): string {
+  const s = clueNormal(wert ?? '');
+  return istClue(s) ? s : 'alle';
+}
+
 /** Adresse für einen Filter. „Alle“ lässt man weg, damit die Adresse kurz bleibt. */
-export function filterLink(f: DiscoverFilter): string {
-  const teile = (Object.keys(f) as (keyof DiscoverFilter)[]).filter((k) => f[k] !== 'alle').map((k) => `${k}=${f[k]}`);
+export function filterLink(f: Partial<DiscoverFilter>): string {
+  const ganz: DiscoverFilter = { wer: 'alle', was: 'alle', wozu: 'alle', clue: 'alle', ...f };
+  const teile = (Object.keys(ganz) as (keyof DiscoverFilter)[]).filter((k) => ganz[k] !== 'alle')
+    .map((k) => `${k}=${encodeURIComponent(ganz[k])}`);
   return `#/discover/galerie${teile.length ? `?${teile.join('&')}` : ''}`;
 }
 
@@ -64,7 +76,7 @@ export interface Bekannte {
 }
 
 /** Werke filtern. Die Reihenfolge (nach Zeit) bleibt, es wird nur weggelassen. */
-export function filtern(werke: WerkVorschau[], f: DiscoverFilter, wen: Bekannte): WerkVorschau[] {
+export function filtern(werke: WerkVorschau[], f: Omit<DiscoverFilter, 'clue'> & { clue?: string }, wen: Bekannte): WerkVorschau[] {
   const ich = wen.ich?.toLowerCase();
   const verbunden = new Set(wen.verbunden.map((n) => n.toLowerCase()));
   return werke.filter((w) => {
@@ -73,6 +85,7 @@ export function filtern(werke: WerkVorschau[], f: DiscoverFilter, wen: Bekannte)
     if (f.wer === 'verbunden' && !verbunden.has(name)) return false;
     if (f.was !== 'alle' && artVon(w) !== f.was) return false;
     if (f.wozu === 'frei' && !w.remixFrei) return false;
+    if (f.clue && f.clue !== 'alle' && !(w.clues ?? []).includes(f.clue)) return false;
     return true;
   });
 }

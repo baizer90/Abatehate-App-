@@ -1,5 +1,6 @@
 // Output am Ende jedes Werkzeugs: Keep (für dich) und Share (mit anderen).
-// Beim Speichern fragt die App gleich mit, wer es sehen darf (Stufen, src/ui/stufen.ts, Andy 03.12.):
+// Beim Speichern kann man Clues vergeben (z. B. //wut, src/ui/clues.ts, Andy 05.12.).
+// Außerdem fragt die App gleich mit, wer es sehen darf (Stufen, src/ui/stufen.ts, Andy 03.12.):
 // Nur für mich (vorgewählt) · Zeigen · Zum Weitermachen frei.
 // Teilen geht immer erst durch die Prüfung. Wird von allen neueren Werkzeugen benutzt
 // (CutUp hat seinen eigenen, weil es zusätzlich an Stencla übergibt).
@@ -8,6 +9,7 @@ import type { TeilZiel, Werk } from '../daten/typen';
 import { esc, meldung, neueId, sheet } from '../ui/hilfen';
 import { stufeAnwenden, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
 import { stufeVon } from '../daten/stufen';
+import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
 
 export interface OutputDaten {
@@ -44,6 +46,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
     ${o.hinweis ? `<p class="klein">${esc(o.hinweis)}</p>` : ''}
     <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
+    ${cluesWahlHtml()}
     ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
     ${o.stufen ? stufenWahlHtml(o.werkzeug, stufeVorher) : ''}
@@ -59,6 +62,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   (s) => {
     const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
     const stufe = o.stufen ? stufenWahlVerbinden(s, o.werkzeug) : () => stufeVorher;
+    const clues = cluesWahlVerbinden(s, vorher?.clues);
     let stufeGemeldet = false; // stufeAnwenden hat schon gesagt, was passiert
     s.querySelectorAll<HTMLButtonElement>('[data-extra]').forEach((b) => b.addEventListener('click', () => o.extra?.[Number(b.dataset.extra)]?.aktion(werkId)));
     const speichern = async (): Promise<Werk> => {
@@ -75,6 +79,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
         bilder: o.bilder ?? {},
         verlauf: o.verlauf ?? [],
         geteilt: alt?.geteilt ?? [],
+        clues: clues(),
         ...(o.elternId ? { elternId: o.elternId } : {}),
       });
       werkId = w.id;

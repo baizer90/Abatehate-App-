@@ -257,6 +257,32 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 }
 .flip-saetze { margin-top: 28px; }
 
+/* Clues statt Hashtags (Andy, 05.12.2026): //wut. Chips wie überall, „//“ als Zeichen in Rot (Information). */
+.chip[hidden] { display: none; }
+.chip:disabled { opacity: 0.35; cursor: default; background: var(--weiss); color: var(--schwarz); }
+.clues-wahl { border: 0; padding: 0; margin: 14px 0 4px; min-width: 0; }
+.clues-wahl legend { font-weight: 700; padding: 0; margin-bottom: 2px; }
+.clues-wahl legend .klein { font-weight: 400; color: var(--grau); }
+.clues-wahl > .klein { margin: 0 0 8px; }
+.clues-gewaehlt { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; min-height: 40px; align-items: center; }
+.clues-gewaehlt .chip span { margin-left: 6px; }
+.clues-vorschlaege { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 4px; }
+.clues-vorschlaege .chip { min-height: 36px; padding: 4px 11px; }
+.clues-schritt { margin: 10px 0 6px; font-size: 0.8rem; font-weight: 700; color: var(--grau); }
+.clues-eigene { align-items: center; max-width: 420px; }
+.clues-zeichen, .clues-suche > span { font-weight: 700; color: var(--rot); }
+.clues-eigene input, .clues-suche input { font-size: 16px; /* iPhone zoomt sonst beim Tippen */ }
+.clues-eigene .knopf { flex: none; }
+.clues-hinweis { margin: 6px 0 0; }
+.clues-suche {
+  display: inline-flex; align-items: center; gap: 2px; flex: none; min-height: 40px; padding: 0 0 0 10px;
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss);
+}
+.clues-suche:focus-within { outline: 3px solid var(--rot); outline-offset: 2px; }
+.clues-suche input { width: 6em; border: 0; padding: 6px 8px 6px 0; background: none; outline: none; font-family: inherit; -webkit-appearance: none; appearance: none; }
+.clues-suche input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+.clues-zeile { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+
 /* Diashow in der Galerie (Andy, 05.12.2026): ein Werk groß, eckige Pfeile, am Handy/iPad wischen. */
 .diashow { position: relative; margin: 0 0 32px; }
 .diashow-band { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
