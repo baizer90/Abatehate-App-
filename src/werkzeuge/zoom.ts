@@ -214,10 +214,53 @@ export function zoomAnbinden(flaeche: HTMLElement, cv: HTMLCanvasElement, o: Zoo
   scroller.addEventListener('pointerup', los, true);
   scroller.addEventListener('pointercancel', los, true);
 
+  buendigMitLeiste(flaeche);
+
   // Größe neu, wenn sich der Platz oder die Leinwand ändert (Format in CutUp, Rahmen in Remix)
   new ResizeObserver(anpassen).observe(scroller, { box: 'border-box' });
   new MutationObserver(anpassen).observe(cv, { attributes: true, attributeFilter: ['width', 'height'] });
   anpassen();
 
   return { anpassen, stufe: () => zoom };
+}
+
+/** Die Knöpfe, an deren Außenkanten sich die Fläche ausrichtet. */
+const LEISTEN_TEILE = '.wz-leiste > :not(.wz-unterzeile):not(.wz-trenner), .wz-unterzeile > *, .wz-farbzeile > *';
+
+/**
+ * Außenkanten aller Knöpfe (waagerecht): von der linkesten bis zur rechtesten Kante.
+ * Leere oder versteckte Knöpfe zählen nicht. Ohne Knöpfe: null.
+ */
+export function aussenkanten(kaesten: { left: number; right: number; width: number }[]): { links: number; rechts: number } | null {
+  const sichtbar = kaesten.filter((k) => k.width > 0);
+  if (!sichtbar.length) return null;
+  return { links: Math.min(...sichtbar.map((k) => k.left)), rechts: Math.max(...sichtbar.map((k) => k.right)) };
+}
+
+/**
+ * Fläche und Rahmen so breit wie die Werkzeugleiste darunter (Andy, 06.12.: einheitliches Design,
+ * am Computer wie am Handy). Die Leiste steht mittig, also steht auch die Fläche mittig.
+ * Maßgeblich ist die Leiste im Grundzustand; neu gemessen wird nur, wenn sich die Fensterbreite ändert.
+ */
+function buendigMitLeiste(flaeche: HTMLElement): void {
+  const werkzeug = flaeche.closest<HTMLElement>('.werkzeug');
+  if (!werkzeug) return;
+  let breiteste = 0;
+  let fuerBreite = -1;
+  const anpassen = () => {
+    const platz = werkzeug.clientWidth;
+    if (platz !== fuerBreite) { breiteste = 0; fuerBreite = platz; }
+    const k = aussenkanten([...werkzeug.querySelectorAll<HTMLElement>(LEISTEN_TEILE)].map((e) => e.getBoundingClientRect()));
+    // Gemessen wird die erste Leiste (Grundzustand). Wechselt sie später (CutUp mit gewähltem Teil
+    // hat mehr Knöpfe, beim Radieren weniger), bleibt die Fläche gleich breit und springt nicht.
+    if (k && !breiteste) breiteste = Math.round(k.rechts - k.links);
+    const b = Math.min(breiteste, platz);
+    flaeche.style.width = b > 0 ? `${b}px` : '';
+    flaeche.style.alignSelf = b > 0 ? 'center' : '';
+    flaeche.style.marginLeft = b > 0 ? '0' : '';
+    flaeche.style.marginRight = b > 0 ? '0' : '';
+  };
+  new ResizeObserver(anpassen).observe(werkzeug);
+  new MutationObserver(anpassen).observe(werkzeug, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  anpassen();
 }

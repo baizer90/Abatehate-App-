@@ -23,6 +23,8 @@ const PINSEL: { wert: Pinsel | 'formen'; text: string; symbol: string }[] = [
   { wert: 'stift', text: 'Stift', symbol: LEISTE_SYMBOL.stift },
   { wert: 'formen', text: 'Formen', symbol: LEISTE_SYMBOL.formen },
   { wert: 'spray', text: 'Sprühen', symbol: LEISTE_SYMBOL.spray },
+  // Radierer (Andy, 06.12.): nimmt weg, was schon da ist; Dicke über den Regler
+  { wert: 'radierer', text: 'Radierer', symbol: LEISTE_SYMBOL.radierer },
 ];
 const FORMEN: { wert: FormArt; text: string }[] = [
   { wert: 'linie', text: 'Linie' }, { wert: 'kreis', text: 'Kreis' }, { wert: 'rechteck', text: 'Rechteck' },
@@ -113,6 +115,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       const saat = Math.floor(Math.random() * 1e9);
       anfang = p;
       if (pinsel === 'spray') return { ...basis, art: 'spray', saat };
+      if (pinsel === 'radierer') return { ...basis, art: 'radierer' };
       if (pinsel !== 'stift') return { ...basis, form: pinsel, saat };
       return basis;
     },

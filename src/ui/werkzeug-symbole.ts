@@ -74,6 +74,8 @@ export const LEISTE_SYMBOL = {
   // Kreis als Achteck: die Symbole haben keine Rundungen
   kreis: s('<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/>'),
   rechteck: s('<path d="M3 6h18v12H3z"/>'),
+  // Radierer (Andy, 06.12.): schräger eckiger Klotz, vorne gefüllt, darunter die Spur
+  radierer: s('<path d="M3 21h18"/><path d="M9 19l-5-5L14 4l6 6z"/>' + voll('M9 19l-5-5 4.5-4.5 5 5z')),
   spray: s('<path d="M7 9h8v12H7zM9 5h4v4H9zM11 3h0"/>' + voll('M17 3h2v2h-2zM20 6h2v2h-2zM17 7h2v2h-2zM20 2h2v2h-2z')),
   spiegel: s('<path d="M12 2v20" stroke-dasharray="3 2"/>' + voll('M10 6L3 12l7 6zM14 6l7 6-7 6z')),
   vier: s('<path d="M12 2v20M2 12h20"/>' + voll('M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z')),

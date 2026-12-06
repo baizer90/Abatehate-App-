@@ -58,6 +58,48 @@ export function zeichneTeil(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bild
     ctx.clip();
   }
 
+  if (t.radiert?.length && typeof document !== 'undefined') radiertZeichnen(ctx, t, bilder);
+  else inhaltZeichnen(ctx, t, bilder);
+  ctx.restore();
+}
+
+/**
+ * Teil mit Radierer-Spuren (Andy, 06.12.): erst auf ein eigenes Blatt zeichnen, dort die Spuren
+ * wegnehmen, dann das Blatt an seinen Platz legen. So bleiben Papier und andere Teile darunter sichtbar.
+ */
+function radiertZeichnen(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bilder): void {
+  const rand = Math.max(t.w, t.h) * 0.1; // Platz, falls eine Form etwas über ihren Kasten ragt
+  const k = Math.min(3, Math.max(1, t.skala)); // schärfer, wenn das Teil groß gezogen ist
+  const b = t.w + 2 * rand;
+  const h = t.h + 2 * rand;
+  const blatt = document.createElement('canvas');
+  blatt.width = Math.max(1, Math.ceil(b * k));
+  blatt.height = Math.max(1, Math.ceil(h * k));
+  const o = blatt.getContext('2d')!;
+  o.scale(k, k);
+  o.translate(b / 2, h / 2);
+  inhaltZeichnen(o, t, bilder);
+  o.globalCompositeOperation = 'destination-out';
+  o.strokeStyle = '#000';
+  o.fillStyle = '#000';
+  o.lineCap = 'round';
+  o.lineJoin = 'round';
+  for (const s of t.radiert ?? []) {
+    o.lineWidth = s.dicke;
+    o.beginPath();
+    if (s.punkte.length === 1) {
+      o.arc(s.punkte[0].x, s.punkte[0].y, s.dicke / 2, 0, Math.PI * 2);
+      o.fill();
+    } else {
+      s.punkte.forEach((p, i) => (i ? o.lineTo(p.x, p.y) : o.moveTo(p.x, p.y)));
+      o.stroke();
+    }
+  }
+  ctx.drawImage(blatt, -b / 2, -h / 2, b, h);
+}
+
+/** Der Inhalt eines Teils (Bild, Text oder Form), um den Mittelpunkt 0,0. */
+function inhaltZeichnen(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bilder): void {
   const x = -t.w / 2;
   const y = -t.h / 2;
   if (t.art === 'bild') {
@@ -78,7 +120,6 @@ export function zeichneTeil(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bild
   } else {
     zeichneForm(ctx, t);
   }
-  ctx.restore();
 }
 
 function pfad(ctx: CanvasRenderingContext2D, punkte: { x: number; y: number }[]): void {

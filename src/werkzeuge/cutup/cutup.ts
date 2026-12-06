@@ -21,13 +21,15 @@ import { stufeVon } from '../../daten/stufen';
 import { ausTeil, griffPunkt, inTeil, teilAn, trifft, vereinfache, zuschnitt } from './geometrie';
 import {
   FARBEN, FORMATE, SCHRIFTEN, neueCollage,
-  type Collage, type FormArt, type Format, type Punkt, type Teil,
+  type Collage, type FormArt, type Format, type Punkt, type RadierSpur, type Teil,
 } from './modell';
 import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from './zeichnen';
 import { Verlauf, ausduennen } from './verlauf';
 import { meinePaletten, palettenFelderHtml } from '../../ui/meine-paletten';
 import { rundenKnopfHtml, rundenZiel, rundenZielAbgeben } from '../collab/rundenziel';
 import { ZOOM_GESTE, zoomAnbinden } from '../zoom';
+import { dickeAnbinden, dickenHtml } from '../gemeinsam';
+import { radierSpurFuer, radierTrifft } from './radierer';
 
 /** Eckiges Kamera-Zeichen (wie die anderen Symbole) */
 const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
@@ -60,7 +62,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   const bilderGeladen: Bilder = new Map();
   let meta: Meta = { titel: 'Meine Collage', werkzeug: 'cutup' };
   let auswahl: string | null = null;
-  let modus: 'normal' | 'schneiden' = 'normal';
+  let modus: 'normal' | 'schneiden' | 'radieren' = 'normal';
+  // Radierer (Andy, 06.12.): Dicke vom Regler (Collage ist ca. doppelt so groß wie Skizzle, daher ×2)
+  let radierDicke = 24;
+  let radierStrich: RadierSpur | null = null; // gerade gezogene Spur in Collage-Koordinaten
   const verlauf = new Verlauf();
   let altesProtokoll: string[] = [];
 
@@ -150,7 +155,9 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     geplant = true;
     requestAnimationFrame(() => {
       geplant = false;
-      zeichneCollage(ctx, collage, bilderGeladen);
+      // Beim Radieren: die gerade gezogene Spur schon mitzeichnen
+      const r = radierStrich;
+      zeichneCollage(ctx, r ? { ...collage, teile: collage.teile.map((x) => ({ ...x, radiert: [...(x.radiert ?? []), radierSpurFuer(x, r)] })) } : collage, bilderGeladen);
       const t = gewaehlt();
       const f = massstab();
       if (t && modus === 'normal') auswahlRahmen(t, f);
@@ -207,9 +214,14 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <button class="wz-knopf wz-verlauf" data-aktion="vor" aria-label="Wiederholen"><span aria-hidden="true">${LEISTE_SYMBOL.vor}</span>Vor</button>`;
     if (modus === 'schneiden') {
       leiste.innerHTML = k('schnitt-ende', LEISTE_SYMBOL.fertig, 'Fertig geschnitten');
+    } else if (modus === 'radieren') {
+      // Radierer: Dicke wie in Skizzle, dann zurück zur normalen Leiste
+      leiste.innerHTML = dickenHtml(radierDicke) + k('radier-ende', LEISTE_SYMBOL.fertig, 'Fertig radiert');
+      dickeAnbinden(leiste, (d) => (radierDicke = d));
     } else if (!t) {
       leiste.innerHTML = [
         k('foto', LEISTE_SYMBOL.foto, 'Foto'), k('text', LEISTE_SYMBOL.text, 'Text'), k('form', LEISTE_SYMBOL.form, 'Form'),
+        k('radieren', LEISTE_SYMBOL.radierer, 'Radierer'),
         // Färbt nur das Papier der Collage, nicht die App. Das Kästchen zeigt die aktuelle Papierfarbe (Andy, 04.12.).
         `<button class="wz-knopf" data-aktion="hintergrund"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papier&shy;farbe</button>`,
       ].join('');
@@ -219,6 +231,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         t.art === 'bild' ? k('zuschnitt', LEISTE_SYMBOL.zuschnitt, 'Zuschnitt') : '',
         t.art === 'text' ? k('text-aendern', LEISTE_SYMBOL.text, 'Ändern') : '',
         t.art !== 'bild' ? k('farbe', LEISTE_SYMBOL.farbe, 'Farbe') : '',
+        k('radieren', LEISTE_SYMBOL.radierer, 'Radierer'),
         k('vorne', LEISTE_SYMBOL.vorne, 'Nach vorn'), k('hinten', LEISTE_SYMBOL.hinten, 'Nach hinten'),
         k('deckkraft', LEISTE_SYMBOL.deckkraft, 'Deckkraft'), k('doppeln', LEISTE_SYMBOL.doppeln, 'Doppeln'), k('loeschen', LOESCHEN_SYMBOL, 'Löschen'),
       ].join('');
@@ -264,6 +277,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     | { art: 'griff'; winkel0: number; abstand0: number; drehung0: number; skala0: number }
     | { art: 'zwei'; winkel0: number; abstand0: number; drehung0: number; skala0: number }
     | { art: 'schneiden' }
+    | { art: 'radieren' }
     | null = null;
 
   function punkt(e: PointerEvent): Punkt {
@@ -280,6 +294,12 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     if (modus === 'schneiden') {
       geste = { art: 'schneiden' };
       schnittLinie = [q];
+      return;
+    }
+    if (modus === 'radieren') {
+      geste = { art: 'radieren' };
+      radierStrich = { dicke: radierDicke * 2, punkte: [q] };
+      neuZeichnen();
       return;
     }
     if (finger.size === 2 && t) {
@@ -310,6 +330,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     if (!geste) return;
     if (geste.art === 'schneiden') {
       schnittLinie.push(q);
+    } else if (geste.art === 'radieren') {
+      radierStrich?.punkte.push(q);
     } else if (!t) {
       return;
     } else if (geste.art === 'ziehen') {
@@ -332,6 +354,15 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     if (!geste) return;
     if (geste.art === 'schneiden') {
       schnittAnwenden();
+    } else if (geste.art === 'radieren') {
+      // Die Spur bekommen nur die Teile, die sie wirklich berührt
+      const r = radierStrich;
+      radierStrich = null;
+      let etwas = false;
+      for (const x of collage.teile) {
+        if (r && radierTrifft(x, r)) { x.radiert = [...(x.radiert ?? []), radierSpurFuer(x, r)]; etwas = true; }
+      }
+      if (etwas) geaendert(); else neuZeichnen();
     } else if (geste.art !== 'ziehen' || geste.bewegt) {
       geaendert();
     }
@@ -343,10 +374,11 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   canvas.addEventListener(ZOOM_GESTE, () => {
     geste = null;
     schnittLinie = [];
+    radierStrich = null;
     neuZeichnen();
   });
   // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.). Mit gewähltem Teil drehen/skalieren zwei Finger das Teil.
-  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, canvas, { gesteErlaubt: () => modus === 'schneiden' || !gewaehlt() });
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, canvas, { gesteErlaubt: () => modus !== 'normal' || !gewaehlt() });
 
   // Am Computer: Mausrad = Größe, Entf = Löschen, Strg+Z = Rückgängig
   canvas.addEventListener('wheel', (e) => {
@@ -402,10 +434,20 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       case 'farbe': if (t) farbeWaehlen('Farbe', (f) => { t.farbe = f; geaendert(); }); break;
       case 'schneiden':
         modus = 'schneiden';
+        hinweis.textContent = 'Zieh mit dem Finger eine Linie um den Teil, den du behalten willst.';
         hinweis.hidden = false;
         leisteZeigen();
         neuZeichnen();
         break;
+      case 'radieren':
+        modus = 'radieren';
+        auswahl = null;
+        hinweis.textContent = 'Wisch über Fotos, Texte oder Formen, um etwas wegzunehmen. Das Papier bleibt.';
+        hinweis.hidden = false;
+        leisteZeigen();
+        neuZeichnen();
+        break;
+      case 'radier-ende':
       case 'schnitt-ende':
         modus = 'normal';
         hinweis.hidden = true;
