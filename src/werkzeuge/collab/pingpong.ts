@@ -5,7 +5,7 @@
 import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { antwortStrich, type Strich } from './striche';
-import { farbWahlAnbinden, farbZeileHtml } from '../gemeinsam';
+import { dickenHtml, farbWahlAnbinden, farbZeileHtml, dickeAnbinden } from '../gemeinsam';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 
@@ -36,7 +36,7 @@ export async function pingpongSeite(el: HTMLElement): Promise<() => void> {
         <!-- Zurück und Vor ganz vorne, eckige Pfeile (Andy, 05.12.) -->
         <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
         <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>${LEISTE_SYMBOL.vor}</span>Vor</button>
-        ${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d}" aria-pressed="${d === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d / 2)}px;background:currentColor"></span>${d < 8 ? 'Fein' : d < 15 ? 'Mittel' : 'Dick'}</button>`).join('')}
+        ${dickenHtml(dicke)}
         <button class="knopf" data-abgeben>Zug abgeben</button>
       </div>
       <!-- Erst die Werkzeuge, darunter die Farben (Andy, 05.12.) -->
@@ -99,10 +99,8 @@ export async function pingpongSeite(el: HTMLElement): Promise<() => void> {
   farbWahlAnbinden(el, (f) => (farbe = f));
   // Meine Paletten aus Colorado (Andy, 05.12.)
   palettenLeisteAnbinden(el, paletten, () => farbe, () => striche.length > 0 || !!entwurf);
-  el.querySelectorAll<HTMLButtonElement>('[data-dicke]').forEach((b) => b.addEventListener('click', () => {
-    dicke = Number(b.dataset.dicke);
-    el.querySelectorAll('[data-dicke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  }));
+  // Strichdicke frei mit dem Regler (Andy, 06.12.); das Gegenüber wählt weiter aus drei Stufen
+  dickeAnbinden(el, (d) => (dicke = d));
   el.querySelector('[data-weg]')!.addEventListener('click', () => { weg = entwurf; entwurf = null; zeichnen(); statusZeigen(); });
   el.querySelector('[data-wieder]')!.addEventListener('click', () => { if (weg && !entwurf) { entwurf = weg; weg = null; } zeichnen(); statusZeigen(); });
 

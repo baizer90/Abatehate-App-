@@ -1,5 +1,6 @@
 // Gemeinsame Bausteine für die neuen Werkzeuge (Remix, Sticker, Rastara, Backstage).
 import type { Punkt, Strich } from './collab/striche';
+import { sprayKoerner, stempelDrehung, stempelGroesse } from './sticker/formen';
 import { palettenLeisteHtml } from '../ui/meine-paletten';
 import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
 
@@ -39,9 +40,14 @@ export function herunterladen(url: string, name: string): void {
   a.remove();
 }
 
-/** Einen Strich zeichnen (runde Enden, wie Ping-Pong). */
+/**
+ * Einen Strich zeichnen (runde Enden, wie Ping-Pong).
+ * Skizzle kennt außerdem Sprühdose und Stempel (Strich.art, Andy 06.12.).
+ */
 export function strichMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
   if (s.punkte.length < 1) return;
+  if (s.art === 'spray') { sprayMalen(ctx, s); return; }
+  if (s.art === 'stempel') { stempelMalen(ctx, s); return; }
   ctx.save();
   ctx.strokeStyle = s.farbe;
   ctx.fillStyle = s.farbe;
@@ -59,12 +65,61 @@ export function strichMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
   ctx.restore();
 }
 
+/** Sprühdose: viele kleine eckige Farbkörner (eckig wie das Logo). */
+function sprayMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
+  ctx.save();
+  ctx.fillStyle = s.farbe;
+  for (const k of sprayKoerner(s.punkte, s.dicke, s.saat ?? 1)) ctx.fillRect(k.x - k.g / 2, k.y - k.g / 2, k.g, k.g);
+  ctx.restore();
+}
+
+/** Stempel: an jedem Punkt ein Abdruck der Form, leicht gedreht wie von Hand gestempelt. */
+function stempelMalen(ctx: CanvasRenderingContext2D, s: Strich, randBreite = 0): void {
+  const f = s.stempel;
+  if (!f) return;
+  const g = stempelGroesse(s.dicke);
+  ctx.save();
+  ctx.fillStyle = s.farbe;
+  ctx.strokeStyle = s.farbe;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  s.punkte.forEach((p, i) => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(stempelDrehung(s.saat ?? 1, i));
+    ctx.beginPath();
+    for (const linie of f.linien) {
+      linie.forEach((q, k) => (k ? ctx.lineTo(q.x * g, q.y * g) : ctx.moveTo(q.x * g, q.y * g)));
+      if (f.voll) ctx.closePath();
+    }
+    if (f.voll && !randBreite) ctx.fill('evenodd');
+    else {
+      if (f.voll) ctx.fill();
+      ctx.lineWidth = (f.voll ? 0 : Math.max(1, (f.breite ?? 0.1) * g)) + randBreite;
+      if (ctx.lineWidth > 0) ctx.stroke();
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+/** Der weiße Aufkleber-Rand unter einem Strich (Skizzle, Schalter „Rand“). */
+function randMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
+  const weiss = { ...s, farbe: '#ffffff' };
+  if (s.art === 'stempel') { stempelMalen(ctx, weiss, 18); return; }
+  // Sprühdose: kein Rand, die Wolke bleibt luftig (ein weißer Hof um jedes Korn sah fleckig aus)
+  if (s.art === 'spray') return;
+  strichMalen(ctx, { ...weiss, dicke: s.dicke + 18 });
+}
+
 /**
  * Zeichnen mit Finger oder Maus auf einer Leinwand.
  * "umrechnen" macht aus Bildschirm-Koordinaten Leinwand-Koordinaten.
  */
 export function stiftAnbinden(cv: HTMLCanvasElement, o: {
   neu: (p: Punkt) => Strich | null;
+  /** Wie ein neuer Punkt dazukommt. Ohne Angabe: hinten anhängen. Skizzle-Formen rechnen hier neu. */
+  bewegen?: (s: Strich, p: Punkt) => void;
   zeigen: (s: Strich) => void;
   fertig: (s: Strich) => void;
   umrechnen?: (p: Punkt) => Punkt;
@@ -83,7 +138,8 @@ export function stiftAnbinden(cv: HTMLCanvasElement, o: {
   });
   cv.addEventListener('pointermove', (e) => {
     if (!s) return;
-    s.punkte.push(punkt(e));
+    if (o.bewegen) o.bewegen(s, punkt(e));
+    else s.punkte.push(punkt(e));
     o.zeigen(s);
   });
   const ende = () => {
@@ -98,7 +154,6 @@ export function stiftAnbinden(cv: HTMLCanvasElement, o: {
 
 /** Farben zum Malen: die Farben der Marke plus Grau. */
 export const MALFARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
-export const DICKEN = [{ wert: 4, name: 'Fein' }, { wert: 12, name: 'Mittel' }, { wert: 28, name: 'Dick' }];
 
 /**
  * Eigene Zeile nur für die Farben (Andy, 05.12.: eine Leiste mit allem war unübersichtlich):
@@ -112,9 +167,25 @@ export function farbZeileHtml(farbe: string, paletten: string[][], farben = MALF
     </div>`;
 }
 
-/** Knöpfe für die Stiftdicke (Fein, Mittel, Dick) in der Werkzeugleiste. */
+/** Kleinste und größte Strichdicke für den Regler. */
+export const DICKE_MIN = 2;
+export const DICKE_MAX = 60;
+
+/**
+ * Regler für die Strichdicke (Andy, 06.12.: statt drei fester Stufen frei einstellbar).
+ * Links zeigt ein Balken, wie dick der Strich wird. Gilt für den nächsten Strich, Linie, Form, Stempel und Sprühdose.
+ */
 export function dickenHtml(dicke: number): string {
-  return `${DICKEN.map((d) => `<button class="wz-knopf" data-dicke="${d.wert}" aria-pressed="${d.wert === dicke}"><span style="display:block;width:28px;height:${Math.max(2, d.wert / 2)}px;background:currentColor"></span>${d.name}</button>`).join('')}`;
+  return `<label class="wz-dicke">
+      <span class="wz-dicke-probe" aria-hidden="true"><span data-dicke-probe style="height:${dickeProbe(dicke)}px"></span></span>
+      <span class="wz-dicke-text">Dicke <b data-dicke-zahl>${dicke}</b></span>
+      <input type="range" min="${DICKE_MIN}" max="${DICKE_MAX}" step="1" value="${dicke}" data-dicke-regler aria-label="Strichdicke">
+    </label>`;
+}
+
+/** Höhe des Balkens in der Vorschau: wie der Strich, aber höchstens so hoch wie das Feld. */
+export function dickeProbe(dicke: number): number {
+  return Math.max(2, Math.min(28, Math.round(dicke / 2)));
 }
 
 /**
@@ -134,9 +205,18 @@ export function farbWahlAnbinden(el: HTMLElement, farbe: (f: string) => void): v
 
 export function stiftLeisteAktivieren(el: HTMLElement, farbe: (f: string) => void, dicke: (d: number) => void): void {
   farbWahlAnbinden(el, farbe);
-  el.querySelectorAll<HTMLButtonElement>('[data-dicke]').forEach((b) => b.addEventListener('click', () => {
-    el.querySelectorAll('[data-dicke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    dicke(Number(b.dataset.dicke));
+  dickeAnbinden(el, dicke);
+}
+
+/** Den Dicken-Regler bedienen: Balken und Zahl gehen mit. */
+export function dickeAnbinden(el: HTMLElement, dicke: (d: number) => void): void {
+  el.querySelectorAll<HTMLInputElement>('[data-dicke-regler]').forEach((r) => r.addEventListener('input', () => {
+    const d = Number(r.value);
+    const label = r.closest('.wz-dicke');
+    label?.querySelector<HTMLElement>('[data-dicke-probe]')?.style.setProperty('height', `${dickeProbe(d)}px`);
+    const zahl = label?.querySelector('[data-dicke-zahl]');
+    if (zahl) zahl.textContent = String(d);
+    dicke(d);
   }));
 }
 
@@ -169,7 +249,7 @@ export function szeneMalen(ctx: CanvasRenderingContext2D, sz: StrichSzene, bis =
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.35)';
     ctx.shadowBlur = 6;
-    for (const s of alle) strichMalen(ctx, { ...s, farbe: '#ffffff', dicke: s.dicke + 18 });
+    for (const s of alle) randMalen(ctx, s);
     ctx.restore();
   }
   for (const s of alle) strichMalen(ctx, s);
