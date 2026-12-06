@@ -1487,9 +1487,6 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 @media (max-width: 799px) {
   .bb-flaeche.liste-offen .bb-blatt { display: none; }
 }
-.bb-liste-knopf { flex: none; min-height: 40px; padding: 6px 14px; }
-.bb-liste-knopf span { font-size: 1.15rem; line-height: 1; }
-.bb-flaeche.liste-offen .bb-liste-knopf { background: var(--rot); color: var(--weiss); }
 .notizen-kopf { margin-bottom: 12px; }
 .notizen-kopf .knopf { width: 100%; }
 .notiz-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linie); }
@@ -1516,23 +1513,15 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 @media (max-width: 599px) { .notiz { padding: 16px 16px 20px; min-height: 58vh; } }
 .notiz .notiz-fluss { flex: 1; }
-.notiz-leiste { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; position: relative; }
+.notiz-leiste.wz-leiste { justify-content: flex-start; padding: 0; border: 0; margin: 0 0 12px; }
+.notiz-leiste .bb-liste-knopf { margin-right: 10px; }
+@media (max-width: 599px) {
+  .notiz-leiste.wz-leiste { flex-wrap: nowrap; gap: 4px; }
+  .notiz-leiste .wz-knopf { flex: 1 1 0; width: auto; min-width: 0; min-height: 56px; font-size: 0.7rem; }
+  .notiz-leiste .bb-liste-knopf { margin-right: 4px; }
+}
+.bb-flaeche.liste-offen .notiz-leiste .bb-liste-knopf { background: var(--schwarz); color: var(--weiss); }
 .notiz-meta { margin: 0 0 6px; font-size: 0.8rem; color: var(--grau); }
-.notiz-plus { position: relative; flex: none; }
-.notiz-plus-knopf { border: var(--rahmen) solid var(--schwarz); color: var(--rot); font-size: 1.6rem; font-weight: 700; }
-.notiz-plus-knopf[aria-expanded="true"] { background: var(--rot); color: var(--weiss); }
-.notiz-plus-menue {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
-  padding: 8px; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); width: max-content;
-}
-.notiz-plus-menue[hidden] { display: none; }
-.notiz-einfuegen {
-  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
-  background: var(--weiss); color: var(--schwarz); font: inherit; font-weight: 600; cursor: pointer;
-}
-.notiz-einfuegen .wz-symbol { width: 22px; height: 22px; color: var(--rot); }
-.notiz-einfuegen:hover { background: var(--rot); color: var(--weiss); }
-.notiz-einfuegen:hover .wz-symbol { color: var(--weiss); }
 /* Titel und Text: ohne Rahmen, wie Schreiben auf Papier */
 .notiz textarea { display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; border: 0; padding: 4px 0; background: none; color: var(--schwarz); font: inherit; }
 .notiz textarea:focus { outline: none; caret-color: var(--rot); }
@@ -1551,7 +1540,6 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .notiz-anhang img { display: block; max-width: min(100%, 560px); max-height: 60vh; height: auto; }
 .notiz-anhang audio { width: min(100%, 420px); }
 .notiz-anhang .zettel-farbstreifen { max-width: 420px; }
-.notiz-plus-hinweis { grid-column: 1 / -1; margin: 0 0 2px; }
 .notiz-anhang figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.9rem; }
 .notiz-anhang-knoepfe { display: inline-flex; gap: 10px; align-items: center; margin-left: auto; }
 .notiz-anhang-knoepfe .knopf-text { font-size: 1rem; color: var(--schwarz); }
@@ -1560,13 +1548,14 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .notiz-entstanden-reihe { display: flex; gap: 14px; overflow-x: auto; padding: 4px 10px 10px 2px; }
 .notiz-entstanden-reihe .werk-kachel { width: 120px; flex: none; }
 /* Unten drei Knöpfe */
-/* Unten am Blatt angesetzt: drei Knöpfe, die Ränder laufen ins Blatt über */
-.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: -2px 0 6px; }
-.notiz-fuss .knopf + .knopf { margin-left: -2px; }
+/* Unten, mit Abstand zum Blatt: drei getrennte Kacheln (Andy 06.12.) */
+.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0 6px; }
+.notiz-fuss .knopf { min-height: 84px; }
 .notiz-fuss .knopf { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 0.95rem; line-height: 1.2; }
 .notiz-fuss .wz-symbol { width: 22px; height: 22px; flex: none; }
 @media (max-width: 599px) {
-  .notiz-fuss .knopf { font-size: 0.82rem; padding: 8px 4px; }
+  .notiz-fuss { gap: 10px; }
+  .notiz-fuss .knopf { font-size: 0.82rem; padding: 8px 4px; min-height: 72px; }
 }
 .zettel-farbstreifen { display: flex; border: 1px solid var(--schwarz); height: 46px; }
 .zettel-farbstreifen span { flex: 1; }
