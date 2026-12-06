@@ -98,7 +98,9 @@ export function soundmixerSeite(el: HTMLElement): () => void {
   let stimme: StimmWerkzeug | null = null;
   let vorhoeren: AudioBufferSourceNode | null = null;
   let stimmZaehler = 0;
-  let stillMerken = false; // beim Schnellstart nur einen Schritt merken
+  let stillMerken = false;
+  let zoom = 1; // Zeitleiste 1× bis 8× breiter
+  let sichtAb = 0; // Anfang des sichtbaren Ausschnitts (Anteil am Stück) // beim Schnellstart nur einen Schritt merken
   const ablage = new Map<string, Float32Array>(); // Tonspuren für Zurück/Vor
   const schluessel = new Map<Float32Array, string>();
 
@@ -137,12 +139,20 @@ export function soundmixerSeite(el: HTMLElement): () => void {
           </label>
         </div>
         <div class="zeitleiste" data-zeitleiste>
-          <div class="zl-lineal" data-lineal aria-label="Zeitleiste. Tippen setzt die Startstelle."></div>
+          <div class="zl-lineal" aria-label="Zeitleiste. Tippen setzt die Startstelle."><div class="zl-innen" data-lineal></div></div>
           <div data-spuren></div>
           <div class="zl-kopf" data-kopf></div>
         </div>
+        <div class="zl-ansicht">
+          <span class="zl-ansicht-name">Zeitleiste</span>
+          <button class="zl-mini" data-zoom="-1" aria-label="Zeitleiste kleiner">−</button>
+          <span class="zl-zoom-wert" data-zoom-wert>100 %</span>
+          <button class="zl-mini" data-zoom="1" aria-label="Zeitleiste größer (genauer arbeiten)">+</button>
+          <label class="zl-schieben" data-schieben-feld hidden><span class="nur-vorlesen">Ausschnitt verschieben</span>
+            <input type="range" min="0" max="1" step="0.001" value="0" data-schieben></label>
+        </div>
         <p class="klein" data-leer>Noch keine Spuren. Wähle oben einen Schnellstart oder füge etwas hinzu.</p>
-        <p class="klein">Blöcke mit dem Finger verschieben. Tippe auf einen Block, um ihn einzustellen. Am gewählten Block (rot) ziehst du rechts am Griff, wie lange er läuft: länger als der Klang = er wiederholt sich, kürzer = er wird gekürzt. Der linke Griff schneidet vorne ab. Tippe ins Lineal, um ab dort abzuspielen.</p>
+        <p class="klein">Blöcke mit dem Finger verschieben. Tippe auf einen Block, um ihn einzustellen. Am gewählten Block (rot) ziehst du rechts am Griff, wie lange er läuft: länger als der Klang = er wiederholt sich, kürzer = er wird abgeschnitten. Der linke Griff schneidet vorne ab. Das Tempo bleibt dabei immer gleich. Die kleinen Dreiecke oben blenden ein und aus. „✂ Hier teilen“ macht aus einem Block zwei. Mit + wird die Zeitleiste breiter, damit du genauer arbeiten kannst. Tippe ins Lineal, um ab dort abzuspielen.</p>
         <div class="spur-einstellung" data-einstellung hidden></div>
       </section>
 
@@ -198,7 +208,7 @@ export function soundmixerSeite(el: HTMLElement): () => void {
   function zeichnen() {
     $('[data-leer]').hidden = spuren.length > 0;
     // Lineal mit Sekunden-Marken
-    const schritt = mix.laenge > 30 ? 10 : 5;
+    const schritt = zoom >= 4 ? 1 : zoom >= 2 ? 2 : mix.laenge > 30 ? 10 : 5;
     let marken = '';
     for (let t = 0; t <= mix.laenge; t += schritt) marken += `<span style="left:${(t / mix.laenge) * 100}%">${t}</span>`;
     $('[data-lineal]').innerHTML = marken;
@@ -215,14 +225,12 @@ export function soundmixerSeite(el: HTMLElement): () => void {
             <button class="zl-mini" data-stumm="${s.id}" aria-pressed="${s.stumm}" title="Stumm schalten">M</button>
             <button class="zl-mini" data-solo="${s.id}" aria-pressed="${s.solo}" title="Nur diese Spur hören">S</button>
           </div>
-          <div class="zl-bahn">
-            <div class="zl-block art-${s.art}" data-block="${s.id}" style="left:${links}%;width:${Math.max(1, breite)}%"
+          <div class="zl-bahn"><div class="zl-innen">
+            <div class="zl-block art-${s.art}" data-block="${s.id}" style="left:${links}%;width:${breite}%"
               role="slider" tabindex="0" aria-label="${esc(s.name)} verschieben" aria-valuemin="0" aria-valuemax="${mix.laenge}" aria-valuenow="${s.start.toFixed(1)}">
-              ${durchgaenge(s)}
-              ${gew ? `<span class="zl-griff links" data-griff="links" title="Vorne abschneiden"></span>
-                <span class="zl-griff rechts" data-griff="rechts" title="Länger oder kürzer laufen lassen"></span>` : ''}
+              ${blockInhalt(s, gew)}
             </div>
-          </div>
+          </div></div>
         </div>`;
     }).join('');
 
@@ -273,6 +281,20 @@ export function soundmixerSeite(el: HTMLElement): () => void {
     return html;
   }
 
+  /** Inhalt eines Blocks: Welle(n), Ein-/Ausblende als helle Dreiecke, beim gewählten Block die Griffe. */
+  function blockInhalt(s: Spur, gew: boolean): string {
+    const gespielt = Math.max(0.01, spurEnde(s, mix.laenge) - s.start);
+    const ein = Math.min(100, (s.ein / gespielt) * 100);
+    const aus = Math.min(100, (s.aus / gespielt) * 100);
+    return `${durchgaenge(s)}
+      <div class="zl-ein" style="width:${ein}%"></div>
+      <div class="zl-aus" style="width:${aus}%"></div>
+      ${gew ? `<span class="zl-griff links" data-griff="links" title="Vorne abschneiden"></span>
+        <span class="zl-griff rechts" data-griff="rechts" title="Länger (wiederholt sich) oder kürzer laufen lassen"></span>
+        <span class="zl-blende ein" data-griff="ein" style="left:${ein}%" title="Einblenden"></span>
+        <span class="zl-blende aus" data-griff="aus" style="right:${aus}%" title="Ausblenden"></span>` : ''}`;
+  }
+
   function waehlen(id: string) {
     gewaehlt = gewaehlt === id ? null : id;
     zeichnen();
@@ -283,7 +305,9 @@ export function soundmixerSeite(el: HTMLElement): () => void {
     const bahn = block.parentElement!;
     block.addEventListener('pointerdown', (e) => {
       const s = spuren.find((x) => x.id === id)!;
-      const griff = (e.target as HTMLElement).closest<HTMLElement>('[data-griff]')?.dataset.griff as 'links' | 'rechts' | undefined;
+      const griff = (e.target as HTMLElement).closest<HTMLElement>('[data-griff]')?.dataset.griff as 'links' | 'rechts' | 'ein' | 'aus' | undefined;
+      const ein0 = s.ein;
+      const aus0 = s.aus;
       const x0 = e.clientX;
       const start0 = s.start;
       // Schleife „bis zum Ende“ wird beim Ziehen am Griff zu einer festen Länge
@@ -298,7 +322,13 @@ export function soundmixerSeite(el: HTMLElement): () => void {
         if (Math.abs(dx) > 4) bewegt = true;
         if (!bewegt) return;
         const dt = (dx / bahn.clientWidth) * mix.laenge;
-        if (griff === 'rechts') {
+        const gespielt = spurEnde(s, mix.laenge) - s.start;
+        const zwanzigstel = (t: number) => Math.round(t * 20) / 20;
+        if (griff === 'ein') {
+          s.ein = Math.max(0, Math.min(8, gespielt - s.aus, zwanzigstel(ein0 + dt)));
+        } else if (griff === 'aus') {
+          s.aus = Math.max(0, Math.min(8, gespielt - s.ein, zwanzigstel(aus0 - dt)));
+        } else if (griff === 'rechts') {
           s.schleife = false;
           s.spiel = Math.max(0.25, Math.min(mix.laenge - s.start, viertel(spiel0 + dt)));
         } else if (griff === 'links') {
@@ -312,12 +342,8 @@ export function soundmixerSeite(el: HTMLElement): () => void {
           s.start = Math.max(0, Math.min(mix.laenge - 0.5, viertel(start0 + dt)));
         }
         block.style.left = `${(s.start / mix.laenge) * 100}%`;
-        block.style.width = `${Math.max(1, ((spurEnde(s, mix.laenge) - s.start) / mix.laenge) * 100)}%`;
-        if (griff) {
-          // Wiederholungen neu zeichnen, Griffe behalten
-          block.querySelectorAll('.zl-durchgang').forEach((x) => x.remove());
-          block.insertAdjacentHTML('afterbegin', durchgaenge(s));
-        }
+        block.style.width = `${((spurEnde(s, mix.laenge) - s.start) / mix.laenge) * 100}%`;
+        if (griff) block.innerHTML = blockInhalt(s, true); // Wiederholungen, Blenden und Griffe neu
       };
       const los = () => {
         block.removeEventListener('pointermove', bewegen);
@@ -347,9 +373,8 @@ export function soundmixerSeite(el: HTMLElement): () => void {
     const block = el.querySelector<HTMLElement>(`[data-block="${s.id}"]`);
     if (!block) return;
     block.style.left = `${(s.start / mix.laenge) * 100}%`;
-    block.style.width = `${Math.max(1, ((spurEnde(s, mix.laenge) - s.start) / mix.laenge) * 100)}%`;
-    block.querySelectorAll('.zl-durchgang').forEach((x) => x.remove());
-    block.insertAdjacentHTML('afterbegin', durchgaenge(s));
+    block.style.width = `${((spurEnde(s, mix.laenge) - s.start) / mix.laenge) * 100}%`;
+    block.innerHTML = blockInhalt(s, s.id === gewaehlt);
   }
 
   function einstellungZeigen() {
@@ -376,6 +401,7 @@ export function soundmixerSeite(el: HTMLElement): () => void {
       <label class="haken"><input type="checkbox" data-schleife ${s.schleife ? 'checked' : ''}> Bis zum Ende des Stücks wiederholen</label>
       <div class="knopf-reihe klein">
         <button class="knopf knopf-zweit" data-solo-hoeren>▶ Nur diese Spur</button>
+        <button class="knopf knopf-zweit" data-schneiden title="Teilt den Block an der roten Startstelle in zwei">✂ Hier teilen</button>
         <button class="knopf knopf-zweit" data-kopie>Verdoppeln</button>
         <button class="knopf knopf-zweit" data-loeschen>Löschen</button>
       </div>`;
@@ -396,7 +422,7 @@ export function soundmixerSeite(el: HTMLElement): () => void {
           s[k] = v;
           zeige(k, k === 'laut' ? `${Math.round(v * 100)} %` : k === 'pan' ? panText(v) : `${v.toFixed(2)} s`);
         }
-        if (k === 'start' || k === 'spiel' || k === 'versatz') blockAuffrischen(s);
+        blockAuffrischen(s);
         geaendert();
       });
       r.addEventListener('change', merken);
@@ -412,6 +438,7 @@ export function soundmixerSeite(el: HTMLElement): () => void {
       stoppen();
       spielen(0, [{ ...s, start: 0, solo: false, stumm: false }]);
     });
+    einstellung.querySelector('[data-schneiden]')!.addEventListener('click', () => teilen(s, jetzt()));
     einstellung.querySelector('[data-kopie]')!.addEventListener('click', () => {
       spurDazu({ ...s, name: `${s.name} (Kopie)`, start: Math.min(mix.laenge - 0.5, s.start + 2), solo: false });
     });
@@ -615,8 +642,80 @@ export function soundmixerSeite(el: HTMLElement): () => void {
   // ---------- Abspielen ----------
 
   function kopfSetzen(t: number) {
-    kopf.style.left = `calc(var(--zl-name) + (100% - var(--zl-name)) * ${t / mix.laenge})`;
+    let anteil = (t / mix.laenge - sichtAb) * zoom;
+    // Beim Abspielen wandert der Ausschnitt mit, damit man die Stelle sieht
+    if (quelle && zoom > 1 && (anteil > 0.95 || anteil < 0)) {
+      sichtAb = Math.max(0, Math.min(1 - 1 / zoom, t / mix.laenge - 0.1 / zoom));
+      ansichtSetzen();
+      anteil = (t / mix.laenge - sichtAb) * zoom;
+    }
+    kopf.hidden = anteil < 0 || anteil > 1;
+    kopf.style.left = `calc(var(--zl-name) + (100% - var(--zl-name)) * ${anteil})`;
     zeitEl.textContent = `${sek(t)} / ${sek(mix.laenge)}`;
+  }
+
+  /** Aktuelle Stelle: beim Abspielen die laufende, sonst die rote Startstelle. */
+  function jetzt(): number {
+    return quelle && kontext ? Math.min(mix.laenge, gestartetAb + kontext.currentTime - gestartet) : ab;
+  }
+
+  // ---------- Zeitleiste größer/kleiner (Andy 06.12.: genauer arbeiten) ----------
+
+  function ansichtSetzen() {
+    const zl = $('[data-zeitleiste]');
+    sichtAb = Math.max(0, Math.min(1 - 1 / zoom, sichtAb));
+    zl.style.setProperty('--zl-zoom', String(zoom));
+    zl.style.setProperty('--zl-ab', String(sichtAb));
+    $('[data-zoom-wert]').textContent = `${zoom * 100} %`;
+    $('[data-schieben-feld]').hidden = zoom <= 1;
+    const r = $<HTMLInputElement>('[data-schieben]');
+    r.max = String(1 - 1 / zoom);
+    r.value = String(sichtAb);
+  }
+  el.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
+    const t = jetzt() / mix.laenge;
+    zoom = Math.max(1, Math.min(8, b.dataset.zoom === '1' ? zoom * 2 : zoom / 2));
+    sichtAb = t - 0.5 / zoom; // Stelle in die Mitte holen
+    ansichtSetzen();
+    zeichnen();
+    kopfSetzen(jetzt());
+  }));
+  $<HTMLInputElement>('[data-schieben]').addEventListener('input', (e) => {
+    sichtAb = Number((e.target as HTMLInputElement).value);
+    ansichtSetzen();
+    kopfSetzen(jetzt());
+  });
+
+  // ---------- Teilen: aus einem Block zwei machen ----------
+
+  function teilen(s: Spur, t: number) {
+    const ende = spurEnde(s, mix.laenge);
+    if (t <= s.start + 0.1 || t >= ende - 0.1) {
+      meldung('Setz die rote Startstelle zuerst mitten in den Block (Tipp ins Lineal).');
+      return;
+    }
+    if (spuren.length >= MAX_SPUREN) { meldung(`Höchstens ${MAX_SPUREN} Spuren. Lösche eine, um Platz zu machen.`); return; }
+    const v = Math.round((s.versatz ?? 0) * MIX_RATE);
+    const klang = s.daten.length - v;
+    const k = Math.round((t - s.start) * MIX_RATE) % klang; // Stelle im Klang
+    // Zweiter Teil: Klang so gedreht, dass er genau an der Schnittstelle beginnt (Wiederholungen bleiben gleich)
+    const daten = new Float32Array(klang);
+    daten.set(s.daten.subarray(v + k), 0);
+    daten.set(s.daten.subarray(v, v + k), klang - k);
+    const hinten: Spur = {
+      ...s, id: neueId('spur'), name: `${s.name.replace(/ \(Teil \d\)$/, '')} (Teil 2)`, daten, versatz: 0,
+      start: Math.round(t * 100) / 100, spiel: ende - t, ein: 0.02, solo: false,
+    };
+    s.schleife = false;
+    s.spiel = t - s.start;
+    s.aus = 0.02;
+    if (!/ \(Teil \d\)$/.test(s.name)) s.name = `${s.name} (Teil 1)`;
+    spuren.splice(spuren.indexOf(s) + 1, 0, hinten);
+    gewaehlt = hinten.id;
+    zeichnen();
+    geaendert();
+    merken();
+    meldung('Geteilt: Jetzt sind es zwei Blöcke. Du kannst sie einzeln verschieben oder löschen.');
   }
 
   function spielen(von: number, nur?: Spur[]) {
@@ -670,7 +769,7 @@ export function soundmixerSeite(el: HTMLElement): () => void {
 
   spielKnopf.addEventListener('click', () => (quelle ? stoppen() : spielen(ab)));
   $('[data-lineal]').addEventListener('click', (e) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); // breite Innenfläche, schon verschoben
     ab = Math.max(0, Math.min(mix.laenge, ((e.clientX - r.left) / r.width) * mix.laenge));
     if (quelle) { const q = quelle; quelle = null; q.stop(); spielen(ab); } else kopfSetzen(ab);
   });
