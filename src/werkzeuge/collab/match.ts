@@ -66,7 +66,7 @@ async function einladenSeite(el: HTMLElement, mit: string): Promise<() => void> 
     liste.innerHTML = tabelleHtml('Aufgabe', 'Wahl', wahl.map((a) => {
       const an = a === gewaehlt && !eigene.value.trim();
       return zeileHtml({ knopf: 'aufgabe', wert: a, gewaehlt: an }, zeichenHtml('match'), esc(a), '',
-        an ? '<span class="verbunden-dran">Gewählt</span>' : '<span class="forum-wann">Wählen</span>');
+        an ? '<strong>Gewählt</strong>' : '<span class="forum-wann">Wählen</span>');
     }));
     liste.querySelectorAll<HTMLButtonElement>('[data-aufgabe]').forEach((b) => b.addEventListener('click', () => {
       gewaehlt = b.dataset.aufgabe!;

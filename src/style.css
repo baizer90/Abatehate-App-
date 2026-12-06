@@ -1663,8 +1663,8 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100%; background: var(--weiss); cursor: pointer; }
 .forum-zeile.nur-info:hover { border-color: var(--schwarz); }
 .forum-zeile.nur-info:hover .forum-titel { color: inherit; }
-.forum-zeile[aria-checked='true'] { border-color: var(--rot); box-shadow: 4px 4px 0 var(--rot); }
-.forum-zeile[aria-checked='true'] .forum-titel { color: var(--rot); }
+/* Gewählt: nur ein einfacher roter Rand (2px), Schrift bleibt schwarz (Andy 06.12.) */
+.forum-zeile[aria-checked='true'] { border-color: var(--rot); }
 .runde-eigene { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; }
 .runde-eigene .feld { flex: 1 1 260px; margin: 0; }
 .runde-werkzeuge .forum-werkzeug { font: inherit; text-align: left; cursor: pointer; }
