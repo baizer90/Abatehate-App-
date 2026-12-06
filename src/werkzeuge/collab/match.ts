@@ -6,22 +6,24 @@
 import { daten } from '../../daten';
 import { aufgabenZurWahl, rundeLink, rundeOffen, SATZ_MAX } from '../../daten/runden';
 import type { Runde } from '../../daten/typen';
+import { abschnittHtml, bildHtml, tabelleHtml, zeichenHtml, zeileHtml } from '../../ui/forum-format';
 import { esc, meldung, sheet } from '../../ui/hilfen';
 import { leer } from '../../ui/leer';
 import { meldenFenster } from '../../ui/melden';
-import { mitWemHtml, nachsehen, schubladeHtml, zusammenFertigAnbinden, zusammenFertigHtml } from '../../ui/runde';
-import { werkzeugKopf } from '../output';
+import { kontaktBild, mitWemSeiteHtml, nachsehen, rundeKopfHtml, schubladeHtml, zusammenFertigAnbinden, zusammenFertigHtml } from '../../ui/runde';
+import { WZ_SYMBOL } from '../../ui/werkzeug-symbole';
 import { rundenZielSetzen } from './rundenziel';
 import type { Params } from '../../router';
 
-const kopf = () => werkzeugKopf('Match');
+const EINLEITUNG = 'Zwei Menschen, eine Aufgabe. Jede Person gestaltet für sich. Erst wenn beide abgegeben haben, geht die Schublade auf.';
+const seite = (titel: string, inhalt: string) => `<div class="seite runde-seite" data-runde>${rundeKopfHtml('match', titel)}${inhalt}</div>`;
+const partner = (mit: string) => kontaktBild({ pseudonym: mit, seit: '', ueber: '' });
 
 export async function matchSeite(el: HTMLElement, p: Params = {}): Promise<() => void> {
   const ich = await daten.profil();
   if (!ich) {
-    el.innerHTML = `<div class="seite schmal">${kopf()}<h1 class="seiten-titel">Match</h1>
-      <p class="einleitung">Zwei Menschen, eine Aufgabe. Jede Person gestaltet für sich, dann geht die Schublade auf und ihr seht beide Werke.</p>
-      ${leer('tandem', 'Melde dich an. Dann kannst du Menschen, mit denen du verbunden bist, zu Match einladen.', { text: 'Anmelden', ziel: '#/profil' })}</div>`;
+    el.innerHTML = seite('Match', `<p class="einleitung">${EINLEITUNG}</p>
+      ${leer('tandem', 'Melde dich an. Dann kannst du Menschen, mit denen du verbunden bist, zu Match einladen.', { text: 'Anmelden', ziel: '#/profil' })}`);
     return () => {};
   }
   if (p.runde) return rundeSeite(el, p.runde);
@@ -29,23 +31,14 @@ export async function matchSeite(el: HTMLElement, p: Params = {}): Promise<() =>
   return mitWemSeite(el);
 }
 
-/** Start: Mit wem? Darunter laufende Matches. */
+/** Start: 1 Läuft gerade · 2 Mit wem? (wie die Forum-Übersicht). */
 async function mitWemSeite(el: HTMLElement): Promise<() => void> {
   const [kontakte, runden] = await Promise.all([daten.kontakte(), daten.runden().catch((e: Error) => e)]);
-  const laufend = Array.isArray(runden) ? runden.filter((r) => r.art === 'match' && rundeOffen(r)) : [];
-  el.innerHTML = `
-    <div class="seite schmal" data-runde>${kopf()}
-      <h1 class="seiten-titel">Match</h1>
-      <p class="einleitung">Zwei Menschen, eine Aufgabe. Jede Person gestaltet für sich. Erst wenn beide abgegeben haben, geht die Schublade auf.</p>
-      ${runden instanceof Error ? `<p class="hinweis">${esc(runden.message)}</p>` : ''}
-      ${laufend.length ? `<h2>Läuft gerade</h2><ul class="liste">${laufend.map((r) => `<li><a href="${rundeLink(r)}"><strong>Match mit ${esc(r.mit)}</strong></a> <span class="klein">„${esc(r.aufgabe)}“</span></li>`).join('')}</ul>` : ''}
-      <h2>Mit wem?</h2>
-      ${mitWemHtml(kontakte, 'match')}
-    </div>`;
+  el.innerHTML = mitWemSeiteHtml('match', EINLEITUNG, kontakte, runden);
   return () => {};
 }
 
-/** Einladen: Aufgabe aus drei ziehen (oder würfeln, oder eigene), ein Satz dazu, „Einladen“. */
+/** Einladen: 1 Aufgabe wählen (eine von drei, würfeln oder eigene) · 2 Ein Satz · „Einladen“. */
 async function einladenSeite(el: HTMLElement, mit: string): Promise<() => void> {
   // Läuft mit dieser Person schon ein Match? Dann gleich dorthin.
   const offen = (await daten.runden().catch(() => [])).find((r) => r.art === 'match' && rundeOffen(r) && r.mit.toLowerCase() === mit.toLowerCase());
@@ -55,21 +48,26 @@ async function einladenSeite(el: HTMLElement, mit: string): Promise<() => void> 
   }
   let wahl = aufgabenZurWahl();
   let gewaehlt = wahl[0];
-  el.innerHTML = `
-    <div class="seite schmal">${kopf()}
-      <h1 class="seiten-titel">Match mit ${esc(mit)}</h1>
-      <p class="einleitung">Wählt eine Aufgabe. Ihr gestaltet beide dazu, jede Person für sich.</p>
-      <div class="runde-aufgaben" role="radiogroup" aria-label="Aufgabe" data-aufgaben></div>
-      <p><button class="knopf knopf-zweit" data-wuerfeln>⚄ Würfeln</button></p>
-      <label class="feld"><span>Oder eine eigene Aufgabe</span><input data-eigene maxlength="120" placeholder="z. B. Zeig deinen Lieblingsort"></label>
-      <label class="feld"><span>Ein Satz an ${esc(mit)} (freiwillig)</span><textarea data-satz maxlength="${SATZ_MAX}" rows="2" placeholder="Hast du Lust?"></textarea></label>
-      <p><button class="knopf" data-einladen>Einladen</button></p>
-      <p class="klein">${esc(mit)} bekommt die Einladung unter Verbunden und sieht den Zähler „neu“. Du kannst schon anfangen.</p>
-    </div>`;
+  el.innerHTML = seite(`Match mit ${mit}`, `
+    <p class="einleitung">Wählt eine Aufgabe. Ihr gestaltet beide dazu, jede Person für sich.</p>
+    ${abschnittHtml('aufgabe', 1, 'Aufgabe wählen', 'Tipp auf eine Aufgabe, würfel neue oder schreib eine eigene.', `
+      <div role="radiogroup" aria-label="Aufgabe" data-aufgaben></div>
+      <div class="runde-eigene">
+        <button class="knopf knopf-zweit" data-wuerfeln>⚄ Würfeln</button>
+        <label class="feld"><span>Oder eine eigene Aufgabe</span><input data-eigene maxlength="120" placeholder="z. B. Zeig deinen Lieblingsort"></label>
+      </div>`)}
+    ${abschnittHtml('satz', 2, `Ein Satz an ${mit}`, 'Freiwillig. Er steht in der Einladung.', `
+      <label class="feld"><span class="nur-vorlesen">Ein Satz an ${esc(mit)}</span><textarea data-satz maxlength="${SATZ_MAX}" rows="2" placeholder="Hast du Lust?"></textarea></label>`)}
+    <div class="knopf-reihe"><button class="knopf" data-einladen>Einladen</button></div>
+    <p class="klein">${esc(mit)} bekommt die Einladung unter Verbunden und sieht den Zähler „neu“. Du kannst schon anfangen.</p>`);
   const liste = el.querySelector<HTMLElement>('[data-aufgaben]')!;
   const eigene = el.querySelector<HTMLInputElement>('[data-eigene]')!;
   const zeigen = () => {
-    liste.innerHTML = wahl.map((a) => `<button type="button" class="runde-aufgabe" role="radio" aria-checked="${a === gewaehlt && !eigene.value.trim()}" data-aufgabe="${esc(a)}">${esc(a)}</button>`).join('');
+    liste.innerHTML = tabelleHtml('Aufgabe', 'Wahl', wahl.map((a) => {
+      const an = a === gewaehlt && !eigene.value.trim();
+      return zeileHtml({ knopf: 'aufgabe', wert: a, gewaehlt: an }, zeichenHtml('match'), esc(a), '',
+        an ? '<span class="verbunden-dran">Gewählt</span>' : '<span class="forum-wann">Wählen</span>');
+    }));
     liste.querySelectorAll<HTMLButtonElement>('[data-aufgabe]').forEach((b) => b.addEventListener('click', () => {
       gewaehlt = b.dataset.aufgabe!;
       eigene.value = '';
@@ -103,11 +101,10 @@ async function rundeSeite(el: HTMLElement, id: string): Promise<() => void> {
   const zeichnen = (r: Runde | null, ersterBlick: boolean) => {
     aufhoeren();
     if (!r) {
-      el.innerHTML = `<div class="seite schmal">${kopf()}<h1 class="seiten-titel">Match</h1>
-        ${leer('tandem', 'Dieses Match gibt es nicht mehr.', { text: 'Zu Verbunden', ziel: '#/discover/verbunden' })}</div>`;
+      el.innerHTML = seite('Match', leer('tandem', 'Dieses Match gibt es nicht mehr.', { text: 'Zu Verbunden', ziel: '#/discover/verbunden' }));
       return;
     }
-    el.innerHTML = `<div class="seite schmal" data-runde>${kopf()}${inhalt(r, ersterBlick)}</div>`;
+    el.innerHTML = seite(r.status === 'eingeladen' && !r.ichLade ? `Einladung von ${r.mit}` : `Match mit ${r.mit}`, inhalt(r, ersterBlick));
     // Wird die Runde gerade eben fertig (z. B. durch meine Abgabe), geht die Schublade mit Bewegung auf.
     anbinden(el, r, (x) => zeichnen(x, x.status === 'fertig' && r.status !== 'fertig'));
     if (r.neu) void daten.rundeGesehen(r.id);
@@ -117,65 +114,66 @@ async function rundeSeite(el: HTMLElement, id: string): Promise<() => void> {
   try {
     zeichnen(await daten.runde(id), true);
   } catch (e) {
-    el.innerHTML = `<div class="seite schmal">${kopf()}<h1 class="seiten-titel">Match</h1><p class="hinweis">${esc((e as Error).message)}</p></div>`;
+    el.innerHTML = seite('Match', `<p class="hinweis">${esc((e as Error).message)}</p>`);
   }
   return () => aufhoeren();
 }
 
 function frist(r: Runde): string {
-  if (!r.frist) return '';
+  if (!r.frist) return '48 Stunden';
   const d = new Date(r.frist);
-  return `<p class="klein">Ihr habt Zeit bis ${d.toLocaleString('de-DE', { weekday: 'long', hour: '2-digit', minute: '2-digit' })} Uhr.</p>`;
+  return `bis ${d.toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} Uhr`;
+}
+
+/** Die Aufgabe als eine Zeile (wie ein Forum-Thema): links Zeichen, Mitte Aufgabe + Satz, rechts die Zeit. */
+function aufgabeTabelle(r: Runde): string {
+  const satz = r.satz ? `„${esc(r.satz)}“ (${r.ichLade ? 'dein Satz' : esc(r.mit)})` : '';
+  return tabelleHtml('Aufgabe', 'Zeit', [zeileHtml(null, zeichenHtml('match'), esc(r.aufgabe), satz, `<span class="forum-wann">${frist(r)}</span>`)]);
 }
 
 function inhalt(r: Runde, ersterBlick: boolean): string {
-  const titel = `<h1 class="seiten-titel">Match mit ${esc(r.mit)}</h1>`;
-  const aufgabe = `<blockquote class="satz-gross">${esc(r.aufgabe)}</blockquote>`;
-  const satz = r.satz && !r.ichLade ? `<p class="runde-satz">„${esc(r.satz)}“ <span class="klein">${esc(r.mit)}</span></p>` : '';
+  const beenden = `<p class="klein"><button class="knopf-text" data-beenden>${r.status === 'eingeladen' ? 'Einladung zurücknehmen' : 'Match verlassen'}</button> · <button class="knopf-text" data-melden>Melden oder blockieren</button></p>`;
 
-  // 1. Ich bin eingeladen
+  // Ich bin eingeladen: 1 Eure Aufgabe · 2 Machst du mit?
   if (r.status === 'eingeladen' && !r.ichLade) {
-    return `${titel}
-      <p class="einleitung"><strong>${esc(r.mit)}</strong> lädt dich zu einem Match ein. Eure Aufgabe:</p>
-      ${aufgabe}${satz}
-      <p class="klein">Jede Person gestaltet für sich. Ihr habt 48 Stunden Zeit. Erst wenn beide abgegeben haben, geht die Schublade auf.</p>
-      <div class="knopf-reihe"><button class="knopf" data-annehmen>Annehmen</button><button class="knopf knopf-zweit" data-nicht>Nicht jetzt</button></div>
-      <p class="klein">„Nicht jetzt“ bleibt still: ${esc(r.mit)} erfährt es nicht.</p>
-      <p><button class="knopf-text" data-melden>Melden oder blockieren</button></p>`;
+    return `<p class="einleitung"><strong>${esc(r.mit)}</strong> lädt dich zu einem Match ein.</p>
+      ${abschnittHtml('aufgabe', 1, 'Eure Aufgabe', 'Jede Person gestaltet für sich. Erst wenn beide abgegeben haben, geht die Schublade auf.', aufgabeTabelle(r))}
+      ${abschnittHtml('antwort', 2, 'Machst du mit?', `„Nicht jetzt“ bleibt still: ${esc(r.mit)} erfährt es nicht.`,
+        '<div class="knopf-reihe"><button class="knopf" data-annehmen>Annehmen</button><button class="knopf knopf-zweit" data-nicht>Nicht jetzt</button></div>')}
+      <p class="klein"><button class="knopf-text" data-melden>Melden oder blockieren</button></p>`;
   }
 
-  // 2. Zusammen fertig: Die Schublade geht auf (Idee A)
+  // Zusammen fertig: 1 Die Schublade geht auf (Idee A) · 2 Sticker statt Like · 3 Zeigen
   if (r.status === 'fertig') {
-    return `<h1 class="seiten-titel">Eure Werke</h1>
-      <p class="einleitung">Du und <strong>${esc(r.mit)}</strong>: „${esc(r.aufgabe)}“</p>
-      ${schubladeHtml(r.meinWerk?.bild ?? '', r.deinWerk?.bild ?? '', r.mit, ersterBlick && r.neu)}
-      ${zusammenFertigHtml(r)}`;
+    return `<p class="einleitung">Du und <strong>${esc(r.mit)}</strong>: „${esc(r.aufgabe)}“</p>
+      ${abschnittHtml('werke', 1, 'Die Schublade geht auf', 'Eure beiden Werke zur selben Aufgabe.',
+        schubladeHtml(r.meinWerk?.bild ?? '', r.deinWerk?.bild ?? '', r.mit, ersterBlick && r.neu))}
+      ${zusammenFertigHtml(r, 2)}`;
   }
 
-  // 3. Läuft (oder ich habe eingeladen und warte aufs Annehmen)
-  const stand = r.status === 'eingeladen'
-    ? `${esc(r.mit)} hat die Einladung noch nicht angenommen. Du kannst schon anfangen.`
-    : r.duAbgegeben ? `${esc(r.mit)} hat schon abgegeben. Jetzt fehlt nur noch dein Werk.` : `${esc(r.mit)} gestaltet auch gerade.`;
-  if (r.meinWerk) {
-    return `${titel}${aufgabe}
-      <div class="runde-abgegeben"><img src="${esc(r.meinWerk.bild)}" alt="Dein Werk"><p><strong>Abgegeben!</strong><br>
-      ${r.status === 'eingeladen' ? `${esc(r.mit)} hat die Einladung noch nicht angenommen.` : `Jetzt ist ${esc(r.mit)} dran.`}
-      Die Schublade geht auf, wenn ihr beide fertig seid. Du siehst es unter Verbunden.</p></div>
-      ${frist(r)}
-      <p><button class="knopf-text" data-anders>Anderes Werk abgeben</button></p>
-      <p><button class="knopf-text" data-beenden>${r.status === 'eingeladen' ? 'Einladung zurücknehmen' : 'Match verlassen'}</button></p>`;
-  }
-  return `${titel}
-    <p class="einleitung">${stand}</p>
-    ${aufgabe}${satz}${frist(r)}
-    <h2>Womit gestaltest du?</h2>
-    <div class="knopf-reihe">
-      <button class="knopf" data-werkzeug="cutup">Mit CutUp</button>
-      <button class="knopf" data-werkzeug="sticker">Mit Skizzle</button>
-      <button class="knopf knopf-zweit" data-atelier>Werk aus dem Atelier</button>
-    </div>
-    <p class="klein">${esc(r.mit)} sieht dein Werk erst, wenn ihr beide abgegeben habt.</p>
-    <p><button class="knopf-text" data-beenden>${r.status === 'eingeladen' ? 'Einladung zurücknehmen' : 'Match verlassen'}</button></p>`;
+  // Läuft (oder ich habe eingeladen und warte aufs Annehmen): 1 Eure Aufgabe · 2 Stand · 3 Womit gestaltest du?
+  const ichStand = r.meinWerk
+    ? zeileHtml(null, bildHtml(r.meinWerk.bild, 'Dein Werk'), 'Du', 'Dein Werk ist abgegeben. Die anderen sehen es erst, wenn die Schublade aufgeht.', '<span class="forum-wann">Abgegeben</span>')
+    : zeileHtml(null, zeichenHtml('match'), 'Du', 'Gestalte dein Werk zur Aufgabe.', '<span class="verbunden-dran">Du bist dran</span>');
+  const duStand = zeileHtml(null, partner(r.mit), esc(r.mit),
+    r.status === 'eingeladen' ? 'Hat die Einladung noch nicht angenommen.' : r.duAbgegeben ? 'Das Werk liegt verschlossen in der Schublade.' : 'Gestaltet gerade.',
+    `<span class="forum-wann">${r.status === 'eingeladen' ? 'Eingeladen' : r.duAbgegeben ? 'Abgegeben' : 'Ist dran'}</span>`);
+  const werkzeug = (id: string, name: string, text: string, data: string) => `<button class="forum-werkzeug" ${data}>
+      <span class="forum-werkzeug-symbol" aria-hidden="true">${WZ_SYMBOL[id] ?? ''}</span><strong>${esc(name)}</strong><small>${esc(text)}</small></button>`;
+  const womit = r.meinWerk
+    ? abschnittHtml('womit', 3, 'Doch ein anderes Werk?', 'Bis die Schublade aufgeht, kannst du dein Werk noch tauschen.',
+      '<div class="knopf-reihe"><button class="knopf knopf-zweit" data-anders>Anderes Werk abgeben</button></div>')
+    : abschnittHtml('womit', 3, 'Womit gestaltest du?', `${esc(r.mit)} sieht dein Werk erst, wenn ihr beide abgegeben habt.`,
+      `<div class="forum-werkzeug-raster runde-werkzeuge">
+        ${werkzeug('cutup', 'CutUp', 'Collage aus Formen und Fotos', 'data-werkzeug="cutup"')}
+        ${werkzeug('sticker', 'Skizzle', 'Frei zeichnen', 'data-werkzeug="sticker"')}
+        ${werkzeug('atelier', 'Aus dem Atelier', 'Ein Werk, das du schon hast', 'data-atelier')}
+      </div>`);
+  return `<p class="einleitung">${EINLEITUNG}</p>
+    ${abschnittHtml('aufgabe', 1, 'Eure Aufgabe', '', aufgabeTabelle(r))}
+    ${abschnittHtml('stand', 2, 'Stand', 'Die Schublade geht auf, wenn ihr beide fertig seid. Du siehst es auch unter Verbunden.', tabelleHtml('Wer', 'Stand', [ichStand, duStand]))}
+    ${womit}
+    ${beenden}`;
 }
 
 function anbinden(el: HTMLElement, r: Runde, neu: (r: Runde) => void): void {
@@ -190,7 +188,7 @@ function anbinden(el: HTMLElement, r: Runde, neu: (r: Runde) => void): void {
     meldung('Alles klar. Niemand erfährt davon.');
     location.hash = '#/discover/verbunden';
   }));
-  el.querySelector('[data-melden]')?.addEventListener('click', () => meldenFenster('match', r.mit));
+  if (r.status !== 'fertig') el.querySelector('[data-melden]')?.addEventListener('click', () => meldenFenster('match', r.mit));
   el.querySelector('[data-beenden]')?.addEventListener('click', versuch(async () => {
     await daten.rundeBeenden(r.id);
     meldung(r.status === 'eingeladen' ? 'Einladung zurückgenommen.' : 'Du hast das Match verlassen.');

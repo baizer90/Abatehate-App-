@@ -20,6 +20,7 @@ import { leer } from '../ui/leer';
 import { anfrageKarteHtml, anfragenAktivieren } from '../ui/verbunden';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { kontaktBild } from '../ui/runde';
+import { tabelleHtml, zeichenHtml, zeileHtml } from '../ui/forum-format';
 import { leuteLink } from './profil-ansicht';
 
 type Wie = 'match' | 'ping-pong';
@@ -107,26 +108,9 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
   }));
 }
 
-/** Tabelle wie im Forum: schlichter Kopf (schwarze Großschrift, rote Linie), darunter Zeilen. */
-function tabelle(links: string, rechts: string, zeilen: string[]): string {
-  return `<div class="forum-tabelle">
-    <div class="forum-kopf" aria-hidden="true"><span>${links}</span><span>${rechts}</span></div>
-    ${zeilen.join('')}
-  </div>`;
-}
-
-/** Eine Zeile wie im Forum: links Bild/Zeichen, Titel und eine Zeile Text, rechts der Stand. */
-function zeile(ziel: string, bild: string, titel: string, text: string, stand: string): string {
-  return `<a class="forum-zeile verbunden-zeile" href="${esc(ziel)}">
-    <span class="verbunden-haupt">
-      <span class="verbunden-bild">${bild}</span>
-      <span class="forum-zelle-haupt"><strong class="forum-titel">${titel}</strong><span class="forum-beschreibung">${text}</span></span>
-    </span>
-    <span class="forum-zelle-letzter">${stand}</span>
-  </a>`;
-}
-
-const symbol = (wz: string) => `<span class="verbunden-zeichen">${WZ_SYMBOL[wz]}</span>`;
+const tabelle = tabelleHtml;
+const zeile = (ziel: string, bild: string, titel: string, text: string, stand: string) => zeileHtml(ziel, bild, titel, text, stand);
+const symbol = zeichenHtml;
 
 /** Eine Runde: Du bist dran (rot) · X ist dran · Zusammen fertig. Match-Paare zeigen beide Bilder. */
 function rundenZeile(z: RundenZeile): string {

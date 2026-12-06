@@ -1656,19 +1656,22 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 @media (max-width: 480px) { .discover-nav .chip { flex: 1 1 auto; justify-content: center; padding-inline: 8px; } }
 
 /* ---------- Match und Ping-Pong mit echten Verbundenen (Andy, 06.12.2026) ---------- */
-/* „Mit wem?“: dieselben Kacheln wie unter Verbunden, in der schmalen Werkzeug-Seite 4 pro Reihe */
-.runde-wer { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 600px) { .runde-wer { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* Aufgabe ziehen: drei große Karten zum Antippen. Schwarzer Rand = klickbar, gewählt = rot */
-.runde-aufgaben { display: grid; gap: 10px; margin: 12px 0; }
-.runde-aufgabe { font: inherit; font-size: 1.05rem; font-weight: 700; text-align: left; padding: 14px 16px; background: var(--weiss); color: var(--schwarz);
-  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); cursor: pointer; }
-.runde-aufgabe:hover, .runde-aufgabe:focus-visible { background: var(--rot); color: var(--weiss); outline: none; }
-.runde-aufgabe[aria-checked='true'] { background: var(--rot); color: var(--weiss); box-shadow: 6px 6px 0 var(--schwarz); }
-.runde-satz { font-size: 1.05rem; margin: 8px 0 16px; }
-.runde-abgegeben { display: flex; gap: 16px; align-items: flex-start; margin: 16px 0; }
-.runde-abgegeben img { width: 120px; aspect-ratio: 4 / 5; object-fit: cover; border: var(--rahmen) solid var(--schwarz); background: var(--flaeche); }
-.runde-abgegeben p { margin: 0; }
+/* Alle Seiten im Format der Forum-Übersicht (Andy 06.12.): Pfad, Seitentitel mit kleinem „?“, nummerierte
+   Abschnitte, Tabellen-Zeilen (src/ui/forum-format.ts). Zeilen können auch Knöpfe sein (Aufgabe wählen, Zeigen, Sticker). */
+.runde-kopf .forum-kopfzeile .knopf-reihe { margin: 0 0 0 auto; }
+.runde-kopf .wz-hilfe { width: 44px; height: 44px; font-size: 1.25rem; }
+button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100%; background: var(--weiss); cursor: pointer; }
+.forum-zeile.nur-info:hover { border-color: var(--schwarz); }
+.forum-zeile.nur-info:hover .forum-titel { color: inherit; }
+.forum-zeile[aria-checked='true'] { border-color: var(--rot); box-shadow: 4px 4px 0 var(--rot); }
+.forum-zeile[aria-checked='true'] .forum-titel { color: var(--rot); }
+.runde-eigene { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; }
+.runde-eigene .feld { flex: 1 1 260px; margin: 0; }
+.runde-werkzeuge .forum-werkzeug { font: inherit; text-align: left; cursor: pointer; }
+.runde-werkzeuge .forum-werkzeug-symbol { color: var(--rot); display: block; line-height: 0; }
+.runde-werkzeuge .forum-werkzeug-symbol svg { width: 28px; height: 28px; }
+.runde-werkzeuge .forum-werkzeug:hover .forum-werkzeug-symbol { color: var(--weiss); }
+.runde-seite .knopf-reihe { margin: 16px 0 8px; }
 .runde-fuss { text-align: center; margin-top: 12px; }
 
 /* Idee A: Die Schublade geht auf. Zwei Schubladen, die Front gleitet nach unten weg und gibt das Werk frei. */
@@ -1685,16 +1688,13 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 @keyframes schublade-licht { from { transform: scale(1.06); filter: brightness(.6); } to { transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .schubladen.bewegt .schublade-front { display: none; animation: none; } .schubladen.bewegt .schublade-korpus img { animation: none; } }
 
-/* Idee B: Sticker statt Like */
-.runde-danach h2 { margin-top: 24px; }
-.runde-sticker-reihe { display: flex; gap: 20px; flex-wrap: wrap; margin: 8px 0 12px; }
-.runde-sticker { margin: 0; text-align: center; }
-.runde-sticker img { width: 96px; height: 96px; object-fit: contain; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); }
-.runde-sticker figcaption { font-size: 0.85rem; margin-top: 4px; }
+/* Idee B: Sticker statt Like (Tabelle wie im Forum, nur die Auswahl ist ein Raster) */
 .runde-sticker-wahl { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
+.verbunden-bild > img.runde-sticker-bild { object-fit: contain; background: var(--weiss); }
 
 /* Idee C: Ping-Pong als Film */
-.runde-film { justify-content: center; margin: 12px 0; }
-.werkzeug .runde-danach { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
+.schubladen { max-width: 720px; }
+.werkzeug [data-danach] { max-width: 900px; margin: 0 auto; padding: 0 16px 24px; }
+.werkzeug [data-danach]:empty { display: none; }
 .werkzeug.runde-fertig { height: auto; }
 .werkzeug.runde-fertig .wz-flaeche { flex: none; height: min(70vh, 720px); }
