@@ -173,7 +173,9 @@ export function soundmixerSeite(el: HTMLElement): () => void {
       meldung(`Höchstens ${MAX_SPUREN} Spuren. Lösche eine, um Platz zu machen.`);
       return false;
     }
-    const neu: Spur = { id: neueId('spur'), stumm: false, solo: false, versatz: 0, ...s };
+    // Jede Spur bekommt immer eine NEUE id, auch beim Verdoppeln (sonst hängen Kopie und
+    // Original zusammen und lassen sich nicht einzeln löschen; Andy 06.12.)
+    const neu: Spur = { stumm: false, solo: false, versatz: 0, ...s, id: neueId('spur') };
     neu.spiel ??= klangLaenge(neu);
     spuren.push(neu);
     gewaehlt = neu.id;
