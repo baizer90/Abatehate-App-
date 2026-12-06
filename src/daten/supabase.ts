@@ -34,6 +34,8 @@ import { kurzAus, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen 
 export type ClientFabrik = () => Promise<SupabaseClient>;
 
 const WUNSCH_PSEUDONYM = 'abate.pseudonym-wunsch';
+/** Hinweis für die Profilseite, wenn das Wunsch-Pseudonym beim ersten Anmelden schon vergeben war. */
+export const PSEUDONYM_HINWEIS = 'abate.pseudonym-hinweis';
 /** Bei der Registrierung gewählt: Anfragen zum Verbinden annehmen? (unter 16: nein) */
 const WUNSCH_ANFRAGEN = 'abate.anfragen-wunsch';
 /** Sieht aus wie eine ID aus der Datenbank (uuid)? Sonst ist es ein Beispiel. */
@@ -148,6 +150,13 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   /** Warum Supabase zuletzt als „nicht erreichbar“ galt (kurz, für die Fußzeile und Fehlermeldungen). */
   private ausfallGrund = '';
   private profilMerker?: { uid: string; profil: Profil; bis?: number };
+  /**
+   * Läuft gerade schon eine Profil-Abfrage? Dann warten alle anderen auf dieselbe.
+   * Wichtig beim ersten Anmelden: Zähler im Kopf und Profilseite fragen gleichzeitig.
+   * Früher legten dann beide ein Profil an, das zweite scheiterte und es kam
+   * „Wir konnten kein freies Pseudonym finden“ (Andy, 06.12.).
+   */
+  private profilLaeuft?: Promise<Profil | null>;
   /** Zwischenspeicher für Listen (siehe MERK_DAUER) */
   private merker = new Map<string, { bis: number; wert: Promise<unknown> }>();
   /** Kennt die Datenbank die Spalte vorschau_gross schon (Teil 13)? Bis das SQL läuft: nein. */
@@ -297,14 +306,23 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   }
 
   // ---------- Profil und Anmeldung ----------
-  override async profil(): Promise<Profil | null> {
+  override profil(): Promise<Profil | null> {
+    if (this.profilLaeuft) return this.profilLaeuft;
+    const laeuft = this.profilHolen();
+    this.profilLaeuft = laeuft;
+    const fertig = () => { if (this.profilLaeuft === laeuft) this.profilLaeuft = undefined; };
+    laeuft.then(fertig, fertig);
+    return laeuft;
+  }
+
+  private async profilHolen(): Promise<Profil | null> {
     return this.mit(async (db) => {
       const uid = await this.uid(db);
       if (!uid) return null;
       const m = this.profilMerker;
       if (m?.uid === uid && (m.bis ?? 0) > this.uhr()) return m.profil;
       let zeile = pruef(await db.from('profile').select('pseudonym, erstellt').eq('id', uid).maybeSingle()) as { pseudonym: string; erstellt: string } | null;
-      if (!zeile) zeile = await this.profilAnlegen(db);
+      if (!zeile) zeile = await this.profilAnlegen(db, uid);
       const profil: Profil = { pseudonym: zeile.pseudonym, angemeldetSeit: zeile.erstellt };
       const neuerName = m?.uid === uid && m.profil.pseudonym !== profil.pseudonym;
       this.profilMerker = { uid, profil, bis: this.uhr() + PROFIL_DAUER };
@@ -324,26 +342,65 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     });
   }
 
-  /** Beim ersten Anmelden: Profil mit dem gewünschten Pseudonym anlegen (ist es vergeben, mit Zahl dahinter). */
-  private async profilAnlegen(db: SupabaseClient): Promise<{ pseudonym: string; erstellt: string }> {
+  /**
+   * Beim ersten Anmelden: Profil mit dem gewünschten Pseudonym anlegen.
+   * Ist es vergeben, mit zwei Ziffern dahinter, zur Not „Mitglied1234“. Ändern geht später unter
+   * „Profil gestalten“ → „Dein Name“. Gibt es das eigene Profil inzwischen schon (z. B. auf einem
+   * anderen Gerät oder in einem zweiten Tab gerade angelegt), wird einfach dieses genommen.
+   */
+  private async profilAnlegen(db: SupabaseClient, uid: string): Promise<{ pseudonym: string; erstellt: string }> {
     // Wunsch-Pseudonym: auf diesem Gerät gemerkt oder bei der Registrierung mitgeschickt (falls die E-Mail woanders bestätigt wurde).
     const { data } = await db.auth.getSession();
     const ausRegistrierung = data.session?.user.user_metadata?.pseudonym as string | undefined;
-    const wunsch = this.lies<string | null>(WUNSCH_PSEUDONYM, null) ?? ausRegistrierung ?? `Mitglied${Math.floor(Math.random() * 9000 + 1000)}`;
-    for (let versuch = 0; versuch < 5; versuch++) {
-      const pseudonym = versuch === 0 ? wunsch : pseudonymVariante(wunsch);
+    const gemerkt = this.lies<string | null>(WUNSCH_PSEUDONYM, null);
+    const ersatz = () => `Mitglied${Math.floor(Math.random() * 9000 + 1000)}`;
+    const wunsch = [gemerkt, ausRegistrierung].map((w) => w?.trim() ?? '').find((w) => w && !pseudonymPruefen(w)) ?? ersatz();
+    const versuche = [wunsch, pseudonymVariante(wunsch), pseudonymVariante(wunsch), pseudonymVariante(wunsch), ersatz(), ersatz()];
+    for (const pseudonym of versuche) {
       const antwort = await db.from('profile').insert({ pseudonym }).select('pseudonym, erstellt').single();
-      if (!antwort.error) {
-        this.speicher.removeItem(WUNSCH_PSEUDONYM);
-        // Anfragen zum Verbinden: unter 16 am Anfang aus (Teil 12). Klappt das nicht, bleibt es bei „an“.
-        const anfragen = this.lies<boolean | null>(WUNSCH_ANFRAGEN, null) ?? (data.session?.user.user_metadata?.anfragen as boolean | undefined) ?? true;
-        if (!anfragen) await db.from('einstellungen_person').upsert({ anfragen: false }).then(() => undefined, () => undefined);
-        this.speicher.removeItem(WUNSCH_ANFRAGEN);
-        return antwort.data as { pseudonym: string; erstellt: string };
+      if (antwort.error?.code === '23505') {
+        // „Gibt es schon“: Entweder ist das Pseudonym vergeben – oder MEIN Profil wurde eben schon angelegt.
+        const schonDa = pruef(await db.from('profile').select('pseudonym, erstellt').eq('id', uid).maybeSingle()) as { pseudonym: string; erstellt: string } | null;
+        if (schonDa) return this.angelegt(db, data.session?.user.user_metadata, schonDa);
+        continue; // Pseudonym vergeben: nächster Versuch
       }
-      if (antwort.error.code !== '23505') pruef(antwort); // anderer Fehler als "schon vergeben"
+      const zeile = pruef(antwort) as { pseudonym: string; erstellt: string };
+      if (zeile.pseudonym !== wunsch && (gemerkt || ausRegistrierung)) {
+        this.hinweisMerken(`Das Pseudonym „${wunsch}“ war leider schon vergeben. Du heißt jetzt erst mal „${zeile.pseudonym}“. Ändern kannst du das unter „Profil gestalten“ → „Dein Name“.`);
+      }
+      return this.angelegt(db, data.session?.user.user_metadata, zeile);
     }
-    throw new Error('Wir konnten kein freies Pseudonym finden. Bitte wähle ein anderes.');
+    throw new Error('Dein Profil konnte gerade nicht angelegt werden. Bitte lade die Seite neu und melde dich noch einmal an. Klappt es dann immer noch nicht, schreib uns kurz.');
+  }
+
+  /** Nach dem Anlegen: Merker aufräumen und die Wahl „Anfragen annehmen“ übernehmen. */
+  private async angelegt(db: SupabaseClient, meta: Record<string, unknown> | undefined, zeile: { pseudonym: string; erstellt: string }): Promise<{ pseudonym: string; erstellt: string }> {
+    this.speicher.removeItem(WUNSCH_PSEUDONYM);
+    // Anfragen zum Verbinden: unter 16 am Anfang aus (Teil 12). Klappt das nicht, bleibt es bei „an“.
+    const anfragen = this.lies<boolean | null>(WUNSCH_ANFRAGEN, null) ?? (meta?.anfragen as boolean | undefined) ?? true;
+    if (!anfragen) await db.from('einstellungen_person').upsert({ anfragen: false }).then(() => undefined, () => undefined);
+    this.speicher.removeItem(WUNSCH_ANFRAGEN);
+    return zeile;
+  }
+
+  /** Einen Hinweis für die Profilseite merken (wird dort einmal gezeigt). */
+  private hinweisMerken(text: string): void {
+    try {
+      sessionStorage.setItem(PSEUDONYM_HINWEIS, text);
+    } catch { /* ohne Speicher eben ohne Hinweis (z. B. in Tests) */ }
+  }
+
+  /** Ist dieses Pseudonym schon vergeben? Bei Netzproblemen „weiß nicht“ (null). */
+  private async pseudonymVergeben(db: SupabaseClient, name: string): Promise<boolean | null> {
+    try {
+      // ilike = egal ob groß oder klein (wie in der Datenbank). _ und % gelten dort als Platzhalter, darum mit \ davor.
+      const muster = name.replace(/[\\%_]/g, (z) => `\\${z}`);
+      const antwort = await db.from('profile').select('id').ilike('pseudonym', muster).limit(1);
+      if (antwort.error) return null;
+      return ((antwort.data as unknown[] | null) ?? []).length > 0;
+    } catch {
+      return null;
+    }
   }
 
 /** Adresse der App ohne #… (dorthin führen die Links aus den E-Mails). */
@@ -369,6 +426,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     this.schreib(WUNSCH_ANFRAGEN, anfragen);
     try {
       const db = await this.db();
+      // Gleich hier sagen, wenn das Pseudonym vergeben ist (nicht erst nach der E-Mail-Bestätigung).
+      if (await this.pseudonymVergeben(db, name)) {
+        throw new Error(`Das Pseudonym „${name}“ ist schon vergeben. Tippe auf ↻ für einen neuen Vorschlag oder denk dir ein anderes aus.`);
+      }
       const { data, error } = await nochmal(() => db.auth.signUp({
         email: adresse, password: passwort,
         options: { emailRedirectTo: this.basis(), data: { pseudonym: name, anfragen } },
