@@ -1477,7 +1477,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .idee-hinweis span { color: var(--rot); }
 .werk-idee-link { margin: -4px 0 14px; }
 
-/* Blackbook (Andy 06.12.2026): Blatt groß, Seitenliste zum Aufklappen */
+/* Notizen, früher Blackbook (Andy 06.12.2026): Blatt groß, Seitenliste zum Aufklappen */
 .bb-flaeche { display: block; }
 .bb-liste { display: none; }
 .bb-flaeche.liste-offen .bb-liste { display: block; }

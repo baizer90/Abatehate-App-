@@ -1,4 +1,4 @@
-// Blackbook im Atelier (Andy, 06.12.2026): Regeln, die überall gleich gelten
+// Notizen im Atelier (Andy, 06.12.2026): Regeln, die überall gleich gelten
 // (Beispieldaten, Supabase, Oberfläche). Ohne Bildschirm-Code, damit es sich testen lässt.
 import type { SkizzenKurz, SkizzenSeite, Zettel, ZettelArt, ZettelStatus } from './typen';
 import { ampel } from './ampel';
@@ -100,7 +100,7 @@ export function werkDazu(werke: string[], werkId: string): string[] {
 export function forumText(seite: Pick<SkizzenSeite, 'zettel'>): string {
   const texte = seite.zettel.filter((z) => z.art === 'text' && z.text?.trim()).map((z) => z.text!.trim());
   const text = texte.join('\n\n').slice(0, 1800);
-  return text || 'Eine Idee aus meinem Blackbook. Was fällt dir dazu ein?';
+  return text || 'Eine Idee aus meinen Notizen. Was fällt dir dazu ein?';
 }
 
 /** Werke, die man aus einer Idee starten kann (Werkzeug-ID und kurzer Satz). */
