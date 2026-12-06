@@ -2,7 +2,7 @@
 // Discover › Verbunden (Andy, 06.12.2026): Reiter-Reihenfolge, Verlauf, „Du bist dran“, Match mit einer Person.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { duBistDran, mitLink, verbundenVerlauf, VERLAUF_MAX } from '../src/daten/verbunden';
+import { dieAnderenSindDran, duBistDran, mitLink, verbundenVerlauf, VERLAUF_MAX, zusammenFertig } from '../src/daten/verbunden';
 import type { ForumThema, WerkVorschau } from '../src/daten/typen';
 import { discoverNav } from '../src/ui/discover-nav';
 import { matchMitStarten, type MatchZustand } from '../src/werkzeuge/collab/match';
@@ -62,5 +62,22 @@ describe('Discover › Verbunden', () => {
   it('Route und Hilfe sind eingetragen', () => {
     expect(readFileSync('src/main.ts', 'utf8')).toMatch(/'\/discover\/verbunden', seite: verbundenSeite/);
     expect(readFileSync('src/guide/guide.ts', 'utf8')).toMatch(/\n  verbunden: \{/);
+  });
+
+  it('Tandem-Brett: Die anderen sind dran, wenn ich mein Match abgegeben habe', () => {
+    expect(dieAnderenSindDran({ phase: 'abgegeben', partner: 'Kranich42', aufgabe: 'x' })).toHaveLength(1);
+    expect(dieAnderenSindDran({ phase: 'gestalten', partner: 'Kranich42', aufgabe: 'x' })).toEqual([]);
+    expect(dieAnderenSindDran(null)).toEqual([]);
+  });
+
+  it('Tandem-Brett: Zusammen fertig = enthülltes Match als Paar, Ping-Pong-Bilder, Tandems; neueste zuerst', () => {
+    const fertig = zusammenFertig(
+      [{ pseudonym: 'Funkenflug', werkzeug: 'match', titel: 'Zwei Hälften', bild: 't.svg', zeit: '2026-12-01T10:00:00Z' }],
+      [{ id: 'p1', titel: 'Ping-Pong mit Kranich42', werkzeug: 'ping-pong', vorschau: 'p.jpg', erstellt: '2026-12-05T10:00:00Z', daten: { partner: 'Kranich42' } },
+        { id: 'c1', titel: 'Collage', werkzeug: 'cutup', vorschau: 'c.jpg', erstellt: '2026-12-06T10:00:00Z', daten: null }],
+      { phase: 'enthuellt', partner: 'Mondschaf', aufgabe: 'Fremd', partnerBild: 'm.svg', start: '2026-12-06T09:00:00Z' }, 'mein.jpg');
+    expect(fertig.map((f) => f.id)).toEqual(['match-jetzt', 'p1', 't-Funkenflug-2026-12-01T10:00:00Z']);
+    expect(fertig[0].bilder).toEqual(['mein.jpg', 'm.svg']);
+    expect(fertig[1]).toMatchObject({ mit: 'Kranich42', bilder: ['p.jpg'], ziel: '#/atelier/werk/p1' });
   });
 });

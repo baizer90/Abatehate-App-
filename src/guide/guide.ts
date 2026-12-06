@@ -88,11 +88,10 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   verbunden: {
     titel: 'Verbunden',
     text: [
-      'Hier ist alles von den Menschen, mit denen du verbunden bist. Verbunden seid ihr, wenn ihr beide zugestimmt habt.',
-      'Ganz oben stehen neue Anfragen zum Verbinden. Lehnst du ab, erfährt niemand davon.',
-      '„Du bist dran“ zeigt Match- und Ping-Pong-Runden, bei denen jemand auf dich wartet. Mit „Mit jemandem zeichnen“ startest du selbst eine Runde mit einer verbundenen Person.',
-      'Unter „Gemeinsame Notizen“ liegen Seiten, die jemand mit dir geteilt hat. Du kannst dort eigene Zettel dazulegen.',
-      'Darunter siehst du ihre neuen Werke und Forum-Beiträge, das Neueste zuerst. Nach höchstens 20 Karten ist Schluss: Dann bist du auf dem Laufenden.',
+      'Hier gestaltest du zusammen mit den Menschen, mit denen du verbunden bist. Verbunden seid ihr, wenn ihr beide zugestimmt habt.',
+      'Oben startest du mit „Neues Match“ oder „Neues Ping-Pong“ eine Runde. Tipp dann auf die Person, mit der du gestalten möchtest.',
+      'Das Brett zeigt drei Spalten: „Du bist dran“ (jemand wartet auf dich, roter Knopf), „Die anderen sind dran“ (du wartest) und „Zusammen fertig“ (eure gemeinsamen Bilder, bei Match beide Werke nebeneinander).',
+      'Darunter liegen gemeinsame Notizen und Neues: neue Werke und Forum-Beiträge deiner Verbundenen, höchstens 20, dann bist du auf dem Laufenden.',
       'Ganz unten stehen alle, mit denen du verbunden bist. Ein Tipp öffnet das Profil. Es gibt keine Zahlen: Niemand sieht, mit wie vielen du verbunden bist.',
     ],
   },
