@@ -2,7 +2,7 @@
 // - Die offene Seite steht groß da, wie ein Blatt ohne Kästchen. Beim Öffnen die zuletzt benutzte.
 // - „☰ Seiten“ klappt die Liste auf (Titel, Datum, erste Zeile), ein Tipp auf eine Seite klappt sie zu.
 // - Man schreibt einfach los, die erste Zeile ist der Titel.
-// - Ein „＋“ fügt Kritzel, Foto, Sprachnotiz oder Farben dort ein, wo der Cursor steht.
+// - Eine Werkzeugleiste wie in Skizzle fügt Kritzel, Foto, Sprachnotiz oder Farben dort ein, wo der Cursor steht.
 // - Unten drei Knöpfe: Werk daraus machen · Teilen · Im Forum zeigen.
 // Technisch bleibt jede Seite eine Liste von Zetteln (Teil 15/16): ein Textabschnitt ist ein Zettel.
 // Alles ist privat, bis man die Seite teilt oder im Forum zeigt. Keine Zahlen.
@@ -24,11 +24,11 @@ import { meinePaletten } from '../ui/meine-paletten';
 import { ideeZielLoeschen, ideeZielSetzen } from '../werkzeuge/ideeziel';
 import { vorPruefen } from '../ui/ampel-hinweis';
 
-/** Was das „＋“ einfügen kann (Text schreibt man direkt). */
+/** Was die Werkzeugleiste einfügen kann (Text schreibt man direkt aufs Blatt). */
 const EINFUEGEN: { art: Exclude<ZettelArt, 'text'>; name: string; symbol: string }[] = [
   { art: 'kritzel', name: 'Kritzel', symbol: WZ_SYMBOL.sticker },
   { art: 'foto', name: 'Foto', symbol: WZ_SYMBOL.bild },
-  { art: 'stimme', name: 'Sprachnotiz', symbol: WZ_SYMBOL.stimme },
+  { art: 'stimme', name: 'Stimme', symbol: WZ_SYMBOL.stimme },
   { art: 'farben', name: 'Farben', symbol: WZ_SYMBOL.colorado },
 ];
 
@@ -152,7 +152,7 @@ function leeresBlatt(): SkizzenSeite {
   return { id: '', titel: NEUE_IDEE, erstellt: jetzt, geaendert: jetzt, werke: [], zettel: [], geteiltMit: [] };
 }
 
-/** Wohin „＋“ einfügt: Platz auf der Seite und was danach passiert (Text hinter dem Cursor abtrennen). */
+/** Wohin die Werkzeugleiste einfügt: Platz auf der Seite und was danach passiert (Text hinter dem Cursor abtrennen). */
 interface Einfuegeort { pos: number; danach?: (neuPos: number) => Promise<void> }
 
 async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptionen): Promise<void> {
@@ -172,15 +172,10 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
   const titelWert = seite.titel === NEUE_IDEE ? '' : seite.titel;
 
   spalte.innerHTML = `
-    <div class="notiz-leiste">
-      <button class="knopf knopf-zweit bb-liste-knopf" data-liste-knopf aria-controls="bb-liste" aria-expanded="false"><span aria-hidden="true">☰</span> Seiten</button>
-      <div class="notiz-plus">
-        <button class="knopf-icon notiz-plus-knopf" data-plus aria-expanded="false" aria-label="Einfügen, wo du gerade schreibst: Kritzel, Foto, Sprachnotiz, Farben" title="Einfügen">＋</button>
-        <div class="notiz-plus-menue" data-plus-menue hidden role="group" aria-label="Einfügen">
-          <p class="klein notiz-plus-hinweis">Kommt dorthin, wo du gerade schreibst.</p>
-          ${EINFUEGEN.map((e) => `<button class="notiz-einfuegen" data-einfuegen="${e.art}">${e.symbol}<span>${e.name}</span></button>`).join('')}
-        </div>
-      </div>
+    <div class="wz-leiste notiz-leiste" role="toolbar" aria-label="Blackbook-Werkzeuge">
+      <button class="wz-knopf bb-liste-knopf" data-liste-knopf aria-controls="bb-liste" aria-expanded="false"><span aria-hidden="true">☰</span>Seiten</button>
+      <button class="wz-knopf" data-text-knopf aria-label="Text schreiben"><span>${WZ_SYMBOL.text}</span>Text</button>
+      ${EINFUEGEN.map((e) => `<button class="wz-knopf" data-einfuegen="${e.art}" aria-label="${e.art === 'stimme' ? 'Sprachnotiz' : e.name} einfügen, wo du gerade schreibst"><span>${e.symbol}</span>${e.name}</button>`).join('')}
     </div>
     <article class="notiz" data-blatt>
       <p class="notiz-meta">${seite.id ? `${wann(seite.geaendert)} · ${wer}` : 'Neues Blatt · nur du siehst es'}</p>
@@ -218,23 +213,16 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
   spalte.querySelector('[data-liste-knopf]')!.addEventListener('click', () => o.listeUmschalten());
   const schreiber = schreibenAnbinden(spalte, seite, o);
 
-  // ＋ Einfügen: erst alles sichern, dann die Stelle bestimmen, an der der Cursor stand.
-  const plus = spalte.querySelector<HTMLButtonElement>('[data-plus]')!;
-  const menue = spalte.querySelector<HTMLElement>('[data-plus-menue]')!;
-  // Auf dem iPad verliert das Textfeld beim Tippen auf ＋ den Cursor: vorher merken.
-  plus.addEventListener('pointerdown', () => schreiber.cursorMerken());
-  plus.addEventListener('click', () => {
-    const auf = menue.hidden;
-    menue.hidden = !auf;
-    plus.setAttribute('aria-expanded', String(auf));
+  // Werkzeugleiste (wie Skizzle, Andy 06.12.): erst alles sichern, dann dort einfügen, wo der Cursor stand.
+  spalte.querySelectorAll<HTMLButtonElement>('[data-einfuegen]').forEach((b) => {
+    // Auf dem iPad verliert das Textfeld beim Tippen auf einen Knopf den Cursor: vorher merken.
+    b.addEventListener('pointerdown', () => schreiber.cursorMerken());
+    b.addEventListener('click', async () => {
+      await schreiber.sichern();
+      if (!(await schreiber.sicherstellen())) return;
+      einfuegenFenster(seite, b.dataset.einfuegen as ZettelArt, o.neuZeigen, schreiber.einfuegeort());
+    });
   });
-  spalte.querySelectorAll<HTMLButtonElement>('[data-einfuegen]').forEach((b) => b.addEventListener('click', async () => {
-    menue.hidden = true;
-    plus.setAttribute('aria-expanded', 'false');
-    await schreiber.sichern();
-    if (!(await schreiber.sicherstellen())) return;
-    einfuegenFenster(seite, b.dataset.einfuegen as ZettelArt, o.neuZeigen, schreiber.einfuegeort());
-  }));
 
   // Bilder, Stimmen, Farben: Beschriftung ändern oder wegwerfen
   spalte.querySelectorAll<HTMLButtonElement>('[data-zettel-loeschen]').forEach((b) => b.addEventListener('click', () => wegwerfen(seite, b.dataset.zettelLoeschen!, o.neuZeigen)));
@@ -266,6 +254,7 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
     t.setSelectionRange(t.value.length, t.value.length);
   };
   blatt.addEventListener('click', (e) => { if (e.target === blatt || (e.target as HTMLElement).classList.contains('notiz-fluss')) ansEnde(); });
+  spalte.querySelector('[data-text-knopf]')!.addEventListener('click', ansEnde);
   if (eigen) ansEnde();
 }
 
@@ -310,7 +299,7 @@ function stueckHtml(z: Zettel, meineSeite: boolean): string {
 /**
  * Schreiben ohne Speichern-Knopf: Titel und Texte sichern sich kurz nach dem Tippen
  * und beim Verlassen des Feldes. Ein leerer Text verschwindet.
- * Merkt sich außerdem, wo der Cursor zuletzt stand (für „＋“).
+ * Merkt sich außerdem, wo der Cursor zuletzt stand (für die Werkzeugleiste).
  */
 function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOptionen): {
   sichern: () => Promise<void>; sicherstellen: () => Promise<boolean>; cursorMerken: () => void; einfuegeort: () => Einfuegeort;
@@ -549,7 +538,7 @@ function seiteLoeschen(seite: SkizzenSeite): void {
     });
   });
 }
-// ---------- Einfügen über „＋“ ----------
+// ---------- Einfügen über die Werkzeugleiste ----------
 
 function einfuegenFenster(seite: SkizzenSeite, art: ZettelArt, fertig: () => void, ort: Einfuegeort): void {
   if (art === 'kritzel') kritzelFenster(seite, fertig, ort);
