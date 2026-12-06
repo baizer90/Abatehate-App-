@@ -9,6 +9,7 @@ import { esc, meldung, sheet } from '../ui/hilfen';
 import type { Strich } from './collab/striche';
 import { forumZiel } from './forumziel';
 import { bildVerkleinern, dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from './gemeinsam';
+import { zoomAnbinden } from './zoom';
 import { outputZeigen, werkzeugKopf } from './output';
 import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../ui/meine-paletten';
@@ -55,7 +56,10 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
     <div class="werkzeug">
       ${werkzeugKopf('Remix', '<button class="knopf" data-fertig>Fertig</button>')}
       <p class="wz-aufgabe">Du malst „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weiter. Das Original bleibt unverändert.</p>
+      <!-- Am breiten Bildschirm stehen Leiste und Farben rechts neben der Fläche (Andy, 06.12.) -->
+      <div class="wz-arbeit">
       <div class="wz-flaeche"><canvas aria-label="Remix-Fläche: Original mit deinen Strichen"></canvas></div>
+      <div class="wz-seite">
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Rahmen">
         ${verlaufKnoepfeHtml()}
         ${dickenHtml(dicke)}
@@ -64,8 +68,12 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       </div>
       <!-- Erst die Werkzeuge, darunter die Farben (Andy, 05.12.) -->
       ${farbZeileHtml(farbe, paletten)}
+      </div>
+      </div>
     </div>`;
   const cv = el.querySelector('canvas')!;
+  // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.)
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv);
   const ctx = cv.getContext('2d')!;
   const zeichnen = (entwurf?: Strich) => {
     cv.width = sz.breite;
@@ -98,6 +106,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
   stiftAnbinden(cv, {
     neu: (pt) => ({ von: 'ich', farbe, dicke, punkte: [pt] }),
     zeigen: (s) => zeichnen(s),
+    verwerfen: () => zeichnen(),
     fertig: (s) => { sz.striche.push(s); merken(); zeichnen(); },
   });
   el.querySelector('[data-original]')!.addEventListener('click', () => {

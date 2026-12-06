@@ -1741,3 +1741,67 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 .werkzeug [data-danach]:empty { display: none; }
 .werkzeug.runde-fertig { height: auto; }
 .werkzeug.runde-fertig .wz-flaeche { flex: none; height: min(70vh, 720px); }
+
+/* ---------- Zeichenflächen größer + Zoom (Andy, 06.12.) ----------
+   zoom.ts legt um die Leinwand einen Scroll-Bereich und rechnet ihre Größe aus:
+   Sie füllt den freien Platz ganz aus (auch am großen Bildschirm), mit Zoom wird sie größer und lässt sich verschieben.
+   Unten rechts: − · Prozent · +. Eckig, schwarzer Rand = klickbar, Hover rot. */
+.wz-flaeche.zoombar { position: relative; display: block; padding: 0; overflow: hidden; }
+.wz-zoom-bereich {
+  position: absolute; inset: 0; box-sizing: border-box; display: flex; overflow: auto; padding: 12px;
+  overscroll-behavior: contain; scrollbar-width: thin;
+}
+.cutup-tisch .wz-zoom-bereich { padding: clamp(20px, 5vmin, 48px); }
+.wz-flaeche.zoombar canvas { flex: none; margin: auto; max-width: none; max-height: none; }
+.wz-zoom { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: flex; }
+.wz-zoom button {
+  box-sizing: border-box; min-width: 40px; height: 40px; padding: 0 8px; margin-left: calc(-1 * var(--rahmen));
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz);
+  font: inherit; font-size: 1.2rem; font-weight: 700; line-height: 1; cursor: pointer;
+}
+.wz-zoom button[data-zoom='0'] { min-width: 68px; font-size: 0.8rem; }
+.wz-zoom button:hover:not(:disabled) { position: relative; background: var(--rot); color: var(--weiss); }
+.wz-zoom button:disabled { color: var(--linie); cursor: default; }
+@media (max-width: 599px) {
+  .wz-zoom { right: 6px; bottom: 6px; }
+  .wz-zoom button { min-width: 34px; height: 34px; font-size: 1rem; }
+  .wz-zoom button[data-zoom='0'] { min-width: 54px; font-size: 0.7rem; }
+}
+
+/* Breiter Bildschirm quer (Computer, iPad quer): Leiste und Farben rechts neben der Fläche statt darunter.
+   So bekommt die Zeichenfläche die ganze Höhe (Andy, 06.12.: am Computer war alles viel zu klein).
+   Schmal/hochkant bleibt alles wie bisher: die Hüllen .wz-arbeit/.wz-seite sind dann unsichtbar. */
+.wz-arbeit, .wz-seite { display: contents; }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  .werkzeug:has(.wz-arbeit) { max-width: 1680px; }
+  .wz-arbeit { flex: 1; min-height: 0; display: flex; }
+  .wz-arbeit > .wz-flaeche { flex: 1; min-width: 0; }
+  .wz-seite {
+    --knopf-b: 84px; --knopf-h: 68px; --luecke: 6px;
+    flex: none; display: flex; flex-direction: column; box-sizing: border-box;
+    width: calc(3 * var(--knopf-b) + 2 * var(--luecke) + 28px); overflow-y: auto; overscroll-behavior: contain;
+    border-left: 1px solid var(--linie); background: var(--weiss);
+  }
+  .wz-seite[hidden] { display: none; }
+  .wz-seite .wz-leiste {
+    --knopf-b: 84px; --knopf-h: 68px; --luecke: 6px;
+    display: grid; grid-template-columns: repeat(3, var(--knopf-b)); gap: var(--luecke); align-content: start;
+    justify-content: center; overflow: visible; border-top: 0; padding: 14px 14px 10px;
+  }
+  .wz-seite .wz-leiste .wz-knopf { font-size: 0.8rem; }
+  .wz-seite .wz-leiste .wz-knopf > span:first-child { font-size: 1.6rem; }
+  /* Nach Zurück/Vor beginnt eine neue Reihe; der Trenner wird eine waagerechte Linie */
+  .wz-seite .wz-leiste .wz-verlauf + :not(.wz-verlauf) { grid-column-start: 1; }
+  .wz-seite .wz-trenner { grid-column: 1 / -1; width: auto; height: 1px; margin: 4px 0; }
+  .wz-seite .wz-leiste .wz-dicke, .wz-seite .wz-leiste > .knopf { grid-column: span 2; width: auto; }
+  .wz-seite .wz-leiste .wz-verlauf + .wz-dicke { grid-column: 1 / span 2; }
+  .wz-seite .wz-unterzeile { grid-column: 1 / -1; justify-content: flex-start; }
+  .wz-seite .wz-unterzeile .wz-dicke { width: calc(2 * var(--knopf-b) + var(--luecke)); }
+  .wz-seite .wz-farbzeile { flex-wrap: wrap; justify-content: flex-start; overflow: visible; padding: 4px 14px 14px; }
+  .wz-seite .wz-farbzeile .farbe { width: 44px; height: 44px; }
+  .wz-seite .meine-paletten { flex-wrap: wrap; flex-basis: 100%; margin: 6px 0 0; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--linie); }
+  .wz-seite .wz-farbzeile .meine-paletten .wz-knopf { height: 44px; }
+  .wz-seite .wz-hinweis { text-align: left; }
+  .wz-seite .runde-fuss { padding: 0 14px 14px; }
+  .werkzeug.runde-fertig .wz-arbeit { flex: none; }
+}

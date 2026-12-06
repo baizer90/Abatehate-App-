@@ -27,6 +27,7 @@ import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from 
 import { Verlauf, ausduennen } from './verlauf';
 import { meinePaletten, palettenFelderHtml } from '../../ui/meine-paletten';
 import { rundenKnopfHtml, rundenZiel, rundenZielAbgeben } from '../collab/rundenziel';
+import { ZOOM_GESTE, zoomAnbinden } from '../zoom';
 
 /** Eckiges Kamera-Zeichen (wie die anderen Symbole) */
 const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
@@ -113,9 +114,14 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         <button class="knopf" data-aktion="fertig">Fertig</button>
       </div>
       ${meta.aufgabe ? `<p class="wz-aufgabe">${esc(meta.aufgabe)}</p>` : ''}
+      <!-- Am breiten Bildschirm steht die Leiste rechts neben der Fläche (Andy, 06.12.) -->
+      <div class="wz-arbeit">
       <div class="wz-flaeche cutup-tisch"><canvas aria-label="Zeichenfläche der Collage"></canvas></div>
+      <div class="wz-seite">
       <p class="wz-hinweis" hidden>Zieh mit dem Finger eine Linie um den Teil, den du behalten willst.</p>
       <div class="wz-leiste" role="toolbar" aria-label="Werkzeuge"></div>
+      </div>
+      </div>
       <input type="file" accept="image/*" hidden data-foto>
       ${kameraInputHtml()}
     </div>`;
@@ -333,9 +339,18 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   };
   canvas.addEventListener('pointerup', loslassen);
   canvas.addEventListener('pointercancel', loslassen);
+  // Zwei Finger auf leerem Papier zoomen (zoom.ts): angefangenen Schnitt verwerfen
+  canvas.addEventListener(ZOOM_GESTE, () => {
+    geste = null;
+    schnittLinie = [];
+    neuZeichnen();
+  });
+  // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.). Mit gewähltem Teil drehen/skalieren zwei Finger das Teil.
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, canvas, { gesteErlaubt: () => modus === 'schneiden' || !gewaehlt() });
 
   // Am Computer: Mausrad = Größe, Entf = Löschen, Strg+Z = Rückgängig
   canvas.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) return; // Strg + Rad zoomt die Ansicht
     const t = gewaehlt();
     if (!t) return;
     e.preventDefault();
