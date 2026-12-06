@@ -38,6 +38,27 @@ h2 { font-size: 1.3rem; margin: 1.6em 0 0.6em; }
 button, input, textarea, select { font: inherit; }
 :focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
 
+/* Schieberegler eckig wie das Logo (Andy 06.12.): schwarze Linie, eckiger Griff mit schwarzem Rand
+   (= klickbar), beim Anfassen rot. Gilt für alle Regler der App. */
+input[type='range'], .feld input[type='range'] {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 30px; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track { height: 2px; background: var(--schwarz); border: 0; border-radius: 0; }
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 18px; height: 26px; margin-top: -12px;
+  background: var(--weiss); border: var(--rahmen) solid var(--schwarz); border-radius: 0;
+}
+input[type='range']::-moz-range-track { height: 2px; background: var(--schwarz); border: 0; border-radius: 0; }
+input[type='range']::-moz-range-progress { height: 4px; background: var(--rot); }
+input[type='range']::-moz-range-thumb {
+  box-sizing: border-box; width: 18px; height: 26px; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); border-radius: 0;
+}
+input[type='range']:hover::-webkit-slider-thumb, input[type='range']:active::-webkit-slider-thumb, input[type='range']:focus-visible::-webkit-slider-thumb { background: var(--rot); }
+input[type='range']:hover::-moz-range-thumb, input[type='range']:active::-moz-range-thumb, input[type='range']:focus-visible::-moz-range-thumb { background: var(--rot); }
+input[type='range']:focus-visible { outline: 0; }
+input[type='range']:disabled { opacity: 0.4; cursor: default; }
+
 /* Unsichtbar, aber für Vorleseprogramme da (z. B. Seitenname der Hauptreiter – den zeigt schon der rote Reiter) */
 .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 .sprung { position: absolute; left: -999px; }
@@ -471,9 +492,22 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .stimme-aufnahme { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .aufnahme-knopf.laeuft { background: var(--schwarz); border-color: var(--schwarz); }
 .stimme-zeit { font-size: 1.6rem; font-weight: 700; min-width: 3.5em; }
-.welle { width: 100%; height: 90px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--ecke); }
-.regler-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.regler-paar input { width: 100%; accent-color: var(--rot); border: 0; padding: 0; }
+.welle { display: block; width: 100%; height: 90px; background: var(--flaeche); border-radius: var(--ecke); }
+/* Kürzen: Welle mit zwei eckigen Griffen (Anfang/Ende), Rot = Auswahl */
+.schnitt { position: relative; margin: 4px 14px 0; border: var(--rahmen) solid var(--schwarz); background: var(--flaeche); touch-action: none; cursor: ew-resize; user-select: none; }
+.schnitt-griff {
+  position: absolute; top: -10px; bottom: -10px; width: 4px; margin-left: -2px; padding: 0;
+  border: 0; background: var(--schwarz); cursor: ew-resize;
+}
+.schnitt-griff::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 30px; transform: translate(-50%, -50%);
+  background: var(--weiss); border: var(--rahmen) solid var(--schwarz);
+}
+.schnitt-griff:hover::after, .schnitt-griff:focus-visible::after, .schnitt-griff:active::after { background: var(--rot); }
+.schnitt-griff:focus-visible { outline: 0; }
+.schnitt-kopf { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--schwarz); pointer-events: none; }
+.schnitt-info { margin: 14px 0 0; }
+.schnitt-knoepfe .knopf:disabled { opacity: 0.4; cursor: default; }
 .audio-spieler { width: 100%; margin: 8px 0; }
 .colorado-bild { display: block; width: 100%; height: auto; margin: 16px 0 4px; cursor: crosshair; touch-action: none; border: 1px solid var(--linie); }
 .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 12px 0; }
@@ -547,7 +581,16 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .zl-block path { stroke: currentColor; stroke-width: 0.6; fill: none; }
 .zl-spur.gewaehlt .zl-block { background: var(--rot); }
 .zl-block:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
-.zl-schleife { position: absolute; top: 14px; bottom: 14px; background: repeating-linear-gradient(90deg, var(--linie) 0 6px, transparent 6px 10px); }
+/* Jede Wiederholung eines Klangs als eigener Abschnitt mit weißem Strich davor */
+.zl-durchgang { position: absolute; top: 0; bottom: 0; }
+.zl-durchgang.wdh { border-left: 2px solid var(--weiss); opacity: 0.75; }
+/* Griffe am gewählten Block: rechts = Länge, links = vorne abschneiden (eckig, schwarzer Rand = klickbar) */
+.zl-griff { position: absolute; top: 50%; width: 14px; height: 26px; margin-top: -13px; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); cursor: ew-resize; z-index: 1; }
+.zl-griff.links { left: 0; }
+.zl-griff.rechts { right: 0; }
+.zl-griff:hover { background: var(--schwarz); }
+.zl-block { min-width: 32px; }
+.transport .wz-verlauf-reihe { min-height: 40px; }
 .zl-kopf { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--rot); pointer-events: none; }
 .spur-einstellung { border-left: var(--akzent-linie) solid var(--rot); padding: 4px 16px; margin-top: 14px; background: var(--flaeche); }
 .spur-einstellung h3 small { color: var(--grau); font-weight: 400; }

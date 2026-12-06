@@ -11,7 +11,7 @@ export function shoutoutSeite(el: HTMLElement, p: Params): () => void {
     <div class="seite schmal">
       ${werkzeugKopf('ShoutOut')}
       <h1 class="seiten-titel">ShoutOut</h1>
-      <p class="einleitung">30 Sekunden für ein Erlebnis, einen Gedanken oder einen Wunsch.</p>
+      <p class="einleitung">Bis zu 30 Sekunden für ein Erlebnis, einen Gedanken oder einen Wunsch. Danach kannst du kürzen und Versprecher herausschneiden.</p>
       <label class="feld"><span>Stichwort (freiwillig)</span>
         <input list="shoutout-themen" maxlength="40" data-stichwort value="${esc(p.thema ?? '')}" placeholder="z. B. Mein Viertel"></label>
       <datalist id="shoutout-themen">${THEMEN.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
@@ -20,6 +20,7 @@ export function shoutoutSeite(el: HTMLElement, p: Params): () => void {
     </div>`;
   const stimme = stimmWerkzeug(el.querySelector('[data-stimme]')!, {
     max: 30,
+    dateiErlaubt: true,
     hinweis: 'Nenne keine Namen und keine Orte. Deine Stimme wird verfremdet, damit dich niemand erkennt.',
   });
   el.querySelector('[data-fertig]')!.addEventListener('click', async () => {
