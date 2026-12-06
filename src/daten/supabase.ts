@@ -26,7 +26,7 @@ import {
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
   Einladung, Kontakt, VerbindungsAnfrage, VerbindungStatus,
-  SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
+  SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, ZettelStatus,
 } from './typen';
 import { kurzAus, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
 
@@ -110,7 +110,11 @@ interface SkizzeZeile {
   id: string; titel: string; vorschau: string | null; kurztext: string | null; farben: string[] | null;
   werke: string[] | null; forum: { themaId: string; werkId?: string } | null; erstellt: string; geaendert: string;
 }
-interface ZettelZeile { id: string; art: Zettel['art']; inhalt: Omit<Zettel, 'id' | 'art' | 'zeit'>; erstellt: string }
+interface ZettelZeile {
+  id: string; art: Zettel['art']; inhalt: Omit<Zettel, 'id' | 'art' | 'zeit'>; erstellt: string;
+  /** Erst mit Teil 16 */
+  status?: ZettelStatus; von?: string; von_profil?: { pseudonym: string } | null;
+}
 function zuSkizzeKurz(z: SkizzeZeile): SkizzenKurz {
   return {
     id: z.id, titel: z.titel, erstellt: z.erstellt, geaendert: z.geaendert, werke: z.werke ?? [],
@@ -118,8 +122,12 @@ function zuSkizzeKurz(z: SkizzeZeile): SkizzenKurz {
     ...(z.farben?.length ? { farben: z.farben } : {}), ...(z.forum ? { forum: z.forum } : {}),
   };
 }
-function zuZettel(z: ZettelZeile): Zettel {
-  return { ...(z.inhalt ?? {}), id: z.id, art: z.art, zeit: z.erstellt };
+function zuZettel(z: ZettelZeile, ich?: string): Zettel {
+  return {
+    ...(z.inhalt ?? {}), id: z.id, art: z.art, zeit: z.erstellt,
+    ...(z.status ? { status: z.status } : {}),
+    ...(z.von && ich && z.von !== ich ? { von: z.von_profil?.pseudonym ?? 'jemand' } : {}),
+  };
 }
 /** Was von einem Zettel in die Spalte „inhalt“ kommt. */
 function zettelInhalt(z: Omit<Zettel, 'id' | 'zeit'>): Record<string, unknown> {
@@ -643,14 +651,54 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     return this.mit(async (db) => {
       const uid = await this.uid(db);
       if (!uid) return super.skizze(id);
-      const [kopf, zettel] = await Promise.all([
-        db.from('skizzen').select(SKIZZE_FELDER).eq('id', id).eq('eigentuemer', uid).maybeSingle(),
-        db.from('skizzen_zettel').select('id, art, inhalt, erstellt').eq('skizze_id', id).order('erstellt').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)),
+      // Eigene Seiten und Seiten, die mit mir geteilt sind (die Regeln in der Datenbank sorgen dafür).
+      const [kopf, zettel, mitglieder] = await Promise.all([
+        db.from('skizzen').select(`${SKIZZE_FELDER}, eigentuemer, besitzer:profile(pseudonym)`).eq('id', id).maybeSingle(),
+        this.zettelHolen(db, id),
+        db.rpc('skizze_mitglieder', { p_skizze: id }).then((a) => (a.error ? [] : (a.data ?? []) as string[]), () => [] as string[]),
       ]);
-      const k = pruef(kopf) as SkizzeZeile | null;
+      const k = pruef(kopf) as (SkizzeZeile & { eigentuemer: string; besitzer: { pseudonym: string } | null }) | null;
       if (!k) return super.skizze(id);
-      return { ...zuSkizzeKurz(k), zettel: (pruef(zettel) as ZettelZeile[]).map(zuZettel) };
+      const meine = k.eigentuemer === uid;
+      return {
+        ...zuSkizzeKurz(k), ...(meine ? {} : { von: k.besitzer?.pseudonym ?? 'jemand' }),
+        zettel: zettel.map((z) => zuZettel(z, uid)), geteiltMit: mitglieder,
+      };
     }, () => super.skizze(id));
+  }
+
+  /** Zettel einer Seite. Ohne Teil 16 (Spalte „status“ fehlt) wie vorher ohne Status. */
+  private async zettelHolen(db: SupabaseClient, id: string): Promise<ZettelZeile[]> {
+    const holen = (felder: string) => db.from('skizzen_zettel').select(felder).eq('skizze_id', id).order('erstellt').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS));
+    const mit = await holen('id, art, inhalt, erstellt, status, von, von_profil:profile(pseudonym)');
+    if (!mit.error) return mit.data as unknown as ZettelZeile[];
+    if (!spalteFehlt(mit.error, 'status')) pruef(mit);
+    return pruef(await holen('id, art, inhalt, erstellt')) as unknown as ZettelZeile[];
+  }
+
+  override skizzenGeteilt(): Promise<SkizzenKurz[]> {
+    return this.gemerkt('skizzenGeteilt', async () => this.mit(async (db) => {
+      if (!(await this.uid(db))) return super.skizzenGeteilt();
+      const zeilen = (pruef(await db.rpc('mit_mir_geteilte_skizzen')) ?? []) as (SkizzeZeile & { von: string })[];
+      return zeilen.map((z) => ({ ...zuSkizzeKurz({ ...z, werke: [], forum: null }), von: z.von }));
+    }, () => super.skizzenGeteilt()));
+  }
+
+  override async skizzeTeilen(id: string, pseudonyme: string[]): Promise<void> {
+    return this.mit(async (db) => {
+      if (!(await this.skizzeOnline(db, id))) {
+        if (pseudonyme.length) throw new Error('Diese Seite liegt nur auf deinem Gerät. Melde dich an und leg eine neue Seite an, dann kannst du sie teilen.');
+        return super.skizzeTeilen(id, pseudonyme);
+      }
+      pruef(await db.rpc('skizze_teilen', { p_skizze: id, p_pseudonyme: pseudonyme }));
+    }, () => super.skizzeTeilen(id, pseudonyme));
+  }
+
+  override async skizzeVerlassen(id: string): Promise<void> {
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return super.skizzeVerlassen(id);
+      pruef(await db.rpc('skizze_verlassen', { p_skizze: id }));
+    }, () => super.skizzeVerlassen(id));
   }
 
   override async skizzeAnlegen(titel: string): Promise<SkizzenSeite> {
@@ -659,15 +707,23 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (!uid || !(await this.profil())) return super.skizzeAnlegen(titel);
       const id = `skizze-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
       const k = pruef(await db.from('skizzen').insert({ id, titel: titelAufraeumen(titel) }).select(SKIZZE_FELDER).single()) as SkizzeZeile;
-      return { ...zuSkizzeKurz(k), zettel: [] };
+      return { ...zuSkizzeKurz(k), zettel: [], geteiltMit: [] };
     }, () => super.skizzeAnlegen(titel));
   }
 
-  /** Liegt die Seite in der Datenbank? (sonst auf dem Gerät) */
+  /** Liegt die Seite in der Datenbank und gehört mir? (sonst auf dem Gerät) */
   private async skizzeOnline(db: SupabaseClient, id: string): Promise<boolean> {
     const uid = await this.uid(db);
     if (!uid) return false;
     return !!pruef(await db.from('skizzen').select('id').eq('id', id).eq('eigentuemer', uid).maybeSingle());
+  }
+
+  /** Darf ich auf dieser Seite in der Datenbank Zettel dazulegen? Gibt zurück, ob sie mir gehört. */
+  private async skizzeOnlineFuerMich(db: SupabaseClient, id: string): Promise<{ meine: boolean } | null> {
+    const uid = await this.uid(db);
+    if (!uid) return null;
+    const z = pruef(await db.from('skizzen').select('eigentuemer').eq('id', id).maybeSingle()) as { eigentuemer: string } | null;
+    return z ? { meine: z.eigentuemer === uid } : null;
   }
 
   override async skizzeAendern(id: string, a: SkizzenAenderung): Promise<void> {
@@ -693,34 +749,37 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     const problem = zettelPruefen(z);
     if (problem) throw new Error(problem);
     return this.mit(async (db) => {
-      if (!(await this.skizzeOnline(db, skizzeId))) return super.zettelDazu(skizzeId, z);
+      const seite = await this.skizzeOnlineFuerMich(db, skizzeId);
+      if (!seite) return super.zettelDazu(skizzeId, z);
       const { count } = await db.from('skizzen_zettel').select('id', { count: 'exact', head: true }).eq('skizze_id', skizzeId);
       if ((count ?? 0) >= ZETTEL_MAX) throw new Error(`Auf eine Seite passen ${ZETTEL_MAX} Zettel. Fang eine neue Seite an.`);
       const id = `zettel-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-      const zeile = pruef(await db.from('skizzen_zettel').insert({ id, skizze_id: skizzeId, art: z.art, inhalt: zettelInhalt(z) })
-        .select('id, art, inhalt, erstellt').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)).single()) as ZettelZeile;
-      await this.skizzeKurzNeu(db, skizzeId);
-      return zuZettel(zeile);
+      pruef(await db.from('skizzen_zettel').insert({ id, skizze_id: skizzeId, art: z.art, inhalt: zettelInhalt(z) })
+        .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)));
+      if (seite.meine) await this.skizzeKurzNeu(db, skizzeId);
+      return { ...z, id, zeit: new Date(this.uhr()).toISOString() };
     }, () => super.zettelDazu(skizzeId, z));
   }
 
   override async zettelAendern(skizzeId: string, zettelId: string, text: string): Promise<void> {
     return this.mit(async (db) => {
-      if (!(await this.skizzeOnline(db, skizzeId))) return super.zettelAendern(skizzeId, zettelId, text);
+      const seite = await this.skizzeOnlineFuerMich(db, skizzeId);
+      if (!seite) return super.zettelAendern(skizzeId, zettelId, text);
       const alt = pruef(await db.from('skizzen_zettel').select('art, inhalt').eq('id', zettelId).eq('skizze_id', skizzeId).maybeSingle()) as Pick<ZettelZeile, 'art' | 'inhalt'> | null;
       if (!alt) throw new Error('Diesen Zettel gibt es nicht mehr.');
       const problem = zettelPruefen({ art: alt.art, ...alt.inhalt, text });
       if (problem) throw new Error(problem);
       pruef(await db.from('skizzen_zettel').update({ inhalt: { ...alt.inhalt, text: text.trim() } }).eq('id', zettelId));
-      await this.skizzeKurzNeu(db, skizzeId);
+      if (seite.meine) await this.skizzeKurzNeu(db, skizzeId);
     }, () => super.zettelAendern(skizzeId, zettelId, text));
   }
 
   override async zettelLoeschen(skizzeId: string, zettelId: string): Promise<void> {
     return this.mit(async (db) => {
-      if (!(await this.skizzeOnline(db, skizzeId))) return super.zettelLoeschen(skizzeId, zettelId);
+      const seite = await this.skizzeOnlineFuerMich(db, skizzeId);
+      if (!seite) return super.zettelLoeschen(skizzeId, zettelId);
       pruef(await db.from('skizzen_zettel').delete().eq('id', zettelId).eq('skizze_id', skizzeId));
-      await this.skizzeKurzNeu(db, skizzeId);
+      if (seite.meine) await this.skizzeKurzNeu(db, skizzeId);
     }, () => super.zettelLoeschen(skizzeId, zettelId));
   }
 
@@ -1158,7 +1217,12 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         widersprueche = (pruef(await db.rpc('moderation_widersprueche_liste')) ?? []) as ModerationJson[];
         notizen = (pruef(await db.rpc('moderation_notizen_liste')) ?? []) as NotizJson[];
       } catch { /* Teil 7 noch nicht eingerichtet */ }
-      const alle = [...liste, ...widersprueche];
+      // Zettel aus geteilten Skizzenbuch-Seiten (Teil 16). Fehlt der noch, geht es ohne.
+      let zettel: ModerationJson[] = [];
+      try {
+        zettel = (pruef(await db.rpc('moderation_zettel_liste')) ?? []) as ModerationJson[];
+      } catch { /* Teil 16 noch nicht eingerichtet */ }
+      const alle = [...liste, ...widersprueche, ...zettel];
       const fotos = await this.fotoUrls(db, alle.map((e) => e.pfad));
       const rang = (e: ModerationsEintrag) => (e.ampel === 'rot' ? 0 : e.ampel === 'gelb' ? 1 : 2);
       return notizenZuordnen(alle.map((e) => zuModerationsEintrag(e, (p) => fotos.get(p) ?? '')), notizen)
@@ -1171,6 +1235,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (art === 'widerspruch') {
         if (entscheidung === 'wieder-oeffnen') pruef(await db.rpc('moderation_widerspruch_oeffnen', { p_id: id }));
         else pruef(await db.rpc('moderation_widerspruch_entscheiden', { p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));
+        return;
+      }
+      if (art === 'zettel') {
+        pruef(await db.rpc('moderation_zettel_entscheiden', { p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));
         return;
       }
       pruef(await db.rpc('moderation_entscheiden', { p_art: art, p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));

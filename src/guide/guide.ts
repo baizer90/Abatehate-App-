@@ -55,6 +55,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Mit „Dazulegen“ legst du Zettel auf die Seite: Text, Kritzel, Foto, Sprachnotiz oder Farben. Fotos werden auf deinem Gerät verkleinert, Standortdaten fallen weg. Von Sprachnotizen wird nur die verfremdete Stimme gespeichert.',
       '„Daraus ein Werk machen“ startet ein Werkzeug. Speicherst du das Werk, hängt es an deiner Idee. Du findest es unter „Daraus entstanden“ und im Atelier steht am Werk, aus welcher Idee es kommt.',
       '„Im Forum zeigen“ macht aus deiner Seite ein Thema in der Werkstatt. Die Moderation prüft es vorher, Sprachnotizen bleiben privat. Antworten anderer holst du dort mit „Ins Skizzenbuch“ als Zettel auf deine Seite.',
+      'Gemeinsam denken: Mit „Mit Verbundenen teilen“ wählst du Menschen aus, mit denen du verbunden bist. Sie finden die Seite unter „Mit mir geteilt“ und können Zettel dazulegen. Texte und Farben sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung. Bis dahin steht an deinem Zettel „Wird geprüft“.',
+      'Eine geteilte Seite kannst du jederzeit wieder nur für dich machen (Häkchen weg) oder als Gast verlassen. Deine Zettel bleiben dann auf der Seite.',
       'Es gibt keine Zahlen und keine Likes, auch nicht im Skizzenbuch.',
     ],
   },

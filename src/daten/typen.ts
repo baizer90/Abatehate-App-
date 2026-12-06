@@ -335,7 +335,7 @@ export type FragebogenAntworten = Record<string, string | string[]>;
 export type AmpelStufe = 'gruen' | 'gelb' | 'rot';
 
 /** Was in der Warteschlange liegt. */
-export type ModerationsArt = 'beitrag' | 'thema' | 'satz' | 'werk' | 'sticker' | 'profil-satz' | 'profil-foto' | 'titel-foto' | 'meldung' | 'widerspruch';
+export type ModerationsArt = 'beitrag' | 'thema' | 'satz' | 'werk' | 'sticker' | 'profil-satz' | 'profil-foto' | 'titel-foto' | 'meldung' | 'widerspruch' | 'zettel';
 
 /** Freigeben/Ablehnen; bei Meldungen: erledigt (alles in Ordnung) oder zurückziehen (wieder unsichtbar). */
 export type Entscheidung = 'freigeben' | 'ablehnen' | 'wieder-oeffnen' | 'erledigt' | 'zurueckziehen';
@@ -421,7 +421,16 @@ export interface Zettel {
   farben?: string[];
   /** Aus dem Forum zurückgeholt: von wem (nur Pseudonym) und aus welchem Thema. */
   ausForum?: { pseudonym: string; themaId: string; beitragId?: string };
+  /** Auf geteilten Seiten: wer den Zettel dazugelegt hat (nur Pseudonym). Fehlt = ich selbst. */
+  von?: string;
+  /**
+   * Freigabe (Teil 16): privat = Seite nicht geteilt · frei = andere sehen ihn ·
+   * in-pruefung = wartet auf die Moderation · abgelehnt = nur ich sehe ihn.
+   */
+  status?: ZettelStatus;
 }
+
+export type ZettelStatus = 'privat' | 'in-pruefung' | 'frei' | 'abgelehnt';
 
 /** Eine Seite im Skizzenbuch, ohne Zettel (für die Liste, damit sie schnell lädt). */
 export interface SkizzenKurz {
@@ -438,11 +447,15 @@ export interface SkizzenKurz {
   werke: string[];
   /** Im Forum gezeigt: Thema in der Werkstatt und das Seitenbild als Werk. */
   forum?: { themaId: string; werkId?: string };
+  /** Seite von jemand anderem, mit mir geteilt: wem sie gehört (Pseudonym). Fehlt = meine Seite. */
+  von?: string;
 }
 
 /** Eine ganze Seite mit allen Zetteln. */
 export interface SkizzenSeite extends SkizzenKurz {
   zettel: Zettel[];
+  /** Mit wem die Seite geteilt ist (Pseudonyme). Bei geteilten Seiten anderer: alle Mitglieder. */
+  geteiltMit: string[];
 }
 
 /** Was man an einer Seite ändern kann (ohne die Zettel). */

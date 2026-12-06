@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BeispielDatenquelle } from '../src/daten/beispiel';
-import { AUS_IDEE, forumText, kurzAus, titelAufraeumen, werkDazu, ZETTEL_MAX, zettelPruefen } from '../src/daten/skizzenbuch';
+import { AUS_IDEE, forumText, kurzAus, mitgliederAufraeumen, titelAufraeumen, werkDazu, ZETTEL_MAX, zettelPruefen, zettelStatus } from '../src/daten/skizzenbuch';
 import { WERKZEUGE } from '../src/werkzeuge/register';
 import { HILFE } from '../src/guide/guide';
 
@@ -125,5 +125,60 @@ describe('Datenbank Teil 15', () => {
     expect(sql).toMatch(/create table if not exists public\.skizzen /);
     expect(sql).toMatch(/drop policy if exists/);
     expect(readFileSync('supabase/einrichten.sql', 'utf8')).toContain('20261206000100_skizzenbuch.sql');
+  });
+});
+
+describe('Gemeinsam denken (Teil 16)', () => {
+  it('Status: privat, frei oder Prüfung', () => {
+    expect(zettelStatus('foto', '', false)).toBe('privat');
+    expect(zettelStatus('text', 'Schöne Idee', true)).toBe('frei');
+    expect(zettelStatus('farben', undefined, true)).toBe('frei');
+    expect(zettelStatus('foto', '', true)).toBe('in-pruefung');
+    expect(zettelStatus('stimme', '', true)).toBe('in-pruefung');
+    expect(zettelStatus('text', 'du idiot', true)).toBe('in-pruefung');
+  });
+  it('teilen nur mit Verbundenen, ohne doppelte', () => {
+    expect(mitgliederAufraeumen(['kranich42', 'Fremde', 'Kranich42'], ['Kranich42', 'Funkenflug'])).toEqual(['Kranich42']);
+  });
+  it('Beispieldaten: teilen, private Zettel bekommen einen Status, neue Zettel auch', async () => {
+    const sp = speicher();
+    sp.setItem('abate.profil', JSON.stringify({ pseudonym: 'Andy', erstellt: '2026-12-01T10:00:00Z' }));
+    const d = new BeispielDatenquelle(sp);
+    const s = await d.skizzeAnlegen('Wand');
+    await d.zettelDazu(s.id, { art: 'text', text: 'Idee' });
+    await d.zettelDazu(s.id, { art: 'foto', bild: 'data:image/jpeg;base64,A' });
+    expect((await d.skizze(s.id))!.zettel.map((z) => z.status)).toEqual(['privat', 'privat']);
+    await d.skizzeTeilen(s.id, ['Kranich42', 'Fremde']);
+    const geteilt = (await d.skizze(s.id))!;
+    expect(geteilt.geteiltMit).toEqual(['Kranich42']);
+    expect(geteilt.zettel.map((z) => z.status)).toEqual(['frei', 'in-pruefung']);
+    const neu = await d.zettelDazu(s.id, { art: 'kritzel', bild: 'data:image/png;base64,A' });
+    expect(neu.status).toBe('in-pruefung');
+    await d.skizzeTeilen(s.id, []);
+    expect((await d.skizze(s.id))!.geteiltMit).toEqual([]);
+  });
+  it('fremde Seiten: nicht umbenennen oder löschen, aber verlassen', async () => {
+    const sp = speicher();
+    sp.setItem('abate.skizzenbuch', JSON.stringify([{ id: 'g1', titel: 'Fremd', erstellt: '', geaendert: '', werke: [], von: 'Kranich42', geteiltMit: ['Kranich42'],
+      zettel: [{ id: 'z1', art: 'text', zeit: '', text: 'frei', von: 'Kranich42', status: 'frei' }, { id: 'z2', art: 'foto', zeit: '', bild: 'data:image/png;base64,A', von: 'Funkenflug', status: 'in-pruefung' }] }]));
+    const d = new BeispielDatenquelle(sp);
+    expect(await d.skizzen()).toHaveLength(0);
+    expect((await d.skizzenGeteilt()).map((s) => s.von)).toEqual(['Kranich42']);
+    expect((await d.skizze('g1'))!.zettel.map((z) => z.id)).toEqual(['z1']); // nicht freie fremde Zettel bleiben unsichtbar
+    await expect(d.skizzeAendern('g1', { titel: 'Meins' })).rejects.toThrow(/gehört/);
+    await expect(d.zettelLoeschen('g1', 'z1')).rejects.toThrow(/geschrieben/);
+    const z = await d.zettelDazu('g1', { art: 'text', text: 'Ich mache mit' });
+    expect(z.status).toBe('frei');
+    await d.skizzeVerlassen('g1');
+    expect(await d.skizzenGeteilt()).toHaveLength(0);
+  });
+  const sql = readFileSync('supabase/migrations/20261206000200_skizzenbuch_teilen.sql', 'utf8');
+  it('Datenbank: nur Verbundene, fremde Zettel nur frei, Moderation nur Team', () => {
+    expect(sql).toMatch(/alter table public\.skizzen_mitglieder enable row level security/);
+    expect(sql).toMatch(/from public\.kontakte k/);
+    expect(sql).toMatch(/blockiert_zwischen/);
+    expect(sql).toMatch(/status = 'frei' and \(privat\.skizze_gehoert_mir/);
+    expect(sql.match(/if not privat\.ist_team\(\) then raise/g)).toHaveLength(2);
+    expect(readFileSync('supabase/einrichten.sql', 'utf8')).toContain('20261206000200_skizzenbuch_teilen.sql');
   });
 });

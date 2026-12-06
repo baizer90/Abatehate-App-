@@ -8,7 +8,7 @@
 import { daten } from '../daten';
 import type { Params } from '../router';
 import type { SkizzenKurz, SkizzenSeite, Werk, Zettel, ZettelArt } from '../daten/typen';
-import { AUS_IDEE, FORUM_UNTERFORUM, forumText, SEITENBILD_WERKZEUG, TITEL_MAX, ZETTEL_NAME, ZETTEL_TEXT_MAX } from '../daten/skizzenbuch';
+import { AUS_IDEE, FORUM_UNTERFORUM, forumText, SEITENBILD_WERKZEUG, statusSatz, TITEL_MAX, ZETTEL_NAME, ZETTEL_TEXT_MAX } from '../daten/skizzenbuch';
 import { esc, meldung, neueId, sheet, wann } from '../ui/hilfen';
 import { atelierNav } from '../ui/atelier-nav';
 import { leer } from '../ui/leer';
@@ -41,17 +41,21 @@ export async function skizzenbuchSeite(el: HTMLElement): Promise<void> {
       <div class="skizzen-liste"><p class="klein">Einen Moment, dein Skizzenbuch kommt …</p></div>
     </div>`;
   el.querySelector('[data-neue-seite]')!.addEventListener('click', () => neueSeiteFragen());
-  const seiten = await daten.skizzen();
+  const [seiten, geteilt] = await Promise.all([daten.skizzen(), daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[])]);
   const liste = el.querySelector<HTMLElement>('.skizzen-liste')!;
+  // „Mit mir geteilt“: Seiten von Verbundenen, auf die ich Zettel legen kann (Gemeinsam denken, Andy 06.12.)
+  const geteiltHtml = geteilt.length ? `
+    <h2 class="werk-abschnitt">Mit mir geteilt</h2>
+    <div class="skizzen-raster">${geteilt.map(seitenKachel).join('')}</div>` : '';
   if (!seiten.length) {
-    liste.innerHTML = leer('skizzenbuch', 'Dein Skizzenbuch ist noch leer. Fang mit einer Idee an, ganz ohne fertig sein zu müssen.');
+    liste.innerHTML = leer('skizzenbuch', 'Dein Skizzenbuch ist noch leer. Fang mit einer Idee an, ganz ohne fertig sein zu müssen.') + geteiltHtml;
     const knopf = document.createElement('p');
     knopf.innerHTML = '<button class="knopf" data-erste-seite>Erste Seite anlegen</button>';
     liste.querySelector('.leer')!.append(knopf);
     liste.querySelector('[data-erste-seite]')!.addEventListener('click', () => neueSeiteFragen());
     return;
   }
-  liste.innerHTML = `<div class="skizzen-raster">${seiten.map(seitenKachel).join('')}</div>`;
+  liste.innerHTML = `<div class="skizzen-raster">${seiten.map(seitenKachel).join('')}</div>${geteiltHtml}`;
 }
 
 function seitenKachel(s: SkizzenKurz): string {
@@ -64,7 +68,7 @@ function seitenKachel(s: SkizzenKurz): string {
         ${s.farben?.length ? `<span class="skizzen-blatt-farben">${s.farben.map((f) => `<span style="background:${esc(f)}"></span>`).join('')}</span>` : ''}
       </span>
       <span class="werk-titel">${esc(s.titel)}</span>
-      <span class="werk-von">${wann(s.geaendert)}${s.werke.length ? ' · Werk entstanden' : ''}${s.forum ? ' · im Forum' : ''}</span>
+      <span class="werk-von">${s.von ? `von ${esc(s.von)} · ` : ''}${wann(s.geaendert)}${s.werke.length ? ' · Werk entstanden' : ''}${s.forum ? ' · im Forum' : ''}</span>
     </a>`;
 }
 
@@ -99,6 +103,7 @@ export async function skizzeSeite(el: HTMLElement, p: Params): Promise<void> {
     return;
   }
   const neuZeigen = () => void skizzeSeite(el, p);
+  if (seite.von) return fremdeSeite(el, seite, neuZeigen);
   const entstanden = seite.werke.map((id) => werke.find((w) => w.id === id)).filter((w): w is Werk => !!w);
   const aus = AUS_IDEE.filter((a) => werkzeug(a.id) && !werkzeug(a.id)!.versteckt);
   el.innerHTML = `
@@ -108,18 +113,12 @@ export async function skizzeSeite(el: HTMLElement, p: Params): Promise<void> {
         <h1 class="seiten-titel">${esc(seite.titel)}</h1>
         <button class="knopf clues-knopf" data-umbenennen><span class="stift" aria-hidden="true">✎</span>Titel</button>
       </div>
-      <p class="einleitung">Angefangen ${wann(seite.erstellt)} · nur du siehst diese Seite${seite.forum ? ', außer was du im Forum zeigst' : ''}.</p>
+      <p class="einleitung">Angefangen ${wann(seite.erstellt)} · ${seite.geteiltMit.length
+        ? `geteilt mit ${seite.geteiltMit.map(esc).join(', ')}`
+        : `nur du siehst diese Seite${seite.forum ? ', außer was du im Forum zeigst' : ''}`}.</p>
 
-      <div class="skizze-dazu" role="group" aria-label="Zettel dazulegen">
-        <span class="feld-titel">Dazulegen</span>
-        <div class="skizze-dazu-knoepfe">
-          ${ARTEN.map((a) => `<button class="skizze-dazu-knopf" data-dazu="${a}">${ZETTEL_SYMBOL[a]}<span>${ZETTEL_NAME[a]}</span></button>`).join('')}
-        </div>
-      </div>
-
-      ${seite.zettel.length
-        ? `<div class="zettel-wand">${seite.zettel.map(zettelHtml).join('')}</div>`
-        : '<p class="zettel-leer">Noch leer. Leg oben den ersten Zettel dazu: ein Gedanke, ein Kritzel, ein Foto …</p>'}
+      ${dazuHtml()}
+      ${zettelWandHtml(seite)}
 
       <h2 class="werk-abschnitt">Daraus ein Werk machen</h2>
       <p class="klein">Starte ein Werkzeug. Wenn du das Werk speicherst, hängt es hier an deiner Idee.</p>
@@ -136,6 +135,15 @@ export async function skizzeSeite(el: HTMLElement, p: Params): Promise<void> {
             <span class="werk-von">${esc(werkzeug(w.werkzeug)?.name ?? w.werkzeug)} · ${wann(w.geaendert)}</span>
           </a>`).join('')}</div>` : ''}
 
+      <h2 class="werk-abschnitt">Gemeinsam denken</h2>
+      ${seite.geteiltMit.length ? `
+        <p>Diese Seite ist geteilt mit: ${seite.geteiltMit.map((x) => `<span class="marke">${esc(x)}</span>`).join(' ')}</p>
+        <p class="klein">Alle legen Zettel dazu. Texte und Farben sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>
+        <p><button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match} Ändern, mit wem</button></p>`
+      : `
+        <p class="klein">Teile die Seite mit Menschen, mit denen du verbunden bist. Alle können Zettel dazulegen. Fotos, Kritzel und Sprachnotizen prüft vorher die Moderation.</p>
+        <p><button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match} Mit Verbundenen teilen</button></p>`}
+
       <h2 class="werk-abschnitt">Im Forum</h2>
       ${seite.forum ? `
         <p>Deine Seite liegt als Thema in der Werkstatt. Antworten holst du dort mit „Ins Skizzenbuch“ als Zettel hierher.</p>
@@ -147,11 +155,34 @@ export async function skizzeSeite(el: HTMLElement, p: Params): Promise<void> {
       <p class="werk-loeschen"><button class="knopf-text" data-seite-loeschen>Seite löschen</button></p>
     </div>`;
 
-  el.querySelectorAll<HTMLButtonElement>('[data-dazu]').forEach((b) => b.addEventListener('click', () => zettelFenster(seite, b.dataset.dazu as ZettelArt, neuZeigen)));
+  zettelAnbinden(el, seite, neuZeigen);
+  el.querySelector('[data-teilen]')!.addEventListener('click', () => void teilenFenster(seite, neuZeigen));
   el.querySelectorAll<HTMLAnchorElement>('[data-aus-idee]').forEach((a) => a.addEventListener('click', () => ideeZielSetzen(seite.id, seite.titel)));
   el.querySelector('[data-umbenennen]')!.addEventListener('click', () => umbenennen(seite, neuZeigen));
   el.querySelector('[data-forum]')?.addEventListener('click', () => void imForumZeigen(seite, neuZeigen));
   el.querySelector('[data-seite-loeschen]')!.addEventListener('click', () => seiteLoeschen(seite));
+}
+
+/** Knöpfe „Dazulegen“ (gleich auf eigenen und geteilten Seiten). */
+function dazuHtml(): string {
+  return `
+      <div class="skizze-dazu" role="group" aria-label="Zettel dazulegen">
+        <span class="feld-titel">Dazulegen</span>
+        <div class="skizze-dazu-knoepfe">
+          ${ARTEN.map((a) => `<button class="skizze-dazu-knopf" data-dazu="${a}">${ZETTEL_SYMBOL[a]}<span>${ZETTEL_NAME[a]}</span></button>`).join('')}
+        </div>
+      </div>`;
+}
+
+function zettelWandHtml(seite: SkizzenSeite): string {
+  return seite.zettel.length
+    ? `<div class="zettel-wand">${seite.zettel.map((z) => zettelHtml(z, !seite.von)).join('')}</div>`
+    : '<p class="zettel-leer">Noch leer. Leg oben den ersten Zettel dazu: ein Gedanke, ein Kritzel, ein Foto …</p>';
+}
+
+/** Dazulegen, Ändern und Wegwerfen von Zetteln. */
+function zettelAnbinden(el: HTMLElement, seite: SkizzenSeite, neuZeigen: () => void): void {
+  el.querySelectorAll<HTMLButtonElement>('[data-dazu]').forEach((b) => b.addEventListener('click', () => zettelFenster(seite, b.dataset.dazu as ZettelArt, neuZeigen)));
   el.querySelectorAll<HTMLButtonElement>('[data-zettel-loeschen]').forEach((b) => b.addEventListener('click', () => {
     sheet('Zettel wegwerfen?', '<p>Der Zettel wird gelöscht. Das lässt sich nicht rückgängig machen.</p><p><button class="knopf" data-ja>Ja, wegwerfen</button></p>', (s, zu) => {
       s.querySelector('[data-ja]')!.addEventListener('click', async () => {
@@ -169,22 +200,88 @@ export async function skizzeSeite(el: HTMLElement, p: Params): Promise<void> {
   }));
 }
 
-function zettelHtml(z: Zettel): string {
+/** Seite von jemand anderem, mit mir geteilt: lesen, Zettel dazulegen, eigene ändern, verlassen. */
+function fremdeSeite(el: HTMLElement, seite: SkizzenSeite, neuZeigen: () => void): void {
+  const andere = seite.geteiltMit.filter((x) => x !== seite.von);
+  el.innerHTML = `
+    <div class="seite skizze">
+      <p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>
+      <h1 class="seiten-titel">${esc(seite.titel)}</h1>
+      <p class="einleitung">Seite von <a class="leute-link" href="#/discover/leute/${encodeURIComponent(seite.von!)}">${esc(seite.von!)}</a>${andere.length ? `, geteilt mit ${andere.map(esc).join(', ')}` : ''}.</p>
+      <p class="hinweis skizze-geteilt-hinweis">Gemeinsam denken: Leg deine Zettel dazu. Texte und Farben sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>
+      ${dazuHtml()}
+      ${zettelWandHtml(seite)}
+      <p class="werk-loeschen"><button class="knopf-text" data-verlassen>Seite verlassen</button></p>
+    </div>`;
+  zettelAnbinden(el, seite, neuZeigen);
+  el.querySelector('[data-verlassen]')!.addEventListener('click', () => {
+    sheet('Seite verlassen?', `<p>„${esc(seite.titel)}“ verschwindet aus deinem Skizzenbuch. Deine Zettel bleiben auf der Seite.</p>
+      <p><button class="knopf" data-ja>Ja, verlassen</button></p>`, (s, zu) => {
+      s.querySelector('[data-ja]')!.addEventListener('click', async () => {
+        try {
+          await daten.skizzeVerlassen(seite.id);
+          zu();
+          location.hash = '#/atelier/skizzenbuch';
+        } catch (e) { meldung((e as Error).message); }
+      });
+    });
+  });
+}
+
+/** Mit Verbundenen teilen: Häkchen bei den Menschen, die mitdenken sollen. */
+async function teilenFenster(seite: SkizzenSeite, fertig: () => void): Promise<void> {
+  if (!(await daten.profil())) {
+    meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
+    return;
+  }
+  const verbunden = (await daten.kontakte().catch(() => [])).map((k) => k.pseudonym);
+  if (!verbunden.length) {
+    sheet('Mit Verbundenen teilen', leer('forum', 'Du bist noch mit niemandem verbunden. Such Leute über ihr Pseudonym und tippe auf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' }));
+    return;
+  }
+  sheet('Mit Verbundenen teilen', `
+    <p class="klein">Wer ein Häkchen hat, sieht die Seite und kann Zettel dazulegen. Zettel mit Fotos, Kritzeln und Sprachnotizen prüft vorher die Moderation. Das gilt auch für deine.</p>
+    <div class="teilen-liste">${verbunden.map((x) => `
+      <label class="teilen-person"><input type="checkbox" value="${esc(x)}"${seite.geteiltMit.includes(x) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
+    <p><button class="knopf" data-ok>Übernehmen</button></p>`, (s, zu) => {
+    const ok = s.querySelector<HTMLButtonElement>('[data-ok]')!;
+    ok.addEventListener('click', async () => {
+      ok.disabled = true;
+      const wahl = [...s.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value);
+      try {
+        await daten.skizzeTeilen(seite.id, wahl);
+        zu();
+        meldung(wahl.length ? 'Geteilt. Die anderen finden die Seite unter „Mit mir geteilt“.' : 'Die Seite ist jetzt wieder nur für dich.');
+        fertig();
+      } catch (e) {
+        ok.disabled = false;
+        meldung((e as Error).message);
+      }
+    });
+  });
+}
+
+function zettelHtml(z: Zettel, meineSeite = true): string {
   const beschriftung = z.art !== 'text' && z.text ? `<p class="zettel-beschriftung">${esc(z.text)}</p>` : '';
   let inhalt = '';
   if (z.art === 'text') inhalt = (z.text ?? '').split('\n').filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('');
   if (z.art === 'kritzel' || z.art === 'foto') inhalt = `<img src="${z.bild}" alt="${esc(z.text || ZETTEL_NAME[z.art])}">`;
   if (z.art === 'stimme') inhalt = `<audio controls src="${z.audio}" class="audio-spieler"></audio>`;
   if (z.art === 'farben') inhalt = `<div class="zettel-farbstreifen">${(z.farben ?? []).map((f) => `<span style="background:${esc(f)}" title="${esc(f)}"></span>`).join('')}</div>`;
-  const bearbeitbar = z.art !== 'farben';
+  const eigen = !z.von;
+  const bearbeitbar = eigen && z.art !== 'farben';
+  const loeschbar = eigen || meineSeite;
+  const status = statusSatz(z);
+  const wer = z.ausForum ? `aus dem Forum, von ${esc(z.ausForum.pseudonym)}` : z.von ? `von ${esc(z.von)}` : ZETTEL_NAME[z.art];
   return `
-    <article class="zettel zettel-art-${z.art}${z.ausForum ? ' zettel-forum' : ''}">
+    <article class="zettel zettel-art-${z.art}${z.ausForum ? ' zettel-forum' : ''}${z.von ? ' zettel-fremd' : ''}${z.status === 'in-pruefung' || z.status === 'abgelehnt' ? ' zettel-wartet' : ''}">
       ${inhalt}${beschriftung}
+      ${status ? `<p class="zettel-status">${esc(status)}</p>` : ''}
       <footer class="zettel-fuss">
-        <span>${z.ausForum ? `aus dem Forum, von ${esc(z.ausForum.pseudonym)}` : ZETTEL_NAME[z.art]} · ${wann(z.zeit)}</span>
+        <span>${wer} · ${wann(z.zeit)}</span>
         <span class="zettel-knoepfe">
           ${bearbeitbar ? `<button class="knopf-text" data-zettel-aendern="${esc(z.id)}" aria-label="${z.art === 'text' ? 'Text ändern' : 'Beschriftung ändern'}" title="Ändern">✎</button>` : ''}
-          <button class="knopf-text knopf-symbol-klein" data-zettel-loeschen="${esc(z.id)}" aria-label="Zettel wegwerfen" title="Wegwerfen">${LOESCHEN_SYMBOL}</button>
+          ${loeschbar ? `<button class="knopf-text knopf-symbol-klein" data-zettel-loeschen="${esc(z.id)}" aria-label="Zettel wegwerfen" title="Wegwerfen">${LOESCHEN_SYMBOL}</button>` : ''}
         </span>
       </footer>
     </article>`;
