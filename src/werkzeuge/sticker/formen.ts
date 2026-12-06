@@ -5,7 +5,7 @@
 // Reine Rechnung ohne Leinwand, damit sie getestet werden kann.
 import type { Punkt } from '../collab/striche';
 
-export type Pinsel = 'stift' | 'linie' | 'kreis' | 'rechteck' | 'spray';
+export type Pinsel = 'stift' | 'linie' | 'kreis' | 'rechteck' | 'spray' | 'radierer';
 export type FormArt = 'linie' | 'kreis' | 'rechteck';
 
 /**

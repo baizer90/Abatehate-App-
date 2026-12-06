@@ -51,3 +51,8 @@ describe('Kurzanleitung „?“ erklärt den Zoom (Andy 06.12.)', async () => {
     it(id, () => expect(HILFE[id].text.join(' ')).toMatch(/Zoom: .*zwei Fingern/));
   }
 });
+
+describe('Kurzanleitung erklärt den Radierer (Andy 06.12.)', async () => {
+  const { HILFE } = await import('../src/guide/guide');
+  for (const id of ['sticker', 'cutup']) it(id, () => expect(HILFE[id].text.join(' ')).toMatch(/Radierer/));
+});

@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { radierSpurFuer, radierTrifft } from '../src/werkzeuge/cutup/radierer';
+import type { Teil } from '../src/werkzeuge/cutup/modell';
+import { aussenkanten } from '../src/werkzeuge/zoom';
+
+const teil = (x: Partial<Teil> = {}): Teil => ({ id: 't', art: 'form', form: 'kreis', x: 500, y: 500, w: 200, h: 100, drehung: 0, skala: 1, deckkraft: 1, ...x });
+
+describe('CutUp-Radierer (Andy 06.12.)', () => {
+  it('rechnet die Spur in Teil-Koordinaten um', () => {
+    const s = radierSpurFuer(teil({ skala: 2 }), { dicke: 40, punkte: [{ x: 500, y: 500 }, { x: 600, y: 500 }] });
+    expect(s.dicke).toBe(20);
+    expect(s.punkte).toEqual([{ x: 0, y: 0 }, { x: 50, y: 0 }]);
+  });
+  it('dreht mit dem Teil mit', () => {
+    const s = radierSpurFuer(teil({ drehung: Math.PI / 2 }), { dicke: 10, punkte: [{ x: 500, y: 550 }] });
+    expect(s.punkte[0].x).toBeCloseTo(50);
+    expect(s.punkte[0].y).toBeCloseTo(0);
+  });
+  it('trifft nur Teile, über die man wischt', () => {
+    expect(radierTrifft(teil(), { dicke: 20, punkte: [{ x: 590, y: 500 }] })).toBe(true);
+    expect(radierTrifft(teil(), { dicke: 20, punkte: [{ x: 900, y: 900 }] })).toBe(false);
+    // knapp daneben, aber die halbe Dicke reicht hinein
+    expect(radierTrifft(teil(), { dicke: 40, punkte: [{ x: 615, y: 500 }] })).toBe(true);
+  });
+});
+
+describe('Fläche so breit wie die Leiste', () => {
+  it('nimmt die äußersten Knöpfe', () => {
+    expect(aussenkanten([{ left: 100, right: 172, width: 72 }, { left: 400, right: 472, width: 72 }, { left: 0, right: 0, width: 0 }])).toEqual({ links: 100, rechts: 472 });
+  });
+  it('ohne Knöpfe: nichts', () => {
+    expect(aussenkanten([])).toBeNull();
+  });
+});

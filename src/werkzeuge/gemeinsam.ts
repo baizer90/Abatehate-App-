@@ -77,7 +77,7 @@ function sprayMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
 function randMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
   const weiss = { ...s, farbe: '#ffffff' };
   // Sprühdose: kein Rand, die Wolke bleibt luftig (ein weißer Hof um jedes Korn sah fleckig aus)
-  if (s.art === 'spray') return;
+  if (s.art === 'spray' || s.art === 'radierer') return;
   strichMalen(ctx, { ...weiss, dicke: s.dicke + 18 });
 }
 
@@ -220,6 +220,7 @@ export function szeneMalen(ctx: CanvasRenderingContext2D, sz: StrichSzene, bis =
   }
   const liste = sz.striche.slice(0, bis).map((s, i) => (i === bis - 1 && letzterPunkte !== undefined ? { ...s, punkte: s.punkte.slice(0, letzterPunkte) } : s));
   const alle = kopien ? liste.flatMap(kopien) : liste;
+  if (alle.some((s) => s.art === 'radierer')) { mitRadiererMalen(ctx, sz, alle); return; }
   if (sz.rand) {
     // Sticker-Look: weißer Rand um alles (erst dick in Weiß, dann darüber farbig)
     ctx.save();
@@ -229,6 +230,39 @@ export function szeneMalen(ctx: CanvasRenderingContext2D, sz: StrichSzene, bis =
     ctx.restore();
   }
   for (const s of alle) strichMalen(ctx, s);
+}
+
+/**
+ * Mit Radierer (Andy, 06.12.): Die Striche liegen auf eigenen Ebenen über dem Hintergrund.
+ * Ein Radierer-Strich nimmt auf diesen Ebenen weg, was VOR ihm gemalt wurde; spätere Striche bleiben.
+ * Ebene 1 = weiße Aufkleber-Ränder, Ebene 2 = Farben darüber (wie ohne Radierer).
+ */
+function mitRadiererMalen(ctx: CanvasRenderingContext2D, sz: StrichSzene, alle: Strich[]): void {
+  const ebene = () => {
+    const c = document.createElement('canvas');
+    c.width = ctx.canvas.width;
+    c.height = ctx.canvas.height;
+    return c.getContext('2d')!;
+  };
+  const farbe = ebene();
+  const rand = sz.rand ? ebene() : null;
+  if (rand) { rand.shadowColor = 'rgba(0,0,0,0.35)'; rand.shadowBlur = 6; }
+  for (const s of alle) {
+    if (s.art === 'radierer') {
+      for (const e of rand ? [farbe, rand] : [farbe]) {
+        e.save();
+        e.globalCompositeOperation = 'destination-out';
+        e.shadowColor = 'transparent';
+        strichMalen(e, { ...s, art: undefined, farbe: '#000000' });
+        e.restore();
+      }
+      continue;
+    }
+    if (rand) randMalen(rand, s);
+    strichMalen(farbe, s);
+  }
+  if (rand) ctx.drawImage(rand.canvas, 0, 0);
+  ctx.drawImage(farbe.canvas, 0, 0);
 }
 
 // ---------- Zurück und Vor (Andy, 03.12.: in allen Werkzeugen, wo man etwas gestaltet) ----------

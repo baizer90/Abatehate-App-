@@ -23,7 +23,11 @@ export interface Teil {
   schrift?: string;
   farbe?: string;
   form?: FormArt;
+  /** Radierer (Andy, 06.12.): weggenommene Spuren in Teil-Koordinaten. Das Original bleibt wie beim Schneiden erhalten. */
+  radiert?: RadierSpur[];
 }
+
+export interface RadierSpur { dicke: number; punkte: Punkt[] }
 
 export interface Collage {
   format: Format;
