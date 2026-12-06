@@ -201,12 +201,12 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
 
     ${eigen ? `
       <nav class="notiz-fuss" aria-label="Mit der Seite weitermachen">
-        <button class="knopf knopf-zweit" data-speichern>${WZ_SYMBOL.speichern}<span>Speichern</span></button>
         <button class="knopf" data-werk>${WZ_SYMBOL.cutup}<span>Werk daraus machen</span></button>
-        <button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match}<span>${seite.geteiltMit.length ? 'Geteilt' : 'Teilen'}</span></button>
         ${seite.forum
           ? `<a class="knopf knopf-zweit" href="#/discover/forum/thema/${esc(seite.forum.themaId)}">${WZ_SYMBOL.forum}<span>Im Forum ansehen</span></a>`
           : `<button class="knopf knopf-zweit" data-forum>${WZ_SYMBOL.forum}<span>Im Forum zeigen</span></button>`}
+        <button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match}<span>${seite.geteiltMit.length ? 'Geteilt' : 'Teilen'}</span></button>
+        <button class="knopf knopf-zweit" data-speichern>${WZ_SYMBOL.speichern}<span>Speichern</span></button>
       </nav>
       ${seite.id ? '<p class="werk-loeschen"><button class="knopf-text" data-seite-loeschen>Seite löschen</button></p>' : ''}`
     : '<p class="werk-loeschen"><button class="knopf-text" data-verlassen>Seite verlassen</button></p>'}`;
