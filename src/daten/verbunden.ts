@@ -7,7 +7,7 @@
 // - Wer verbunden ist, kann sich Nachrichten schreiben und zu Match einladen.
 // Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft. Die Datenbank prüft dasselbe noch einmal.
 import { ampel } from './ampel';
-import type { Einladung, FeedKarte, ForumThema, Kontakt, VerbindungStatus, WerkVorschau } from './typen';
+import type { Einladung, FeedKarte, ForumThema, Kontakt, Tandem, VerbindungStatus, Werk, WerkVorschau } from './typen';
 
 export const ANFRAGE_TEXT_MAX = 200;
 export const NACHRICHT_MAX = 600;
@@ -163,4 +163,55 @@ export function duBistDran(einladungen: Einladung[], match: LaufendesMatch | nul
       knopf: { text: 'Mitmachen', ziel: mitLink(e.art, e.von) } });
   }
   return liste;
+}
+
+// ---------- Tandem-Brett (Andy, 06.12.2026: Variante C) ----------
+// Drei Spalten: Du bist dran · Die anderen sind dran · Zusammen fertig. Keine Zahlen.
+
+export interface WarteKarte { id: string; werkzeug: 'match' | 'ping-pong'; mit: string; text: string }
+
+/** „Die anderen sind dran“: Ich habe abgegeben und warte auf die andere Person. */
+export function dieAnderenSindDran(match: LaufendesMatch | null): WarteKarte[] {
+  if (!match || match.phase !== 'abgegeben') return [];
+  return [{ id: 'warten-match', werkzeug: 'match', mit: match.partner,
+    text: 'Du hast abgegeben. Ihr seht eure Werke, wenn beide fertig sind.' }];
+}
+
+/** Ein gemeinsames Ergebnis. Zwei Bilder = Match (meins und deins nebeneinander), eins = gemeinsames Bild. */
+export interface FertigesPaar {
+  id: string;
+  werkzeug: 'match' | 'ping-pong';
+  mit: string;
+  titel: string;
+  bilder: string[];
+  zeit: string;
+  ziel?: string;
+}
+
+/** Höchstens so viele fertige Paare in der dritten Spalte (neueste zuerst). */
+export const FERTIG_MAX = 6;
+
+/**
+ * „Zusammen fertig“: das gerade enthüllte Match (beide Werke), eigene Ping-Pong-Bilder aus dem Atelier
+ * und die Tandems aus dem Profil. Neueste zuerst, doppelte Bilder nur einmal.
+ */
+export function zusammenFertig(
+  tandems: Tandem[], werke: Pick<Werk, 'id' | 'titel' | 'werkzeug' | 'vorschau' | 'erstellt' | 'daten'>[],
+  match: (LaufendesMatch & { partnerBild?: string; start?: string }) | null, meinMatchBild?: string, max = FERTIG_MAX,
+): FertigesPaar[] {
+  const liste: FertigesPaar[] = [];
+  if (match?.phase === 'enthuellt') {
+    liste.push({ id: 'match-jetzt', werkzeug: 'match', mit: match.partner, titel: match.aufgabe,
+      bilder: [meinMatchBild, match.partnerBild].filter((b): b is string => !!b), zeit: match.start ?? '', ziel: '#/werkzeug/match' });
+  }
+  for (const w of werke) {
+    if (w.werkzeug !== 'ping-pong' || !w.vorschau) continue;
+    const mit = (w.daten as { partner?: string } | null)?.partner ?? w.titel.replace(/^Ping-Pong mit /, '');
+    liste.push({ id: w.id, werkzeug: 'ping-pong', mit, titel: w.titel, bilder: [w.vorschau], zeit: w.erstellt, ziel: `#/atelier/werk/${encodeURIComponent(w.id)}` });
+  }
+  for (const t of tandems) {
+    if (liste.some((x) => x.bilder.includes(t.bild))) continue;
+    liste.push({ id: `t-${t.pseudonym}-${t.zeit}`, werkzeug: t.werkzeug, mit: t.pseudonym, titel: t.titel, bilder: [t.bild], zeit: t.zeit });
+  }
+  return liste.sort((a, b) => b.zeit.localeCompare(a.zeit)).slice(0, max);
 }

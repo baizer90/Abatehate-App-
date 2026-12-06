@@ -1591,27 +1591,55 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .teilen-person:has(input:checked) { box-shadow: 4px 4px 0 var(--rot); }
 .skizze-geteilt-hinweis { margin: 8px 0 18px; }
 
-/* ---------- Discover › Verbunden (Andy, 06.12.2026) ---------- */
+/* ---------- Discover › Verbunden als Tandem-Brett (Andy, 06.12.2026: Variante C) ---------- */
+.verbunden-seite { max-width: 900px; }
+.verbunden-schmal { max-width: 760px; }
 .verbunden-teil { margin: 0 0 32px; }
-.verbunden-teil > h2 { margin: 24px 0 12px; }
-/* eine Spalte: die Seite ist schmal, zwei Spalten wären zu eng */
-.verbunden-teil .feed { grid-template-columns: 1fr; }
-/* „Du bist dran“: Werkzeug-Zeichen links, wie die Feed-Karten ohne Werk */
-.dran-karte { align-items: stretch; }
-.dran-zeichen { flex: none; width: 72px; display: flex; align-items: center; justify-content: center; border-right: var(--rahmen) solid var(--schwarz); color: var(--rot); }
-.dran-zeichen svg { width: 40px; height: 40px; }
-/* Verbundene als Kacheln: Zeichen aus dem Pseudonym, darunter der Name. Keine Zahlen. */
-.verbunden-kacheln { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; }
-.verbunden-kachel { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); text-decoration: none; text-align: center; overflow-wrap: anywhere; }
-.verbunden-kachel svg { width: 64px; height: 64px; border: var(--rahmen) solid var(--schwarz); }
-@media (hover: hover) { .verbunden-kachel:hover { background: var(--rot); color: var(--weiss); } }
-.verbunden-kachel:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
-/* „Mit jemandem zeichnen“: zwei große Wahl-Knöpfe */
-.zeichnen-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
-.kachel-knopf { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; text-align: left; cursor: pointer; }
-.kachel-knopf > span:first-child { color: var(--rot); }
-.kachel-knopf svg { width: 32px; height: 32px; }
-@media (hover: hover) { .kachel-knopf:hover, .kachel-knopf:hover > span { background: var(--rot); color: var(--weiss); } }
-@media (max-width: 420px) { .zeichnen-wahl { grid-template-columns: 1fr; } }
+.verbunden-teil > h2 { margin: 28px 0 12px; }
+.brett-start .knopf svg { width: 1.2em; height: 1.2em; margin-right: 6px; }
+/* Drei Spalten. Die rote Linie oben ist nur Information (kein Rahmen). Am Handy untereinander. */
+.brett { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; margin: 8px 0 16px; }
+.brett-spalte { border-top: var(--akzent-linie) solid var(--rot); padding-top: 8px; min-width: 0; }
+.brett-spalte > h2 { margin: 0 0 12px; font-size: 1.05rem; }
+.brett-karte { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); padding: 12px; margin: 0 0 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.brett-karte p { margin: 0; }
+.brett-karte .knopf { align-self: stretch; justify-content: center; }
+.brett-kopf { display: flex; align-items: center; gap: 8px; font-weight: 700; min-width: 0; }
+.brett-kopf > svg { width: 32px; height: 32px; flex: none; border: var(--rahmen) solid var(--schwarz); }
+.brett-kopf .leute-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brett-wz { color: var(--rot); display: inline-flex; flex: none; }
+.brett-wz svg { width: 24px; height: 24px; }
+.brett-fertig { margin: 0; min-width: 0; }
+/* Fertige Bilder klein nebeneinander (2 pro Reihe), ein Match-Paar über die ganze Breite */
+.brett-fertig-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+.brett-fertig.paar-breit { grid-column: 1 / -1; }
+@media (max-width: 799px) { .brett-fertig-raster { grid-template-columns: repeat(3, 1fr); } }
+.brett-fertig figcaption { display: flex; align-items: flex-start; gap: 4px; font-size: 0.8rem; margin-top: 4px; line-height: 1.3; }
+.brett-fertig figcaption .brett-wz svg { width: 18px; height: 18px; }
+/* Fertiges Paar: Match = zwei Werke nebeneinander, Ping-Pong = ein gemeinsames Bild */
+.brett-paar { display: grid; grid-template-columns: 1fr; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); }
+.brett-paar.zwei { grid-template-columns: 1fr 1fr; }
+.brett-paar img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.brett-paar.zwei img + img { border-left: var(--rahmen) solid var(--schwarz); }
+.brett-fertig a { display: block; color: inherit; }
+@media (hover: hover) { .brett-fertig a:hover .brett-paar { box-shadow: 6px 6px 0 var(--rot); } }
+/* Kompakte Zeilen für Notizen und Neues: Bild links, Text, ein Knopf rechts */
+.brett-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.brett-zeile { display: flex; align-items: center; gap: 12px; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); padding: 8px; }
+.brett-zeile-bild { flex: none; width: 64px; height: 64px; border: var(--rahmen) solid var(--schwarz); display: flex; align-items: center; justify-content: center; color: var(--rot); overflow: hidden; }
+.brett-zeile-bild img { width: 100%; height: 100%; object-fit: cover; }
+.brett-zeile-bild svg { width: 34px; height: 34px; }
+.brett-zeile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.brett-zeile-text small { color: var(--grau); }
+.brett-zeile-text small time { color: var(--schwarz); }
+.brett-zeile .knopf { flex: none; }
+/* Verbundene als Reihe: Zeichen + Pseudonym. Keine Zahlen. */
+.verbunden-reihe { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 12px; }
+.verbunden-person { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 88px; padding: 6px 2px; border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--schwarz); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; text-align: center; }
+.verbunden-person svg { width: 60px; height: 60px; border: var(--rahmen) solid var(--schwarz); }
+@media (hover: hover) { .verbunden-person:hover svg { box-shadow: 5px 5px 0 var(--rot); } .verbunden-person:hover span { color: var(--rot); } }
+.verbunden-person:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+@media (max-width: 799px) { .brett { grid-template-columns: 1fr; gap: 8px; } .brett-spalte { margin-bottom: 8px; } }
+@media (max-width: 480px) { .brett-zeile { display: grid; grid-template-columns: 64px minmax(0, 1fr); } .brett-zeile .knopf { grid-column: 2; justify-self: start; } }
 /* Handy: vier Discover-Reiter passen in eine Reihe (Forum · Galerie · Verbunden · Leute), gleich verteilt */
 @media (max-width: 480px) { .discover-nav .chip { flex: 1 1 auto; justify-content: center; padding-inline: 8px; } }
