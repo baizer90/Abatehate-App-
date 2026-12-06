@@ -14,6 +14,7 @@ import {
   textTeilen, TITEL_MAX, titelAusText, ZETTEL_NAME, ZETTEL_TEXT_MAX,
 } from '../daten/skizzenbuch';
 import { esc, meldung, neueId, sheet, wann } from '../ui/hilfen';
+import { hilfeKnopfHtml } from '../werkzeuge/output';
 import { atelierNav } from '../ui/atelier-nav';
 import { leer } from '../ui/leer';
 import { LOESCHEN_SYMBOL, WZ_SYMBOL } from '../ui/werkzeug-symbole';
@@ -172,7 +173,10 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
   const titelWert = seite.titel === NEUE_IDEE ? '' : seite.titel;
 
   spalte.innerHTML = `
-    <button class="knopf knopf-zweit bb-liste-knopf" data-liste-knopf aria-controls="bb-liste" aria-expanded="false"><span aria-hidden="true">☰</span>Seiten</button>
+    <div class="bb-oben">
+      <button class="knopf knopf-zweit bb-liste-knopf" data-liste-knopf aria-controls="bb-liste" aria-expanded="false"><span aria-hidden="true">☰</span>Seiten</button>
+      ${hilfeKnopfHtml('So gehen die Notizen')}
+    </div>
     <article class="notiz" data-blatt>
       <p class="notiz-meta">${seite.id ? `${wann(seite.geaendert)} · ${wer}` : 'Neues Blatt · nur du siehst es'}</p>
       ${!eigen ? '<p class="notiz-gast klein">Gemeinsam denken: Schreib einfach dazu. Texte sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>' : ''}
