@@ -89,3 +89,18 @@ export function filtern(werke: WerkVorschau[], f: Omit<DiscoverFilter, 'clue'> &
     return true;
   });
 }
+
+/**
+ * Welche Filter sind gerade an? (Andy, 06.12.2026: nur eine Taste „Filter“, darunter die aktiven Filter.)
+ * Jeder Eintrag hat einen Text wie „Verbunden“ oder „//mut“ und die Adresse ohne diesen Filter (= ×).
+ */
+export function aktiveFilter(f: DiscoverFilter, clueAnzeige: (s: string) => string = (s) => `//${s}`): { text: string; ohne: string }[] {
+  const liste: { text: string; ohne: string }[] = [];
+  (Object.keys(FRAGEN) as (keyof typeof FRAGEN)[]).forEach((k) => {
+    if (f[k] === 'alle') return;
+    const text = FRAGEN[k].wahl.find(([id]) => id === f[k])?.[1];
+    if (text) liste.push({ text, ohne: filterLink({ ...f, [k]: 'alle' }) });
+  });
+  if (f.clue !== 'alle') liste.push({ text: clueAnzeige(f.clue), ohne: filterLink({ ...f, clue: 'alle' }) });
+  return liste;
+}

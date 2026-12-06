@@ -14,7 +14,7 @@ import { zeichenAvatar } from '../ui/zeichen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG } from '../werkzeuge/zurueck';
 import { stufenFenster, stufenSchildHtml } from '../ui/stufen';
 import { hatStufe, istKlang } from '../daten/stufen';
-import { FRAGEN, filterAus, filterLink, filtern, type DiscoverFilter } from '../daten/discover-filter';
+import { FRAGEN, aktiveFilter, filterAus, filterLink, filtern, type DiscoverFilter } from '../daten/discover-filter';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { blaetternAnbinden, diashowHtml } from '../ui/diashow';
 import { istClue, clueNormal, clueText, cluesIn } from '../daten/clues';
@@ -41,18 +41,64 @@ function werkKachel(w: WerkVorschau): string {
     </div>`;
 }
 
+/** Zeichen für die Taste „Filter“: drei Linien mit eckigen Reglern (eckig wie die Menü-Symbole). */
+const FILTER_SYMBOL = `<svg class="filter-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" fill="none"/>
+  <rect x="6" y="3.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
+  <rect x="13" y="9.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
+  <rect x="5" y="15.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
+</svg>`;
+
 /**
- * Die schlichte Filterleiste: Crew · Medium · Offen, je eine Reihe Chips (Andy, 05.12.2026).
- * Darunter „Clues“: Suchfeld plus alle Clues, die in der Galerie vorkommen (nach dem Alphabet, ohne Zahlen).
+ * War die Filter-Maske offen, als man einen Filter angetippt hat? Dann bleibt sie nach dem Neuladen offen,
+ * damit man mehrere Filter nacheinander wählen kann. Gilt nur für das nächste Anzeigen.
  */
-function filterLeiste(f: DiscoverFilter, clues: string[]): string {
+let maskeOffenLassen = false;
+
+/**
+ * Filter hinter einer Taste (Andy, 06.12.2026): Oben steht nur „Filter“, daneben die aktiven Filter
+ * als Chips mit × (ein Tipp entfernt sie). Erst ein Tipp auf „Filter“ öffnet die ganze Maske mit
+ * Crew · Medium · Offen · Clues. So bleibt die Galerie ruhig und das Werk steht im Vordergrund.
+ */
+function filterLeiste(f: DiscoverFilter, clues: string[], offen: boolean): string {
   const reihen = (Object.keys(FRAGEN) as (keyof typeof FRAGEN)[]).map((k) => {
     const { frage, wahl } = FRAGEN[k];
     const chips = wahl.map(([id, text]) =>
       `<a class="chip" href="${filterLink({ ...f, [k]: id })}"${f[k] === id ? ' aria-current="true"' : ''}>${text}</a>`).join('');
     return `<div class="filter-reihe" role="group" aria-label="${frage}"><span class="filter-frage">${frage}</span><div class="filter">${chips}</div></div>`;
   });
-  return `<div class="discover-filter">${reihen.join('')}${cluesReihe(f, clues)}</div>`;
+  const aktiv = aktiveFilter(f, clueText);
+  const aktivChips = aktiv.map((a) =>
+    `<a class="chip filter-aktiv" href="${a.ohne}" aria-label="Filter ${esc(a.text)} entfernen">${esc(a.text)}<span aria-hidden="true">×</span></a>`).join('');
+  return `
+    <div class="discover-filter">
+      <div class="filter-zeile">
+        <button type="button" class="chip filter-knopf" aria-expanded="${offen}" aria-controls="filter-maske" data-filter-knopf>${FILTER_SYMBOL}Filter</button>
+        ${aktivChips}
+        ${aktiv.length > 1 ? `<a class="filter-weg" href="${filterLink({})}">Alle entfernen</a>` : ''}
+      </div>
+      <div class="filter-maske" id="filter-maske" data-filter-maske${offen ? '' : ' hidden'}>
+        ${reihen.join('')}${cluesReihe(f, clues)}
+        <div class="filter-maske-fuss"><button type="button" class="knopf knopf-zweit" data-filter-zu>Fertig</button></div>
+      </div>
+    </div>`;
+}
+
+/** Taste „Filter“ auf- und zuklappen. Ein Tipp auf einen Filter in der Maske lässt sie offen. */
+function filterAnbinden(el: HTMLElement): void {
+  const knopf = el.querySelector<HTMLButtonElement>('[data-filter-knopf]');
+  const maske = el.querySelector<HTMLElement>('[data-filter-maske]');
+  if (!knopf || !maske) return;
+  const zeigen = (offen: boolean) => {
+    maske.hidden = !offen;
+    knopf.setAttribute('aria-expanded', String(offen));
+  };
+  knopf.addEventListener('click', () => zeigen(maske.hidden));
+  maske.querySelector('[data-filter-zu]')?.addEventListener('click', () => { zeigen(false); knopf.focus(); });
+  maske.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a.chip')) maskeOffenLassen = true;
+  });
+  maske.querySelector('[data-clues-suche]')?.addEventListener('submit', () => { maskeOffenLassen = true; }, { capture: true });
 }
 
 /** Reihe „Clues“ (Andy, 05.12.2026): Alle · Suchfeld · //angst · //mut … */
@@ -116,6 +162,8 @@ function leerText(f: DiscoverFilter, angemeldet: boolean, gesamt: number): strin
  */
 export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<void> {
   const f = filterAus(p);
+  const offen = maskeOffenLassen;
+  maskeOffenLassen = false;
   const [galerie, saetze, ich, verbunden] = await Promise.all([
     daten.galerie(),
     f.was === 'alle' || f.was === 'worte' ? daten.flipSaetze() : Promise.resolve([]),
@@ -135,7 +183,7 @@ export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<vo
     <div class="seite">
       <h1 class="nur-vorlesen">Discover: Galerie</h1>
       ${discoverNav('galerie')}
-      ${filterLeiste(f, cluesIn(galerie))}
+      ${filterLeiste(f, cluesIn(galerie), offen)}
       ${f.clue !== 'alle' ? `<p class="einleitung">Werke mit dem Clue <strong>${esc(clueText(f.clue))}</strong>. Die Clues haben sich die Leute selbst ausgesucht.</p>` : ''}
       ${f.wozu === 'frei' ? '<p class="einleitung">Diese Werke sind zum Weitermachen frei. Dein Remix hängt dann in Roots am Original, mit deinem Pseudonym.</p>' : ''}
       ${f.was === 'worte' ? flipSaetze : ''}
@@ -148,12 +196,7 @@ export async function discoverSeite(el: HTMLElement, p: Params = {}): Promise<vo
     </div>`;
   blaetternAnbinden(el);
   cluesSucheAnbinden(el, f);
-  // Am Handy: Liegt der gewählte Chip rechts außerhalb, die Reihe so weit schieben, dass man ihn sieht.
-  el.querySelectorAll<HTMLElement>('.discover-filter [aria-current]').forEach((chip) => {
-    const reihe = chip.parentElement!;
-    const links = chip.offsetLeft - reihe.offsetLeft;
-    if (links + chip.offsetWidth > reihe.clientWidth) reihe.scrollLeft = links - 8;
-  });
+  filterAnbinden(el);
 }
 /**
  * Leute finden: Suche nach Pseudonym. Man sieht nur Pseudonym und Zeichen,

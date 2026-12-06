@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artVon, filterAus, filterLink, filtern } from '../src/daten/discover-filter';
+import { aktiveFilter, artVon, filterAus, filterLink, filtern } from '../src/daten/discover-filter';
 import type { WerkVorschau } from '../src/daten/typen';
 
 const w = (id: string, pseudonym: string, werkzeug: string, extra: Partial<WerkVorschau> = {}): WerkVorschau =>
@@ -33,5 +33,19 @@ describe('Discover-Filter', () => {
     expect(ids({ wer: 'alle', was: 'gemeinsam', wozu: 'alle' })).toEqual(['d', 'e']);
     expect(ids({ wer: 'alle', was: 'alle', wozu: 'frei' })).toEqual(['a']);
     expect(filtern(werke, { wer: 'meine', was: 'alle', wozu: 'alle' }, { verbunden: [] })).toEqual([]);
+  });
+});
+
+describe('Aktive Filter (Taste „Filter“)', () => {
+  it('ohne Auswahl ist nichts aktiv', () => {
+    expect(aktiveFilter(filterAus({}))).toEqual([]);
+  });
+  it('zeigt jeden aktiven Filter mit Adresse ohne ihn', () => {
+    const f = filterAus({ wer: 'verbunden', wozu: 'frei', clue: 'mut' });
+    expect(aktiveFilter(f)).toEqual([
+      { text: 'Verbunden', ohne: '#/discover/galerie?wozu=frei&clue=mut' },
+      { text: 'Zum Weitermachen frei', ohne: '#/discover/galerie?wer=verbunden&clue=mut' },
+      { text: '//mut', ohne: '#/discover/galerie?wer=verbunden&wozu=frei' },
+    ]);
   });
 });

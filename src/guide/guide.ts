@@ -30,7 +30,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Discover',
     text: [
       'Hier siehst du, was andere geteilt haben: das Forum, die Galerie und Leute.',
-      'In der Galerie helfen drei Reihen beim Sortieren. Crew: Alle, Verbunden (Menschen, mit denen du verbunden bist) oder Meine. Medium: Bilder, Klänge, Worte (Echo, Flip) oder Gemeinsames (Match, Ping-Pong, Remix). Offen: „Zum Weitermachen frei“ zeigt Werke, die du remixen darfst. Sie haben den roten Knopf „Weitermachen“.',
+      'In der Galerie öffnet die Taste „Filter“ die Auswahl. Was gerade an ist, steht daneben, ein Tipp auf × nimmt es wieder weg. Crew: Alle, Verbunden (Menschen, mit denen du verbunden bist) oder Meine. Medium: Bilder, Klänge, Worte (Echo, Flip) oder Gemeinsames (Match, Ping-Pong, Remix). Offen: „Zum Weitermachen frei“ zeigt Werke, die du remixen darfst. Sie haben den roten Knopf „Weitermachen“. Clues: Stichworte wie //mut, die sich die Leute selbst ausgesucht haben.',
       'Clues sind wie Hashtags, nur mit // davor, z. B. //wut. Jede und jeder gibt dem eigenen Werk beim Speichern bis zu 3 Clues. In der Reihe „Clues“ tippst du einen an oder suchst einen, dann siehst du nur Werke mit diesem Clue. Auch hier gibt es keine Zahlen.',
       'Oben zeigt die Diashow die neuesten Werke groß. Blättere mit den Pfeilen oder wisch nach links und rechts. Darunter stehen alle Werke.',
       'Es gibt keine Likes und keine Zahlen. Alles ist chronologisch sortiert.',
