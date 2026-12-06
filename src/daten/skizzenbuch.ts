@@ -156,3 +156,34 @@ export function mitgliederAufraeumen(wahl: string[], verbunden: string[]): strin
   }
   return aus.slice(0, MITGLIEDER_MAX);
 }
+
+// ---------- Reihenfolge auf der Seite (Einfügen an der Schreibstelle, Andy 06.12.2026) ----------
+
+/** Platz eines Zettels: eigener Platz oder (bei älteren Zetteln) der Zeitpunkt. */
+export function posVon(z: Pick<Zettel, 'pos' | 'zeit'>): number {
+  if (typeof z.pos === 'number' && Number.isFinite(z.pos)) return z.pos;
+  const t = Date.parse(z.zeit);
+  return Number.isFinite(t) ? t : 0;
+}
+
+/** Zettel in der Reihenfolge der Seite (stabil: Gleichstand bleibt, wie er war). */
+export function ordnen<T extends Pick<Zettel, 'pos' | 'zeit'>>(zettel: T[]): T[] {
+  return zettel.map((z, i) => ({ z, i, p: posVon(z) })).sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.z);
+}
+
+/** Ein Platz zwischen zwei Nachbarn (davor/danach fehlen am Anfang/Ende). */
+export function posZwischen(davor: number | undefined, danach: number | undefined, jetzt = Date.now()): number {
+  if (davor === undefined && danach === undefined) return jetzt;
+  if (danach === undefined) return Math.max(jetzt, davor! + 1);
+  if (davor === undefined) return danach - 1000;
+  return (davor + danach) / 2;
+}
+
+/**
+ * Wohin kommt ein Einschub, wenn der Cursor in einem Text steht?
+ * Gibt den Text davor und danach zurück (danach wird ein eigener Abschnitt hinter dem Einschub).
+ */
+export function textTeilen(text: string, stelle: number): { davor: string; danach: string } {
+  const s = Math.max(0, Math.min(stelle, text.length));
+  return { davor: text.slice(0, s).replace(/\s+$/, ''), danach: text.slice(s).replace(/^\s+/, '') };
+}

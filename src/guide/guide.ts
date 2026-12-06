@@ -51,9 +51,9 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   skizzenbuch: {
     titel: 'Blackbook',
     text: [
-      'Im Blackbook sammelst du Ideen, bevor sie Werke werden. Es funktioniert wie Notizen: links (am Handy zuerst) die Liste deiner Seiten, daneben die offene Seite. Nur du siehst sie.',
+      'Im Blackbook sammelst du Ideen, bevor sie Werke werden. Es öffnet immer deine zuletzt benutzte Seite, groß wie ein Blatt. Mit „☰ Seiten“ klappst du die Liste deiner Seiten auf, ein Tipp auf eine Seite klappt sie wieder zu. Nur du siehst sie.',
       '„Neue Seite“ und einfach losschreiben. Die erste Zeile ist der Titel. Gespeichert wird von selbst, einen Speichern-Knopf gibt es nicht.',
-      'Mit „＋“ fügst du ein Kritzel, ein Foto, eine Sprachnotiz oder Farben ein. Fotos werden auf deinem Gerät verkleinert, Standortdaten fallen weg. Von Sprachnotizen wird nur die verfremdete Stimme gespeichert.',
+      'Mit „＋“ fügst du ein Kritzel, ein Foto, eine Sprachnotiz oder Farben genau dort ein, wo du gerade schreibst. Fotos werden auf deinem Gerät verkleinert, Standortdaten fallen weg. Von Sprachnotizen wird nur die verfremdete Stimme gespeichert.',
       'Unten stehen drei Knöpfe. „Werk daraus machen“ startet ein Werkzeug, das fertige Werk hängt dann an der Seite. „Teilen“ holt Menschen dazu, mit denen du verbunden bist: Sie finden die Seite unter „Mit mir geteilt“ und schreiben mit. Texte sind gleich da, wenn die Ampel grün ist, Fotos, Kritzel und Sprachnotizen erst nach der Prüfung. „Im Forum zeigen“ macht aus der Seite ein Thema in der Werkstatt (Sprachnotizen bleiben privat). Antworten holst du dort mit „Ins Blackbook“ zurück.',
       'Eine geteilte Seite kannst du jederzeit wieder nur für dich machen (Häkchen weg) oder als Gast verlassen. Was du geschrieben hast, bleibt dann auf der Seite.',
       'Es gibt keine Zahlen und keine Likes, auch nicht im Blackbook.',

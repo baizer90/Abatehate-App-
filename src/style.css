@@ -1477,13 +1477,21 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .idee-hinweis span { color: var(--rot); }
 .werk-idee-link { margin: -4px 0 14px; }
 
-/* Skizzenbuch wie Notizen (Andy 06.12.2026): Liste + Seite, einfach losschreiben */
-.notizen-flaeche { display: block; }
-.notizen-breit .notizen-flaeche { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 0 32px; align-items: start; }
-.notizen-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; }
-.notizen-kopf .klein { margin: 0; flex: 1 1 12rem; }
-.notizen-kopf .knopf { flex: none; }
-.notizen-breit .notizen-kopf .knopf { width: 100%; }
+/* Blackbook (Andy 06.12.2026): Blatt groß, Seitenliste zum Aufklappen */
+.bb-flaeche { display: block; }
+.bb-liste { display: none; }
+.bb-flaeche.liste-offen .bb-liste { display: block; }
+@media (min-width: 800px) {
+  .bb-flaeche.liste-offen { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+}
+@media (max-width: 799px) {
+  .bb-flaeche.liste-offen .bb-blatt { display: none; }
+}
+.bb-liste-knopf { flex: none; min-height: 40px; padding: 6px 14px; }
+.bb-liste-knopf span { font-size: 1.15rem; line-height: 1; }
+.bb-flaeche.liste-offen .bb-liste-knopf { background: var(--rot); color: var(--weiss); }
+.notizen-kopf { margin-bottom: 12px; }
+.notizen-kopf .knopf { width: 100%; }
 .notiz-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linie); }
 .notiz-liste-titel { font-size: 0.95rem; margin: 22px 0 6px; }
 .notiz-zeile {
@@ -1491,19 +1499,19 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   border-left: var(--akzent-linie) solid transparent; color: var(--schwarz); text-decoration: none;
 }
 .notiz-zeile:hover { background: var(--rot); color: var(--weiss); }
-.notiz-zeile:hover .notiz-zeile-unter, .notiz-zeile:hover .notiz-zeile-marken { color: var(--weiss); }
+.notiz-zeile:hover .notiz-zeile-unter, .notiz-zeile:hover .notiz-zeile-marken, .notiz-zeile:hover .notiz-zeile-unter time { color: var(--weiss); }
 .notiz-zeile.aktiv { border-left-color: var(--rot); }
 .notiz-zeile-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .notiz-zeile-titel { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .notiz-zeile-unter { font-size: 0.85rem; color: var(--grau); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .notiz-zeile-unter time { color: var(--schwarz); margin-right: 6px; }
-.notiz-zeile:hover .notiz-zeile-unter time { color: var(--weiss); }
 .notiz-zeile-marken { font-size: 0.75rem; color: var(--grau); }
 .notiz-zeile-bild { flex: none; width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--linie); background: var(--weiss); }
-.notizen:not(.notizen-breit) .notiz-spalte .zurueck { margin-bottom: 8px; }
 
-.notiz { max-width: 46rem; }
-.notiz-leiste { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--linie); padding-bottom: 6px; margin-bottom: 10px; position: relative; }
+.bb-blatt { max-width: 52rem; }
+.notiz { padding-top: 6px; }
+.notiz-leiste { display: flex; align-items: center; gap: 12px; padding-bottom: 6px; margin-bottom: 4px; position: relative; }
+.notiz-leiste .notiz-meta { flex: 1; min-width: 0; }
 .notiz-meta { margin: 0; font-size: 0.85rem; color: var(--grau); }
 .notiz-plus { position: relative; flex: none; }
 .notiz-plus-knopf { border: var(--rahmen) solid var(--schwarz); color: var(--rot); font-size: 1.6rem; font-weight: 700; }
@@ -1527,26 +1535,27 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .notiz textarea.notiz-titel { font-size: 1.6rem; font-weight: 700; }
 .notiz-text { font-size: 1.05rem; line-height: 1.55; min-height: 2.2em; }
 .notiz textarea::placeholder { color: var(--grau); opacity: 1; }
-.notiz-fluss { display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
-.notiz-stueck { display: flex; flex-direction: column; gap: 2px; }
-.notiz-fremd p { margin: 0 0 4px; }
-.notiz-stueck.notiz-fremd { border-left: var(--akzent-linie) solid var(--schwarz); padding-left: 12px; }
+.notiz-fluss { display: flex; flex-direction: column; gap: 0; padding-bottom: 8px; }
+.notiz-fremd { margin: 10px 0; }
+.notiz-fremd p { margin: 0 0 4px; font-size: 1.05rem; line-height: 1.55; }
+.notiz-fremd .notiz-von { font-size: 0.8rem; }
+.notiz-gast { color: var(--grau); margin: 0 0 8px; }
 .notiz-von { font-size: 0.8rem; color: var(--grau); margin: 0; }
 .notiz-status { font-size: 0.8rem; font-weight: 600; border-left: var(--akzent-linie) solid var(--rot); padding-left: 8px; margin: 2px 0 0; }
-.notiz-anhang { margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
-.notiz-anhang img { display: block; max-width: min(100%, 420px); max-height: 50vh; height: auto; border: 1px solid var(--linie); }
+.notiz-anhang { margin: 14px 0; display: flex; flex-direction: column; gap: 4px; }
+.notiz-anhang img { display: block; max-width: min(100%, 560px); max-height: 60vh; height: auto; }
 .notiz-anhang audio { width: min(100%, 420px); }
 .notiz-anhang .zettel-farbstreifen { max-width: 420px; }
+.notiz-plus-hinweis { grid-column: 1 / -1; margin: 0 0 2px; }
 .notiz-anhang figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.9rem; }
 .notiz-anhang-knoepfe { display: inline-flex; gap: 10px; align-items: center; margin-left: auto; }
 .notiz-anhang-knoepfe .knopf-text { font-size: 1rem; color: var(--schwarz); }
-.notiz-anhang.notiz-fremd { border-left: var(--akzent-linie) solid var(--schwarz); padding-left: 12px; }
 .notiz-wartet > img, .notiz-wartet > audio { opacity: 0.55; }
 .notiz-entstanden { margin: 18px 0 4px; }
 .notiz-entstanden-reihe { display: flex; gap: 14px; overflow-x: auto; padding: 4px 10px 10px 2px; }
 .notiz-entstanden-reihe .werk-kachel { width: 120px; flex: none; }
 /* Unten drei Knöpfe */
-.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 22px 0 6px; max-width: 46rem; }
+.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 22px 0 6px; }
 .notiz-fuss .knopf { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 0.95rem; line-height: 1.2; }
 .notiz-fuss .wz-symbol { width: 22px; height: 22px; flex: none; }
 @media (max-width: 599px) {

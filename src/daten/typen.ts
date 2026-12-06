@@ -428,6 +428,11 @@ export interface Zettel {
    * in-pruefung = wartet auf die Moderation · abgelehnt = nur ich sehe ihn.
    */
   status?: ZettelStatus;
+  /**
+   * Platz auf der Seite (Andy 06.12.: Einfügen dort, wo man schreibt). Fehlt er, zählt die Zeit
+   * (ältere Zettel). Liegt in der Spalte „inhalt“, deshalb ohne neues SQL.
+   */
+  pos?: number;
 }
 
 export type ZettelStatus = 'privat' | 'in-pruefung' | 'frei' | 'abgelehnt';
