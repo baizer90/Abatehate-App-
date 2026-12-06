@@ -576,6 +576,25 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, () => super.werkStufeSetzen(id, stufe));
   }
 
+  /**
+   * Nur die Spalte „clues“ ändern (Atelier, Andy 06.12.). Die großen Bilder bleiben unberührt.
+   * Die Datenbank prüft ein schon gezeigtes Werk nur bei nicht-grüner Ampel neu (Teil 14).
+   */
+  override async werkCluesSetzen(id: string, clues: string[]): Promise<void> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.werkCluesSetzen(id, clues);
+      if (this.ohneCluesSpalte) throw new Error('Clues gehen erst, wenn Teil 14 der Datenbank eingerichtet ist.');
+      const antwort = await db.from('werke').update({ clues: cluesAufraeumen(clues) }).eq('id', id).eq('eigentuemer', uid).select('id');
+      if (antwort.error && spalteFehlt(antwort.error, 'clues')) {
+        this.ohneCluesSpalte = true;
+        throw new Error('Clues gehen erst, wenn Teil 14 der Datenbank eingerichtet ist.');
+      }
+      const zeilen = pruef(antwort) as { id: string }[];
+      if (!zeilen.length) return super.werkCluesSetzen(id, clues); // liegt noch nur auf dem Gerät
+    }, () => super.werkCluesSetzen(id, clues));
+  }
+
   /** Ein Werk, das noch nur auf dem Gerät liegt, in die Datenbank übernehmen. */
   private async insDatenbank(db: SupabaseClient, id: string): Promise<void> {
     const vorhanden = pruef(await db.from('werke').select('id').eq('id', id).maybeSingle());

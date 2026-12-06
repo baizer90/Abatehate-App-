@@ -3,8 +3,11 @@
 // - Darunter Vorschläge zum Antippen (alle sichtbar, Andy 05.12.) und ein Feld für einen neuen Clue.
 // - Höchstens 3. Eigene prüft die Ampel-Wortliste (rot geht nicht).
 // Benutzt im Output aller Werkzeuge (src/werkzeuge/output.ts), in CutUp und bei „Foto vom fertigen Werk“.
-import { MAX_CLUES, VORSCHLAEGE, cluePruefen, clueText, cluesAufraeumen } from '../daten/clues';
-import { esc } from './hilfen';
+// Nachträglich ändern: im Atelier unter jedem Werk und im geöffneten Werk (cluesFenster, Andy 06.12.).
+import { MAX_CLUES, VORSCHLAEGE, cluePruefen, clueText, cluesAufraeumen, cluesNeuPruefen } from '../daten/clues';
+import { daten } from '../daten';
+import type { Werk } from '../daten/typen';
+import { esc, meldung, sheet } from './hilfen';
 
 /** Gerüst der Auswahl. Der Inhalt wird von cluesWahlVerbinden gezeichnet. */
 export function cluesWahlHtml(): string {
@@ -92,4 +95,44 @@ export function cluesLinksHtml(liste: readonly string[] | undefined, link: (s: s
   if (!liste?.length) return '';
   return `<p class="clues-zeile">${liste.map((s) =>
     `<a class="chip clue" href="${esc(link(s))}">${esc(clueText(s))}</a>`).join('')}</p>`;
+}
+
+/**
+ * Schlanker weißer Knopf mit rotem Stift (wie „Profil gestalten“) unter jedem Werk im Atelier:
+ * zeigt die Clues des Werks, ein Tipp öffnet cluesFenster. Ohne Clues: „Clues dazu“.
+ */
+export function cluesKnopfHtml(w: Pick<Werk, 'id' | 'titel' | 'clues'>): string {
+  const liste = w.clues ?? [];
+  const text = liste.length ? liste.map((s) => esc(clueText(s))).join(' ') : 'Clues dazu';
+  return `<button type="button" class="knopf clues-knopf${liste.length ? '' : ' clues-knopf-leer'}" data-clues-werk="${esc(w.id)}"
+    aria-label="Clues von „${esc(w.titel)}“ ändern${liste.length ? `: ${esc(liste.map(clueText).join(' '))}` : ''}"><span class="stift" aria-hidden="true">✎</span><span class="clues-knopf-text">${text}</span></button>`;
+}
+
+/**
+ * Fenster zum nachträglichen Ändern der Clues eines eigenen Werks.
+ * Speichert nur die Clues (keine Bilder). Ist das Werk schon zu sehen und die Ampel nicht grün,
+ * schaut das Team noch einmal drauf, das sagt die App dann.
+ */
+export function cluesFenster(w: Werk, fertig: () => void): void {
+  const gezeigt = w.geteilt.some((g) => g.ziel !== 'forum' && g.status === 'veroeffentlicht');
+  sheet('Clues ändern', `
+    <p class="klein">„${esc(w.titel)}“</p>
+    ${cluesWahlHtml()}
+    <p><button class="knopf" data-clues-ok>Übernehmen</button></p>`,
+  (s, zu) => {
+    const wahl = cluesWahlVerbinden(s, w.clues ?? []);
+    s.querySelector('[data-clues-ok]')!.addEventListener('click', async () => {
+      const neu = wahl();
+      try {
+        await daten.werkCluesSetzen(w.id, neu);
+        zu();
+        meldung(gezeigt && cluesNeuPruefen(w.titel, neu)
+          ? 'Gespeichert. Das Team schaut sich die neuen Clues an, dann ist dein Werk wieder zu sehen.'
+          : neu.length ? 'Clues gespeichert.' : 'Clues entfernt.');
+        fertig();
+      } catch (e) {
+        meldung((e as Error).message);
+      }
+    });
+  });
 }

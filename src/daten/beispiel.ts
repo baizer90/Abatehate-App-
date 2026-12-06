@@ -9,6 +9,7 @@ import type {
   Nachricht, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
 } from './typen';
 import { ampel, WORTLISTE } from './ampel';
+import { cluesAufraeumen, cluesNeuPruefen } from './clues';
 import { feedMischen, klangKarte, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
 import { pseudonymPruefen } from './pseudonym';
@@ -347,6 +348,20 @@ export class BeispielDatenquelle implements Datenquelle {
     const i = liste.findIndex((x) => x.id === id);
     if (i < 0) throw new Error('Werk nicht gefunden.');
     liste[i] = mitStufe(liste[i], stufe);
+    this.schreib(SCHLUESSEL.werke, liste);
+  }
+
+  async werkCluesSetzen(id: string, clues: string[]): Promise<void> {
+    const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
+    const w = liste.find((x) => x.id === id);
+    if (!w) throw new Error('Werk nicht gefunden.');
+    const neu = cluesAufraeumen(clues);
+    if (neu.join() === (w.clues ?? []).join()) return;
+    w.clues = neu;
+    // Schon gezeigt? Nur bei Gelb/Rot neu prüfen (wie die Datenbank, Teil 14). Forum-Beiträge bleiben.
+    if (cluesNeuPruefen(w.titel, neu)) {
+      w.geteilt = w.geteilt.map((g) => (g.ziel !== 'forum' && g.status === 'veroeffentlicht' ? { ...g, status: 'in-pruefung' as const } : g));
+    }
     this.schreib(SCHLUESSEL.werke, liste);
   }
 

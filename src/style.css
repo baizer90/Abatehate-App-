@@ -303,6 +303,12 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .diashow-pfeil.rechts { right: 0; }
 .diashow-pfeil:hover:not(:disabled) { background: var(--rot); color: var(--weiss); }
 .diashow-pfeil:disabled { opacity: 0.25; cursor: default; }
+/* Große Pfeile der Galerie-Diashow OHNE Rahmen (Andy, 06.12.2026: ruhiger, geht hier vor „schwarzer Rand = klickbar“).
+   Nur der Pfeil selbst, etwas größer; beim Drüberfahren wird er rot. Die kleinen Pfeile im Feed behalten ihren Rahmen. */
+.diashow-pfeil:not(.klein) { border-color: transparent; background: transparent; }
+.diashow-pfeil:not(.klein) svg { width: 34px; height: 34px; stroke-width: 2.2; }
+.diashow-pfeil:not(.klein):hover:not(:disabled) { background: transparent; color: var(--rot); }
+.diashow-pfeil:not(.klein):focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
 .galerie-alle { margin-top: 0; }
 /* Feed-Karte mit mehreren Werken: in der Karte wischen, zwei kleine eckige Pfeile darunter (Andy, 05.12.2026). */
 .karte-band-huelle { flex: none; align-self: flex-start; margin: 16px 0 16px 16px; width: 112px; }
@@ -1269,6 +1275,17 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* Atelier-Kachel: „Öffnen“ und Löschen (eckiges Symbol) unter dem Werk (Andy, 03.12.) */
 .werk-kachel-knoepfe { margin-top: 6px; flex-wrap: nowrap; }
 .werk-kachel-knoepfe .knopf { margin-top: 0; }
+/* Clues unter jedem Werk im Atelier (Andy, 06.12.2026): schlank, weiß, roter Stift wie „Profil gestalten“. Ein Tipp ändert sie. */
+.clues-knopf { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; font-weight: 600; gap: 6px; justify-content: flex-start; text-align: left;
+  background: var(--weiss); color: var(--schwarz); max-width: 100%; }
+.werk-kachel .clues-knopf { margin-top: 8px; align-self: flex-start; }
+.clues-knopf .stift { color: var(--rot); font-size: 1rem; line-height: 1; flex: none; }
+.clues-knopf-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.clues-knopf-leer .clues-knopf-text { color: var(--grau); font-weight: 400; }
+.clues-knopf:hover { background: var(--rot); color: var(--weiss); }
+.clues-knopf:hover .stift, .clues-knopf:hover .clues-knopf-text { color: var(--weiss); }
+.werk-clues { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.werk-clues .clues-zeile { margin: 0; }
 .knopf-symbol { display: inline-flex; align-items: center; justify-content: center; padding-left: 10px; padding-right: 10px; }
 .knopf-symbol .wz-symbol { width: 20px; height: 20px; }
 
