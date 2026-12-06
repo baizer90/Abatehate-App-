@@ -4,11 +4,13 @@
 //   * Idee B „Sticker statt Like“: Jede Person klebt einen eigenen Skizzle-Sticker an das gemeinsame Werk.
 //   * Zusammen zeigen: erst wenn beide Ja sagen, geht es zur Moderation (Galerie). Melden immer mit einem Tipp.
 import { daten } from '../daten';
-import { ART_NAME } from '../daten/runden';
+import { ART_NAME, rundeLink, rundeOffen } from '../daten/runden';
 import type { Kontakt, Runde, RundeArt } from '../daten/typen';
 import { avatarHtml, leuteLink } from '../seiten/profil-ansicht';
 import { rundenZielSetzen } from '../werkzeuge/collab/rundenziel';
 import { esc, meldung, sheet } from './hilfen';
+import { hilfeKnopfHtml } from '../werkzeuge/output';
+import { abschnittHtml, bildHtml, kopfzeileHtml, pfadHtml, tabelleHtml, zeichenHtml, zeileHtml } from './forum-format';
 import { leer } from './leer';
 import { meldenFenster } from './melden';
 import { zeichenAvatar } from './zeichen';
@@ -16,6 +18,46 @@ import { zeichenAvatar } from './zeichen';
 /** Profilbild der Person (wenn sie es Verbundenen zeigt), sonst das Zeichen aus dem Pseudonym. */
 export function kontaktBild(k: Kontakt): string {
   return k.avatar && (k.avatar.art === 'zeichen' || k.avatar.bild) ? avatarHtml(k.avatar, k.pseudonym) : zeichenAvatar(k.pseudonym);
+}
+
+/**
+ * Kopf jeder Match-/Ping-Pong-Seite wie im Forum: Pfad „Verbunden › …“, darunter Seitentitel
+ * mit dem kleinen „?“ und rechts (optional) Knöpfe.
+ */
+export function rundeKopfHtml(art: RundeArt, titel: string, rechts = ''): string {
+  const teile: { text: string; link?: string }[] = [{ text: 'Verbunden', link: '#/discover/verbunden' }, { text: ART_NAME[art], link: `#/werkzeug/${art}` }];
+  if (titel !== ART_NAME[art]) teile.push({ text: titel });
+  return `<div class="runde-kopf">${pfadHtml(teile)}${kopfzeileHtml(esc(titel), `${rechts}${hilfeKnopfHtml(`So geht ${ART_NAME[art]}`)}`)}</div>`;
+}
+
+/** Stand einer laufenden Runde für die rechte Spalte: „Du bist dran“ rot, sonst grau. */
+export function rundeStandHtml(r: Runde): string {
+  if (r.status === 'eingeladen' && !r.ichLade) return '<span class="verbunden-dran">Einladung</span>';
+  if (r.art === 'match') {
+    if (r.meinWerk) return `<span class="forum-wann">${esc(r.mit)} ist dran</span>`;
+    return '<span class="verbunden-dran">Du bist dran</span>';
+  }
+  return r.amZug === 'ich' ? '<span class="verbunden-dran">Du bist dran</span>' : `<span class="forum-wann">${esc(r.mit)} ist dran</span>`;
+}
+
+/**
+ * Startseite von Match/Ping-Pong im Forum-Format: 1 Läuft gerade (falls etwas läuft) · Mit wem?
+ */
+export function mitWemSeiteHtml(art: RundeArt, einleitung: string, kontakte: Kontakt[], runden: Runde[] | Error): string {
+  const laufend = Array.isArray(runden) ? runden.filter((r) => r.art === art && rundeOffen(r)) : [];
+  const zeilen = laufend.map((r) => zeileHtml(rundeLink(r),
+    r.art === 'match' && r.meinWerk ? bildHtml(r.meinWerk.bild) : zeichenHtml(art),
+    `${ART_NAME[art]} mit ${esc(r.mit)}`, r.art === 'match' ? `„${esc(r.aufgabe)}“` : (r.amZug === 'ich' ? `Antworte ${esc(r.mit)} mit einem Strich.` : 'Euer Bild wächst Strich für Strich.'),
+    rundeStandHtml(r)));
+  let nr = 1;
+  return `<div class="seite runde-seite" data-runde>
+    ${rundeKopfHtml(art, ART_NAME[art])}
+    <p class="einleitung">${einleitung}</p>
+    ${runden instanceof Error ? `<p class="hinweis">${esc(runden.message)}</p>` : ''}
+    ${zeilen.length ? abschnittHtml('laeuft', nr++, 'Läuft gerade', 'Tipp auf eine Zeile, um weiterzumachen.', tabelleHtml('Runde', 'Stand', zeilen)) : ''}
+    ${abschnittHtml('wer', nr, 'Mit wem?', kontakte.length ? 'Tipp auf eine Person, mit der du verbunden bist.' : '', mitWemHtml(kontakte, art))}
+    <p class="klein">${ART_NAME[art]} ist Beta. Zu sehen ist nur dein Pseudonym.</p>
+  </div>`;
 }
 
 /** „Mit wem?“ als Kacheln. Jede Kachel führt zu #/werkzeug/<art>?mit=<pseudonym>. */
@@ -49,31 +91,39 @@ export function schubladeHtml(meinBild: string, deinBild: string, mit: string, b
   </div>`;
 }
 
-/** Idee B + Zeigen + Melden: alles, was nach „Zusammen fertig“ kommt. */
-export function zusammenFertigHtml(r: Runde): string {
-  const sticker = (bild: string | undefined, wer: string) => (bild
-    ? `<figure class="runde-sticker"><img src="${esc(bild)}" alt="Sticker von ${esc(wer)}"><figcaption>${esc(wer)}</figcaption></figure>` : '');
-  const zeigen = r.ichZeigen && r.duZeigen
-    ? '<p class="klein">Ihr wollt es beide zeigen. Die Moderation prüft es, dann ist es in der Galerie.</p>'
-    : r.ichZeigen
-      ? `<p class="klein">Du möchtest es zeigen. Wenn ${esc(r.mit)} auch Ja sagt, prüft die Moderation euer Werk.</p>
-         <p><button class="knopf-text" data-zeigen="nein">Doch nicht zeigen</button></p>`
-      : `<p class="klein">${r.duZeigen ? `${esc(r.mit)} möchte es zeigen. ` : ''}Gezeigt wird nur, wenn ihr beide Ja sagt. Danach prüft die Moderation.</p>
-         <p><button class="knopf knopf-zweit" data-zeigen="ja">Gemeinsam zeigen</button></p>`;
-  return `
-    <section class="runde-danach">
-      <h2>Sticker statt Like</h2>
-      <p class="klein">Antworte ${esc(r.mit)} mit einem eigenen Zeichen. Es klebt an eurem Werk, ohne Zahlen.</p>
-      ${r.meinSticker || r.deinSticker ? `<div class="runde-sticker-reihe">${sticker(r.meinSticker, 'Dein Sticker')}${sticker(r.deinSticker, r.mit)}</div>` : ''}
-      ${r.meinSticker ? '' : '<p><button class="knopf" data-sticker>Sticker aufkleben</button></p>'}
-      <h2>Zeigen</h2>
-      ${zeigen}
-      <div class="knopf-reihe">
-        <a class="knopf knopf-zweit" href="#/werkzeug/${r.art}?mit=${encodeURIComponent(r.mit)}">Neues ${ART_NAME[r.art]} mit ${esc(r.mit)}</a>
-        <a class="knopf knopf-zweit" href="#/discover/verbunden">Zu Verbunden</a>
-      </div>
-      <p><button class="knopf-text" data-melden>Melden oder blockieren</button> · <a class="knopf-text" href="${esc(leuteLink(r.mit))}">Profil von ${esc(r.mit)}</a></p>
-    </section>`;
+/**
+ * Idee B + Zeigen + Melden: alles, was nach „Zusammen fertig“ kommt, im Format der Forum-Übersicht:
+ * nummerierte Abschnitte mit Tabellen-Zeilen (links Bild, rechts der Stand). nr = Nummer des ersten Abschnitts.
+ */
+export function zusammenFertigHtml(r: Runde, nr: number, ich = 'Du'): string {
+  const stickerBild = (bild?: string) => (bild ? `<img class="runde-sticker-bild" src="${esc(bild)}" alt="">` : zeichenHtml('sticker'));
+  const sticker = tabelleHtml('Wer', 'Sticker', [
+    r.meinSticker
+      ? zeileHtml(null, stickerBild(r.meinSticker), ich, 'Dein Sticker klebt an eurem Werk.', '<span class="forum-wann">Klebt</span>')
+      : zeileHtml({ knopf: 'sticker' }, stickerBild(), ich, `Antworte ${esc(r.mit)} mit einem eigenen Zeichen.`, '<span class="verbunden-dran">Aufkleben</span>'),
+    zeileHtml(null, r.deinSticker ? stickerBild(r.deinSticker) : kontaktBild({ pseudonym: r.mit, seit: '', ueber: '' }), esc(r.mit),
+      r.deinSticker ? `Der Sticker von ${esc(r.mit)} für dich.` : `${esc(r.mit)} hat noch keinen Sticker aufgeklebt.`,
+      `<span class="forum-wann">${r.deinSticker ? 'Klebt' : 'Noch keiner'}</span>`),
+  ]);
+  const jaNein = (ja: boolean) => `<span class="forum-wann">${ja ? 'Ja, zeigen' : 'Noch nicht'}</span>`;
+  const zeigen = tabelleHtml('Wer', 'Zeigen?', [
+    zeileHtml({ knopf: 'zeigen', wert: r.ichZeigen ? 'nein' : 'ja' }, zeichenHtml('bild'), ich,
+      r.ichZeigen ? 'Tipp hier, wenn du es doch nicht zeigen willst.' : 'Tipp hier, wenn du euer Werk zeigen möchtest.',
+      r.ichZeigen ? jaNein(true) : '<span class="verbunden-dran">Zeigen?</span>'),
+    zeileHtml(null, kontaktBild({ pseudonym: r.mit, seit: '', ueber: '' }), esc(r.mit), '', jaNein(r.duZeigen)),
+  ]) + `<p class="klein">${r.ichZeigen && r.duZeigen
+    ? 'Ihr wollt es beide zeigen. Die Moderation prüft es, dann ist es in der Galerie.'
+    : 'Gezeigt wird nur, wenn ihr beide Ja sagt. Danach prüft die Moderation.'}</p>`;
+  const weiter = `<div class="knopf-reihe">
+      <a class="knopf knopf-zweit" href="#/werkzeug/${r.art}?mit=${encodeURIComponent(r.mit)}">Neues ${ART_NAME[r.art]} mit ${esc(r.mit)}</a>
+      <a class="knopf knopf-zweit" href="#/discover/verbunden">Zu Verbunden</a>
+    </div>
+    <p class="klein"><button class="knopf-text" data-melden>Melden oder blockieren</button> · <a class="knopf-text" href="${esc(leuteLink(r.mit))}">Profil von ${esc(r.mit)}</a></p>`;
+  return `<div class="runde-danach">
+    ${abschnittHtml('sticker', nr, 'Sticker statt Like', 'Ein eigenes Zeichen als Antwort. Es klebt an eurem Werk, ohne Zahlen.', sticker)}
+    ${abschnittHtml('zeigen', nr + 1, 'Zeigen', '', zeigen)}
+    ${weiter}
+  </div>`;
 }
 
 export function zusammenFertigAnbinden(el: HTMLElement, r: Runde, neu: (r: Runde) => void): void {

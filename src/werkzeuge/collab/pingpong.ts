@@ -9,7 +9,8 @@ import type { Runde, RundeZug } from '../../daten/typen';
 import { esc, meldung, neueId } from '../../ui/hilfen';
 import { leer } from '../../ui/leer';
 import { meldenFenster } from '../../ui/melden';
-import { mitWemHtml, nachsehen, zusammenFertigAnbinden, zusammenFertigHtml } from '../../ui/runde';
+import { abschnittHtml } from '../../ui/forum-format';
+import { mitWemSeiteHtml, nachsehen, rundeKopfHtml, zusammenFertigAnbinden, zusammenFertigHtml } from '../../ui/runde';
 import { werkzeugKopf } from '../output';
 import { type Strich } from './striche';
 import { dickenHtml, farbWahlAnbinden, farbZeileHtml, dickeAnbinden } from '../gemeinsam';
@@ -20,25 +21,26 @@ import type { Params } from '../../router';
 const FARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
 const GROESSE = 900;
 
+const EINLEITUNG = 'Ihr zeichnet abwechselnd auf dasselbe Blatt, Strich um Strich. Dein erster Strich ist die Einladung.';
+const seite = (inhalt: string) => `<div class="seite runde-seite">${rundeKopfHtml('ping-pong', 'Ping-Pong')}${inhalt}</div>`;
+
 export async function pingpongSeite(el: HTMLElement, p: Params = {}): Promise<() => void> {
   const ich = await daten.profil();
   if (!ich) {
-    el.innerHTML = `<div class="seite schmal">${werkzeugKopf('Ping-Pong')}<h1 class="seiten-titel">Ping-Pong</h1>
-      <p class="einleitung">Ihr zeichnet abwechselnd auf dasselbe Blatt, Strich um Strich.</p>
-      ${leer('tandem', 'Melde dich an. Dann kannst du mit Menschen, mit denen du verbunden bist, Ping-Pong spielen.', { text: 'Anmelden', ziel: '#/profil' })}</div>`;
+    el.innerHTML = seite(`<p class="einleitung">${EINLEITUNG}</p>
+      ${leer('tandem', 'Melde dich an. Dann kannst du mit Menschen, mit denen du verbunden bist, Ping-Pong spielen.', { text: 'Anmelden', ziel: '#/profil' })}`);
     return () => {};
   }
   if (p.runde) {
     try {
       const r = await daten.runde(p.runde);
       if (!r) {
-        el.innerHTML = `<div class="seite schmal">${werkzeugKopf('Ping-Pong')}<h1 class="seiten-titel">Ping-Pong</h1>
-          ${leer('tandem', 'Dieses Ping-Pong gibt es nicht mehr.', { text: 'Zu Verbunden', ziel: '#/discover/verbunden' })}</div>`;
+        el.innerHTML = seite(leer('tandem', 'Dieses Ping-Pong gibt es nicht mehr.', { text: 'Zu Verbunden', ziel: '#/discover/verbunden' }));
         return () => {};
       }
       return spiel(el, r, r.mit);
     } catch (e) {
-      el.innerHTML = `<div class="seite schmal">${werkzeugKopf('Ping-Pong')}<p class="hinweis">${esc((e as Error).message)}</p></div>`;
+      el.innerHTML = seite(`<p class="hinweis">${esc((e as Error).message)}</p>`);
       return () => {};
     }
   }
@@ -52,16 +54,7 @@ export async function pingpongSeite(el: HTMLElement, p: Params = {}): Promise<()
     }
     return spiel(el, null, p.mit);
   }
-  const laufend = Array.isArray(runden) ? runden.filter((r) => r.art === 'ping-pong' && rundeOffen(r)) : [];
-  el.innerHTML = `
-    <div class="seite schmal">${werkzeugKopf('Ping-Pong')}
-      <h1 class="seiten-titel">Ping-Pong</h1>
-      <p class="einleitung">Ihr zeichnet abwechselnd auf dasselbe Blatt, Strich um Strich. Dein erster Strich ist die Einladung.</p>
-      ${runden instanceof Error ? `<p class="hinweis">${esc(runden.message)}</p>` : ''}
-      ${laufend.length ? `<h2>Läuft gerade</h2><ul class="liste">${laufend.map((r) => `<li><a href="${rundeLink(r)}"><strong>Ping-Pong mit ${esc(r.mit)}</strong></a> <span class="klein">${r.amZug === 'ich' ? 'Du bist dran' : `${esc(r.mit)} ist dran`}</span></li>`).join('')}</ul>` : ''}
-      <h2>Mit wem?</h2>
-      ${mitWemHtml(kontakte, 'ping-pong')}
-    </div>`;
+  el.innerHTML = mitWemSeiteHtml('ping-pong', EINLEITUNG, kontakte, runden);
   return () => {};
 }
 
@@ -273,12 +266,13 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     }
     const runde = r;
     box.innerHTML = `
-      <div class="knopf-reihe runde-film">
-        <button class="knopf knopf-zweit" data-film>▶ Nochmal als Film</button>
-        <a class="knopf knopf-zweit" href="${bild}" download="ping-pong.jpg">Als Bild herunterladen</a>
-        ${runde.meinWerk ? `<a class="knopf knopf-zweit" href="#/atelier/werk/${encodeURIComponent(runde.meinWerk.id)}">Im Atelier ansehen</a>` : ''}
-      </div>
-      ${zusammenFertigHtml(runde)}`;
+      ${abschnittHtml('bild', 1, 'Euer Bild', `Strich für Strich, abwechselnd von dir und ${esc(mit)}. Es liegt bei euch beiden im Atelier.`, `
+        <div class="knopf-reihe">
+          <button class="knopf knopf-zweit" data-film>▶ Nochmal als Film</button>
+          <a class="knopf knopf-zweit" href="${bild}" download="ping-pong.jpg">Als Bild herunterladen</a>
+          ${runde.meinWerk ? `<a class="knopf knopf-zweit" href="#/atelier/werk/${encodeURIComponent(runde.meinWerk.id)}">Im Atelier ansehen</a>` : ''}
+        </div>`)}
+      ${zusammenFertigHtml(runde, 2)}`;
     box.querySelector('[data-film]')!.addEventListener('click', () => abschluss(true));
     zusammenFertigAnbinden(box, runde, (x) => { r = { ...x, zuege: runde.zuege }; void danachZeigen(); });
   }
