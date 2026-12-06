@@ -1,6 +1,6 @@
-// „Vom Zettel zum Werk“ (Andy, 06.12.2026): Im Skizzenbuch startet man aus einer Idee ein Werkzeug.
+// „Vom Zettel zum Werk“ (Andy, 06.12.2026): Im Blackbook startet man aus einer Idee ein Werkzeug.
 // Die App merkt sich die Idee für diese Sitzung (sessionStorage). Wird das Werk im Atelier
-// gespeichert, hängt es danach an der Skizzenbuch-Seite (wie bei Roots).
+// gespeichert, hängt es danach an der Blackbook-Seite (wie bei Roots).
 import { daten } from '../daten';
 import { werkDazu } from '../daten/skizzenbuch';
 import { esc } from '../ui/hilfen';
@@ -32,7 +32,7 @@ export function ideeZielLoeschen(): void {
 /** Kleiner Hinweis im Fertig-Fenster: Aus welcher Idee entsteht das Werk? */
 export function ideeHinweisHtml(): string {
   const z = ideeZiel();
-  return z ? `<p class="idee-hinweis klein"><span aria-hidden="true">✎</span> Aus deiner Idee <strong>${esc(z.titel)}</strong>. Nach dem Speichern hängt das Werk an der Seite im Skizzenbuch.</p>` : '';
+  return z ? `<p class="idee-hinweis klein"><span aria-hidden="true">✎</span> Aus deiner Idee <strong>${esc(z.titel)}</strong>. Nach dem Speichern hängt das Werk an der Seite im Blackbook.</p>` : '';
 }
 
 /** Nach dem Speichern: Werk an die Idee hängen. Fehler stören das Speichern nicht. */

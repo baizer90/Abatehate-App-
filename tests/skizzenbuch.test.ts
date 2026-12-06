@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BeispielDatenquelle } from '../src/daten/beispiel';
-import { AUS_IDEE, forumText, kurzAus, mitgliederAufraeumen, titelAufraeumen, werkDazu, ZETTEL_MAX, zettelPruefen, zettelStatus } from '../src/daten/skizzenbuch';
+import { AUS_IDEE, ersteZeile, forumText, kurzAus, kurzDatum, mitgliederAufraeumen, NEUE_IDEE, titelAufraeumen, titelAusText, werkDazu, ZETTEL_MAX, zettelPruefen, zettelStatus } from '../src/daten/skizzenbuch';
 import { WERKZEUGE } from '../src/werkzeuge/register';
 import { HILFE } from '../src/guide/guide';
 
@@ -57,14 +57,14 @@ describe('Hilfen', () => {
     expect(werkDazu(['a', 'b'], 'b')).toEqual(['a', 'b']);
   });
   it('Forum-Text nimmt nur Text-Zettel, sonst ein freundlicher Satz', () => {
-    expect(forumText({ zettel: [{ id: '1', zeit: '', art: 'stimme', audio: 'data:audio/wav;base64,A', text: 'geheim' }] })).toMatch(/Skizzenbuch/);
+    expect(forumText({ zettel: [{ id: '1', zeit: '', art: 'stimme', audio: 'data:audio/wav;base64,A', text: 'geheim' }] })).toMatch(/Blackbook/);
     expect(forumText({ zettel: [{ id: '1', zeit: '', art: 'text', text: 'A' }, { id: '2', zeit: '', art: 'text', text: 'B' }] })).toBe('A\n\nB');
   });
   it('Werkzeuge für „Daraus ein Werk machen“ gibt es alle', () => {
     for (const a of AUS_IDEE) expect(WERKZEUGE.some((w) => w.id === a.id)).toBe(true);
   });
   it('„?“ erklärt das Skizzenbuch', () => {
-    expect(HILFE.skizzenbuch.text.join(' ')).toMatch(/Ins Skizzenbuch/);
+    expect(HILFE.skizzenbuch.text.join(' ')).toMatch(/Ins Blackbook/);
   });
 });
 
@@ -180,5 +180,27 @@ describe('Gemeinsam denken (Teil 16)', () => {
     expect(sql).toMatch(/status = 'frei' and \(privat\.skizze_gehoert_mir/);
     expect(sql.match(/if not privat\.ist_team\(\) then raise/g)).toHaveLength(2);
     expect(readFileSync('supabase/einrichten.sql', 'utf8')).toContain('20261206000200_skizzenbuch_teilen.sql');
+  });
+});
+
+describe('Skizzenbuch wie Notizen (Andy 06.12.2026)', () => {
+  it('nimmt die erste Zeile als Titel', () => {
+    expect(titelAusText('\n  Schubladen im Kopf  \nund mehr')).toBe('Schubladen im Kopf');
+    expect(titelAusText('   ')).toBe('');
+  });
+  it('wiederholt den Titel in der Liste nicht', () => {
+    expect(ersteZeile('Schubladen im Kopf\nAlle Kisten auf', 'Schubladen im Kopf')).toBe('Alle Kisten auf');
+    expect(ersteZeile('Etwas anderes', 'Titel')).toBe('Etwas anderes');
+    expect(ersteZeile(undefined, 'Titel')).toBe('');
+  });
+  it('zeigt ein kurzes Datum', () => {
+    const jetzt = new Date(2026, 11, 6, 15, 0);
+    expect(kurzDatum(new Date(2026, 11, 6, 9, 5).toISOString(), jetzt)).toBe('9:05');
+    expect(kurzDatum(new Date(2026, 11, 5, 9, 5).toISOString(), jetzt)).toBe('Gestern');
+    expect(kurzDatum(new Date(2026, 10, 20).toISOString(), jetzt)).toBe('20.11.');
+    expect(kurzDatum(new Date(2025, 0, 3).toISOString(), jetzt)).toBe('3.1.25');
+  });
+  it('leerer Titel heißt „Neue Idee“', () => {
+    expect(titelAufraeumen('  ')).toBe(NEUE_IDEE);
   });
 });

@@ -1477,69 +1477,90 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .idee-hinweis span { color: var(--rot); }
 .werk-idee-link { margin: -4px 0 14px; }
 
-.skizzen-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
-.skizzen-kopf .einleitung { margin: 0; max-width: 40rem; }
-.skizzen-kopf .knopf { flex: none; }
-.skizzen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 24px; }
-@media (max-width: 600px) { .skizzen-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; } }
-.skizzen-kachel { display: flex; flex-direction: column; gap: 2px; color: var(--schwarz); text-decoration: none; }
-.skizzen-kachel:focus-visible { outline: none; }
-/* Ein Blatt Papier: 2px schwarz (klickbar), Linien wie im Heft, roter Druckversatz beim Drüberfahren */
-.skizzen-blatt {
-  position: relative; display: flex; flex-direction: column; gap: 8px; aspect-ratio: 4 / 5; overflow: hidden; padding: 12px 12px 12px 22px;
-  border: var(--rahmen) solid var(--schwarz); background: var(--weiss);
-  background-image: repeating-linear-gradient(var(--weiss) 0 27px, var(--linie) 27px 28px);
-  transition: box-shadow 0.12s, transform 0.12s;
+/* Skizzenbuch wie Notizen (Andy 06.12.2026): Liste + Seite, einfach losschreiben */
+.notizen-flaeche { display: block; }
+.notizen-breit .notizen-flaeche { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+.notizen-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; }
+.notizen-kopf .klein { margin: 0; flex: 1 1 12rem; }
+.notizen-kopf .knopf { flex: none; }
+.notizen-breit .notizen-kopf .knopf { width: 100%; }
+.notiz-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linie); }
+.notiz-liste-titel { font-size: 0.95rem; margin: 22px 0 6px; }
+.notiz-zeile {
+  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border-bottom: 1px solid var(--linie);
+  border-left: var(--akzent-linie) solid transparent; color: var(--schwarz); text-decoration: none;
 }
-.skizzen-blatt::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 2px dashed var(--schwarz); opacity: 0.35; }
-.skizzen-kachel:hover .skizzen-blatt, .skizzen-kachel:focus-visible .skizzen-blatt, .skizzen-kachel:active .skizzen-blatt { box-shadow: 8px 8px 0 var(--rot); transform: translate(-2px, -2px); }
-.skizzen-blatt img { width: 100%; max-height: 62%; object-fit: contain; border: 1px solid var(--linie); background: var(--weiss); }
-.skizzen-blatt-text { font-size: 0.85rem; line-height: 28px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.skizzen-blatt-leer { margin: auto; color: var(--linie); font-size: 3.5rem; line-height: 1; }
-.skizzen-blatt-farben { display: flex; margin-top: auto; border: 1px solid var(--schwarz); height: 16px; flex: none; }
-.skizzen-blatt-farben span { flex: 1; }
+.notiz-zeile:hover { background: var(--rot); color: var(--weiss); }
+.notiz-zeile:hover .notiz-zeile-unter, .notiz-zeile:hover .notiz-zeile-marken { color: var(--weiss); }
+.notiz-zeile.aktiv { border-left-color: var(--rot); }
+.notiz-zeile-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.notiz-zeile-titel { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notiz-zeile-unter { font-size: 0.85rem; color: var(--grau); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notiz-zeile-unter time { color: var(--schwarz); margin-right: 6px; }
+.notiz-zeile:hover .notiz-zeile-unter time { color: var(--weiss); }
+.notiz-zeile-marken { font-size: 0.75rem; color: var(--grau); }
+.notiz-zeile-bild { flex: none; width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--linie); background: var(--weiss); }
+.notizen:not(.notizen-breit) .notiz-spalte .zurueck { margin-bottom: 8px; }
 
-.skizze-titelzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.skizze-titelzeile .seiten-titel { margin-bottom: 0.3em; }
-.skizze-dazu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 20px; }
-.skizze-dazu .feld-titel { margin: 0; }
-.skizze-dazu-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
-.skizze-dazu-knopf {
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 76px; min-height: 58px; padding: 6px 8px;
-  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+.notiz { max-width: 46rem; }
+.notiz-leiste { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--linie); padding-bottom: 6px; margin-bottom: 10px; position: relative; }
+.notiz-meta { margin: 0; font-size: 0.85rem; color: var(--grau); }
+.notiz-plus { position: relative; flex: none; }
+.notiz-plus-knopf { border: var(--rahmen) solid var(--schwarz); color: var(--rot); font-size: 1.6rem; font-weight: 700; }
+.notiz-plus-knopf[aria-expanded="true"] { background: var(--rot); color: var(--weiss); }
+.notiz-plus-menue {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+  padding: 8px; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); width: max-content;
 }
-.skizze-dazu-knopf .wz-symbol { width: 24px; height: 24px; color: var(--rot); }
-.skizze-dazu-knopf:hover { background: var(--rot); color: var(--weiss); }
-.skizze-dazu-knopf:hover .wz-symbol { color: var(--weiss); }
-@media (max-width: 599px) { .skizze-dazu-knopf { min-width: 0; flex: 1 1 calc(33% - 6px); } .skizze-dazu-knoepfe { width: 100%; } }
-
-/* Zettel-Wand: Zettel in Spalten wie auf einer Pinnwand, eckig, ohne Drehung */
-.zettel-wand { columns: 3 230px; column-gap: 18px; }
-@media (max-width: 599px) { .zettel-wand { columns: 1; } }
-.zettel {
-  break-inside: avoid; display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; padding: 12px;
-  border: var(--rahmen) solid var(--schwarz); background: var(--weiss);
+.notiz-plus-menue[hidden] { display: none; }
+.notiz-einfuegen {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
+  background: var(--weiss); color: var(--schwarz); font: inherit; font-weight: 600; cursor: pointer;
 }
-.zettel p { margin: 0; }
-.zettel-art-text { font-size: 1.05rem; }
-.zettel img { width: 100%; height: auto; border: 1px solid var(--linie); }
-.zettel-art-kritzel img { border-color: var(--linie); }
-.zettel audio { width: 100%; }
-.zettel-forum { border-left: var(--akzent-linie) solid var(--rot); }
-.zettel-beschriftung { font-size: 0.9rem; }
+.notiz-einfuegen .wz-symbol { width: 22px; height: 22px; color: var(--rot); }
+.notiz-einfuegen:hover { background: var(--rot); color: var(--weiss); }
+.notiz-einfuegen:hover .wz-symbol { color: var(--weiss); }
+/* Titel und Text: ohne Rahmen, wie Schreiben auf Papier */
+.notiz textarea { display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; border: 0; padding: 4px 0; background: none; color: var(--schwarz); font: inherit; }
+.notiz textarea:focus { outline: none; box-shadow: inset 3px 0 0 var(--rot); padding-left: 10px; }
+.notiz-titel { font-size: 1.6rem; font-weight: 700; line-height: 1.25; margin: 0 0 4px; }
+.notiz textarea.notiz-titel { font-size: 1.6rem; font-weight: 700; }
+.notiz-text { font-size: 1.05rem; line-height: 1.55; min-height: 2.2em; }
+.notiz textarea::placeholder { color: var(--grau); opacity: 1; }
+.notiz-fluss { display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+.notiz-stueck { display: flex; flex-direction: column; gap: 2px; }
+.notiz-fremd p { margin: 0 0 4px; }
+.notiz-stueck.notiz-fremd { border-left: var(--akzent-linie) solid var(--schwarz); padding-left: 12px; }
+.notiz-von { font-size: 0.8rem; color: var(--grau); margin: 0; }
+.notiz-status { font-size: 0.8rem; font-weight: 600; border-left: var(--akzent-linie) solid var(--rot); padding-left: 8px; margin: 2px 0 0; }
+.notiz-anhang { margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+.notiz-anhang img { display: block; max-width: min(100%, 420px); max-height: 50vh; height: auto; border: 1px solid var(--linie); }
+.notiz-anhang audio { width: min(100%, 420px); }
+.notiz-anhang .zettel-farbstreifen { max-width: 420px; }
+.notiz-anhang figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.9rem; }
+.notiz-anhang-knoepfe { display: inline-flex; gap: 10px; align-items: center; margin-left: auto; }
+.notiz-anhang-knoepfe .knopf-text { font-size: 1rem; color: var(--schwarz); }
+.notiz-anhang.notiz-fremd { border-left: var(--akzent-linie) solid var(--schwarz); padding-left: 12px; }
+.notiz-wartet > img, .notiz-wartet > audio { opacity: 0.55; }
+.notiz-entstanden { margin: 18px 0 4px; }
+.notiz-entstanden-reihe { display: flex; gap: 14px; overflow-x: auto; padding: 4px 10px 10px 2px; }
+.notiz-entstanden-reihe .werk-kachel { width: 120px; flex: none; }
+/* Unten drei Knöpfe */
+.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 22px 0 6px; max-width: 46rem; }
+.notiz-fuss .knopf { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 0.95rem; line-height: 1.2; }
+.notiz-fuss .wz-symbol { width: 22px; height: 22px; flex: none; }
+@media (max-width: 599px) {
+  .notiz-fuss { grid-template-columns: 1fr; }
+  .notiz-fuss .knopf { flex-direction: row; gap: 8px; }
+}
 .zettel-farbstreifen { display: flex; border: 1px solid var(--schwarz); height: 46px; }
 .zettel-farbstreifen span { flex: 1; }
 .zettel-farbstreifen.gross { height: 54px; margin-bottom: 10px; }
 .zettel-farbstreifen em { margin: auto; }
-.zettel-fuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--grau); border-top: 1px solid var(--linie); padding-top: 6px; }
-.zettel-knoepfe { display: inline-flex; gap: 10px; align-items: center; }
-.zettel-knoepfe .knopf-text { font-size: 1rem; color: var(--schwarz); }
 .knopf-symbol-klein .wz-symbol { width: 16px; height: 16px; vertical-align: -3px; }
-.zettel-leer { color: var(--grau); border: 1px dashed var(--grau); padding: 18px; }
 .zettel-foto-vorschau { margin: 0 0 10px; }
 .zettel-foto-vorschau img { max-height: 40vh; border: var(--rahmen) solid var(--schwarz); }
 .skizze-werkzeuge { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.skizze-entstanden { margin-top: 6px; }
 
 /* Kritzel-Fläche */
 .kritzel-flaeche { display: block; width: 100%; aspect-ratio: 4 / 3; border: var(--rahmen) solid var(--schwarz); touch-action: none; cursor: crosshair; background: var(--weiss); }
@@ -1557,7 +1578,4 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .teilen-person { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: var(--rahmen) solid var(--schwarz); cursor: pointer; font-weight: 600; }
 .teilen-person input { width: 20px; height: 20px; accent-color: var(--rot); margin: 0; }
 .teilen-person:has(input:checked) { box-shadow: 4px 4px 0 var(--rot); }
-.zettel-fremd .zettel-fuss span:first-child { color: var(--schwarz); font-weight: 600; }
-.zettel-wartet > img, .zettel-wartet > audio, .zettel-wartet > p:not(.zettel-status) { opacity: 0.55; }
-.zettel-status { font-size: 0.8rem; font-weight: 600; border-left: var(--akzent-linie) solid var(--rot); padding-left: 8px; }
 .skizze-geteilt-hinweis { margin: 8px 0 18px; }
