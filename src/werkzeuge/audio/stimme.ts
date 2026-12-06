@@ -4,6 +4,8 @@
 // Wichtig (Werkzeugbeschreibung Soundmixer): Gespeichert oder geteilt wird
 // NUR die verfremdete Fassung. Das Original bleibt nie erhalten.
 import { esc, meldung } from '../../ui/hilfen';
+import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
+import { behalten, griffSetzen, herausschneiden, MIN_AUSWAHL, sekText } from './schnitt';
 import { VERFREMDUNGEN, verfremdenDaten, type Staerke, type Verfremdung } from './verfremdung';
 
 export { VERFREMDUNGEN, type Verfremdung, type Staerke };
@@ -16,6 +18,9 @@ const STAERKEN: { wert: Staerke; name: string }[] = [
 
 /** Abtastrate der gespeicherten Fassung: klein genug für den Gerätespeicher, gut genug für Sprache. */
 const ZIEL_RATE = 16000;
+
+/** Geladene Dateien dürfen länger sein (dann kürzen). Gespeichert wird höchstens `max`. */
+const LADEN_MAX = 180;
 
 export interface StimmErgebnis {
   wav: string; // data-URL der verfremdeten Fassung
@@ -42,7 +47,10 @@ interface Optionen {
 
 export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeug {
   const max = opt.max ?? 30;
-  let original: AudioBuffer | null = null;
+  let roh: Float32Array | null = null; // Aufnahme (nur im Arbeitsspeicher, wird nie gespeichert)
+  let rate = 48000;
+  let rueck: Float32Array[] = []; // Schnitt-Verlauf: Zurück
+  let vor: Float32Array[] = []; // Schnitt-Verlauf: Vor
   let verfremdung: Verfremdung = opt.start ?? 'roboter';
   let staerke: Staerke = 1;
   let zwischen: { schluessel: string; b: AudioBuffer } | null = null; // zuletzt berechnete Fassung
@@ -53,6 +61,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
   let uhr = 0;
   let abspieler: AudioBufferSourceNode | null = null;
   let abspielKontext: AudioContext | null = null;
+  let kopfBild = 0;
 
   el.innerHTML = `
     <div class="stimme">
@@ -63,11 +72,21 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
         ${opt.dateiErlaubt ? '<label class="knopf knopf-zweit">Aufnahme laden<input type="file" accept="audio/*" hidden data-datei></label>' : ''}
       </div>
       <div class="stimme-bearbeiten" hidden>
-        <canvas class="welle" width="600" height="90" aria-label="Wellenform der Aufnahme"></canvas>
-        <div class="regler-paar">
-          <label class="feld"><span>Anfang</span><input type="range" min="0" max="100" value="0" step="1" data-anfang></label>
-          <label class="feld"><span>Ende</span><input type="range" min="0" max="100" value="100" step="1" data-ende></label>
+        <p class="feld-titel">Kürzen</p>
+        <div class="schnitt" data-schnitt>
+          <canvas class="welle" aria-hidden="true"></canvas>
+          <button type="button" class="schnitt-griff" data-griff="anfang" role="slider" aria-label="Anfang der Auswahl"></button>
+          <button type="button" class="schnitt-griff" data-griff="ende" role="slider" aria-label="Ende der Auswahl"></button>
+          <div class="schnitt-kopf" data-spielkopf hidden></div>
         </div>
+        <p class="schnitt-info" data-schnitt-info aria-live="polite"></p>
+        <div class="knopf-reihe klein schnitt-knoepfe">
+          <button class="knopf knopf-zweit wz-verlauf-reihe" data-schnitt-zurueck aria-label="Schnitt rückgängig" disabled>${LEISTE_SYMBOL.zurueck} Zurück</button>
+          <button class="knopf knopf-zweit wz-verlauf-reihe" data-schnitt-vor aria-label="Schnitt wiederholen" disabled>${LEISTE_SYMBOL.vor} Vor</button>
+          <button class="knopf knopf-zweit" data-behalten>✂ Nur Auswahl behalten</button>
+          <button class="knopf knopf-zweit" data-herausschneiden>Auswahl herausschneiden</button>
+        </div>
+        <p class="klein">Zieh die beiden schwarzen Griffe an der Welle: Rot ist das, was du hörst und speicherst. „Nur Auswahl behalten“ schneidet den Rest weg, „Auswahl herausschneiden“ entfernt eine Stelle aus der Mitte (z. B. ein Versprecher).</p>
         <p class="feld-titel">Verfremdung</p>
         <div class="verfremdung-raster">${VERFREMDUNGEN.map((v) => `
           <button class="verfremdung-feld" data-verfremdung="${v.wert}" aria-pressed="${v.wert === verfremdung}">
@@ -88,9 +107,13 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
   const knopf = el.querySelector<HTMLButtonElement>('[data-aufnehmen]')!;
   const bearbeiten = el.querySelector<HTMLElement>('.stimme-bearbeiten')!;
   const aufnahme = el.querySelector<HTMLElement>('.stimme-aufnahme')!;
+  const schnitt = el.querySelector<HTMLElement>('[data-schnitt]')!;
   const welle = el.querySelector<HTMLCanvasElement>('.welle')!;
-  const reglerA = el.querySelector<HTMLInputElement>('[data-anfang]')!;
-  const reglerE = el.querySelector<HTMLInputElement>('[data-ende]')!;
+  const griffA = el.querySelector<HTMLElement>('[data-griff="anfang"]')!;
+  const griffE = el.querySelector<HTMLElement>('[data-griff="ende"]')!;
+  const spielkopf = el.querySelector<HTMLElement>('[data-spielkopf]')!;
+  const info = el.querySelector<HTMLElement>('[data-schnitt-info]')!;
+  const dauer = () => (roh ? roh.length / rate : 0);
 
   async function starten() {
     try {
@@ -129,33 +152,62 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
       const ctx = new AudioContext();
       const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
       ctx.close();
-      original = kuerzen(buf, 0, Math.min(buf.duration, max));
-      anfang = 0;
-      ende = original.duration;
-      reglerA.value = '0';
-      reglerE.value = '100';
+      rate = buf.sampleRate;
+      // Geladene Dateien dürfen länger sein: dann wählt man den Teil aus, der bleiben soll.
+      roh = buf.getChannelData(0).slice(0, Math.floor(Math.min(buf.duration, LADEN_MAX) * rate));
+      rueck = [];
+      vor = [];
+      ganzWaehlen();
       aufnahme.hidden = true;
       bearbeiten.hidden = false;
-      welleZeichnen();
+      if (buf.duration > max) meldung(`Die Aufnahme ist länger als ${max} s. Wähle mit den Griffen den Teil, der bleiben soll.`);
+      zeigen();
       opt.geaendert?.();
     } catch {
       meldung('Die Aufnahme konnte nicht gelesen werden.');
     }
   }
 
+  function ganzWaehlen() {
+    anfang = 0;
+    ende = Math.min(dauer(), max);
+    zwischen = null;
+  }
+
+  /** Welle, Griffe, Text und Knöpfe auf den aktuellen Stand bringen. */
+  function zeigen() {
+    if (!roh) return;
+    const d = dauer();
+    griffA.style.left = `${(anfang / d) * 100}%`;
+    griffE.style.left = `${(ende / d) * 100}%`;
+    griffA.setAttribute('aria-valuetext', sekText(anfang));
+    griffE.setAttribute('aria-valuetext', sekText(ende));
+    info.innerHTML = `Auswahl <strong>${sekText(ende - anfang)}</strong> <span class="klein">(von ${sekText(anfang)} bis ${sekText(ende)} · ganze Aufnahme ${sekText(d)})</span>`;
+    el.querySelector<HTMLButtonElement>('[data-schnitt-zurueck]')!.disabled = !rueck.length;
+    el.querySelector<HTMLButtonElement>('[data-schnitt-vor]')!.disabled = !vor.length;
+    const ganz = anfang <= 0.01 && ende >= d - 0.01;
+    el.querySelector<HTMLButtonElement>('[data-behalten]')!.disabled = ganz;
+    el.querySelector<HTMLButtonElement>('[data-herausschneiden]')!.disabled = ganz;
+    welleZeichnen();
+  }
+
   function welleZeichnen() {
-    if (!original) return;
+    if (!roh) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(100, Math.round((welle.clientWidth || 600) * dpr));
+    const h = Math.round(90 * dpr);
+    if (welle.width !== w) welle.width = w;
+    if (welle.height !== h) welle.height = h;
     const ctx = welle.getContext('2d')!;
-    const d = original.getChannelData(0);
-    const w = welle.width;
-    const h = welle.height;
+    const d = roh;
+    const dd = dauer();
     ctx.clearRect(0, 0, w, h);
     const schritt = Math.max(1, Math.floor(d.length / w));
     for (let x = 0; x < w; x++) {
       let spitze = 0;
       for (let i = x * schritt; i < (x + 1) * schritt && i < d.length; i++) spitze = Math.max(spitze, Math.abs(d[i]));
-      const t = (x / w) * original.duration;
-      ctx.fillStyle = t >= anfang && t <= ende ? '#ff3333' : '#cccccc';
+      const t = (x / w) * dd;
+      ctx.fillStyle = t >= anfang && t <= ende ? '#ff3333' : '#bbbbbb';
       const hoehe = Math.max(2, spitze * h);
       ctx.fillRect(x, (h - hoehe) / 2, 1, hoehe);
     }
@@ -164,14 +216,14 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
   const anhoerKnopf = el.querySelector<HTMLButtonElement>('[data-anhoeren]')!;
 
   async function verfremdet(): Promise<AudioBuffer | null> {
-    if (!original) return null;
-    const schluessel = [anfang, ende, verfremdung, staerke].join('|');
+    if (!roh) return null;
+    const schluessel = [roh.length, rueck.length, anfang, ende, verfremdung, staerke].join('|');
     if (zwischen?.schluessel === schluessel) return zwischen.b;
     anhoerKnopf.textContent = 'Rechnet …';
     anhoerKnopf.disabled = true;
     await new Promise((r) => setTimeout(r, 20)); // Anzeige erst aktualisieren lassen
     try {
-      const b = await verfremden(kuerzen(original, anfang, ende), verfremdung, staerke);
+      const b = await verfremden(puffer(behalten(roh, rate, anfang, ende), rate), verfremdung, staerke);
       zwischen = { schluessel, b };
       return b;
     } finally {
@@ -180,30 +232,124 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     }
   }
 
+  function anhalten() {
+    const q = abspieler;
+    abspieler = null;
+    q?.stop();
+    cancelAnimationFrame(kopfBild);
+    spielkopf.hidden = true;
+  }
+
   async function anhoeren() {
-    abspieler?.stop();
+    anhalten();
     const b = await verfremdet();
     if (!b) return;
     abspielKontext ??= new AudioContext();
-    abspieler = abspielKontext.createBufferSource();
-    abspieler.buffer = b;
-    abspieler.connect(abspielKontext.destination);
-    abspieler.start();
+    const q = abspielKontext.createBufferSource();
+    abspieler = q;
+    q.buffer = b;
+    q.connect(abspielKontext.destination);
+    q.onended = () => { if (abspieler === q) anhalten(); };
+    q.start();
+    // roter Strich wandert mit
+    const los = abspielKontext.currentTime;
+    const ab = anfang;
+    const laenge = ende - anfang;
+    spielkopf.hidden = false;
+    const laufen = () => {
+      if (!abspielKontext || abspieler !== q) return;
+      const t = Math.min(laenge, abspielKontext.currentTime - los);
+      spielkopf.style.left = `${((ab + t) / dauer()) * 100}%`;
+      kopfBild = requestAnimationFrame(laufen);
+    };
+    laufen();
   }
+
+  // ---------- Auswahl mit den Griffen ----------
+
+  function griff(welcher: 'anfang' | 'ende', t: number) {
+    ({ anfang, ende } = griffSetzen({ anfang, ende }, welcher, t, dauer(), max));
+    zeigen();
+  }
+
+  schnitt.addEventListener('pointerdown', (e) => {
+    if (!roh) return;
+    e.preventDefault();
+    anhalten();
+    const r = schnitt.getBoundingClientRect();
+    const zeitBei = (x: number) => Math.max(0, Math.min(1, (x - r.left) / r.width)) * dauer();
+    const t0 = zeitBei(e.clientX);
+    const ziel = (e.target as HTMLElement).closest<HTMLElement>('[data-griff]');
+    // Tippen auf die Welle bewegt den näheren Griff
+    const welcher = (ziel?.dataset.griff as 'anfang' | 'ende' | undefined)
+      ?? (Math.abs(t0 - anfang) <= Math.abs(t0 - ende) ? 'anfang' : 'ende');
+    (welcher === 'anfang' ? griffA : griffE).focus({ preventScroll: true });
+    schnitt.setPointerCapture(e.pointerId);
+    griff(welcher, t0);
+    const bewegen = (ev: PointerEvent) => griff(welcher, zeitBei(ev.clientX));
+    const los = () => {
+      schnitt.removeEventListener('pointermove', bewegen);
+      schnitt.removeEventListener('pointerup', los);
+      schnitt.removeEventListener('pointercancel', los);
+    };
+    schnitt.addEventListener('pointermove', bewegen);
+    schnitt.addEventListener('pointerup', los);
+    schnitt.addEventListener('pointercancel', los);
+  });
+  [griffA, griffE].forEach((g) => g.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const welcher = g.dataset.griff as 'anfang' | 'ende';
+    const schritt = (e.shiftKey ? 1 : 0.1) * (e.key === 'ArrowLeft' ? -1 : 1);
+    griff(welcher, (welcher === 'anfang' ? anfang : ende) + schritt);
+  }));
+
+  // ---------- Schneiden ----------
+
+  function schneiden(neu: Float32Array) {
+    if (!roh) return;
+    anhalten();
+    rueck = [...rueck, roh].slice(-20);
+    vor = [];
+    roh = neu;
+    ganzWaehlen();
+    zeigen();
+    opt.geaendert?.();
+  }
+
+  el.querySelector('[data-behalten]')!.addEventListener('click', () => {
+    if (roh) schneiden(behalten(roh, rate, anfang, ende));
+  });
+  el.querySelector('[data-herausschneiden]')!.addEventListener('click', () => {
+    if (!roh) return;
+    const rest = herausschneiden(roh, rate, anfang, ende);
+    if (rest.length / rate < MIN_AUSWAHL) { meldung('Dann bleibt nichts übrig. Wähle eine kleinere Stelle.'); return; }
+    schneiden(rest);
+  });
+  el.querySelector('[data-schnitt-zurueck]')!.addEventListener('click', () => {
+    if (!roh || !rueck.length) return;
+    anhalten();
+    vor = [roh, ...vor];
+    roh = rueck[rueck.length - 1];
+    rueck = rueck.slice(0, -1);
+    ganzWaehlen();
+    zeigen();
+  });
+  el.querySelector('[data-schnitt-vor]')!.addEventListener('click', () => {
+    if (!roh || !vor.length) return;
+    anhalten();
+    rueck = [...rueck, roh];
+    roh = vor[0];
+    vor = vor.slice(1);
+    ganzWaehlen();
+    zeigen();
+  });
 
   knopf.addEventListener('click', () => (rekorder?.state === 'recording' ? stoppen() : starten()));
   el.querySelector<HTMLInputElement>('[data-datei]')?.addEventListener('change', (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (f) laden(f);
   });
-  const regler = () => {
-    if (!original) return;
-    anfang = (Number(reglerA.value) / 100) * original.duration;
-    ende = Math.max(anfang + 0.2, (Number(reglerE.value) / 100) * original.duration);
-    welleZeichnen();
-  };
-  reglerA.addEventListener('input', regler);
-  reglerE.addEventListener('input', regler);
   el.querySelectorAll<HTMLButtonElement>('[data-verfremdung]').forEach((b) => b.addEventListener('click', () => {
     verfremdung = b.dataset.verfremdung as Verfremdung;
     el.querySelectorAll('[data-verfremdung]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -214,15 +360,19 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     el.querySelectorAll('[data-staerke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     anhoeren();
   }));
-  anhoerKnopf.addEventListener('click', anhoeren);
+  anhoerKnopf.addEventListener('click', () => (abspieler ? anhalten() : anhoeren()));
   el.querySelector('[data-neu]')!.addEventListener('click', () => {
-    abspieler?.stop();
-    original = null;
+    anhalten();
+    roh = null;
+    rueck = [];
+    vor = [];
     zwischen = null;
     bearbeiten.hidden = true;
     aufnahme.hidden = false;
     zeit.textContent = `${max} s`;
   });
+  const beiGroesse = () => welleZeichnen();
+  window.addEventListener('resize', beiGroesse);
 
   return {
     async ergebnis() {
@@ -233,11 +383,19 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     aufraeumen() {
       stoppen();
       strom?.getTracks().forEach((t) => t.stop());
-      abspieler?.stop();
+      anhalten();
       abspielKontext?.close();
       clearInterval(uhr);
+      window.removeEventListener('resize', beiGroesse);
     },
   };
+}
+
+/** Abtastwerte als AudioBuffer (mono). */
+function puffer(d: Float32Array, rate: number): AudioBuffer {
+  const b = new AudioBuffer({ length: Math.max(1, d.length), numberOfChannels: 1, sampleRate: rate });
+  b.copyToChannel(d as Float32Array<ArrayBuffer>, 0);
+  return b;
 }
 
 /** Ausschnitt eines AudioBuffers (Sekunden). */
