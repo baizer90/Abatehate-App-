@@ -1295,6 +1295,17 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 @media (max-width: 599px) {
   .wz-leiste .wz-knopf { width: 68px; min-height: 56px; }
 }
+/* Alle Knöpfe immer sichtbar (Andy, 06.12.): Vorher lief die Leiste rechts aus dem Bild,
+   in Skizzle waren Spiegel/4-fach/Kaleido nur durch Wischen zu finden. Jetzt bricht die Leiste
+   in eine zweite Reihe um, statt sich zu verstecken. Etwas schmalere Knöpfe, damit Skizzle
+   am iPad hochkant in eine Reihe passt und am Handy in zwei. */
+.wz-leiste { flex-wrap: wrap; overflow-x: visible; justify-content: center; row-gap: 6px; }
+.wz-leiste .wz-knopf { width: 72px; }
+.wz-leiste .wz-knopf.wz-verlauf + .wz-knopf.wz-verlauf { margin-right: 4px; }
+@media (max-width: 599px) {
+  .wz-leiste { gap: 5px; padding-left: 4px; padding-right: 4px; }
+  .wz-leiste .wz-knopf { width: 64px; min-height: 54px; font-size: 0.72rem; }
+}
 
 /* ---------- Verbunden (Andy, 03.12.2026) ---------- */
 /* Leiste unter dem Kopf eines fremden Profils: Verbinden (rot) oder der Stand. Keine Zahlen. */
@@ -1376,3 +1387,5 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .werk-gewaehlt { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
 .werk-gewaehlt img { width: 56px; height: 56px; object-fit: cover; border: var(--rahmen) solid var(--schwarz); background: var(--flaeche); }
 .werk-wahl-fenster { margin-top: 10px; }
+/* Lange Wörter (z. B. „Papier-farbe“) brechen im schmalen Knopf um, statt über den Rand zu laufen */
+.wz-leiste .wz-knopf { overflow-wrap: anywhere; hyphens: manual; }
