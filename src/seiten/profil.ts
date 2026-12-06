@@ -23,6 +23,7 @@ export function pseudonymVorschlag(zufall = Math.random): string {
 
 export async function profilSeite(el: HTMLElement, params: Params = {}): Promise<void> {
   if (!(await daten.profil())) return anmeldung(el);
+  let pseudonymHinweis = pseudonymHinweisHolen();
   let als: Beziehung = params.als === 'kontakt' || params.als === 'besucher' ? params.als : 'ich';
   let umhaengen = false;
   const zeigen = async (): Promise<void> => {
@@ -31,7 +32,8 @@ export async function profilSeite(el: HTMLElement, params: Params = {}): Promise
     // Nur fürs Moderationsteam: Kachel „Moderation“ mit der Zahl der offenen Einträge.
     // Die Liste ist groß (mit Bildern). Darum zeigt sich das Profil sofort, die Zahl kommt danach.
     const o: ProfilOptionen = { eigen: true, als, umhaengen, nurFuerDich: nurFuerDichHtml(nachrichten.filter((x) => x.neu).length, einladungen.filter((x) => x.neu).length, team ? 0 : null, anfragen.length) };
-    el.innerHTML = `<div class="seite profil-seite">${profilHtml(fuerBetrachter(a, als), o)}</div>`;
+    el.innerHTML = `<div class="seite profil-seite">${pseudonymHinweis ? `<p class="hinweis" role="alert"><strong>${esc(pseudonymHinweis)}</strong></p>` : ''}${profilHtml(fuerBetrachter(a, als), o)}</div>`;
+    pseudonymHinweis = null; // nur einmal zeigen
     if (team) {
       void daten.moderationListe().then((liste) => {
         const kachel = el.querySelector('.nur-du-kachel[href="#/profil/moderation"]');
@@ -84,6 +86,17 @@ export async function leuteSeite(el: HTMLElement, p: Params): Promise<void> {
     </div>`;
   profilAktivieren(el, a, o, { neu: () => leuteSeite(el, p) });
   verbindenAktivieren(el, a, () => leuteSeite(el, p));
+}
+
+/** War das Wunsch-Pseudonym beim ersten Anmelden schon vergeben? Dann einmal sagen, wie man jetzt heißt. */
+function pseudonymHinweisHolen(): string | null {
+  try {
+    const h = sessionStorage.getItem('abate.pseudonym-hinweis');
+    sessionStorage.removeItem('abate.pseudonym-hinweis');
+    return h;
+  } catch {
+    return null;
+  }
 }
 
 /** Hinweis nach einem E-Mail-Link, der nicht geklappt hat (einmal anzeigen). */
