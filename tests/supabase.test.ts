@@ -117,6 +117,39 @@ describe('Supabase-Datenquelle', () => {
     await expect(d.melden('werk', 'w1')).rejects.toThrow('Das darfst du hier nicht');
   });
 
+  it('Thema starten (auch „Im Forum zeigen“ aus den Notizen): Anlegen ohne direktes Zurücklesen', async () => {
+    // Die Datenbank lehnt „anlegen und im selben Schritt lesen“ bei Themen ab (Lese-Regel sieht das neue
+    // Thema noch nicht → 42501, „Bist du angemeldet?“, Andy 06.12.). Der nachgebaute Client macht das genauso.
+    const aufrufe: string[] = [];
+    const client = {
+      auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) },
+      rpc: () => Promise.resolve({ data: null, error: null }),
+      from: (tabelle: string) => {
+        const schritte: string[] = [];
+        const kette: unknown = new Proxy(() => {}, {
+          get: (_z, name) => {
+            if (name !== 'then') return (..._a: unknown[]) => { schritte.push(String(name)); return kette; };
+            aufrufe.push(`${tabelle}:${schritte.join('.')}`);
+            let a: unknown = { data: [], error: null };
+            if (tabelle === 'profile') a = { data: { pseudonym: 'Andy', erstellt: '2026-12-02' }, error: null };
+            if (tabelle === 'forum_themen' && schritte[0] === 'insert') {
+              a = schritte.includes('select') ? { data: null, error: { code: '42501', message: 'new row violates row-level security policy' } } : { data: null, error: null };
+            } else if (tabelle === 'forum_themen' && schritte.includes('limit')) a = { data: { id: 'thema-neu' }, error: null };
+            else if (tabelle === 'forum_themen') {
+              a = { data: { id: 'thema-neu', unterforum_id: 'work-in-progress', titel: 'Meine Seite', team: false, schlagwoerter: [], status: 'in-pruefung', erstellt: '2026-12-06', profil: { pseudonym: 'Andy' }, forum_beitraege: [] }, error: null };
+            } else if (tabelle === 'forum_beitraege') a = { data: null, error: null };
+            return (ok: (x: unknown) => void) => ok(a);
+          },
+        });
+        return kette;
+      },
+    } as unknown as SupabaseClient;
+    const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => client);
+    const t = await d.forumThemaStarten('work-in-progress', 'Meine Seite', 'Erste Zeile');
+    expect(t).toMatchObject({ id: 'thema-neu', titel: 'Meine Seite', pseudonym: 'Andy', inPruefung: true });
+    expect(aufrufe).toContain('forum_themen:insert');
+  });
+
   it('Anmeldung: prüft Pseudonym und verlangt eine E-Mail-Adresse', async () => {
     const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => falscherClient(() => ({ data: null, error: null })));
     await expect(d.registrieren('a', 'x@y.de', 'geheim123')).rejects.toThrow('3 bis 24');
