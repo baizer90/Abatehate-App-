@@ -49,6 +49,8 @@ export const WZ_SYMBOL: Record<string, string> = {
   // Skizzenbuch: Heft mit Spiralbindung links und zwei Zeilen
   skizzenbuch: s('<path d="M6 3h15v18H6z"/><path d="M3 6h5M3 10h5M3 14h5M3 18h5M11 8h6M11 12h4"/>'),
   // Forum: zwei eckige Sprechblasen
+  // Speichern: eckige Diskette
+  speichern: s('<path d="M3 3h15l3 3v15H3z"/><path d="M7 3v6h9V3M7 21v-7h10v7"/>'),
   forum: s('<path d="M2 3h13v9H7l-4 3v-3H2z"/><path d="M18 8h4v9h-1v3l-4-3h-7v-2"/>'),
 };
 

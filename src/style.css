@@ -1513,14 +1513,17 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 @media (max-width: 599px) { .notiz { padding: 16px 16px 20px; min-height: 58vh; } }
 .notiz .notiz-fluss { flex: 1; }
-.notiz-leiste.wz-leiste { justify-content: flex-start; padding: 0; border: 0; margin: 0 0 12px; }
-.notiz-leiste .bb-liste-knopf { margin-right: 10px; }
+/* Seiten-Knopf über dem Blatt: breit und gut zu treffen (Andy 06.12.) */
+.bb-liste-knopf { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 200px; min-height: 52px; margin: 0 0 12px; padding: 10px 24px; font-size: 1.1rem; font-weight: 700; }
+.bb-liste-knopf > span { font-size: 1.3rem; line-height: 1; }
+.bb-flaeche.liste-offen .bb-liste-knopf { background: var(--schwarz); color: var(--weiss); }
+@media (max-width: 599px) { .bb-liste-knopf { width: 100%; min-width: 0; } }
+/* Einfügen-Leiste mittig direkt unter dem Blatt, wie in Skizzle (Andy 06.12.) */
+.notiz-leiste.wz-leiste { justify-content: center; padding: 0; border: 0; margin: 12px 0 0; }
 @media (max-width: 599px) {
   .notiz-leiste.wz-leiste { flex-wrap: nowrap; gap: 4px; }
   .notiz-leiste .wz-knopf { flex: 1 1 0; width: auto; min-width: 0; min-height: 56px; font-size: 0.7rem; }
-  .notiz-leiste .bb-liste-knopf { margin-right: 4px; }
 }
-.bb-flaeche.liste-offen .notiz-leiste .bb-liste-knopf { background: var(--schwarz); color: var(--weiss); }
 .notiz-meta { margin: 0 0 6px; font-size: 0.8rem; color: var(--grau); }
 /* Titel und Text: ohne Rahmen, wie Schreiben auf Papier */
 .notiz textarea { display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; border: 0; padding: 4px 0; background: none; color: var(--schwarz); font: inherit; }
@@ -1547,14 +1550,13 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .notiz-entstanden { margin: 18px 0 4px; }
 .notiz-entstanden-reihe { display: flex; gap: 14px; overflow-x: auto; padding: 4px 10px 10px 2px; }
 .notiz-entstanden-reihe .werk-kachel { width: 120px; flex: none; }
-/* Unten drei Knöpfe */
-/* Unten, mit Abstand zum Blatt: drei getrennte Kacheln (Andy 06.12.) */
-.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0 6px; }
+/* Unten, mit Abstand: vier getrennte Kacheln Speichern · Werk · Teilen · Forum (Andy 06.12.) */
+.notiz-fuss { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0 6px; }
 .notiz-fuss .knopf { min-height: 84px; }
 .notiz-fuss .knopf { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 0.95rem; line-height: 1.2; }
 .notiz-fuss .wz-symbol { width: 22px; height: 22px; flex: none; }
 @media (max-width: 599px) {
-  .notiz-fuss { gap: 10px; }
+  .notiz-fuss { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .notiz-fuss .knopf { font-size: 0.82rem; padding: 8px 4px; min-height: 72px; }
 }
 .zettel-farbstreifen { display: flex; border: 1px solid var(--schwarz); height: 46px; }

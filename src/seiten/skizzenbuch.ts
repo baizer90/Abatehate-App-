@@ -172,11 +172,7 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
   const titelWert = seite.titel === NEUE_IDEE ? '' : seite.titel;
 
   spalte.innerHTML = `
-    <div class="wz-leiste notiz-leiste" role="toolbar" aria-label="Blackbook-Werkzeuge">
-      <button class="wz-knopf bb-liste-knopf" data-liste-knopf aria-controls="bb-liste" aria-expanded="false"><span aria-hidden="true">☰</span>Seiten</button>
-      <button class="wz-knopf" data-text-knopf aria-label="Text schreiben"><span>${WZ_SYMBOL.text}</span>Text</button>
-      ${EINFUEGEN.map((e) => `<button class="wz-knopf" data-einfuegen="${e.art}" aria-label="${e.art === 'stimme' ? 'Sprachnotiz' : e.name} einfügen, wo du gerade schreibst"><span>${e.symbol}</span>${e.name}</button>`).join('')}
-    </div>
+    <button class="knopf knopf-zweit bb-liste-knopf" data-liste-knopf aria-controls="bb-liste" aria-expanded="false"><span aria-hidden="true">☰</span>Seiten</button>
     <article class="notiz" data-blatt>
       <p class="notiz-meta">${seite.id ? `${wann(seite.geaendert)} · ${wer}` : 'Neues Blatt · nur du siehst es'}</p>
       ${!eigen ? '<p class="notiz-gast klein">Gemeinsam denken: Schreib einfach dazu. Texte sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>' : ''}
@@ -188,6 +184,10 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
         ${letztesIstMeinText(seite.zettel) ? '' : neuesFeldHtml(seite.zettel.length === 0)}
       </div>
     </article>
+    <div class="wz-leiste notiz-leiste" role="toolbar" aria-label="Ins Blatt einfügen">
+      <button class="wz-knopf" data-text-knopf aria-label="Text schreiben"><span>${WZ_SYMBOL.text}</span>Text</button>
+      ${EINFUEGEN.map((e) => `<button class="wz-knopf" data-einfuegen="${e.art}" aria-label="${e.art === 'stimme' ? 'Sprachnotiz' : e.name} einfügen, wo du gerade schreibst"><span>${e.symbol}</span>${e.name}</button>`).join('')}
+    </div>
 
     ${entstanden.length ? `
       <div class="notiz-entstanden">
@@ -201,6 +201,7 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
 
     ${eigen ? `
       <nav class="notiz-fuss" aria-label="Mit der Seite weitermachen">
+        <button class="knopf knopf-zweit" data-speichern>${WZ_SYMBOL.speichern}<span>Speichern</span></button>
         <button class="knopf" data-werk>${WZ_SYMBOL.cutup}<span>Werk daraus machen</span></button>
         <button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match}<span>${seite.geteiltMit.length ? 'Geteilt' : 'Teilen'}</span></button>
         ${seite.forum
@@ -231,7 +232,11 @@ async function notizZeigen(spalte: HTMLElement, id: string | null, o: NotizOptio
     if (z) beschriftungFenster(seite, z, o.neuZeigen);
   }));
 
-  // Die drei Knöpfe unten brauchen eine gespeicherte Seite: ein leeres Blatt wird dafür angelegt.
+  // Speichern (Andy 06.12.): speichert sonst von selbst, hier auf Knopfdruck mit kurzer Rückmeldung.
+  spalte.querySelector('[data-speichern]')?.addEventListener('click', async () => {
+    if (await bereit()) meldung('Gespeichert');
+  });
+  // Die Knöpfe unten brauchen eine gespeicherte Seite: ein leeres Blatt wird dafür angelegt.
   const bereit = async () => { await schreiber.sichern(); return schreiber.sicherstellen(); };
   spalte.querySelector('[data-werk]')?.addEventListener('click', async () => { if (await bereit()) werkFenster(seite); });
   spalte.querySelector('[data-teilen]')?.addEventListener('click', async () => { if (await bereit()) void teilenFenster(seite, o.neuZeigen); });
