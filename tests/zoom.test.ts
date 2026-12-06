@@ -44,3 +44,10 @@ describe('Zoom-Knöpfe verdecken die Fläche nicht', () => {
     expect(knoepfeFrei({ ...knoepfe, flaeche: { b: 366, h: 366 }, platz: { b: 366, h: 370 } })).toBe('streifen');
   });
 });
+
+describe('Kurzanleitung „?“ erklärt den Zoom (Andy 06.12.)', async () => {
+  const { HILFE } = await import('../src/guide/guide');
+  for (const id of ['sticker', 'cutup', 'flip', 'match', 'ping-pong', 'remix']) {
+    it(id, () => expect(HILFE[id].text.join(' ')).toMatch(/Zoom: .*zwei Fingern/));
+  }
+});
