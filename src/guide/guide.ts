@@ -169,6 +169,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Am leichtesten startest du mit einem Schnellstart, zum Beispiel „Mein Viertel klingt so“. Dann sprichst du deine Geschichte dazu.',
       'Mit „Hinzufügen“ legst du Stimmen, Klänge (Regen, Herzschlag, Beat …) oder eigene Geräusche in die Zeitleiste.',
+      'Mithören: Liegen schon Spuren in der Zeitleiste, spielt der Mix beim Aufnehmen mit (Haken „Beim Aufnehmen den Mix mithören“). Er startet an der roten Startstelle, die du mit einem Tipp ins Lineal setzt. Deine Stimme landet danach genau an der Stelle, zu der du gesprochen hast. Nimm am besten mit Kopfhörern auf, sonst nimmt das Mikrofon die Musik mit.',
       'Bevor eine Stimme in den Mix kommt, kannst du sie kürzen: Griffe an der Welle ziehen, dann „Nur Auswahl behalten“ oder „Auswahl herausschneiden“ (wie bei ShoutOut). „Aufnahme laden“ nimmt eine Datei von deinem Gerät.',
       'Verschiebe die Blöcke mit dem Finger. Tippe auf einen Block, um Lautstärke, Links/Rechts, Ein- und Ausblenden einzustellen.',
       'Spurlänge: Am gewählten (roten) Block sind zwei Griffe. Zieh den rechten Griff nach rechts, dann läuft der Klang länger und wiederholt sich (jede Wiederholung hat einen weißen Strich). Nach links wird er kürzer. Der linke Griff schneidet vorne etwas ab. Dasselbe geht mit den Reglern „Läuft so lange“ und „Vorne abschneiden“. „Bis zum Ende des Stücks wiederholen“ lässt ihn bis zum Schluss laufen.',

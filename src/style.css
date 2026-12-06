@@ -490,6 +490,8 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .seite > .wz-kopf { margin: -16px -16px 12px; }
 .stimme { margin: 12px 0; }
 .stimme-aufnahme { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stimme-extra { margin-top: 12px; }
+.stimme-extra .klein { margin: 4px 0 0 28px; }
 .aufnahme-knopf.laeuft { background: var(--schwarz); border-color: var(--schwarz); }
 .stimme-zeit { font-size: 1.6rem; font-weight: 700; min-width: 3.5em; }
 .welle { display: block; width: 100%; height: 90px; background: var(--flaeche); border-radius: var(--ecke); }

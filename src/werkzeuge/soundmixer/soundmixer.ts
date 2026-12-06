@@ -445,22 +445,47 @@ export function soundmixerSeite(el: HTMLElement): () => void {
         <button class="knopf" data-uebernehmen>In den Mix legen</button>
         <button class="knopf knopf-zweit" data-abbrechen>Abbrechen</button>
       </div>`;
+    // Mithören (Andy 06.12.): Während der Aufnahme spielt der Mix ab der Startstelle.
+    // Die Stimme landet danach genau an der Stelle, zu der gesprochen wurde.
+    let aufnahmeAb: number | null = null; // Stelle im Stück, an der die Aufnahme begann
+    let versatz = 0; // Verzögerung zwischen Aufnahme-Start und dem, was man hört
+    const mithoeren = () => panel.querySelector<HTMLInputElement>('[data-mithoeren]')?.checked ?? false;
     stimme = stimmWerkzeug(panel.querySelector('[data-stimme-hier]')!, {
       max: 30,
       dateiErlaubt: true,
       start,
       hinweis: 'Nenne keine Namen und keine Orte. In den Mix kommt nur die verfremdete Stimme.',
+      aufnahmeExtra: `
+        <label class="haken"><input type="checkbox" data-mithoeren ${spuren.length ? 'checked' : ''}>
+          <span><strong>Beim Aufnehmen den Mix mithören.</strong> Er spielt ab der roten Startstelle in der Zeitleiste (tippe ins Lineal, um sie zu setzen). Deine Stimme liegt danach genau dort, wo du gesprochen hast.</span></label>
+        <p class="klein">🎧 Am besten mit Kopfhörern. Ohne Kopfhörer nimmt das Mikrofon die Musik mit.</p>`,
+      beiAufnahmeStart: () => {
+        aufnahmeAb = null;
+        if (!mithoeren() || !spuren.length) return;
+        const rec = performance.now();
+        stoppen();
+        const von = ab >= mix.laenge - 1 ? 0 : ab;
+        spielen(von);
+        if (!quelle || !kontext) return;
+        aufnahmeAb = von;
+        // Zeit fürs Mischen + Verzögerung von Lautsprecher/Kopfhörer und Mikrofon
+        versatz = (performance.now() - rec) / 1000 + (kontext.outputLatency || 0) + (kontext.baseLatency || 0);
+      },
+      beiAufnahmeStopp: () => { if (aufnahmeAb !== null) stoppen(); },
     });
     panel.querySelector('[data-abbrechen]')!.addEventListener('click', panelSchliessen);
     panel.querySelector('[data-uebernehmen]')!.addEventListener('click', async () => {
       const e = await stimme?.ergebnis();
       if (!e) { meldung('Nimm zuerst etwas auf.'); return; }
       const name = VERFREMDUNGEN.find((v) => v.wert === e.verfremdung)?.name ?? '';
-      // eine neue Stimme beginnt dort, wo die letzte aufhört
+      // mitgehört: genau an die Stelle, zu der gesprochen wurde; sonst dort, wo die letzte Stimme aufhört
       const letzte = spuren.filter((s) => s.art === 'stimme').reduce((m, s) => Math.max(m, s.start + s.daten.length / MIX_RATE + 0.5), 1);
+      const startStelle = e.aufgenommen && aufnahmeAb !== null
+        ? Math.max(0, aufnahmeAb + e.beginn - versatz)
+        : letzte;
       const ok = spurDazu({
         name: `Stimme ${++stimmZaehler} · ${name}`, art: 'stimme', daten: umrechnen(e.daten, e.rate, MIX_RATE),
-        start: Math.min(mix.laenge - 1, letzte), laut: 1, pan: 0, ein: 0.05, aus: 0.3, schleife: false,
+        start: Math.min(mix.laenge - 1, Math.round(startStelle * 100) / 100), laut: 1, pan: 0, ein: 0.05, aus: 0.3, schleife: false,
       });
       if (ok) panelSchliessen();
     });
