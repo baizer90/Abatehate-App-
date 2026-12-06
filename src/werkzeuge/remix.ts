@@ -56,7 +56,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
     <div class="werkzeug">
       ${werkzeugKopf('Remix', '<button class="knopf" data-fertig>Fertig</button>')}
       <p class="wz-aufgabe">Du malst „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weiter. Das Original bleibt unverändert.</p>
-      <!-- Am breiten Bildschirm stehen Leiste und Farben rechts neben der Fläche (Andy, 06.12.) -->
+      <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
       <div class="wz-arbeit">
       <div class="wz-flaeche"><canvas aria-label="Remix-Fläche: Original mit deinen Strichen"></canvas></div>
       <div class="wz-seite">

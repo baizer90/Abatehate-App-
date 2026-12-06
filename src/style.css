@@ -1769,43 +1769,14 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
   .wz-zoom button[data-zoom='0'] { min-width: 54px; font-size: 0.7rem; }
 }
 
-/* Breiter Bildschirm quer (Computer, iPad quer): Leiste und Farben rechts neben der Fläche statt darunter.
-   So bekommt die Zeichenfläche die ganze Höhe (Andy, 06.12.: am Computer war alles viel zu klein).
-   Schmal/hochkant bleibt alles wie bisher: die Hüllen .wz-arbeit/.wz-seite sind dann unsichtbar. */
+/* Andy 06.12.: Leiste und Farben stehen überall UNTER der Fläche (auch am Computer).
+   Die Hüllen .wz-arbeit/.wz-seite bleiben im HTML, zeigen aber nichts. */
 .wz-arbeit, .wz-seite { display: contents; }
-@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
-  .werkzeug:has(.wz-arbeit) { max-width: 1680px; }
-  .wz-arbeit { flex: 1; min-height: 0; display: flex; }
-  .wz-arbeit > .wz-flaeche { flex: 1; min-width: 0; }
-  .wz-seite {
-    --knopf-b: 84px; --knopf-h: 68px; --luecke: 6px;
-    flex: none; display: flex; flex-direction: column; box-sizing: border-box;
-    width: calc(3 * var(--knopf-b) + 2 * var(--luecke) + 28px); overflow-y: auto; overscroll-behavior: contain;
-    border-left: 1px solid var(--linie); background: var(--weiss);
-  }
-  .wz-seite[hidden] { display: none; }
-  .wz-seite .wz-leiste {
-    --knopf-b: 84px; --knopf-h: 68px; --luecke: 6px;
-    display: grid; grid-template-columns: repeat(3, var(--knopf-b)); gap: var(--luecke); align-content: start;
-    justify-content: center; overflow: visible; border-top: 0; padding: 14px 14px 10px;
-  }
-  .wz-seite .wz-leiste .wz-knopf { font-size: 0.8rem; }
-  .wz-seite .wz-leiste .wz-knopf > span:first-child { font-size: 1.6rem; }
-  /* Nach Zurück/Vor beginnt eine neue Reihe; der Trenner wird eine waagerechte Linie */
-  .wz-seite .wz-leiste .wz-verlauf + :not(.wz-verlauf) { grid-column-start: 1; }
-  .wz-seite .wz-trenner { grid-column: 1 / -1; width: auto; height: 1px; margin: 4px 0; }
-  .wz-seite .wz-leiste .wz-dicke, .wz-seite .wz-leiste > .knopf { grid-column: span 2; width: auto; }
-  .wz-seite .wz-leiste .wz-verlauf + .wz-dicke { grid-column: 1 / span 2; }
-  .wz-seite .wz-unterzeile { grid-column: 1 / -1; justify-content: flex-start; }
-  .wz-seite .wz-unterzeile .wz-dicke { width: calc(2 * var(--knopf-b) + var(--luecke)); }
-  .wz-seite .wz-farbzeile { flex-wrap: wrap; justify-content: flex-start; overflow: visible; padding: 4px 14px 14px; }
-  .wz-seite .wz-farbzeile .farbe { width: 44px; height: 44px; }
-  .wz-seite .meine-paletten { flex-wrap: wrap; flex-basis: 100%; margin: 6px 0 0; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--linie); }
-  .wz-seite .wz-farbzeile .meine-paletten .wz-knopf { height: 44px; }
-  .wz-seite .wz-hinweis { text-align: left; }
-  .wz-seite .runde-fuss { padding: 0 14px 14px; }
-  .werkzeug.runde-fertig .wz-arbeit { flex: none; }
-}
+/* Die Bearbeitungsfläche hat einen schwarzen Rahmen (Andy 06.12.), am Computer mit etwas Luft zum Rand */
+.wz-flaeche.zoombar { border: var(--rahmen) solid var(--schwarz); }
+@media (min-width: 800px) { .wz-flaeche.zoombar { margin: 8px 12px 0; } }
+/* Unter dem Rahmen keine zusätzliche graue Linie */
+.wz-arbeit .wz-leiste { border-top: 0; }
 
 /* Zoom-Knöpfe senkrecht, wenn neben der Fläche mehr Platz ist als darunter (zoom.ts, Andy 06.12.) */
 .wz-zoom.senkrecht { flex-direction: column; }

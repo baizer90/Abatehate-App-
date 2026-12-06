@@ -78,7 +78,7 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     <div class="werkzeug" data-runde>
       ${werkzeugKopf('Ping-Pong', '<button class="knopf knopf-zweit" data-fertig>Fertig</button>')}
       <p class="wz-aufgabe" aria-live="polite" data-status></p>
-      <!-- Am breiten Bildschirm stehen Leiste und Farben rechts neben der Fläche (Andy, 06.12.) -->
+      <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
       <div class="wz-arbeit">
       <div class="wz-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Gemeinsame Zeichenfläche"></canvas></div>
       <div class="wz-seite" data-spiel>
