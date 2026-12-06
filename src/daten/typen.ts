@@ -178,6 +178,8 @@ export interface Kontakt {
   pseudonym: string;
   seit: string;
   ueber: string; // wodurch die Verbindung entstand (Anfrage, Match, Remix …)
+  /** Profilbild, so wie Verbundene es sehen dürfen (fehlt: Zeichen aus dem Pseudonym). */
+  avatar?: ProfilBild;
   /** Nur eine Beispiel-Person auf diesem Gerät, nicht in der Datenbank (mit ihr kann man nichts echt teilen). */
   beispiel?: boolean;
 }

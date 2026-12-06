@@ -4,7 +4,8 @@
 //   Kopfzeile: Seitentitel „Verbunden“ links, rechts die roten Knöpfe „Neues Match“ und „Neues Ping-Pong“
 //   Anfragen zum Verbinden (nur wenn es welche gibt)
 //   Sprung-Chips zu den Abschnitten, dann nummerierte Abschnitte mit Tabellen-Zeilen wie im Forum:
-//     1 Neues von deinen Verbundenen (höchstens 20)   2 Deine Verbundenen
+//     1 Neues von deinen Verbundenen (höchstens 20)
+//     2 Deine Verbundenen: Kacheln mit Profilbild und Name (Andy 06.12.), zuerst zwei Reihen, dann „Alle anzeigen“, ab 13 Personen ein Suchfeld
 //     3 Zusammen gestalten (Match und Ping-Pong: Du bist dran · Die anderen sind dran · Zusammen fertig)
 //     4 Gemeinsame Notizen
 // Jede Zeile ist ganz anklickbar (schwarzer Rand, Hover rot), rechts steht der Stand. Keine Zahlen, keine Likes.
@@ -22,7 +23,7 @@ import { anfrageKarteHtml, anfragenAktivieren } from '../ui/verbunden';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { zeichenAvatar } from '../ui/zeichen';
 import { matchLesen } from '../werkzeuge/collab/match';
-import { leuteLink } from './profil-ansicht';
+import { avatarHtml, leuteLink } from './profil-ansicht';
 
 type Wie = 'match' | 'ping-pong';
 const NAME: Record<Wie, string> = { match: 'Match', 'ping-pong': 'Ping-Pong' };
@@ -30,7 +31,7 @@ const NAME: Record<Wie, string> = { match: 'Match', 'ping-pong': 'Ping-Pong' };
 const ABSCHNITTE = [
   // Reihenfolge Andy 06.12.2026: Neues · Deine Verbundenen · Zusammen gestalten · Gemeinsame Notizen
   { id: 'neues', titel: 'Neues von deinen Verbundenen', text: 'Neue Werke und Forum-Beiträge, das Neueste zuerst.' },
-  { id: 'menschen', titel: 'Deine Verbundenen', text: 'Ein Tipp öffnet das Profil. Niemand sieht, mit wie vielen du verbunden bist.' },
+  { id: 'menschen', titel: 'Deine Verbundenen', text: 'Ein Tipp aufs Bild öffnet das Profil. Niemand sieht, mit wie vielen du verbunden bist.' },
   { id: 'zusammen', titel: 'Zusammen gestalten', text: 'Match und Ping-Pong mit Menschen, mit denen du verbunden bist. Oben steht, wo du dran bist.' },
   { id: 'notizen', titel: 'Gemeinsame Notizen', text: 'Seiten, die jemand mit dir geteilt hat. Ihr legt beide Zettel dazu.' },
 ] as const;
@@ -73,7 +74,7 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
       ? `${tabelle('Was', 'Wann', verlauf.map(neuZeile))}<p class="klein verbunden-ende"><strong>Du bist auf dem Laufenden.</strong></p>`
       : `<p class="klein">${kontakte.length ? 'Gerade gibt es nichts Neues.' : 'Sobald du mit jemandem verbunden bist, siehst du hier neue Werke und Forum-Beiträge.'}</p>`,
     menschen: kontakte.length
-      ? `${tabelle('Pseudonym', 'Verbunden seit', kontakte.map(personZeile))}<p class="klein"><a href="#/discover/leute">Weitere Leute finden</a></p>`
+      ? `${kachelnHtml(kontakte)}<p class="klein"><a href="#/discover/leute">Weitere Leute finden</a></p>`
       : leer('tandem', 'Du bist noch mit niemandem verbunden. Auf jedem Profil gibt es den Knopf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' }),
   };
 
@@ -103,6 +104,7 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
     </div>`;
 
   anfragenAktivieren(el, anfragen, () => void verbundenSeite(el));
+  kachelnAktivieren(el);
   el.querySelectorAll<HTMLButtonElement>('[data-springe]').forEach((b) => b.addEventListener('click', () => {
     el.querySelector(`#ebene-${b.dataset.springe}`)?.scrollIntoView({ behavior: 'smooth' });
   }));
@@ -165,9 +167,64 @@ function neuZeile(k: FeedKarte): string {
     esc(k.titel), esc(k.text), `<span class="forum-wann">${wann(k.zeit)}</span><span class="forum-wer">${esc(k.knopf.text)}</span>`);
 }
 
-function personZeile(k: Kontakt): string {
-  return zeile(leuteLink(k.pseudonym), zeichenAvatar(k.pseudonym), esc(k.pseudonym), `verbunden über ${esc(k.ueber)}`,
-    `<span class="forum-wann">${new Date(k.seit).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}</span>`);
+/** Profilbild der Person (echtes Bild, wenn sie es Verbundenen zeigt), sonst das Zeichen aus dem Pseudonym. */
+function bildVon(k: Kontakt): string {
+  return k.avatar && (k.avatar.art === 'zeichen' || k.avatar.bild) ? avatarHtml(k.avatar, k.pseudonym) : zeichenAvatar(k.pseudonym);
+}
+
+/**
+ * „Deine Verbundenen“ als Kacheln (Andy 06.12.): nur Profilbild und Name, mehrere neben- und untereinander.
+ * Bleibt auch bei vielen übersichtlich: zuerst zwei Reihen (Rest per CSS versteckt), dann „Alle anzeigen“.
+ * Zwei Reihen = 12 am Tablet/Computer (6 pro Reihe), 6 am Handy (3 pro Reihe).
+ * Ab KACHELN_SUCHE Personen gibt es ein Suchfeld. Keine Zahl („23 Verbundene“) – nur der Knopf.
+ */
+const KACHELN_HANDY = 6;
+const KACHELN_GROSS = 12;
+const KACHELN_SUCHE = 13;
+
+function kachelnHtml(kontakte: Kontakt[]): string {
+  const viele = kontakte.length > KACHELN_HANDY;
+  // 7 bis 12 Personen passen am Tablet in zwei Reihen: Knopf dann nur am Handy
+  const nurHandy = kontakte.length <= KACHELN_GROSS ? ' nur-handy' : '';
+  return `
+    ${kontakte.length >= KACHELN_SUCHE ? `<div class="verbunden-suche">
+      <input type="search" data-kachel-suche placeholder="Name suchen" aria-label="Unter deinen Verbundenen suchen" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>` : ''}
+    <ul class="verbunden-kacheln${viele ? ' gekuerzt' : ''}" data-kacheln>
+      ${kontakte.map((k) => `<li data-name="${esc(k.pseudonym.toLowerCase())}">
+        <a class="verbunden-kachel" href="${esc(leuteLink(k.pseudonym))}">
+          <span class="verbunden-kachel-bild">${bildVon(k)}</span>
+          <span class="verbunden-kachel-name">${esc(k.pseudonym)}</span>
+        </a></li>`).join('')}
+    </ul>
+    <p class="klein verbunden-keiner" data-kachel-keiner style="display: none">Niemand mit diesem Namen.</p>
+    ${viele ? `<button type="button" class="knopf knopf-zweit verbunden-alle${nurHandy}" data-kachel-alle aria-expanded="false">Alle anzeigen</button>` : ''}`;
+}
+
+function kachelnAktivieren(el: HTMLElement): void {
+  const liste = el.querySelector<HTMLElement>('[data-kacheln]');
+  if (!liste) return;
+  const alle = el.querySelector<HTMLButtonElement>('[data-kachel-alle]');
+  alle?.addEventListener('click', () => {
+    const offen = liste.classList.toggle('gekuerzt') === false;
+    alle.textContent = offen ? 'Weniger anzeigen' : 'Alle anzeigen';
+    alle.setAttribute('aria-expanded', String(offen));
+  });
+  const suche = el.querySelector<HTMLInputElement>('[data-kachel-suche]');
+  const keiner = el.querySelector<HTMLElement>('[data-kachel-keiner]')!;
+  suche?.addEventListener('input', () => {
+    const q = suche.value.trim().toLowerCase();
+    // Beim Suchen zählen alle Personen, nicht nur die ersten zwei Reihen.
+    liste.classList.toggle('sucht', !!q);
+    let treffer = 0;
+    liste.querySelectorAll<HTMLElement>('li').forEach((li) => {
+      const passt = !q || (li.dataset.name ?? '').includes(q);
+      li.hidden = !passt;
+      if (passt) treffer++;
+    });
+    keiner.style.display = treffer ? 'none' : '';
+    if (alle) alle.style.display = q ? 'none' : '';
+  });
 }
 
 /**
@@ -181,7 +238,7 @@ function mitWemFenster(kontakte: Kontakt[], wie: Wie): void {
   sheet(`Neues ${NAME[wie]}`, `
     <p>${satz}</p>
     <p class="feld-titel">Mit wem? Tipp auf eine Person.</p>
-    <ul class="verbunden-reihe">${kontakte.map((k) => `<li><button type="button" class="verbunden-person" data-mit="${esc(k.pseudonym)}">${zeichenAvatar(k.pseudonym)}<span>${esc(k.pseudonym)}</span></button></li>`).join('')}</ul>
+    <ul class="verbunden-reihe">${kontakte.map((k) => `<li><button type="button" class="verbunden-person" data-mit="${esc(k.pseudonym)}">${bildVon(k)}<span>${esc(k.pseudonym)}</span></button></li>`).join('')}</ul>
     <p class="klein">Beta: Die Runde selbst ist in dieser Version noch simuliert.</p>`,
   (s, zu) => {
     s.querySelectorAll<HTMLButtonElement>('[data-mit]').forEach((b) => b.addEventListener('click', async () => {

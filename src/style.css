@@ -1617,6 +1617,27 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .verbunden-dran { color: var(--rot); font-weight: 700; }
 .verbunden-ende { text-align: center; padding: 12px; border-top: var(--akzent-linie) solid var(--rot); }
 /* Fenster „Mit wem?“: Zeichen + Pseudonym zum Antippen */
+/* Deine Verbundenen als Kacheln (Andy 06.12.): Profilbild + Name, Tablet 6 / Handy 3 pro Reihe, zuerst zwei Reihen */
+.verbunden-kacheln { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px 16px; }
+.verbunden-kacheln.gekuerzt:not(.sucht) li:nth-child(n+13) { display: none; }
+.verbunden-kacheln li[hidden] { display: none; }
+.verbunden-kachel { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--schwarz); text-decoration: none; text-align: center; }
+.verbunden-kachel-bild { display: block; width: 100%; aspect-ratio: 1; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); overflow: hidden; transition: box-shadow 0.12s, transform 0.12s; }
+.verbunden-kachel-bild > img, .verbunden-kachel-bild > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.verbunden-kachel-name { font-weight: 600; font-size: 0.95rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .verbunden-kachel:hover .verbunden-kachel-bild { box-shadow: 5px 5px 0 var(--rot); transform: translate(-2px, -2px); } .verbunden-kachel:hover .verbunden-kachel-name { color: var(--rot); } }
+.verbunden-kachel:active .verbunden-kachel-bild { box-shadow: 5px 5px 0 var(--rot); }
+.verbunden-kachel:focus-visible { outline: 3px solid var(--rot); outline-offset: 4px; }
+.verbunden-alle { margin: 0 0 12px; }
+@media (min-width: 641px) { .verbunden-alle.nur-handy { display: none; } }
+.verbunden-suche { margin: 0 0 16px; max-width: 360px; }
+.verbunden-suche input { width: 100%; padding: 10px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); font: inherit; }
+@media (max-width: 640px) {
+  .verbunden-kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+  .verbunden-kacheln.gekuerzt:not(.sucht) li:nth-child(n+7) { display: none; }
+  .verbunden-kachel-name { font-size: 0.85rem; }
+}
+.verbunden-person img { width: 60px; height: 60px; object-fit: cover; border: var(--rahmen) solid var(--schwarz); }
 .verbunden-reihe { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 12px; }
 .verbunden-person { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 88px; padding: 6px 2px; border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--schwarz); cursor: pointer; overflow-wrap: anywhere; text-align: center; }
 .verbunden-person svg { width: 60px; height: 60px; border: var(--rahmen) solid var(--schwarz); }
