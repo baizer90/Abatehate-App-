@@ -62,6 +62,11 @@ export const ZOOM_GESTE = 'zoom-geste';
 export interface ZoomOptionen {
   /** Darf eine Zwei-Finger-Geste gerade zoomen? (CutUp: nicht, wenn ein Teil gewählt ist; dort skaliert sie das Teil) */
   gesteErlaubt?: () => boolean;
+  /**
+   * Fläche immer quadratisch und groß (Skizzle, CutUp; Andy 06.12.): so breit wie die Leiste und
+   * genauso hoch. Ist das Fenster niedrig, scrollt die Seite, statt die Fläche flach zu drücken.
+   */
+  quadratisch?: boolean;
 }
 
 export interface Zoom {
@@ -214,7 +219,7 @@ export function zoomAnbinden(flaeche: HTMLElement, cv: HTMLCanvasElement, o: Zoo
   scroller.addEventListener('pointerup', los, true);
   scroller.addEventListener('pointercancel', los, true);
 
-  buendigMitLeiste(flaeche);
+  buendigMitLeiste(flaeche, o.quadratisch === true);
 
   // Größe neu, wenn sich der Platz oder die Leinwand ändert (Format in CutUp, Rahmen in Remix)
   new ResizeObserver(anpassen).observe(scroller, { box: 'border-box' });
@@ -222,6 +227,12 @@ export function zoomAnbinden(flaeche: HTMLElement, cv: HTMLCanvasElement, o: Zoo
   anpassen();
 
   return { anpassen, stufe: () => zoom };
+}
+
+/** Seitenlänge der quadratischen Fläche: so breit wie die Leiste, ohne Leiste nie unter 280 px. */
+export function quadratSeite(leistenBreite: number, platz: number): number {
+  const b = leistenBreite > 0 ? leistenBreite : platz;
+  return Math.max(Math.min(280, platz), Math.round(b));
 }
 
 /** Die Knöpfe, an deren Außenkanten sich die Fläche ausrichtet. */
@@ -242,9 +253,13 @@ export function aussenkanten(kaesten: { left: number; right: number; width: numb
  * am Computer wie am Handy). Die Leiste steht mittig, also steht auch die Fläche mittig.
  * Maßgeblich ist die Leiste im Grundzustand; neu gemessen wird nur, wenn sich die Fensterbreite ändert.
  */
-function buendigMitLeiste(flaeche: HTMLElement): void {
+function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
   const werkzeug = flaeche.closest<HTMLElement>('.werkzeug');
   if (!werkzeug) return;
+  if (quadratisch) {
+    werkzeug.classList.add('wz-quadrat');
+    flaeche.classList.add('quadrat');
+  }
   let breiteste = 0;
   let fuerBreite = -1;
   const anpassen = () => {
@@ -259,6 +274,7 @@ function buendigMitLeiste(flaeche: HTMLElement): void {
     flaeche.style.alignSelf = b > 0 ? 'center' : '';
     flaeche.style.marginLeft = b > 0 ? '0' : '';
     flaeche.style.marginRight = b > 0 ? '0' : '';
+    if (quadratisch) flaeche.style.height = `${quadratSeite(b, platz)}px`;
   };
   new ResizeObserver(anpassen).observe(werkzeug);
   new MutationObserver(anpassen).observe(werkzeug, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });

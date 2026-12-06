@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { radierSpurFuer, radierTrifft } from '../src/werkzeuge/cutup/radierer';
 import type { Teil } from '../src/werkzeuge/cutup/modell';
-import { aussenkanten } from '../src/werkzeuge/zoom';
+import { aussenkanten, quadratSeite } from '../src/werkzeuge/zoom';
 
 const teil = (x: Partial<Teil> = {}): Teil => ({ id: 't', art: 'form', form: 'kreis', x: 500, y: 500, w: 200, h: 100, drehung: 0, skala: 1, deckkraft: 1, ...x });
 
@@ -30,5 +30,18 @@ describe('Fläche so breit wie die Leiste', () => {
   });
   it('ohne Knöpfe: nichts', () => {
     expect(aussenkanten([])).toBeNull();
+  });
+});
+
+describe('quadratische Fläche (Andy 06.12.)', () => {
+  it('ist so breit wie die Leiste', () => {
+    expect(quadratSeite(700, 1200)).toBe(700);
+  });
+  it('ohne Leiste so breit wie der Platz', () => {
+    expect(quadratSeite(0, 390)).toBe(390);
+  });
+  it('nie winzig', () => {
+    expect(quadratSeite(120, 900)).toBe(280);
+    expect(quadratSeite(120, 200)).toBe(200);
   });
 });

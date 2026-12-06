@@ -378,7 +378,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     neuZeichnen();
   });
   // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.). Mit gewähltem Teil drehen/skalieren zwei Finger das Teil.
-  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, canvas, { gesteErlaubt: () => modus !== 'normal' || !gewaehlt() });
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, canvas, { gesteErlaubt: () => modus !== 'normal' || !gewaehlt(), quadratisch: true });
 
   // Am Computer: Mausrad = Größe, Entf = Löschen, Strg+Z = Rückgängig
   canvas.addEventListener('wheel', (e) => {
