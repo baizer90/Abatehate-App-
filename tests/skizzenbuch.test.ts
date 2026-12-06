@@ -236,3 +236,12 @@ describe('Notizen: Einfügen dort, wo man schreibt (Andy 06.12.2026)', () => {
     expect(a.pos).toBe(100);
   });
 });
+
+describe('Supabase-Abfragen der Notizen (Andy 06.12.2026)', () => {
+  it('sagen bei profile, welche Verbindung gemeint ist (sonst „more than one relationship“ seit Teil 16)', () => {
+    const code = readFileSync(new URL('../src/daten/supabase.ts', import.meta.url), 'utf8');
+    expect(code).toContain('besitzer:profile!eigentuemer(pseudonym)');
+    expect(code).toContain('von_profil:profile!von(pseudonym)');
+    expect(code).not.toMatch(/besitzer:profile\(|von_profil:profile\(/);
+  });
+});

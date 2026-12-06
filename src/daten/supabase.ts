@@ -657,7 +657,9 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (!uid) return super.skizze(id);
       // Eigene Seiten und Seiten, die mit mir geteilt sind (die Regeln in der Datenbank sorgen dafür).
       const [kopf, zettel, mitglieder] = await Promise.all([
-        db.from('skizzen').select(`${SKIZZE_FELDER}, eigentuemer, besitzer:profile(pseudonym)`).eq('id', id).maybeSingle(),
+        // „!eigentuemer“ sagt der Datenbank, welche Verbindung zu profile gemeint ist. Seit Teil 16 gibt es
+        // eine zweite (über skizzen_mitglieder), ohne Hinweis kommt „more than one relationship“ (Andy 06.12.).
+        db.from('skizzen').select(`${SKIZZE_FELDER}, eigentuemer, besitzer:profile!eigentuemer(pseudonym)`).eq('id', id).maybeSingle(),
         this.zettelHolen(db, id),
         db.rpc('skizze_mitglieder', { p_skizze: id }).then((a) => (a.error ? [] : (a.data ?? []) as string[]), () => [] as string[]),
       ]);
@@ -674,7 +676,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   /** Zettel einer Seite. Ohne Teil 16 (Spalte „status“ fehlt) wie vorher ohne Status. */
   private async zettelHolen(db: SupabaseClient, id: string): Promise<ZettelZeile[]> {
     const holen = (felder: string) => db.from('skizzen_zettel').select(felder).eq('skizze_id', id).order('erstellt').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS));
-    const mit = await holen('id, art, inhalt, erstellt, status, von, von_profil:profile(pseudonym)');
+    const mit = await holen('id, art, inhalt, erstellt, status, von, von_profil:profile!von(pseudonym)');
     if (!mit.error) return mit.data as unknown as ZettelZeile[];
     if (!spalteFehlt(mit.error, 'status')) pruef(mit);
     return pruef(await holen('id, art, inhalt, erstellt')) as unknown as ZettelZeile[];
