@@ -1750,6 +1750,7 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 .wz-zoom-bereich {
   position: absolute; inset: 0; box-sizing: border-box; display: flex; overflow: auto; padding: 12px;
   overscroll-behavior: contain; scrollbar-width: thin;
+  touch-action: none; /* zwei Finger zoomen die Fläche, nicht die ganze Seite (Handy/iPad) */
 }
 .cutup-tisch .wz-zoom-bereich { padding: clamp(20px, 5vmin, 48px); }
 .wz-flaeche.zoombar canvas { flex: none; margin: auto; max-width: none; max-height: none; }
@@ -1805,3 +1806,7 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
   .wz-seite .runde-fuss { padding: 0 14px 14px; }
   .werkzeug.runde-fertig .wz-arbeit { flex: none; }
 }
+
+/* Zoom-Knöpfe senkrecht, wenn neben der Fläche mehr Platz ist als darunter (zoom.ts, Andy 06.12.) */
+.wz-zoom.senkrecht { flex-direction: column; }
+.wz-zoom.senkrecht button { margin-left: 0; margin-top: calc(-1 * var(--rahmen)); }

@@ -35,6 +35,22 @@ export function einpassen(leinwand: { b: number; h: number }, platz: { b: number
   return { b: Math.round(leinwand.b * f), h: Math.round(leinwand.h * f) };
 }
 
+/**
+ * Wo die Zoom-Knöpfe hinpassen, ohne die eingepasste Fläche zu verdecken:
+ * unten waagerecht, rechts senkrecht oder (passt nichts) in einem freien Streifen unten.
+ */
+export function knoepfeFrei(o: {
+  flaeche: { b: number; h: number }; platz: { b: number; h: number };
+  randUnten: number; randRechts: number;
+  waagerecht: { b: number; h: number }; senkrecht: { b: number; h: number }; abstand: number;
+}): 'unten' | 'senkrecht' | 'streifen' {
+  const freiUnten = (o.platz.h - o.flaeche.h) / 2 + o.randUnten;
+  const freiRechts = (o.platz.b - o.flaeche.b) / 2 + o.randRechts;
+  if (freiUnten >= o.waagerecht.h + o.abstand + 4) return 'unten';
+  if (freiRechts >= o.senkrecht.b + o.abstand + 4) return 'senkrecht';
+  return 'streifen';
+}
+
 /** Text für den mittleren Knopf. */
 export function zoomText(z: number): string {
   return `${Math.round(z * 100)} %`;
@@ -90,7 +106,31 @@ export function zoomAnbinden(flaeche: HTMLElement, cv: HTMLCanvasElement, o: Zoo
     };
   };
 
+  /**
+   * Wohin mit den Knöpfen, damit sie die Fläche nicht verdecken (Andy 06.12., v. a. Handy)?
+   * Ist unter der eingepassten Fläche genug frei: dort waagerecht. Sonst rechts daneben senkrecht.
+   * Passt beides nicht: unten einen Streifen freihalten, die Fläche wird etwas kleiner.
+   */
+  const knoepfeLegen = () => {
+    scroller.style.paddingBottom = '';
+    knoepfe.classList.remove('senkrecht');
+    const p = platz();
+    const s = getComputedStyle(scroller);
+    const basis = einpassen({ b: cv.width, h: cv.height }, p, 1);
+    const abstand = 10;
+    const frei = knoepfeFrei({
+      flaeche: basis, platz: p,
+      randUnten: parseFloat(s.paddingBottom), randRechts: parseFloat(s.paddingRight),
+      waagerecht: { b: knoepfe.offsetWidth, h: knoepfe.offsetHeight },
+      senkrecht: { b: mitteKnopf.offsetWidth, h: knoepfe.offsetHeight * 3 },
+      abstand,
+    });
+    if (frei === 'senkrecht') knoepfe.classList.add('senkrecht');
+    if (frei === 'streifen') scroller.style.paddingBottom = `${parseFloat(s.paddingBottom) + knoepfe.offsetHeight + abstand}px`;
+  };
+
   const anpassen = () => {
+    knoepfeLegen();
     const m = einpassen({ b: cv.width, h: cv.height }, platz(), zoom);
     const schluessel = `${m.b}x${m.h}`;
     if (m.b && schluessel !== letzte) {
@@ -169,11 +209,13 @@ export function zoomAnbinden(flaeche: HTMLElement, cv: HTMLCanvasElement, o: Zoo
     finger.delete(e.pointerId);
     if (finger.size < 2) geste = null;
   };
+  // iPhone/iPad (Safari): Spreizen soll nicht die ganze Seite vergrößern
+  scroller.addEventListener('gesturestart', (e) => e.preventDefault());
   scroller.addEventListener('pointerup', los, true);
   scroller.addEventListener('pointercancel', los, true);
 
   // Größe neu, wenn sich der Platz oder die Leinwand ändert (Format in CutUp, Rahmen in Remix)
-  new ResizeObserver(anpassen).observe(scroller);
+  new ResizeObserver(anpassen).observe(scroller, { box: 'border-box' });
   new MutationObserver(anpassen).observe(cv, { attributes: true, attributeFilter: ['width', 'height'] });
   anpassen();
 
