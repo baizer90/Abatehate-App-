@@ -279,6 +279,8 @@ export function hilfeZeigen(schluessel: string): void {
     `${h.text.map((t) => `<p>${esc(t)}</p>`).join('')}
      <p><button class="knopf knopf-zweit" data-tour>Einstiegstour noch einmal ansehen</button></p>`,
     (el, schliessen) => {
+      // Solange die Hilfe offen ist, sieht das „?“ aus wie ein aktiver Reiter (src/style.css)
+      el.parentElement?.classList.add('hilfe-offen');
       el.querySelector('[data-tour]')?.addEventListener('click', () => {
         schliessen();
         tourStarten();
