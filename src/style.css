@@ -1517,9 +1517,10 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .bb-liste-knopf { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 200px; min-height: 52px; margin: 0 0 12px; padding: 10px 24px; font-size: 1.1rem; font-weight: 700; }
 .bb-liste-knopf > span { font-size: 1.3rem; line-height: 1; }
 /* „☰ Seiten“ und daneben das kleine „?“ mit der Kurzanleitung (Andy 06.12.) */
-.bb-oben { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.bb-oben { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 12px; }
 .bb-oben .bb-liste-knopf { margin: 0; }
-.bb-oben .wz-hilfe { width: 44px; height: 44px; font-size: 1.25rem; margin-left: 4px; }
+/* „?“ ganz rechts, bündig mit der rechten Kante des Blatts (Andy 06.12.) */
+.bb-oben .wz-hilfe { width: 44px; height: 44px; font-size: 1.25rem; margin-left: auto; }
 .bb-flaeche.liste-offen .bb-liste-knopf { background: var(--schwarz); color: var(--weiss); }
 @media (max-width: 599px) { .bb-oben .bb-liste-knopf { flex: 1; width: auto; min-width: 0; } }
 /* Einfügen-Leiste mittig direkt unter dem Blatt, wie in Skizzle (Andy 06.12.) */
