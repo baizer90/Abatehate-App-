@@ -1,14 +1,17 @@
-// Skizzenbuch im Atelier (Andy, 06.12.2026).
-// Ein Ort für halbfertige Gedanken, wie ein Künstlerbuch: Jede Seite ist eine Idee,
-// darauf liegen Zettel (Text, Kritzel, Foto, Sprachnotiz, Farben).
-// - „Daraus ein Werk machen“ startet ein Werkzeug, das fertige Werk hängt dann an der Seite.
-// - „Im Forum zeigen“ macht ein Thema in der Werkstatt (Moderation wie immer).
-//   Antworten aus dem Forum holt man dort mit „Ins Skizzenbuch“ als Zettel zurück.
-// Alles ist privat, bis man die Seite im Forum zeigt. Keine Zahlen.
+// Skizzenbuch im Atelier (Andy, 06.12.2026), aufgebaut wie Apple Notizen:
+// - Links (Tablet/Computer) bzw. zuerst (Handy) eine schlichte Liste: Titel, Datum, erste Zeile.
+// - Eine Seite ist einfach Text: Man schreibt los, die erste Zeile ist der Titel.
+// - Ein „＋“ fügt Kritzel, Foto, Sprachnotiz oder Farben in den Text ein.
+// - Unten drei Knöpfe: Werk daraus machen · Teilen · Im Forum zeigen.
+// Technisch bleibt jede Seite eine Liste von Zetteln (Teil 15/16): ein Textabschnitt ist ein Zettel.
+// Alles ist privat, bis man die Seite teilt oder im Forum zeigt. Keine Zahlen.
 import { daten } from '../daten';
 import type { Params } from '../router';
 import type { SkizzenKurz, SkizzenSeite, Werk, Zettel, ZettelArt } from '../daten/typen';
-import { AUS_IDEE, FORUM_UNTERFORUM, forumText, SEITENBILD_WERKZEUG, statusSatz, TITEL_MAX, ZETTEL_NAME, ZETTEL_TEXT_MAX } from '../daten/skizzenbuch';
+import {
+  AUS_IDEE, ersteZeile, FORUM_UNTERFORUM, forumText, kurzDatum, NEUE_IDEE, SEITENBILD_WERKZEUG, statusSatz,
+  TITEL_MAX, titelAusText, ZETTEL_NAME, ZETTEL_TEXT_MAX,
+} from '../daten/skizzenbuch';
 import { esc, meldung, neueId, sheet, wann } from '../ui/hilfen';
 import { atelierNav } from '../ui/atelier-nav';
 import { leer } from '../ui/leer';
@@ -20,210 +23,384 @@ import { meinePaletten } from '../ui/meine-paletten';
 import { ideeZielLoeschen, ideeZielSetzen } from '../werkzeuge/ideeziel';
 import { vorPruefen } from '../ui/ampel-hinweis';
 
-/** Zeichen für die Knöpfe „Dazulegen“. */
-const ZETTEL_SYMBOL: Record<ZettelArt, string> = {
-  text: WZ_SYMBOL.text, kritzel: WZ_SYMBOL.sticker, foto: WZ_SYMBOL.bild, stimme: WZ_SYMBOL.stimme, farben: WZ_SYMBOL.colorado,
-};
-const ARTEN: ZettelArt[] = ['text', 'kritzel', 'foto', 'stimme', 'farben'];
+/** Was das „＋“ einfügen kann (Text schreibt man direkt). */
+const EINFUEGEN: { art: Exclude<ZettelArt, 'text'>; name: string; symbol: string }[] = [
+  { art: 'kritzel', name: 'Kritzel', symbol: WZ_SYMBOL.sticker },
+  { art: 'foto', name: 'Foto', symbol: WZ_SYMBOL.bild },
+  { art: 'stimme', name: 'Sprachnotiz', symbol: WZ_SYMBOL.stimme },
+  { art: 'farben', name: 'Farben', symbol: WZ_SYMBOL.colorado },
+];
 
-// ---------- Liste aller Seiten ----------
+/** Ab dieser Breite stehen Liste und Seite nebeneinander (wie Notizen auf dem iPad). */
+const NEBENEINANDER = '(min-width: 800px)';
+
+// ---------- Einstieg: Liste und Seite ----------
 
 export async function skizzenbuchSeite(el: HTMLElement): Promise<void> {
   ideeZielLoeschen();
-  el.innerHTML = `
-    <div class="seite">
-      <h1 class="nur-vorlesen">Atelier: Skizzenbuch</h1>
-      ${atelierNav('skizzenbuch')}
-      <div class="skizzen-kopf">
-        <p class="einleitung">Sammle hier Ideen, bevor sie Werke werden: Gedanken, Kritzel, Fotos, Sprachnotizen und Farben. Nur du siehst sie.</p>
-        <button class="knopf" data-neue-seite>＋ Neue Seite</button>
-      </div>
-      <div class="skizzen-liste"><p class="klein">Einen Moment, dein Skizzenbuch kommt …</p></div>
-    </div>`;
-  el.querySelector('[data-neue-seite]')!.addEventListener('click', () => neueSeiteFragen());
-  const [seiten, geteilt] = await Promise.all([daten.skizzen(), daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[])]);
-  const liste = el.querySelector<HTMLElement>('.skizzen-liste')!;
-  // „Mit mir geteilt“: Seiten von Verbundenen, auf die ich Zettel legen kann (Gemeinsam denken, Andy 06.12.)
-  const geteiltHtml = geteilt.length ? `
-    <h2 class="werk-abschnitt">Mit mir geteilt</h2>
-    <div class="skizzen-raster">${geteilt.map(seitenKachel).join('')}</div>` : '';
-  if (!seiten.length) {
-    liste.innerHTML = leer('skizzenbuch', 'Dein Skizzenbuch ist noch leer. Fang mit einer Idee an, ganz ohne fertig sein zu müssen.') + geteiltHtml;
-    const knopf = document.createElement('p');
-    knopf.innerHTML = '<button class="knopf" data-erste-seite>Erste Seite anlegen</button>';
-    liste.querySelector('.leer')!.append(knopf);
-    liste.querySelector('[data-erste-seite]')!.addEventListener('click', () => neueSeiteFragen());
-    return;
-  }
-  liste.innerHTML = `<div class="skizzen-raster">${seiten.map(seitenKachel).join('')}</div>${geteiltHtml}`;
+  await ansicht(el, null);
 }
-
-function seitenKachel(s: SkizzenKurz): string {
-  return `
-    <a class="skizzen-kachel" href="#/atelier/skizzenbuch/${esc(s.id)}">
-      <span class="skizzen-blatt" aria-hidden="true">
-        ${s.vorschau ? `<img src="${s.vorschau}" alt="">` : ''}
-        ${s.kurztext ? `<span class="skizzen-blatt-text">${esc(s.kurztext)}</span>` : ''}
-        ${!s.vorschau && !s.kurztext ? `<span class="skizzen-blatt-leer">${WZ_SYMBOL.skizzenbuch}</span>` : ''}
-        ${s.farben?.length ? `<span class="skizzen-blatt-farben">${s.farben.map((f) => `<span style="background:${esc(f)}"></span>`).join('')}</span>` : ''}
-      </span>
-      <span class="werk-titel">${esc(s.titel)}</span>
-      <span class="werk-von">${s.von ? `von ${esc(s.von)} · ` : ''}${wann(s.geaendert)}${s.werke.length ? ' · Werk entstanden' : ''}${s.forum ? ' · im Forum' : ''}</span>
-    </a>`;
-}
-
-function neueSeiteFragen(): void {
-  sheet('Neue Seite', `
-    <label class="feld"><span>Worum geht es? (ein paar Worte reichen)</span>
-      <input type="text" maxlength="${TITEL_MAX}" placeholder="z. B. Schubladen im Kopf" data-titel></label>
-    <p><button class="knopf" data-anlegen>Seite anlegen</button></p>`, (s, zu) => {
-    const feld = s.querySelector<HTMLInputElement>('[data-titel]')!;
-    setTimeout(() => feld.focus(), 50);
-    const anlegen = async () => {
-      try {
-        const seite = await daten.skizzeAnlegen(feld.value);
-        zu();
-        location.hash = `#/atelier/skizzenbuch/${encodeURIComponent(seite.id)}`;
-      } catch (e) {
-        meldung((e as Error).message);
-      }
-    };
-    s.querySelector('[data-anlegen]')!.addEventListener('click', anlegen);
-    feld.addEventListener('keydown', (e) => { if (e.key === 'Enter') void anlegen(); });
-  });
-}
-
-// ---------- Eine Seite ----------
 
 export async function skizzeSeite(el: HTMLElement, p: Params): Promise<void> {
-  const [seite, werke] = await Promise.all([daten.skizze(p.id), daten.meineWerke().catch(() => [] as Werk[])]);
+  await ansicht(el, p.id);
+}
+
+/**
+ * Baut die Ansicht. Handy: entweder Liste oder Seite. Tablet/Computer: Liste links, Seite rechts
+ * (ohne gewählte Seite die zuletzt geänderte).
+ */
+async function ansicht(el: HTMLElement, id: string | null): Promise<void> {
+  const breit = matchMedia(NEBENEINANDER).matches;
+  const listeZeigen = breit || !id;
+  const [seiten, geteilt] = listeZeigen
+    ? await Promise.all([daten.skizzen(), daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[])])
+    : [[], []] as SkizzenKurz[][];
+  const offenId = id ?? (breit ? seiten[0]?.id ?? geteilt[0]?.id ?? null : null);
+
+  el.innerHTML = `
+    <div class="seite notizen${breit ? ' notizen-breit' : ''}">
+      <h1 class="nur-vorlesen">Atelier: Skizzenbuch</h1>
+      ${listeZeigen ? atelierNav('skizzenbuch') : ''}
+      <div class="notizen-flaeche">
+        ${listeZeigen ? `<aside class="notizen-spalte" aria-label="Deine Seiten">${listeHtml(seiten, geteilt, offenId)}</aside>` : ''}
+        ${offenId ? '<section class="notiz-spalte" data-notiz><p class="klein">Einen Moment …</p></section>' : ''}
+      </div>
+    </div>`;
+  el.querySelectorAll('[data-neue-seite]').forEach((b) => b.addEventListener('click', () => void neueSeite()));
+
+  if (!offenId) return;
+  const spalte = el.querySelector<HTMLElement>('[data-notiz]')!;
+  const neuZeigen = () => void ansicht(el, id ?? offenId);
+  const listeAuffrischen = async () => {
+    if (!listeZeigen) return;
+    const [s, g] = await Promise.all([daten.skizzen(), daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[])]);
+    const aside = el.querySelector<HTMLElement>('.notizen-spalte');
+    if (aside) aside.innerHTML = listeHtml(s, g, offenId);
+    aside?.querySelectorAll('[data-neue-seite]').forEach((b) => b.addEventListener('click', () => void neueSeite()));
+  };
+  await notizZeigen(spalte, offenId, { zurueck: !breit, neuZeigen, listeAuffrischen });
+}
+
+function listeHtml(seiten: SkizzenKurz[], geteilt: SkizzenKurz[], offenId: string | null): string {
+  const kopf = `
+    <div class="notizen-kopf">
+      <p class="klein">Ideen sammeln, bevor sie Werke werden. Nur du siehst sie.</p>
+      <button class="knopf" data-neue-seite>＋ Neue Seite</button>
+    </div>`;
+  const leerHtml = !seiten.length && !geteilt.length
+    ? leer('skizzenbuch', 'Dein Skizzenbuch ist noch leer. Tipp auf „Neue Seite“ und schreib einfach los.')
+    : '';
+  const zeilen = (liste: SkizzenKurz[]) => `<ul class="notiz-liste">${liste.map((s) => zeileHtml(s, s.id === offenId)).join('')}</ul>`;
+  return `${kopf}${leerHtml}${seiten.length ? zeilen(seiten) : ''}
+    ${geteilt.length ? `<h2 class="notiz-liste-titel">Mit mir geteilt</h2>${zeilen(geteilt)}` : ''}`;
+}
+
+function zeileHtml(s: SkizzenKurz, aktiv: boolean): string {
+  const unter = ersteZeile(s.kurztext, s.titel) || (s.vorschau ? 'Bild' : s.farben?.length ? 'Farben' : 'Noch leer');
+  const marken = [s.von ? `von ${s.von}` : '', s.forum ? 'im Forum' : '', s.werke.length ? 'Werk entstanden' : ''].filter((x) => x);
+  return `
+    <li><a class="notiz-zeile${aktiv ? ' aktiv' : ''}" href="#/atelier/skizzenbuch/${esc(s.id)}" data-zeile="${esc(s.id)}"${aktiv ? ' aria-current="page"' : ''}>
+      <span class="notiz-zeile-text">
+        <span class="notiz-zeile-titel">${esc(s.titel)}</span>
+        <span class="notiz-zeile-unter"><time datetime="${esc(s.geaendert)}">${kurzDatum(s.geaendert)}</time> <span data-unter>${esc(unter)}</span></span>
+        ${marken.length ? `<span class="notiz-zeile-marken">${marken.map(esc).join(' · ')}</span>` : ''}
+      </span>
+      ${s.vorschau ? `<img class="notiz-zeile-bild" src="${s.vorschau}" alt="">` : ''}
+    </a></li>`;
+}
+
+/** Neue Seite: sofort anlegen und öffnen, der Cursor steht in der ersten Zeile. */
+async function neueSeite(): Promise<void> {
+  try {
+    const seite = await daten.skizzeAnlegen('');
+    sessionStorage.setItem('abate-notiz-fokus', seite.id);
+    location.hash = `#/atelier/skizzenbuch/${encodeURIComponent(seite.id)}`;
+  } catch (e) {
+    meldung((e as Error).message);
+  }
+}
+
+// ---------- Eine Seite: einfach Text ----------
+
+interface NotizOptionen {
+  /** Handy: Link „← Skizzenbuch“ zeigen. */
+  zurueck: boolean;
+  /** Alles neu laden (nach Einfügen, Teilen, Forum). */
+  neuZeigen: () => void;
+  /** Nur die Liste neu laden (nach Text- und Titeländerungen). */
+  listeAuffrischen: () => Promise<void>;
+}
+
+async function notizZeigen(spalte: HTMLElement, id: string, o: NotizOptionen): Promise<void> {
+  const [seite, werke] = await Promise.all([daten.skizze(id), daten.meineWerke().catch(() => [] as Werk[])]);
   if (!seite) {
-    el.innerHTML = `<div class="seite"><p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>
-      ${leer('skizzenbuch', 'Diese Seite gibt es nicht mehr.', { text: 'Zum Skizzenbuch', ziel: '#/atelier/skizzenbuch' })}</div>`;
+    spalte.innerHTML = `${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>' : ''}
+      ${leer('skizzenbuch', 'Diese Seite gibt es nicht mehr.', { text: 'Zum Skizzenbuch', ziel: '#/atelier/skizzenbuch' })}`;
     return;
   }
-  const neuZeigen = () => void skizzeSeite(el, p);
-  if (seite.von) return fremdeSeite(el, seite, neuZeigen);
-  const entstanden = seite.werke.map((id) => werke.find((w) => w.id === id)).filter((w): w is Werk => !!w);
-  const aus = AUS_IDEE.filter((a) => werkzeug(a.id) && !werkzeug(a.id)!.versteckt);
-  el.innerHTML = `
-    <div class="seite skizze">
-      <p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>
-      <div class="skizze-titelzeile">
-        <h1 class="seiten-titel">${esc(seite.titel)}</h1>
-        <button class="knopf clues-knopf" data-umbenennen><span class="stift" aria-hidden="true">✎</span>Titel</button>
+  const eigen = !seite.von;
+  const entstanden = seite.werke.map((w) => werke.find((x) => x.id === w)).filter((w): w is Werk => !!w);
+  const andere = seite.geteiltMit.filter((x) => x !== seite.von);
+  const wer = eigen
+    ? (seite.geteiltMit.length ? `geteilt mit ${seite.geteiltMit.map(esc).join(', ')}` : 'nur du siehst sie')
+    : `Seite von <a class="leute-link" href="#/discover/leute/${encodeURIComponent(seite.von!)}">${esc(seite.von!)}</a>${andere.length ? `, geteilt mit ${andere.map(esc).join(', ')}` : ''}`;
+  const titelWert = seite.titel === NEUE_IDEE ? '' : seite.titel;
+
+  spalte.innerHTML = `
+    ${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>' : ''}
+    <article class="notiz">
+      <div class="notiz-leiste">
+        <p class="notiz-meta">${wann(seite.geaendert)} · ${wer}</p>
+        <div class="notiz-plus">
+          <button class="knopf-icon notiz-plus-knopf" data-plus aria-expanded="false" aria-label="Einfügen: Kritzel, Foto, Sprachnotiz, Farben" title="Einfügen">＋</button>
+          <div class="notiz-plus-menue" data-plus-menue hidden role="group" aria-label="Einfügen">
+            ${EINFUEGEN.map((e) => `<button class="notiz-einfuegen" data-einfuegen="${e.art}">${e.symbol}<span>${e.name}</span></button>`).join('')}
+          </div>
+        </div>
       </div>
-      <p class="einleitung">Angefangen ${wann(seite.erstellt)} · ${seite.geteiltMit.length
-        ? `geteilt mit ${seite.geteiltMit.map(esc).join(', ')}`
-        : `nur du siehst diese Seite${seite.forum ? ', außer was du im Forum zeigst' : ''}`}.</p>
+      ${!eigen ? '<p class="hinweis skizze-geteilt-hinweis">Gemeinsam denken: Schreib einfach dazu. Texte sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>' : ''}
+      ${eigen
+        ? `<textarea class="notiz-titel" rows="1" maxlength="${TITEL_MAX}" placeholder="${NEUE_IDEE}" aria-label="Titel (erste Zeile)" data-titel>${esc(titelWert)}</textarea>`
+        : `<h2 class="notiz-titel">${esc(seite.titel)}</h2>`}
+      <div class="notiz-fluss" data-fluss>
+        ${seite.zettel.map((z) => stueckHtml(z, eigen)).join('')}
+        ${letztesIstMeinText(seite.zettel) ? '' : neuesFeldHtml(seite.zettel.length === 0)}
+      </div>
+    </article>
 
-      ${dazuHtml()}
-      ${zettelWandHtml(seite)}
-
-      <h2 class="werk-abschnitt">Daraus ein Werk machen</h2>
-      <p class="klein">Starte ein Werkzeug. Wenn du das Werk speicherst, hängt es hier an deiner Idee.</p>
-      <ul class="werk-weiter skizze-werkzeuge">
-        ${aus.map((a) => `<li><a href="#/werkzeug/${a.id}" data-aus-idee="${a.id}">${WZ_SYMBOL[a.id] ?? ''} ${esc(a.text)} (${esc(werkzeug(a.id)!.name)})</a></li>`).join('')}
-      </ul>
-
-      ${entstanden.length ? `
-        <h2 class="werk-abschnitt">Daraus entstanden</h2>
-        <div class="werk-raster skizze-entstanden">${entstanden.map((w) => `
+    ${entstanden.length ? `
+      <div class="notiz-entstanden">
+        <p class="feld-titel">Daraus entstanden</p>
+        <div class="notiz-entstanden-reihe">${entstanden.map((w) => `
           <a class="werk-kachel" href="#/atelier/werk/${esc(w.id)}">
             <img src="${w.vorschau}" alt="${esc(w.titel)}">
             <span class="werk-titel">${esc(w.titel)}</span>
-            <span class="werk-von">${esc(werkzeug(w.werkzeug)?.name ?? w.werkzeug)} · ${wann(w.geaendert)}</span>
-          </a>`).join('')}</div>` : ''}
+          </a>`).join('')}</div>
+      </div>` : ''}
 
-      <h2 class="werk-abschnitt">Gemeinsam denken</h2>
-      ${seite.geteiltMit.length ? `
-        <p>Diese Seite ist geteilt mit: ${seite.geteiltMit.map((x) => `<span class="marke">${esc(x)}</span>`).join(' ')}</p>
-        <p class="klein">Alle legen Zettel dazu. Texte und Farben sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>
-        <p><button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match} Ändern, mit wem</button></p>`
-      : `
-        <p class="klein">Teile die Seite mit Menschen, mit denen du verbunden bist. Alle können Zettel dazulegen. Fotos, Kritzel und Sprachnotizen prüft vorher die Moderation.</p>
-        <p><button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match} Mit Verbundenen teilen</button></p>`}
+    ${eigen ? `
+      <nav class="notiz-fuss" aria-label="Mit der Seite weitermachen">
+        <button class="knopf" data-werk>${WZ_SYMBOL.cutup}<span>Werk daraus machen</span></button>
+        <button class="knopf knopf-zweit" data-teilen>${WZ_SYMBOL.match}<span>${seite.geteiltMit.length ? 'Geteilt' : 'Teilen'}</span></button>
+        ${seite.forum
+          ? `<a class="knopf knopf-zweit" href="#/discover/forum/thema/${esc(seite.forum.themaId)}">${WZ_SYMBOL.forum}<span>Im Forum ansehen</span></a>`
+          : `<button class="knopf knopf-zweit" data-forum>${WZ_SYMBOL.forum}<span>Im Forum zeigen</span></button>`}
+      </nav>
+      <p class="werk-loeschen"><button class="knopf-text" data-seite-loeschen>Seite löschen</button></p>`
+    : '<p class="werk-loeschen"><button class="knopf-text" data-verlassen>Seite verlassen</button></p>'}`;
 
-      <h2 class="werk-abschnitt">Im Forum</h2>
-      ${seite.forum ? `
-        <p>Deine Seite liegt als Thema in der Werkstatt. Antworten holst du dort mit „Ins Skizzenbuch“ als Zettel hierher.</p>
-        <p><a class="knopf knopf-zweit" href="#/discover/forum/thema/${esc(seite.forum.themaId)}">${WZ_SYMBOL.forum} Zum Thema</a></p>`
-      : `
-        <p class="klein">Hol dir Rückmeldung, bevor die Idee ein Werk wird. Die Seite wird ein Thema in der Werkstatt (Work in Progress). Text und Bilder prüft vorher die Moderation, Sprachnotizen bleiben privat.</p>
-        <p><button class="knopf knopf-zweit" data-forum>${WZ_SYMBOL.forum} Im Forum zeigen</button></p>`}
+  const schreiber = schreibenAnbinden(spalte, seite, o);
 
-      <p class="werk-loeschen"><button class="knopf-text" data-seite-loeschen>Seite löschen</button></p>
-    </div>`;
-
-  zettelAnbinden(el, seite, neuZeigen);
-  el.querySelector('[data-teilen]')!.addEventListener('click', () => void teilenFenster(seite, neuZeigen));
-  el.querySelectorAll<HTMLAnchorElement>('[data-aus-idee]').forEach((a) => a.addEventListener('click', () => ideeZielSetzen(seite.id, seite.titel)));
-  el.querySelector('[data-umbenennen]')!.addEventListener('click', () => umbenennen(seite, neuZeigen));
-  el.querySelector('[data-forum]')?.addEventListener('click', () => void imForumZeigen(seite, neuZeigen));
-  el.querySelector('[data-seite-loeschen]')!.addEventListener('click', () => seiteLoeschen(seite));
-}
-
-/** Knöpfe „Dazulegen“ (gleich auf eigenen und geteilten Seiten). */
-function dazuHtml(): string {
-  return `
-      <div class="skizze-dazu" role="group" aria-label="Zettel dazulegen">
-        <span class="feld-titel">Dazulegen</span>
-        <div class="skizze-dazu-knoepfe">
-          ${ARTEN.map((a) => `<button class="skizze-dazu-knopf" data-dazu="${a}">${ZETTEL_SYMBOL[a]}<span>${ZETTEL_NAME[a]}</span></button>`).join('')}
-        </div>
-      </div>`;
-}
-
-function zettelWandHtml(seite: SkizzenSeite): string {
-  return seite.zettel.length
-    ? `<div class="zettel-wand">${seite.zettel.map((z) => zettelHtml(z, !seite.von)).join('')}</div>`
-    : '<p class="zettel-leer">Noch leer. Leg oben den ersten Zettel dazu: ein Gedanke, ein Kritzel, ein Foto …</p>';
-}
-
-/** Dazulegen, Ändern und Wegwerfen von Zetteln. */
-function zettelAnbinden(el: HTMLElement, seite: SkizzenSeite, neuZeigen: () => void): void {
-  el.querySelectorAll<HTMLButtonElement>('[data-dazu]').forEach((b) => b.addEventListener('click', () => zettelFenster(seite, b.dataset.dazu as ZettelArt, neuZeigen)));
-  el.querySelectorAll<HTMLButtonElement>('[data-zettel-loeschen]').forEach((b) => b.addEventListener('click', () => {
-    sheet('Zettel wegwerfen?', '<p>Der Zettel wird gelöscht. Das lässt sich nicht rückgängig machen.</p><p><button class="knopf" data-ja>Ja, wegwerfen</button></p>', (s, zu) => {
-      s.querySelector('[data-ja]')!.addEventListener('click', async () => {
-        try {
-          await daten.zettelLoeschen(seite.id, b.dataset.zettelLoeschen!);
-          zu();
-          neuZeigen();
-        } catch (e) { meldung((e as Error).message); }
-      });
-    });
+  // ＋ Einfügen: erst alles Geschriebene sichern, dann das Fenster öffnen; das Neue kommt ans Ende.
+  const plus = spalte.querySelector<HTMLButtonElement>('[data-plus]')!;
+  const menue = spalte.querySelector<HTMLElement>('[data-plus-menue]')!;
+  plus.addEventListener('click', () => {
+    const auf = menue.hidden;
+    menue.hidden = !auf;
+    plus.setAttribute('aria-expanded', String(auf));
+  });
+  spalte.querySelectorAll<HTMLButtonElement>('[data-einfuegen]').forEach((b) => b.addEventListener('click', async () => {
+    menue.hidden = true;
+    plus.setAttribute('aria-expanded', 'false');
+    await schreiber.sichern();
+    einfuegenFenster(seite, b.dataset.einfuegen as ZettelArt, o.neuZeigen);
   }));
-  el.querySelectorAll<HTMLButtonElement>('[data-zettel-aendern]').forEach((b) => b.addEventListener('click', () => {
+
+  // Bilder, Stimmen, Farben: Beschriftung ändern oder wegwerfen
+  spalte.querySelectorAll<HTMLButtonElement>('[data-zettel-loeschen]').forEach((b) => b.addEventListener('click', () => wegwerfen(seite, b.dataset.zettelLoeschen!, o.neuZeigen)));
+  spalte.querySelectorAll<HTMLButtonElement>('[data-zettel-aendern]').forEach((b) => b.addEventListener('click', () => {
     const z = seite.zettel.find((x) => x.id === b.dataset.zettelAendern);
-    if (z) textFenster(seite, neuZeigen, z);
+    if (z) beschriftungFenster(seite, z, o.neuZeigen);
   }));
+
+  spalte.querySelector('[data-werk]')?.addEventListener('click', async () => { await schreiber.sichern(); werkFenster(seite); });
+  spalte.querySelector('[data-teilen]')?.addEventListener('click', async () => { await schreiber.sichern(); void teilenFenster(seite, o.neuZeigen); });
+  spalte.querySelector('[data-forum]')?.addEventListener('click', async () => {
+    await schreiber.sichern();
+    const frisch = await daten.skizze(seite.id);
+    if (frisch) void imForumZeigen(frisch, o.neuZeigen);
+  });
+  spalte.querySelector('[data-seite-loeschen]')?.addEventListener('click', () => seiteLoeschen(seite));
+  spalte.querySelector('[data-verlassen]')?.addEventListener('click', () => seiteVerlassen(seite));
+
+  // Neue Seite: Cursor gleich in die erste Zeile
+  if (sessionStorage.getItem('abate-notiz-fokus') === seite.id) {
+    sessionStorage.removeItem('abate-notiz-fokus');
+    spalte.querySelector<HTMLElement>('[data-titel], [data-neu]')?.focus();
+  }
 }
 
-/** Seite von jemand anderem, mit mir geteilt: lesen, Zettel dazulegen, eigene ändern, verlassen. */
-function fremdeSeite(el: HTMLElement, seite: SkizzenSeite, neuZeigen: () => void): void {
-  const andere = seite.geteiltMit.filter((x) => x !== seite.von);
-  el.innerHTML = `
-    <div class="seite skizze">
-      <p class="zurueck"><a href="#/atelier/skizzenbuch">← Skizzenbuch</a></p>
-      <h1 class="seiten-titel">${esc(seite.titel)}</h1>
-      <p class="einleitung">Seite von <a class="leute-link" href="#/discover/leute/${encodeURIComponent(seite.von!)}">${esc(seite.von!)}</a>${andere.length ? `, geteilt mit ${andere.map(esc).join(', ')}` : ''}.</p>
-      <p class="hinweis skizze-geteilt-hinweis">Gemeinsam denken: Leg deine Zettel dazu. Texte und Farben sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>
-      ${dazuHtml()}
-      ${zettelWandHtml(seite)}
-      <p class="werk-loeschen"><button class="knopf-text" data-verlassen>Seite verlassen</button></p>
-    </div>`;
-  zettelAnbinden(el, seite, neuZeigen);
-  el.querySelector('[data-verlassen]')!.addEventListener('click', () => {
-    sheet('Seite verlassen?', `<p>„${esc(seite.titel)}“ verschwindet aus deinem Skizzenbuch. Deine Zettel bleiben auf der Seite.</p>
-      <p><button class="knopf" data-ja>Ja, verlassen</button></p>`, (s, zu) => {
-      s.querySelector('[data-ja]')!.addEventListener('click', async () => {
-        try {
-          await daten.skizzeVerlassen(seite.id);
-          zu();
-          location.hash = '#/atelier/skizzenbuch';
-        } catch (e) { meldung((e as Error).message); }
-      });
+const letztesIstMeinText = (zettel: Zettel[]) => {
+  const z = zettel[zettel.length - 1];
+  return !!z && z.art === 'text' && !z.von && !z.ausForum;
+};
+
+const neuesFeldHtml = (leerSeite: boolean) =>
+  `<textarea class="notiz-text" rows="1" maxlength="${ZETTEL_TEXT_MAX}" placeholder="${leerSeite ? 'Schreib einfach los …' : 'Weiterschreiben …'}" aria-label="Text" data-neu></textarea>`;
+
+/** Ein Stück der Seite: eigener Text (zum Schreiben), fremder Text oder ein Anhang. */
+function stueckHtml(z: Zettel, meineSeite: boolean): string {
+  const status = statusSatz(z);
+  const statusHtml = status ? `<p class="notiz-status">${esc(status)}</p>` : '';
+  const herkunft = z.ausForum ? `aus dem Forum, von ${esc(z.ausForum.pseudonym)}` : z.von ? `von ${esc(z.von)}` : '';
+  const wegKnopf = (!z.von || meineSeite)
+    ? `<button class="knopf-text knopf-symbol-klein" data-zettel-loeschen="${esc(z.id)}" aria-label="${ZETTEL_NAME[z.art]} wegwerfen" title="Wegwerfen">${LOESCHEN_SYMBOL}</button>` : '';
+  if (z.art === 'text' && !z.von && !z.ausForum) {
+    return `<div class="notiz-stueck">
+      <textarea class="notiz-text" rows="1" maxlength="${ZETTEL_TEXT_MAX}" aria-label="Text" data-zettel-id="${esc(z.id)}">${esc(z.text ?? '')}</textarea>${statusHtml}</div>`;
+  }
+  if (z.art === 'text') {
+    return `<div class="notiz-stueck notiz-fremd">
+      ${(z.text ?? '').split('\n').filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('')}
+      <p class="notiz-von">${herkunft} · ${wann(z.zeit)} ${wegKnopf}</p></div>`;
+  }
+  let inhalt = '';
+  if (z.art === 'kritzel' || z.art === 'foto') inhalt = `<img src="${z.bild}" alt="${esc(z.text || ZETTEL_NAME[z.art])}">`;
+  if (z.art === 'stimme') inhalt = `<audio controls src="${z.audio}" class="audio-spieler"></audio>`;
+  if (z.art === 'farben') inhalt = `<div class="zettel-farbstreifen">${(z.farben ?? []).map((f) => `<span style="background:${esc(f)}" title="${esc(f)}"></span>`).join('')}</div>`;
+  const aendern = !z.von && z.art !== 'farben'
+    ? `<button class="knopf-text" data-zettel-aendern="${esc(z.id)}" aria-label="Beschriftung ändern" title="Beschriftung ändern">✎</button>` : '';
+  return `
+    <figure class="notiz-anhang notiz-anhang-${z.art}${z.von ? ' notiz-fremd' : ''}${z.status === 'in-pruefung' || z.status === 'abgelehnt' ? ' notiz-wartet' : ''}">
+      ${inhalt}
+      <figcaption>${z.text ? `<span>${esc(z.text)}</span>` : ''}${herkunft ? `<span class="notiz-von">${herkunft}</span>` : ''}
+        <span class="notiz-anhang-knoepfe">${aendern}${wegKnopf}</span></figcaption>
+      ${statusHtml}
+    </figure>`;
+}
+
+/**
+ * Schreiben ohne Speichern-Knopf: Titel und Texte sichern sich kurz nach dem Tippen
+ * und beim Verlassen des Feldes. Ein leerer Text verschwindet.
+ */
+function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOptionen): { sichern: () => Promise<void> } {
+  const offen = new Map<HTMLTextAreaElement, number>();
+  let kette: Promise<void> = Promise.resolve();
+  const inReihe = (f: () => Promise<void>) => { kette = kette.then(f).catch((e) => meldung((e as Error).message)); return kette; };
+  const hoehe = (t: HTMLTextAreaElement) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+  let titelGesetzt = seite.titel !== NEUE_IDEE;
+  const titelFeld = spalte.querySelector<HTMLTextAreaElement>('[data-titel]');
+
+  const zeileAuffrischen = (titel?: string) => {
+    const zeile = document.querySelector<HTMLElement>(`.notiz-zeile[data-zeile="${CSS.escape(seite.id)}"]`);
+    if (zeile && titel !== undefined) zeile.querySelector('.notiz-zeile-titel')!.textContent = titel || NEUE_IDEE;
+  };
+
+  const titelSichern = async () => {
+    if (!titelFeld) return;
+    const titel = titelFeld.value.replace(/\s+/g, ' ').trim();
+    if ((titel || NEUE_IDEE) === seite.titel) return;
+    await daten.skizzeAendern(seite.id, { titel });
+    seite.titel = titel || NEUE_IDEE;
+    titelGesetzt = !!titel;
+    zeileAuffrischen(titel);
+  };
+
+  const textSichern = async (t: HTMLTextAreaElement) => {
+    const text = t.value.trim();
+    const zid = t.dataset.zettelId;
+    if (!zid) {
+      if (!text) return;
+      const z = await daten.zettelDazu(seite.id, { art: 'text', text });
+      t.dataset.zettelId = z.id;
+      t.removeAttribute('data-neu');
+      t.dataset.alt = text;
+      seite.zettel.push(z);
+    } else {
+      if (text === (t.dataset.alt ?? seite.zettel.find((z) => z.id === zid)?.text ?? '').trim()) return;
+      if (!text) {
+        await daten.zettelLoeschen(seite.id, zid);
+        seite.zettel = seite.zettel.filter((z) => z.id !== zid);
+        t.dataset.alt = '';
+        delete t.dataset.zettelId;
+      } else {
+        await daten.zettelAendern(seite.id, zid, text);
+        t.dataset.alt = text;
+      }
+    }
+    // Noch kein Titel? Dann wird die erste Zeile des Textes der Titel (wie bei Notizen).
+    if (!titelGesetzt && titelFeld && seite.von === undefined) {
+      const titel = titelAusText(text);
+      if (titel) {
+        titelFeld.value = titel;
+        hoehe(titelFeld);
+        await titelSichern();
+      }
+    }
+    void o.listeAuffrischen();
+  };
+
+  const planen = (t: HTMLTextAreaElement, f: () => Promise<void>) => {
+    clearTimeout(offen.get(t));
+    offen.set(t, window.setTimeout(() => { offen.delete(t); void inReihe(f); }, 900));
+  };
+  const jetzt = (t: HTMLTextAreaElement, f: () => Promise<void>) => {
+    clearTimeout(offen.get(t));
+    offen.delete(t);
+    return inReihe(f);
+  };
+
+  spalte.querySelectorAll<HTMLTextAreaElement>('textarea').forEach((t) => {
+    hoehe(t);
+    const f = t === titelFeld ? titelSichern : () => textSichern(t);
+    t.addEventListener('input', () => { hoehe(t); planen(t, f); });
+    t.addEventListener('blur', () => void jetzt(t, f));
+  });
+  // Enter in der ersten Zeile springt in den Text darunter
+  titelFeld?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    spalte.querySelector<HTMLTextAreaElement>('.notiz-text')?.focus();
+  });
+  // Seite verlassen (Link, Zurück): Offenes noch sichern
+  const weg = () => {
+    window.removeEventListener('hashchange', weg);
+    offen.forEach((_n, t) => void jetzt(t, t === titelFeld ? titelSichern : () => textSichern(t)));
+  };
+  window.addEventListener('hashchange', weg);
+
+  return {
+    sichern: async () => {
+      const alle = [...spalte.querySelectorAll<HTMLTextAreaElement>('textarea')];
+      for (const t of alle) await jetzt(t, t === titelFeld ? titelSichern : () => textSichern(t));
+      await kette;
+    },
+  };
+}
+
+function wegwerfen(seite: SkizzenSeite, zettelId: string, fertig: () => void): void {
+  sheet('Wegwerfen?', '<p>Das wird von der Seite gelöscht. Das lässt sich nicht rückgängig machen.</p><p><button class="knopf" data-ja>Ja, wegwerfen</button></p>', (s, zu) => {
+    s.querySelector('[data-ja]')!.addEventListener('click', async () => {
+      try {
+        await daten.zettelLoeschen(seite.id, zettelId);
+        zu();
+        fertig();
+      } catch (e) { meldung((e as Error).message); }
+    });
+  });
+}
+
+/** „Werk daraus machen“: Werkzeug wählen. Wird das Werk gespeichert, hängt es an der Seite. */
+function werkFenster(seite: SkizzenSeite): void {
+  const aus = AUS_IDEE.filter((a) => werkzeug(a.id) && !werkzeug(a.id)!.versteckt);
+  sheet('Werk daraus machen', `
+    <p class="klein">Wähl ein Werkzeug. Wenn du das Werk speicherst, hängt es an dieser Seite.</p>
+    <ul class="werk-weiter skizze-werkzeuge">
+      ${aus.map((a) => `<li><a href="#/werkzeug/${a.id}" data-aus-idee="${a.id}">${WZ_SYMBOL[a.id] ?? ''} ${esc(a.text)} (${esc(werkzeug(a.id)!.name)})</a></li>`).join('')}
+    </ul>`, (s, zu) => {
+    s.querySelectorAll<HTMLAnchorElement>('[data-aus-idee]').forEach((a) => a.addEventListener('click', () => { ideeZielSetzen(seite.id, seite.titel); zu(); }));
+  });
+}
+
+function seiteVerlassen(seite: SkizzenSeite): void {
+  sheet('Seite verlassen?', `<p>„${esc(seite.titel)}“ verschwindet aus deinem Skizzenbuch. Was du geschrieben hast, bleibt auf der Seite.</p>
+    <p><button class="knopf" data-ja>Ja, verlassen</button></p>`, (s, zu) => {
+    s.querySelector('[data-ja]')!.addEventListener('click', async () => {
+      try {
+        await daten.skizzeVerlassen(seite.id);
+        zu();
+        location.hash = '#/atelier/skizzenbuch';
+      } catch (e) { meldung((e as Error).message); }
     });
   });
 }
@@ -261,46 +438,6 @@ async function teilenFenster(seite: SkizzenSeite, fertig: () => void): Promise<v
   });
 }
 
-function zettelHtml(z: Zettel, meineSeite = true): string {
-  const beschriftung = z.art !== 'text' && z.text ? `<p class="zettel-beschriftung">${esc(z.text)}</p>` : '';
-  let inhalt = '';
-  if (z.art === 'text') inhalt = (z.text ?? '').split('\n').filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('');
-  if (z.art === 'kritzel' || z.art === 'foto') inhalt = `<img src="${z.bild}" alt="${esc(z.text || ZETTEL_NAME[z.art])}">`;
-  if (z.art === 'stimme') inhalt = `<audio controls src="${z.audio}" class="audio-spieler"></audio>`;
-  if (z.art === 'farben') inhalt = `<div class="zettel-farbstreifen">${(z.farben ?? []).map((f) => `<span style="background:${esc(f)}" title="${esc(f)}"></span>`).join('')}</div>`;
-  const eigen = !z.von;
-  const bearbeitbar = eigen && z.art !== 'farben';
-  const loeschbar = eigen || meineSeite;
-  const status = statusSatz(z);
-  const wer = z.ausForum ? `aus dem Forum, von ${esc(z.ausForum.pseudonym)}` : z.von ? `von ${esc(z.von)}` : ZETTEL_NAME[z.art];
-  return `
-    <article class="zettel zettel-art-${z.art}${z.ausForum ? ' zettel-forum' : ''}${z.von ? ' zettel-fremd' : ''}${z.status === 'in-pruefung' || z.status === 'abgelehnt' ? ' zettel-wartet' : ''}">
-      ${inhalt}${beschriftung}
-      ${status ? `<p class="zettel-status">${esc(status)}</p>` : ''}
-      <footer class="zettel-fuss">
-        <span>${wer} · ${wann(z.zeit)}</span>
-        <span class="zettel-knoepfe">
-          ${bearbeitbar ? `<button class="knopf-text" data-zettel-aendern="${esc(z.id)}" aria-label="${z.art === 'text' ? 'Text ändern' : 'Beschriftung ändern'}" title="Ändern">✎</button>` : ''}
-          ${loeschbar ? `<button class="knopf-text knopf-symbol-klein" data-zettel-loeschen="${esc(z.id)}" aria-label="Zettel wegwerfen" title="Wegwerfen">${LOESCHEN_SYMBOL}</button>` : ''}
-        </span>
-      </footer>
-    </article>`;
-}
-
-function umbenennen(seite: SkizzenSeite, fertig: () => void): void {
-  sheet('Titel ändern', `
-    <label class="feld"><span>Titel</span><input type="text" maxlength="${TITEL_MAX}" value="${esc(seite.titel)}" data-titel></label>
-    <p><button class="knopf" data-ok>Übernehmen</button></p>`, (s, zu) => {
-    s.querySelector('[data-ok]')!.addEventListener('click', async () => {
-      try {
-        await daten.skizzeAendern(seite.id, { titel: s.querySelector<HTMLInputElement>('[data-titel]')!.value });
-        zu();
-        fertig();
-      } catch (e) { meldung((e as Error).message); }
-    });
-  });
-}
-
 function seiteLoeschen(seite: SkizzenSeite): void {
   sheet('Seite löschen?', `<p>„${esc(seite.titel)}“ wird mit allen Zetteln gelöscht. Werke, die daraus entstanden sind, bleiben im Atelier.</p>
     <p><button class="knopf" data-ja>Ja, löschen</button></p>`, (s, zu) => {
@@ -314,18 +451,16 @@ function seiteLoeschen(seite: SkizzenSeite): void {
     });
   });
 }
+// ---------- Einfügen über „＋“ ----------
 
-// ---------- Zettel dazulegen ----------
-
-function zettelFenster(seite: SkizzenSeite, art: ZettelArt, fertig: () => void): void {
-  if (art === 'text') textFenster(seite, fertig);
+function einfuegenFenster(seite: SkizzenSeite, art: ZettelArt, fertig: () => void): void {
   if (art === 'kritzel') kritzelFenster(seite, fertig);
   if (art === 'foto') fotoFenster(seite, fertig);
   if (art === 'stimme') stimmFenster(seite, fertig);
   if (art === 'farben') void farbenFenster(seite, fertig);
 }
 
-/** Zettel speichern, Fenster schließen, Seite neu zeigen. */
+/** Einfügen, Fenster schließen, Seite neu zeigen (das Neue steht am Ende, darunter schreibt man weiter). */
 async function ablegen(seite: SkizzenSeite, z: Omit<Zettel, 'id' | 'zeit'>, zu: () => void, fertig: () => void, knopf?: HTMLButtonElement): Promise<void> {
   if (knopf) knopf.disabled = true;
   try {
@@ -340,18 +475,13 @@ async function ablegen(seite: SkizzenSeite, z: Omit<Zettel, 'id' | 'zeit'>, zu: 
 
 const beschriftungsFeld = (wert = '') => `<label class="feld"><span>Beschriftung (wenn du willst)</span><input type="text" maxlength="120" value="${esc(wert)}" data-beschriftung></label>`;
 
-/** Text-Zettel schreiben oder ändern (bei Bildern und Stimmen: die Beschriftung). */
-function textFenster(seite: SkizzenSeite, fertig: () => void, alt?: Zettel): void {
-  const nurBeschriftung = alt && alt.art !== 'text';
-  sheet(alt ? (nurBeschriftung ? 'Beschriftung ändern' : 'Zettel ändern') : 'Text-Zettel', `
-    ${nurBeschriftung ? beschriftungsFeld(alt.text) : `<label class="feld"><span>Dein Gedanke</span>
-      <textarea rows="6" maxlength="${ZETTEL_TEXT_MAX}" placeholder="Was geht dir durch den Kopf?" data-text>${esc(alt?.text ?? '')}</textarea></label>`}
-    <p><button class="knopf" data-ok>${alt ? 'Übernehmen' : 'Dazulegen'}</button></p>`, (s, zu) => {
-    const feld = s.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-text], [data-beschriftung]')!;
+/** Beschriftung unter einem Bild oder einer Sprachnotiz ändern. */
+function beschriftungFenster(seite: SkizzenSeite, alt: Zettel, fertig: () => void): void {
+  sheet('Beschriftung ändern', `${beschriftungsFeld(alt.text)}
+    <p><button class="knopf" data-ok>Übernehmen</button></p>`, (s, zu) => {
+    const feld = s.querySelector<HTMLInputElement>('[data-beschriftung]')!;
     setTimeout(() => feld.focus(), 50);
-    const ok = s.querySelector<HTMLButtonElement>('[data-ok]')!;
-    ok.addEventListener('click', async () => {
-      if (!alt) return void ablegen(seite, { art: 'text', text: feld.value }, zu, fertig, ok);
+    s.querySelector('[data-ok]')!.addEventListener('click', async () => {
       try {
         await daten.zettelAendern(seite.id, alt.id, feld.value);
         zu();
@@ -374,7 +504,7 @@ function kritzelFenster(seite: SkizzenSeite, fertig: () => void): void {
         <button class="knopf-text" data-leeren>Neu anfangen</button>
       </div>
       ${beschriftungsFeld()}
-      <p><button class="knopf" data-ok>Dazulegen</button></p>
+      <p><button class="knopf" data-ok>Einfügen</button></p>
     </div>`, (s, zu) => {
     const cv = s.querySelector<HTMLCanvasElement>('canvas')!;
     const g = cv.getContext('2d')!;
@@ -441,7 +571,7 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void): void {
     <p><label class="knopf" data-foto-knopf>Foto aufnehmen oder wählen<input type="file" accept="image/*" hidden data-foto></label></p>
     <figure class="zettel-foto-vorschau" hidden data-vorschau><img alt="Vorschau"></figure>
     ${beschriftungsFeld()}
-    <p><button class="knopf" data-ok disabled>Dazulegen</button></p>`, (s, zu) => {
+    <p><button class="knopf" data-ok disabled>Einfügen</button></p>`, (s, zu) => {
     let foto = '';
     const ok = s.querySelector<HTMLButtonElement>('[data-ok]')!;
     s.querySelector<HTMLInputElement>('[data-foto]')!.addEventListener('change', async (e) => {
@@ -468,7 +598,7 @@ function stimmFenster(seite: SkizzenSeite, fertig: () => void): void {
   sheet('Sprachnotiz', `
     <div data-stimme></div>
     ${beschriftungsFeld()}
-    <p><button class="knopf" data-ok>Dazulegen</button></p>`, (s, schliessen) => {
+    <p><button class="knopf" data-ok>Einfügen</button></p>`, (s, schliessen) => {
     stimme = stimmWerkzeug(s.querySelector('[data-stimme]')!, {
       max: 30, start: 'roboter',
       hinweis: 'Sprich deine Idee ein. Gespeichert wird nur die verfremdete Stimme, das Original nie.',
@@ -497,7 +627,7 @@ async function farbenFenster(seite: SkizzenSeite, fertig: () => void): Promise<v
     <div class="knopf-reihe"><label class="knopf knopf-zweit farbe-dazu">＋ Farbe<input type="color" value="#ff3333" data-farbwahl></label>
       <button class="knopf-text" data-farben-leeren>Leeren</button></div>
     <p class="klein">Bis zu 8 Farben. <a href="#/werkzeug/colorado">Farben aus einem Foto holen (Colorado)</a></p>
-    <p><button class="knopf" data-ok>Dazulegen</button></p>`, (s, zu) => {
+    <p><button class="knopf" data-ok>Einfügen</button></p>`, (s, zu) => {
     let farben: string[] = [];
     const zeigen = () => {
       s.querySelector('[data-gewaehlt]')!.innerHTML = farben.length
@@ -664,3 +794,4 @@ export async function antwortInsSkizzenbuch(seiteId: string, b: { id: string; th
     ausForum: { pseudonym: b.pseudonym, themaId: b.themaId, beitragId: b.id },
   });
 }
+

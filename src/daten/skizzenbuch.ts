@@ -42,9 +42,38 @@ export function zettelPruefen(z: Omit<Zettel, 'id' | 'zeit'>): string | null {
   }
 }
 
+/** So heißt eine Seite, solange noch kein Titel da ist. */
+export const NEUE_IDEE = 'Neue Idee';
+
 /** Titel aufräumen: ohne Leerzeichen am Rand, nicht zu lang, nie leer. */
 export function titelAufraeumen(titel: string): string {
-  return titel.replace(/\s+/g, ' ').trim().slice(0, TITEL_MAX) || 'Neue Idee';
+  return titel.replace(/\s+/g, ' ').trim().slice(0, TITEL_MAX) || NEUE_IDEE;
+}
+
+// ---------- Wie Notizen (Andy 06.12.2026): Liste + einfach losschreiben ----------
+
+/** Erste Zeile eines Textes als Titel (leer, wenn es keine gibt). Wie bei Apple Notizen. */
+export function titelAusText(text: string): string {
+  const zeile = text.split('\n').map((z) => z.trim()).find((z) => z) ?? '';
+  return zeile ? titelAufraeumen(zeile) : '';
+}
+
+/** Zeile unter dem Titel in der Liste: Anfang des Textes, ohne den Titel zu wiederholen. */
+export function ersteZeile(kurztext: string | undefined, titel: string): string {
+  const zeilen = (kurztext ?? '').split('\n').map((z) => z.trim()).filter((z) => z);
+  if (zeilen[0] && titelAufraeumen(zeilen[0]) === titel) zeilen.shift();
+  return zeilen.join(' ');
+}
+
+/** Kurzes Datum für die Liste: heute die Uhrzeit, gestern „Gestern“, sonst Tag und Monat. */
+export function kurzDatum(iso: string, jetzt = new Date()): string {
+  const d = new Date(iso);
+  const tag = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const gestern = new Date(jetzt);
+  gestern.setDate(jetzt.getDate() - 1);
+  if (tag(d) === tag(jetzt)) return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (tag(d) === tag(gestern)) return 'Gestern';
+  return d.getFullYear() === jetzt.getFullYear() ? `${d.getDate()}.${d.getMonth() + 1}.` : `${d.getDate()}.${d.getMonth() + 1}.${String(d.getFullYear()).slice(2)}`;
 }
 
 /**
