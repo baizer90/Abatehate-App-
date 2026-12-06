@@ -20,6 +20,7 @@
      Schwarzer Rand = klickbar, rote Fläche ohne Rand = nur Information. */
   --rahmen: 2px;
   --akzent-linie: 5px; /* rote Markierungslinie links oder oben (Hinweise, Ungelesen) */
+  --karte-pfeile: 40px; /* Zeile unter jedem Feed-Kartenbild für die Pfeile < > (auch leer, damit alle Karten gleich sind) */
   color-scheme: light;
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: 17px;
@@ -320,24 +321,29 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .diashow-pfeil.rechts { right: 0; }
 .diashow-pfeil:hover:not(:disabled) { background: var(--rot); color: var(--weiss); }
 .diashow-pfeil:disabled { opacity: 0.25; cursor: default; }
-/* Große Pfeile der Galerie-Diashow OHNE Rahmen (Andy, 06.12.2026: ruhiger, geht hier vor „schwarzer Rand = klickbar“).
-   Nur der Pfeil selbst, etwas größer; beim Drüberfahren wird er rot. Die kleinen Pfeile im Feed behalten ihren Rahmen. */
-.diashow-pfeil:not(.klein) { border-color: transparent; background: transparent; }
-.diashow-pfeil:not(.klein) svg { width: 34px; height: 34px; stroke-width: 2.2; }
-.diashow-pfeil:not(.klein):hover:not(:disabled) { background: transparent; color: var(--rot); }
-.diashow-pfeil:not(.klein):focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+/* Alle Pfeile < > OHNE Rahmen (Andy, 06.12.2026: ruhiger, geht hier vor „schwarzer Rand = klickbar“).
+   Galerie-Diashow und Feed-Karten gleich: nur der Pfeil selbst, beim Drüberfahren wird er rot. */
+.diashow-pfeil { border-color: transparent; background: transparent; }
+.diashow-pfeil svg { width: 34px; height: 34px; stroke-width: 2.2; }
+.diashow-pfeil:hover:not(:disabled) { background: transparent; color: var(--rot); }
+.diashow-pfeil:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
 .galerie-alle { margin-top: 0; }
-/* Feed-Karte mit mehreren Werken: in der Karte wischen, zwei kleine eckige Pfeile darunter (Andy, 05.12.2026). */
+/* Feed-Karte mit mehreren Werken: in der Karte wischen, zwei kleine Pfeile darunter (Andy, 05.12.2026).
+   Einheitlich (Andy, 06.12.2026): Unter JEDEM Kartenbild ist Platz für die Pfeil-Zeile (--karte-pfeile),
+   auch wenn es nichts zu wischen gibt. So sind Bild, Abstände und Kartenhöhe überall gleich. */
 .karte-band-huelle { flex: none; align-self: flex-start; margin: 16px 0 16px 16px; width: 112px; }
+.karte > .karte-bild-link { margin-bottom: calc(16px + var(--karte-pfeile)); }
 .karte-band { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .karte-band::-webkit-scrollbar { display: none; }
 .karte-band:focus-visible { outline: 3px solid var(--rot); outline-offset: 3px; }
 .karte-band .karte-bild-link { flex: 0 0 100%; margin: 0; scroll-snap-align: start; }
 .karte-band .karte-bild { width: 100%; box-sizing: border-box; }
 .karte-band .karte-bild-link:hover .karte-bild { box-shadow: none; transform: none; } /* kein Versatz, sonst schneidet das Band ihn ab */
-.karte-pfeile { display: flex; justify-content: space-between; margin-top: 8px; }
+.karte-pfeile { display: flex; justify-content: space-between; height: var(--karte-pfeile); align-items: flex-end; }
 .diashow-pfeil.klein { position: static; width: 32px; height: 32px; }
-.diashow-pfeil.klein svg { width: 16px; height: 16px; }
+.diashow-pfeil.klein svg { width: 22px; height: 22px; }
+.diashow-pfeil.klein.links { margin-left: -6px; }   /* Pfeilspitze bündig mit der Bildkante */
+.diashow-pfeil.klein.rechts { margin-right: -6px; }
 @media (min-width: 800px) { .karte-band-huelle { width: 132px; } }
 @media (max-width: 600px) {
   /* Handy: Bild fast randlos, Pfeile kleiner über dem Bildrand; Wischen ist hier der Hauptweg. */

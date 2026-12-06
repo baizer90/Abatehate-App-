@@ -84,7 +84,7 @@ const ZEICHEN: Record<FeedKarte['art'], keyof typeof WZ_SYMBOL> = {
 
 /**
  * Karte mit mehreren Werken (Andy, 05.12.2026): Der Feed bleibt eine Liste, aber in dieser einen Karte
- * wischt man durch die Bilder. Darunter zwei kleine eckige Pfeile. Keine Zahlen.
+ * wischt man durch die Bilder. Darunter zwei Pfeile ohne Rahmen. Keine Zahlen.
  */
 function karteBilder(k: FeedKarte, extern: boolean): string {
   const ziel = `href="${esc(k.knopf.ziel)}" ${extern ? 'target="_blank" rel="noopener"' : ''}`;
@@ -94,8 +94,8 @@ function karteBilder(k: FeedKarte, extern: boolean): string {
           ${k.bilder!.map((b) => `<a class="karte-bild-link" ${ziel} tabindex="-1"><img class="karte-bild" src="${esc(b)}" alt="" loading="lazy" draggable="false"></a>`).join('')}
         </div>
         <div class="karte-pfeile">
-          <button class="diashow-pfeil klein" type="button" data-dia="-1" aria-label="Vorheriges Bild">${pfeil('links')}</button>
-          <button class="diashow-pfeil klein" type="button" data-dia="1" aria-label="Nächstes Bild">${pfeil('rechts')}</button>
+          <button class="diashow-pfeil klein links" type="button" data-dia="-1" aria-label="Vorheriges Bild">${pfeil('links')}</button>
+          <button class="diashow-pfeil klein rechts" type="button" data-dia="1" aria-label="Nächstes Bild">${pfeil('rechts')}</button>
         </div>
       </div>`;
 }
