@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { einpassen, zoomBegrenzen, zoomSchritt, zoomText, ZOOM_MAX, ZOOM_MIN } from '../src/werkzeuge/zoom';
+import { einpassen, knoepfeFrei, zoomBegrenzen, zoomSchritt, zoomText, ZOOM_MAX, ZOOM_MIN } from '../src/werkzeuge/zoom';
 
 describe('Zoom der Zeichenflächen', () => {
   it('passt die Leinwand in den Platz ein, auch größer als ihre Pixel', () => {
@@ -29,5 +29,18 @@ describe('Zoom der Zeichenflächen', () => {
   });
   it('zeigt die Stufe in Prozent', () => {
     expect(zoomText(1.5625)).toBe('156 %');
+  });
+});
+
+describe('Zoom-Knöpfe verdecken die Fläche nicht', () => {
+  const knoepfe = { waagerecht: { b: 122, h: 34 }, senkrecht: { b: 54, h: 102 }, abstand: 10, randUnten: 12, randRechts: 12 };
+  it('unten, wenn unter der Fläche Platz ist (Handy hochkant, breite Fläche)', () => {
+    expect(knoepfeFrei({ ...knoepfe, flaeche: { b: 366, h: 366 }, platz: { b: 366, h: 500 } })).toBe('unten');
+  });
+  it('rechts senkrecht, wenn daneben Platz ist (Skizzle am Handy, wenig Höhe)', () => {
+    expect(knoepfeFrei({ ...knoepfe, flaeche: { b: 224, h: 224 }, platz: { b: 366, h: 224 } })).toBe('senkrecht');
+  });
+  it('sonst ein freier Streifen unten', () => {
+    expect(knoepfeFrei({ ...knoepfe, flaeche: { b: 366, h: 366 }, platz: { b: 366, h: 370 } })).toBe('streifen');
   });
 });
