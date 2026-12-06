@@ -258,6 +258,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Skizzle ist der einfachste Anfang: Du brauchst kein Foto und keine Vorlage. Zeichne dein eigenes Zeichen, daraus wird dein Sticker.',
       '„Zurück“ (unten links) nimmt den letzten Strich zurück, „Vor“ holt ihn wieder.',
+      'Vier Pinsel: Stift zum freien Zeichnen. Formen für Linie, Kreis und Rechteck, die wie von Hand gezogen aussehen. Stempel drückt eine Form auf, auch einen deiner eigenen Sticker; wenn du ziehst, entsteht eine Reihe. Sprühen macht körnige Farbe wie aus der Dose.',
+      'Mit dem Regler „Dicke“ stellst du ein, wie dick der nächste Strich, die nächste Form oder der nächste Stempel wird.',
       'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop. Du kannst jederzeit wechseln und am selben Sticker weiterzeichnen: Was schon da ist, bleibt, wie es ist.',
       '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',

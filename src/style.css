@@ -1389,3 +1389,58 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .werk-wahl-fenster { margin-top: 10px; }
 /* Lange Wörter (z. B. „Papier-farbe“) brechen im schmalen Knopf um, statt über den Rand zu laufen */
 .wz-leiste .wz-knopf { overflow-wrap: anywhere; hyphens: manual; }
+
+/* ---------- Skizzle: Pinsel, Formen, Stempel, Sprühdose + Dicken-Regler (Andy, 06.12.) ----------
+   Oben die Werkzeuge (Pinsel, dann Symmetrie), darunter in einer eigenen Zeile die Dicke und
+   die Auswahl des gewählten Pinsels (Formen oder Stempel). Ganz unten die Farben. */
+.wz-trenner { flex: none; width: 1px; align-self: stretch; background: var(--linie); margin: 0 4px; }
+.wz-unterzeile {
+  flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 6px;
+}
+.wz-auswahl { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.wz-auswahl[hidden] { display: none; }
+/* Auswahl-Knöpfe: kleiner als die Werkzeuge, aber auch eckig mit schwarzem Rand (klickbar) */
+.wz-wahl {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; height: 48px; padding: 0 10px;
+  font: inherit; font-size: 0.85rem; background: var(--weiss); color: var(--schwarz);
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); cursor: pointer;
+}
+.wz-wahl .wz-symbol { font-size: 1.3rem; }
+.wz-wahl:hover { background: var(--rot); color: var(--weiss); }
+.wz-wahl[aria-pressed='true'] { background: var(--schwarz); color: var(--weiss); }
+.wz-wahl-stempel { width: 48px; padding: 4px; }
+.wz-wahl-stempel img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.wz-wahl-stempel[aria-pressed='true'] img { background: var(--weiss); }
+/* Dicken-Regler: Balken zeigt die Dicke, daneben Zahl und Regler. Rahmen wie ein Knopf (klickbar). */
+.wz-dicke {
+  flex: none; display: grid; grid-template: auto auto / 40px 1fr; align-items: center; column-gap: 8px;
+  min-height: 48px; width: 220px; padding: 2px 10px; border: var(--rahmen) solid var(--schwarz); background: var(--weiss);
+  font-size: 0.8rem; cursor: pointer;
+}
+.wz-dicke-probe { grid-row: 1 / 3; display: flex; align-items: center; justify-content: center; height: 30px; }
+.wz-dicke-probe span { display: block; width: 36px; background: var(--schwarz); }
+.wz-dicke-text { line-height: 1.1; }
+.wz-dicke input[type='range'] { width: 100%; margin: 0; padding: 0; border: 0; accent-color: var(--rot); }
+/* In Remix und Ping-Pong steht der Regler direkt in der Leiste: so hoch wie die Knöpfe */
+.wz-leiste > .wz-dicke { min-height: 60px; width: 180px; }
+@media (max-width: 599px) {
+  .wz-leiste > .wz-dicke { min-height: 54px; width: 150px; }
+  .wz-dicke { width: 170px; }
+  .wz-wahl { height: 42px; min-width: 42px; padding: 0 8px; }
+  .wz-wahl-stempel { width: 42px; padding: 3px; }
+  .wz-trenner { display: none; }
+  /* Skizzle hat am Handy viele Knöpfe: etwas schmaler, damit 5 in eine Reihe passen */
+  .wz-leiste.sticker-leiste .wz-knopf { width: 58px; min-width: 0; min-height: 48px; font-size: 0.66rem; }
+  .wz-leiste.sticker-leiste .wz-knopf > span:first-child:not([style]) { min-height: 22px; font-size: 1.3rem; }
+  /* Zweite Zeile in einer Reihe: Dicke, Rand, Auswahl. Viele Stempel lassen sich seitlich wischen. */
+  .wz-unterzeile { flex-wrap: nowrap; justify-content: flex-start; min-width: 0; max-width: 100%; }
+  .wz-unterzeile .wz-dicke { width: 136px; min-height: 42px; padding: 2px 6px; grid-template-columns: 22px 1fr; column-gap: 6px; }
+  .wz-unterzeile .wz-dicke-probe span { width: 20px; }
+  .wz-unterzeile .wz-wahl > span { display: none; }
+  .wz-auswahl { flex-wrap: nowrap; overflow-x: auto; min-width: 0; flex: 1; justify-content: flex-start; }
+  .wz-auswahl .wz-wahl { flex: none; }
+}
+/* Langes Drücken auf Knöpfe markiert keinen Text (iPad) */
+.wz-leiste, .wz-farbzeile { -webkit-user-select: none; user-select: none; }
+/* Die Leiste darf nie zusammengedrückt werden (sonst schiebt sie sich über die Farben), die Malfläche gibt nach */
+.wz-leiste { flex: none; }
