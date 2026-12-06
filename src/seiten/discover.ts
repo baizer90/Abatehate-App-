@@ -1,4 +1,5 @@
 // Discover: entdecken, was andere geteilt haben. Keine Likes, keine Zahlen.
+import { bildTonAnsicht } from '../ui/bild-ton';
 import { discoverNav } from '../ui/discover-nav';
 import { leer } from '../ui/leer';
 import { leuteLink } from './profil-ansicht';
@@ -255,6 +256,8 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
     daten.werkAnsehen(w.id).catch(() => null),
     daten.werk(w.id).catch(() => null),
   ]);
+  // Bild und Ton verknüpft? Die andere Seite erscheint nur, wenn sie auch gezeigt wird (Andy 06.12.).
+  const bildTon = await bildTonAnsicht(werk, w.id);
   const eigen = meins && hatStufe(meins.werkzeug) ? meins : null;
   const audio = (werk?.daten as { audio?: string } | null)?.audio;
   const beispielSvg = w.bild.endsWith('.svg');
@@ -268,6 +271,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       ${cluesLinksHtml(w.clues, (s) => filterLink({ clue: s }))}
       ${eigen ? `<div class="werk-sicht"><span class="klein">Dein Werk. Wer darf es sehen?</span> ${stufenSchildHtml(eigen)}</div>` : ''}
       ${audio ? `<audio controls src="${esc(audio)}" class="audio-spieler"></audio>` : ''}
+      ${bildTon}
       ${w.werkzeug === ZURUECK_WERKZEUG ? `<p>${ZURUECK_NAME}${w.ort ? `, zu sehen in ${esc(w.ort)}` : ''}.</p>` : ''}
       ${satz ? `<p>Gegenbild zu: <a href="#/werkzeug/flip/${satz.id}">„${esc(satz.text)}“</a></p>` : ''}
       <div class="knopf-reihe">

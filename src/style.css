@@ -1801,3 +1801,13 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
    Die Seite darf dafür länger werden und scrollen, die Fläche wird nie flach gedrückt. */
 .werkzeug.wz-quadrat { height: auto; }
 .wz-flaeche.zoombar.quadrat { flex: none; min-height: 0; }
+
+/* Bild und Ton verknüpfen (Andy 06.12.) */
+.bild-ton { display: grid; gap: 10px; }
+.bild-ton .knopf-reihe { align-items: center; }
+.bild-ton-zeile { display: grid; gap: 6px; }
+.bild-ton-bild { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.bild-ton-bild img { width: 72px; height: 72px; object-fit: cover; border: var(--rahmen) solid var(--schwarz); }
+.bild-ton-bild:hover strong { color: var(--rot); }
+.bild-ton-ansicht { margin: 12px 0; display: grid; gap: 6px; }
+.gruss-gewaehlt { align-items: center; }

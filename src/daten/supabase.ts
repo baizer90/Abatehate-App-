@@ -28,6 +28,7 @@ import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
   Einladung, Kontakt, Runde, RundeArt, RundeStart, RundeStatus, RundeZug, VerbindungsAnfrage, VerbindungStatus,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, ZettelStatus,
+  WerkKurz,
 } from './typen';
 import { kurzAus, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
 
@@ -697,6 +698,34 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         if (antwort.error && antwort.error.code !== '23505') pruef(antwort); // schon da (oder abgelehnt): in Ordnung
       }
     }, () => super.werkStufeSetzen(id, stufe));
+  }
+
+  /** Bild und Ton verknüpfen (Teil 19). Nur die Spalte ton_id, die Freigabe bleibt. */
+  override async werkTonSetzen(bildId: string, tonId: string | null): Promise<void> {
+    const fehlt = 'Bild und Ton verknüpfen geht erst, wenn Teil 19 der Datenbank eingerichtet ist.';
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.werkTonSetzen(bildId, tonId);
+      try {
+        // Ein Ton hängt an höchstens einem Bild: einen alten Link zu diesem Ton zuerst lösen.
+        if (tonId) pruef(await db.from('werke').update({ ton_id: null }).eq('ton_id', tonId).eq('eigentuemer', uid).neq('id', bildId));
+        const zeilen = pruef(await db.from('werke').update({ ton_id: tonId }).eq('id', bildId).eq('eigentuemer', uid).select('id')) as { id: string }[];
+        if (!zeilen.length) return super.werkTonSetzen(bildId, tonId); // liegt noch nur auf dem Gerät
+      } catch (fehler) {
+        if (spalteFehlt(fehler, 'ton_id')) throw new Error(fehlt);
+        throw fehler;
+      }
+    }, () => super.werkTonSetzen(bildId, tonId));
+  }
+
+  override async bildZuTon(tonId: string): Promise<WerkKurz | null> {
+    return this.mit(async (db) => {
+      // Die Lese-Regel liefert fremde Bilder nur, wenn sie freigegeben sind.
+      const antwort = await db.from('werke').select('id, titel, werkzeug, vorschau').eq('ton_id', tonId).limit(1).maybeSingle();
+      if (antwort.error && spalteFehlt(antwort.error, 'ton_id')) return super.bildZuTon(tonId);
+      const z = pruef(antwort) as { id: string; titel: string; werkzeug: string; vorschau: string | null } | null;
+      return z ? { ...z, vorschau: z.vorschau ?? '' } : super.bildZuTon(tonId);
+    }, () => super.bildZuTon(tonId));
   }
 
   /**

@@ -146,6 +146,9 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
       aendern({ satz: satzFeld!.value }, satzFeld!.value.trim() ? 'Gespeichert. Ist dein Satz unauffällig, sehen andere ihn gleich. Sonst schaut das Team kurz drauf.' : 'Satz gelöscht.');
     });
     // 4 Gruß
+    el.querySelector('[data-gruss-fenster]')?.addEventListener('click', () =>
+      grussFenster(werke, g.gruss?.werkId ?? null, (werkId) => aendern({ gruss: werkId }, 'Dein Gruß ist gespeichert. Andere hören ihn nach der Moderation.')));
+    el.querySelectorAll<HTMLButtonElement>('[data-gruss-hoeren]').forEach((b) => b.addEventListener('click', () => grussHoeren(b, b.dataset.grussHoeren!)));
     el.querySelectorAll<HTMLButtonElement>('[data-gruss-werk]').forEach((b) => b.addEventListener('click', () =>
       aendern({ gruss: b.dataset.grussWerk || null }, b.dataset.grussWerk ? 'Dein Gruß ist gespeichert. Andere hören ihn nach der Moderation.' : 'Kein Gruß mehr im Profil.')));
     // 5 Wand
@@ -294,19 +297,69 @@ function satzTeil(g: ProfilGestaltung): string {
     </section>`;
 }
 
+/**
+ * Gruß (Andy 06.12.): wie beim Profilbild eine Zeile mit dem gewählten ShoutOut und dem Knopf
+ * „Meine ShoutOuts“, der alle eigenen ShoutOuts aus dem Atelier zeigt. Die Werk-Liste bringt
+ * den Ton nicht mit (schneller laden), darum lädt „Anhören“ ihn erst beim Antippen.
+ */
 function grussTeil(g: ProfilGestaltung, werke: Werk[]): string {
-  const stimmen = werke.filter((w) => w.werkzeug === 'shoutout' && (w.daten as { audio?: string } | null)?.audio);
+  const stimmen = werke.filter((w) => w.werkzeug === 'shoutout');
+  const gewaehlt = g.gruss ? stimmen.find((w) => w.id === g.gruss!.werkId) : undefined;
   return `
     <section class="gestalten-teil" id="gruss">
       <h2>${nr(4)} Gruß</h2>
       <p class="klein">30 Sekunden mit verfremdeter Stimme statt eines Fotos. Man hört dich, aber erkennt dich nicht.</p>
-      ${stimmen.length ? `<ul class="gruss-liste">${stimmen.map((w) => `
-        <li><strong>${esc(w.titel)}</strong><audio controls preload="none" src="${esc((w.daten as { audio: string }).audio)}"></audio>
-          <button class="knopf ${g.gruss?.werkId === w.id ? '' : 'knopf-zweit'}" data-gruss-werk="${esc(w.id)}" aria-pressed="${g.gruss?.werkId === w.id}">${g.gruss?.werkId === w.id ? 'Ist dein Gruß' : 'Als Gruß nehmen'}</button></li>`).join('')}
-        </ul>${g.gruss ? '<button class="knopf-text" data-gruss-werk="">Keinen Gruß zeigen</button>' : ''}`
-    : leer('stimme', 'Noch kein ShoutOut im Atelier. Nimm unten deinen ersten auf.')}
-      <p><a class="knopf knopf-zweit" href="#/werkzeug/shoutout">Neuen ShoutOut aufnehmen</a></p>
+      <div class="werk-wahl-zeile">
+        ${gewaehlt ? `<span class="werk-gewaehlt gruss-gewaehlt"><button class="knopf knopf-zweit" data-gruss-hoeren="${esc(gewaehlt.id)}">▶ Anhören</button><span>${esc(gewaehlt.titel)}</span></span>` : ''}
+        <button class="knopf knopf-zweit" data-gruss-fenster ${stimmen.length ? '' : 'disabled'}>Meine ShoutOuts</button>
+        <a class="knopf knopf-zweit" href="#/werkzeug/shoutout">Neuen ShoutOut aufnehmen</a>
+      </div>
+      ${stimmen.length ? '' : '<p class="klein">Noch kein ShoutOut im Atelier. Nimm deinen ersten auf.</p>'}
+      ${g.gruss ? '<p><button class="knopf-text" data-gruss-werk="">Keinen Gruß zeigen</button></p>' : ''}
     </section>`;
+}
+
+/** Ton eines Werks erst beim Antippen holen und abspielen (noch einmal tippen = anhalten). */
+function grussHoeren(knopf: HTMLButtonElement, id: string): void {
+  const da = knopf.nextElementSibling;
+  if (da instanceof HTMLAudioElement) {
+    if (da.paused) void da.play(); else da.pause();
+    return;
+  }
+  knopf.disabled = true;
+  void daten.werk(id).then((w) => {
+    const ton = (w?.daten as { audio?: string } | null)?.audio;
+    knopf.disabled = false;
+    if (!ton) { meldung('Der Ton konnte nicht geladen werden.'); return; }
+    const audio = document.createElement('audio');
+    audio.src = ton;
+    audio.hidden = true;
+    audio.addEventListener('play', () => (knopf.textContent = '❚❚ Pause'));
+    audio.addEventListener('pause', () => (knopf.textContent = '▶ Anhören'));
+    audio.addEventListener('ended', () => (knopf.textContent = '▶ Anhören'));
+    knopf.after(audio);
+    audio.play().catch(() => meldung('Abspielen geht gerade nicht.'));
+  }).catch(() => { knopf.disabled = false; meldung('Der Ton konnte nicht geladen werden.'); });
+}
+
+/** Eigenes Fenster mit allen eigenen ShoutOuts: anhören und als Gruß nehmen. */
+function grussFenster(werke: Werk[], gewaehltId: string | null, waehlen: (werkId: string) => void): void {
+  const stimmen = werke.filter((w) => w.werkzeug === 'shoutout');
+  sheet('Meine ShoutOuts als Gruß', `
+    <p class="klein">Hör rein und tipp „Als Gruß nehmen“. Andere hören ihn erst nach der Moderation.</p>
+    <ul class="gruss-liste">${stimmen.map((w) => `
+      <li><strong>${esc(w.titel)}</strong>
+        <span class="knopf-reihe"><button class="knopf knopf-zweit" data-gruss-hoeren="${esc(w.id)}">▶ Anhören</button>
+        <button class="knopf ${w.id === gewaehltId ? '' : 'knopf-zweit'}" data-gruss-nehmen="${esc(w.id)}" aria-pressed="${w.id === gewaehltId}">${w.id === gewaehltId ? 'Ist dein Gruß' : 'Als Gruß nehmen'}</button></span></li>`).join('')}
+    </ul>`,
+  (fenster, schliessen) => {
+    fenster.querySelectorAll<HTMLButtonElement>('[data-gruss-hoeren]').forEach((b) => b.addEventListener('click', () => grussHoeren(b, b.dataset.grussHoeren!)));
+    fenster.querySelectorAll<HTMLButtonElement>('[data-gruss-nehmen]').forEach((b) => b.addEventListener('click', () => {
+      fenster.querySelectorAll('audio').forEach((a) => a.pause());
+      schliessen();
+      waehlen(b.dataset.grussNehmen!);
+    }));
+  });
 }
 
 function wandTeil(g: ProfilGestaltung, werke: Werk[]): string {

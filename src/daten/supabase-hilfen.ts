@@ -156,6 +156,8 @@ export interface WerkZeile {
   verlauf_2?: string | null;
   /** Selbst gewählte Clues (Teil 14), fehlt, solange das SQL nicht ausgeführt ist. */
   clues?: string[] | null;
+  /** Verknüpfter Ton (Teil 19), nur an Bildern. */
+  ton_id?: string | null;
 }
 
 export function zuWerk(z: WerkZeile): Werk {
@@ -168,6 +170,7 @@ export function zuWerk(z: WerkZeile): Werk {
     ...(z.satz_id ? { satzId: z.satz_id } : {}),
     ...(z.eltern_id ? { elternId: z.eltern_id } : {}),
     ...(z.clues?.length ? { clues: z.clues } : {}),
+    ...(z.ton_id ? { tonId: z.ton_id } : {}),
     geteilt: (z.freigaben ?? []).filter((f) => f.status !== 'abgelehnt')
       .map((f) => ({ ziel: f.ziel, status: f.status as 'in-pruefung' | 'veroeffentlicht' })),
   };

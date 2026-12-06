@@ -53,6 +53,11 @@ interface Optionen {
   beiAufnahmeStopp?: () => void;
   /** Zusätzlicher Inhalt direkt neben dem Aufnehmen-Knopf (z. B. „Mix mithören“). */
   aufnahmeExtra?: string;
+  /**
+   * Schon gespeicherten Ton nur noch kürzen (Atelier › Bearbeiten, Andy 06.12.).
+   * Der Ton ist bereits verfremdet: kein Aufnehmen, keine neue Verfremdung.
+   */
+  vorhanden?: { daten: Float32Array; rate: number };
 }
 
 export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeug {
@@ -100,6 +105,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
           <button class="knopf knopf-zweit" data-herausschneiden>Auswahl herausschneiden</button>
         </div>
         <p class="klein">Zieh die beiden schwarzen Griffe an der Welle: Rot ist das, was du hörst und speicherst. „Nur Auswahl behalten“ schneidet den Rest weg, „Auswahl herausschneiden“ entfernt eine Stelle aus der Mitte (z. B. ein Versprecher).</p>
+        <div data-verfremdung-teil ${opt.vorhanden ? 'hidden' : ''}>
         <p class="feld-titel">Verfremdung</p>
         <div class="verfremdung-raster">${VERFREMDUNGEN.map((v) => `
           <button class="verfremdung-feld" data-verfremdung="${v.wert}" aria-pressed="${v.wert === verfremdung}">
@@ -108,11 +114,12 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
         <p class="klein">Jede Verfremdung erzeugt eine neue Stimme: eigene Tonhöhe, andere Klangfarbe. ★ = am sichersten, dort ist auch die Sprachmelodie weg.</p>
         <p class="feld-titel">Stärke</p>
         <div class="auswahl-reihe">${STAERKEN.map((v) => `<button class="chip" data-staerke="${v.wert}" aria-pressed="${v.wert === staerke}">${v.name}</button>`).join('')}</div>
+        </div>
         <div class="knopf-reihe">
           <button class="knopf" data-anhoeren>▶ Anhören</button>
-          <button class="knopf knopf-zweit" data-neu>Neu aufnehmen</button>
+          ${opt.vorhanden ? '' : '<button class="knopf knopf-zweit" data-neu>Neu aufnehmen</button>'}
         </div>
-        <p class="klein">Gespeichert wird nur die verfremdete Fassung. Die Originalaufnahme bleibt nicht erhalten.</p>
+        <p class="klein">${opt.vorhanden ? 'Stimmen darin sind schon verfremdet. Du schneidest nur zu.' : 'Gespeichert wird nur die verfremdete Fassung. Die Originalaufnahme bleibt nicht erhalten.'}</p>
       </div>
     </div>`;
 
@@ -241,7 +248,8 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     anhoerKnopf.disabled = true;
     await new Promise((r) => setTimeout(r, 20)); // Anzeige erst aktualisieren lassen
     try {
-      const b = await verfremden(puffer(behalten(roh, rate, anfang, ende), rate), verfremdung, staerke);
+      const ausschnitt = puffer(behalten(roh, rate, anfang, ende), rate);
+      const b = opt.vorhanden ? ausschnitt : await verfremden(ausschnitt, verfremdung, staerke);
       zwischen = { schluessel, b };
       return b;
     } finally {
@@ -381,7 +389,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     anhoeren();
   }));
   anhoerKnopf.addEventListener('click', () => (abspieler ? anhalten() : anhoeren()));
-  el.querySelector('[data-neu]')!.addEventListener('click', () => {
+  el.querySelector('[data-neu]')?.addEventListener('click', () => {
     anhalten();
     roh = null;
     rueck = [];
@@ -395,6 +403,16 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
   });
   const beiGroesse = () => welleZeichnen();
   window.addEventListener('resize', beiGroesse);
+
+  if (opt.vorhanden) {
+    // Gleich mit dem gespeicherten Ton anfangen
+    roh = opt.vorhanden.daten;
+    rate = opt.vorhanden.rate;
+    ganzWaehlen();
+    aufnahme.hidden = true;
+    bearbeiten.hidden = false;
+    requestAnimationFrame(zeigen);
+  }
 
   return {
     async ergebnis() {
