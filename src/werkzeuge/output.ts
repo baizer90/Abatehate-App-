@@ -170,8 +170,8 @@ function umbrechen(g: CanvasRenderingContext2D, text: string, breite: number): s
  * Kleines „?“ direkt neben dem Werkzeugnamen (Andy, 03.12.): erklärt das Werkzeug.
  * Ein Klick öffnet dieselbe Hilfe wie das „?“ oben (src/main.ts hört auf data-wz-hilfe).
  */
-export function hilfeKnopfHtml(): string {
-  return '<button class="wz-hilfe" data-wz-hilfe aria-label="So geht dieses Werkzeug" title="So geht es">?</button>';
+export function hilfeKnopfHtml(beschriftung = 'So geht dieses Werkzeug'): string {
+  return `<button class="wz-hilfe" data-wz-hilfe aria-label="${esc(beschriftung)}" title="So geht es">?</button>`;
 }
 
 /** Gemeinsamer Kopf aller Werkzeuge. */

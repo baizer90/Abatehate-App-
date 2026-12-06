@@ -50,12 +50,17 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   },
   skizzenbuch: {
     titel: 'Notizen',
+    // Kurzanleitung zu jeder Funktion (Andy 06.12.): ein Absatz pro Knopf, in der Reihenfolge auf dem Bildschirm.
     text: [
-      'In den Notizen sammelst du Ideen, bevor sie Werke werden. Sie öffnen mit einem großen leeren Blatt, du kannst sofort losschreiben. Gespeichert wird erst, wenn du etwas schreibst. Mit „☰ Seiten“ klappst du die Liste deiner Seiten auf, ein Tipp auf eine Seite klappt sie wieder zu. Nur du siehst sie.',
-      '„Neue Seite“ und einfach losschreiben. Die erste Zeile ist der Titel. Gespeichert wird von selbst.',
-      'Mit der Leiste direkt unter dem Blatt fügst du ein Kritzel, ein Foto, eine Sprachnotiz (Stimme) oder Farben genau dort ein, wo du gerade schreibst. Fotos werden auf deinem Gerät verkleinert, Standortdaten fallen weg. Von Sprachnotizen wird nur die verfremdete Stimme gespeichert.',
-      'Darunter stehen vier Knöpfe. „Werk daraus machen“ startet ein Werkzeug, das fertige Werk hängt dann an der Seite. „Teilen“ holt Menschen dazu, mit denen du verbunden bist: Sie finden die Seite unter „Mit mir geteilt“ und schreiben mit. Texte sind gleich da, wenn die Ampel grün ist, Fotos, Kritzel und Sprachnotizen erst nach der Prüfung. „Im Forum zeigen“ macht aus der Seite ein Thema in der Werkstatt (Sprachnotizen bleiben privat). Antworten holst du dort mit „In die Notizen“ zurück. Das Blatt speichert von selbst, „Speichern“ sichert sofort und sagt kurz Bescheid.',
-      'Eine geteilte Seite kannst du jederzeit wieder nur für dich machen (Häkchen weg) oder als Gast verlassen. Was du geschrieben hast, bleibt dann auf der Seite.',
+      'In den Notizen sammelst du Ideen, bevor sie Werke werden. Nur du siehst sie, bis du sie teilst.',
+      'Schreiben: Tipp aufs Blatt und schreib einfach los. Die erste Zeile ist der Titel. Gespeichert wird von selbst.',
+      '☰ Seiten: klappt die Liste deiner Seiten auf. Ein Tipp auf eine Seite öffnet sie, „Neue Seite“ fängt ein leeres Blatt an. Unter „Mit mir geteilt“ stehen Seiten, die andere mit dir teilen.',
+      'Text: springt ans Ende deines Textes, damit du weiterschreiben kannst.',
+      'Kritzel, Foto, Stimme, Farben: fügt genau dort etwas ein, wo dein Cursor steht. Fotos werden auf deinem Gerät verkleinert, Standortdaten fallen weg. Von einer Sprachnotiz (Stimme) wird nur die verfremdete Stimme gespeichert. Farben kommen als Farbstreifen aufs Blatt.',
+      'Werk daraus machen: startet ein Werkzeug mit deiner Idee. Das fertige Werk hängt danach an der Seite.',
+      'Im Forum zeigen: macht aus der Seite ein Thema in der Werkstatt (Sprachnotizen bleiben privat). Antworten holst du dort mit „In die Notizen“ zurück.',
+      'Teilen: holt Menschen dazu, mit denen du verbunden bist. Sie schreiben mit. Texte sind gleich da, wenn die Ampel grün ist, Fotos, Kritzel und Sprachnotizen erst nach der Prüfung. Häkchen weg = wieder nur für dich. Als Gast kannst du eine Seite verlassen, deine Zettel bleiben dort.',
+      'Speichern: sichert sofort und sagt kurz Bescheid. Nötig ist es nicht, das Blatt speichert auch von selbst.',
       'Es gibt keine Zahlen und keine Likes, auch nicht in den Notizen.',
     ],
   },
