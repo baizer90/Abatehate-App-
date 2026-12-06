@@ -6,7 +6,7 @@
 import type { Datenquelle } from './datenquelle';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
-  Nachricht, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
 import { fuerAndereSichtbar, kurzAus, mitgliederAufraeumen, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen, zettelStatus } from './skizzenbuch';
@@ -21,6 +21,10 @@ import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel'
 import {
   anfrageBeantworten, blockieren, enthaelt, NACHRICHT_MAX, statusAus, verbindungsTextPruefen, verbundenStart, type VerbundenSpeicher,
 } from './verbunden';
+import {
+  allesGezogen, beispielEinladung, beispielRundeNeu, rundenEinladungen, satzKuerzen, type BeispielRunde,
+} from './runden';
+import { antwortStrich } from '../werkzeuge/collab/striche';
 import { beispielProfile, beispielSticker, beispielTandems } from './profil-beispiel';
 import {
   farbenPruefen, fuerBetrachter, satzPruefen, spurForum, spurGruppe, spurRemix, standardGestaltung, standardSicht, wandSortieren,
@@ -39,6 +43,7 @@ const SCHLUESSEL = {
   verbunden: 'abate.verbunden', // Verbunden: Anfragen, Verbindungen, Blockierte (nur auf diesem Gerät)
   skizzenbuch: 'abate.skizzenbuch', // Skizzenbuch-Seiten mit Zetteln (nur auf diesem Gerät)
   skizzenGeteilt: 'abate.skizzenbuch-beispiel', // Beispiel-Seite „mit mir geteilt“ schon angelegt?
+  runden: 'abate.runden', // Match und Ping-Pong (nur auf diesem Gerät, Gegenüber simuliert)
 };
 
 /** Was die Beispiel-Moderation auf dem Gerät speichert. */
@@ -571,8 +576,9 @@ export class BeispielDatenquelle implements Datenquelle {
       .map((n) => (n.von !== 'Moderation' && verbunden(n.von) ? { ...n, antworten: true } : n));
   }
   async einladungen(): Promise<Einladung[]> {
+    // Match/Ping-Pong-Einladungen kommen aus den Runden (Andy 06.12.: keine erfundene Person „Mondschaf“ mehr)
     return [
-      { id: 'e1', art: 'match', von: 'Mondschaf', text: 'möchte mit dir ein Kunst-Tandem (Match) starten.', neu: true },
+      ...rundenEinladungen(await this.runden()),
       { id: 'e2', art: 'remix', von: 'Rheinlicht', text: 'lädt dich ein, „Wir sind viele“ weiterzumalen.', neu: false },
     ];
   }
@@ -581,6 +587,90 @@ export class BeispielDatenquelle implements Datenquelle {
   }
   async kontakte(): Promise<Kontakt[]> {
     return this.verb().verbunden;
+  }
+
+  // ---------- Match und Ping-Pong (nur auf diesem Gerät, das Gegenüber ist simuliert) ----------
+  private rundenLesen(): BeispielRunde[] {
+    return this.lies<BeispielRunde[] | null>(SCHLUESSEL.runden, null) ?? [beispielEinladung(this.uhr())];
+  }
+  private rundeAendern(id: string, aendern: (r: BeispielRunde) => BeispielRunde, zeitNeu = true): Runde | null {
+    const alle = this.rundenLesen();
+    const i = alle.findIndex((r) => r.id === id);
+    if (i < 0) return null;
+    const neu = aendern(alle[i]);
+    alle[i] = zeitNeu ? { ...neu, geaendert: new Date(this.uhr()).toISOString() } : neu;
+    this.schreib(SCHLUESSEL.runden, alle);
+    return alle[i];
+  }
+  async runden(): Promise<Runde[]> {
+    if (!(await this.profil())) return [];
+    return this.rundenLesen().filter((r) => r.status !== 'beendet').map(({ zuege: _z, ...r }) => r)
+      .sort((a, b) => b.geaendert.localeCompare(a.geaendert));
+  }
+  async runde(id: string): Promise<Runde | null> {
+    return this.rundenLesen().find((r) => r.id === id) ?? null;
+  }
+  async rundeStarten(start: RundeStart): Promise<Runde> {
+    if (!(await this.profil())) throw new Error('Melde dich an, dann kannst du mit Verbundenen gestalten.');
+    if (!(await this.kontakte()).some((k) => k.pseudonym.toLowerCase() === start.mit.toLowerCase())) {
+      throw new Error('Match und Ping-Pong gehen nur mit Menschen, mit denen du verbunden bist.');
+    }
+    const satz = satzKuerzen(start.satz);
+    if (satz && ampel(satz).stufe === 'rot') throw new Error('Das klingt verletzend. Magst du es anders sagen? Echo hilft dir dabei.');
+    const alle = this.rundenLesen();
+    const offen = alle.find((r) => r.art === start.art && r.mit.toLowerCase() === start.mit.toLowerCase() && (r.status === 'eingeladen' || r.status === 'laeuft'));
+    if (offen) return offen;
+    const jetzt = new Date(this.uhr()).toISOString();
+    let r = beispielRundeNeu({ ...start, satz }, `runde-${this.uhr().toString(36)}${Math.random().toString(36).slice(2, 6)}`, jetzt);
+    if (r.art === 'ping-pong' && r.zuege.length) r = this.gegenzug(r);
+    this.schreib(SCHLUESSEL.runden, [r, ...alle]);
+    return r;
+  }
+  /** Simuliertes Gegenüber setzt seinen Strich (oder ist fertig). */
+  private gegenzug(r: BeispielRunde): BeispielRunde {
+    if (allesGezogen(r.zuege)) return { ...r, status: 'fertig', amZug: null, neu: true };
+    const striche = r.zuege.map((z) => ({ ...z, von: z.von === 'ich' ? 'ich' as const : 'partner' as const }));
+    const a = antwortStrich(striche, 900, ['#111111', '#ff3333', '#8a8a8a'], [4, 10, 22]);
+    const zuege = [...r.zuege, { von: 'du' as const, farbe: a.farbe, dicke: a.dicke, punkte: a.punkte }];
+    return allesGezogen(zuege) ? { ...r, zuege, status: 'fertig', amZug: null, neu: true } : { ...r, zuege, amZug: 'ich' };
+  }
+  async rundeAntworten(id: string, annehmen: boolean): Promise<Runde | null> {
+    return this.rundeAendern(id, (r) => (annehmen
+      ? { ...r, status: 'laeuft', neu: false, frist: new Date(this.uhr() + 48 * 3600_000).toISOString(), amZug: r.art === 'ping-pong' ? 'ich' : null }
+      : { ...r, status: 'abgelehnt', neu: false }));
+  }
+  async rundeAbgeben(id: string, werkId: string): Promise<Runde | null> {
+    const w = await this.werk(werkId);
+    if (!w) throw new Error('Dieses Werk gibt es nicht mehr.');
+    return this.rundeAendern(id, (r) => {
+      const meinWerk = { id: w.id, bild: w.vorschau ?? '' };
+      if (r.art === 'ping-pong') return { ...r, meinWerk };
+      // Simuliert: Das Gegenüber gibt gleich danach ab, dann geht die Schublade auf.
+      return { ...r, meinWerk, status: 'fertig', duAbgegeben: true, deinWerk: { bild: 'beispiel/werk-3.svg' }, neu: true };
+    });
+  }
+  async rundeZug(id: string, zug: Omit<RundeZug, 'von'>): Promise<Runde | null> {
+    const r = await this.runde(id);
+    if (!r || r.status !== 'laeuft' || r.amZug !== 'ich') throw new Error('Du bist gerade nicht dran.');
+    return this.rundeAendern(id, (x) => this.gegenzug({ ...x, zuege: [...x.zuege, { ...zug, von: 'ich' }], amZug: 'du' }));
+  }
+  async rundeFertig(id: string): Promise<Runde | null> {
+    return this.rundeAendern(id, (r) => ({ ...r, ichFertig: true, duFertig: true, status: 'fertig', amZug: null, neu: true }));
+  }
+  async rundeZeigen(id: string, ja: boolean): Promise<Runde | null> {
+    return this.rundeAendern(id, (r) => ({ ...r, ichZeigen: ja, duZeigen: true }));
+  }
+  async rundeSticker(id: string, werkId: string): Promise<Runde | null> {
+    const w = await this.werk(werkId);
+    if (!w?.vorschau) throw new Error('Diesen Sticker gibt es nicht mehr.');
+    return this.rundeAendern(id, (r) => ({ ...r, meinSticker: w.vorschau, deinSticker: r.deinSticker ?? 'beispiel/werk-5.svg' }));
+  }
+  async rundeGesehen(id: string): Promise<void> {
+    const r = await this.runde(id);
+    if (r?.neu) this.rundeAendern(id, (x) => ({ ...x, neu: false }), false);
+  }
+  async rundeBeenden(id: string): Promise<void> {
+    this.rundeAendern(id, (r) => (r.status === 'fertig' ? r : { ...r, status: 'beendet' }));
   }
 
   // ---------- Verbunden (nur auf diesem Gerät) ----------

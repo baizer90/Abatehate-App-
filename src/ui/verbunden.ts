@@ -154,31 +154,12 @@ export function nachrichtFenster(pseudonym: string, fertig?: () => void): void {
   });
 }
 
-/** Zu Match einladen: kommt bei der anderen Person unter „Einladungen“ an. */
+/**
+ * Zu Match einladen (Andy, 06.12.2026): öffnet Match mit dieser Person. Dort wählt man die Aufgabe
+ * (drei zur Wahl oder Würfeln) und schickt die Einladung. Sie kommt unter Discover › Verbunden an.
+ */
 export function matchEinladen(pseudonym: string): void {
-  sheet('Zu Match einladen', `
-    <p>Match ist ein Kunst-Tandem: Ihr gestaltet zusammen ein Bild, jede Person eine Hälfte.</p>
-    <label class="feld"><span>Ein paar Worte dazu? (freiwillig)</span>
-      <textarea rows="2" maxlength="${ANFRAGE_TEXT_MAX}" data-text placeholder="z. B. Hast du heute Abend Lust?"></textarea></label>
-    <div class="knopf-reihe">
-      <button class="knopf" data-senden>Einladung senden</button>
-      <button class="knopf knopf-zweit" data-abbrechen>Abbrechen</button>
-    </div>`,
-  (s, zu) => {
-    s.querySelector('[data-abbrechen]')!.addEventListener('click', zu);
-    const senden = s.querySelector<HTMLButtonElement>('[data-senden]')!;
-    senden.addEventListener('click', async () => {
-      senden.disabled = true;
-      try {
-        await daten.nachrichtSenden(pseudonym, s.querySelector<HTMLTextAreaElement>('[data-text]')!.value, 'match');
-        zu();
-        meldung(`Einladung gesendet. ${pseudonym} findet sie unter Profil → Einladungen.`);
-      } catch (e) {
-        senden.disabled = false;
-        meldung((e as Error).message);
-      }
-    });
-  });
+  location.hash = `#/werkzeug/match?mit=${encodeURIComponent(pseudonym)}`;
 }
 
 /** Eine Anfrage als Karte (Seite „Verbunden“). */

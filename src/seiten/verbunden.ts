@@ -11,22 +11,18 @@
 // Jede Zeile ist ganz anklickbar (schwarzer Rand, Hover rot), rechts steht der Stand. Keine Zahlen, keine Likes.
 // Die Regeln (ohne Browser-Befehle) stehen in src/daten/verbunden.ts.
 import { daten } from '../daten';
-import {
-  dieAnderenSindDran, duBistDran, mitLink, verbundenVerlauf, zusammenFertig,
-  type DranEintrag, type FertigesPaar, type WarteKarte,
-} from '../daten/verbunden';
-import type { FeedKarte, Kontakt, SkizzenKurz, Tandem, Werk } from '../daten/typen';
+import { verbundenVerlauf } from '../daten/verbunden';
+import { ART_NAME, rundenZeilen, type RundenZeile } from '../daten/runden';
+import type { FeedKarte, Kontakt, Runde, SkizzenKurz } from '../daten/typen';
 import { discoverNav } from '../ui/discover-nav';
-import { esc, meldung, sheet, wann } from '../ui/hilfen';
+import { esc, sheet, wann } from '../ui/hilfen';
 import { leer } from '../ui/leer';
 import { anfrageKarteHtml, anfragenAktivieren } from '../ui/verbunden';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
-import { zeichenAvatar } from '../ui/zeichen';
-import { matchLesen } from '../werkzeuge/collab/match';
-import { avatarHtml, leuteLink } from './profil-ansicht';
+import { kontaktBild } from '../ui/runde';
+import { leuteLink } from './profil-ansicht';
 
 type Wie = 'match' | 'ping-pong';
-const NAME: Record<Wie, string> = { match: 'Match', 'ping-pong': 'Ping-Pong' };
 
 const ABSCHNITTE = [
   // Reihenfolge Andy 06.12.2026: Neues · Deine Verbundenen · Zusammen gestalten · Gemeinsame Notizen
@@ -46,27 +42,22 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
   }
 
   // Alles gleichzeitig holen, damit die Seite schnell da ist
-  const match = matchLesen();
-  const [kontakte, anfragen, einladungen, werke, themen, notizen, eigene, ansicht, meinMatch] = await Promise.all([
+  let rundenFehler = '';
+  const [kontakte, anfragen, runden, werke, themen, notizen] = await Promise.all([
     daten.kontakte(),
     daten.anfragen().catch(() => []),
-    daten.einladungen().catch(() => []),
+    daten.runden().catch((e: Error) => { rundenFehler = e.message; return [] as Runde[]; }),
     daten.galerie().catch(() => []),
     daten.forumNeueste().catch(() => []),
     daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[]),
-    daten.meineWerke().catch(() => [] as Werk[]),
-    daten.profilAnsehen().catch(() => null),
-    match?.phase === 'enthuellt' && match.meinWerkId ? daten.werk(match.meinWerkId).catch(() => null) : Promise.resolve(null),
   ]);
-  const dran = duBistDran(einladungen, match);
-  const warten = dieAnderenSindDran(match);
-  const fertig = zusammenFertig((ansicht?.tandems ?? []) as Tandem[], eigene, match, meinMatch?.vorschau);
+  const zusammen = rundenZeilen(runden);
   const verlauf = verbundenVerlauf(kontakte.map((k) => k.pseudonym), werke, themen);
 
   const inhalt: Record<(typeof ABSCHNITTE)[number]['id'], string> = {
-    zusammen: dran.length + warten.length + fertig.length
-      ? tabelle('Runde', 'Stand', [...dran.map(dranZeile), ...warten.map(warteZeile), ...fertig.map(fertigZeile)])
-      : leer('tandem', 'Noch keine Runde. Starte oben ein Match oder ein Ping-Pong.'),
+    zusammen: (rundenFehler ? `<p class="hinweis">${esc(rundenFehler)}</p>` : '') + (zusammen.length
+      ? tabelle('Runde', 'Stand', zusammen.map(rundenZeile))
+      : leer('tandem', 'Noch keine Runde. Starte oben ein Match oder ein Ping-Pong.')),
     notizen: notizen.length
       ? tabelle('Seite', 'Zuletzt', notizen.map(notizZeile))
       : '<p class="klein">Noch hat niemand eine Seite mit dir geteilt. Du kannst selbst eine Seite aus deinen <a href="#/atelier/skizzenbuch">Notizen</a> teilen.</p>',
@@ -100,7 +91,7 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
           <p class="einleitung">${esc(a.text)}</p>
           ${inhalt[a.id]}
         </section>`).join('')}
-      <p class="klein">Match und Ping-Pong sind Beta: Das Gegenüber ist in dieser Version noch simuliert. Zu sehen ist nur dein Pseudonym.</p>
+      <p class="klein">Match und Ping-Pong sind Beta. Zu sehen ist nur dein Pseudonym.</p>
     </div>`;
 
   anfragenAktivieren(el, anfragen, () => void verbundenSeite(el));
@@ -110,7 +101,7 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
   }));
   el.querySelectorAll<HTMLButtonElement>('[data-neu]').forEach((b) => b.addEventListener('click', () => {
     const wie = b.dataset.neu as Wie;
-    // Noch niemand verbunden: das Werkzeug wie bisher mit einem (simulierten) Gegenüber öffnen
+    // Noch niemand verbunden: Das Werkzeug erklärt, wie man sich verbindet.
     if (!kontakte.length) location.hash = `#/werkzeug/${wie}`;
     else mitWemFenster(kontakte, wie);
   }));
@@ -136,23 +127,16 @@ function zeile(ziel: string, bild: string, titel: string, text: string, stand: s
 }
 
 const symbol = (wz: string) => `<span class="verbunden-zeichen">${WZ_SYMBOL[wz]}</span>`;
-/** Der Satz beginnt oft mit dem Namen. Im Titel steht er schon, darum hier ohne. */
-const ohneName = (text: string, name: string) => (text.startsWith(name) ? text.slice(name.length).trim() : text);
 
-function dranZeile(d: DranEintrag): string {
-  return zeile(d.knopf.ziel, symbol(d.werkzeug), `${NAME[d.werkzeug]} mit ${esc(d.mit)}`, esc(ohneName(d.text, d.mit)),
-    `<span class="verbunden-dran">Du bist dran</span><span class="forum-wer">${esc(d.knopf.text)}</span>`);
-}
-
-function warteZeile(w: WarteKarte): string {
-  return zeile('#/werkzeug/match', symbol(w.werkzeug), `${NAME[w.werkzeug]} mit ${esc(w.mit)}`, esc(w.text),
-    `<span class="forum-wann">${esc(w.mit)} ist dran</span>`);
-}
-
-function fertigZeile(p: FertigesPaar): string {
-  const bilder = `<span class="verbunden-paar${p.bilder.length > 1 ? ' zwei' : ''}">${p.bilder.map((b) => `<img src="${esc(b)}" alt="" loading="lazy">`).join('')}</span>`;
-  return zeile(p.ziel ?? leuteLink(p.mit), bilder, `${NAME[p.werkzeug]} mit ${esc(p.mit)}`, esc(p.titel),
-    `<span class="forum-wann">Zusammen fertig</span>${p.zeit ? `<span class="forum-wer">${wann(p.zeit)}</span>` : ''}`);
+/** Eine Runde: Du bist dran (rot) · X ist dran · Zusammen fertig. Match-Paare zeigen beide Bilder. */
+function rundenZeile(z: RundenZeile): string {
+  const bild = z.bilder.length
+    ? `<span class="verbunden-paar${z.bilder.length > 1 ? ' zwei' : ''}">${z.bilder.map((b) => `<img src="${esc(b)}" alt="" loading="lazy">`).join('')}</span>`
+    : symbol(z.art);
+  const stand = z.stand === 'dran'
+    ? `<span class="verbunden-dran">Du bist dran</span>`
+    : z.stand === 'fertig' && z.neu ? `<span class="verbunden-dran">${esc(z.standText)}</span>` : `<span class="forum-wann">${esc(z.standText)}</span>`;
+  return zeile(z.ziel, bild, `${ART_NAME[z.art]} mit ${esc(z.mit)}`, esc(z.text), `${stand}<span class="forum-wer">${wann(z.zeit)}</span>`);
 }
 
 function notizZeile(s: SkizzenKurz): string {
@@ -167,10 +151,7 @@ function neuZeile(k: FeedKarte): string {
     esc(k.titel), esc(k.text), `<span class="forum-wann">${wann(k.zeit)}</span><span class="forum-wer">${esc(k.knopf.text)}</span>`);
 }
 
-/** Profilbild der Person (echtes Bild, wenn sie es Verbundenen zeigt), sonst das Zeichen aus dem Pseudonym. */
-function bildVon(k: Kontakt): string {
-  return k.avatar && (k.avatar.art === 'zeichen' || k.avatar.bild) ? avatarHtml(k.avatar, k.pseudonym) : zeichenAvatar(k.pseudonym);
-}
+const bildVon = kontaktBild;
 
 /**
  * „Deine Verbundenen“ als Kacheln (Andy 06.12.): nur Profilbild und Name, mehrere neben- und untereinander.
@@ -228,32 +209,16 @@ function kachelnAktivieren(el: HTMLElement): void {
 }
 
 /**
- * „Neues Match“ / „Neues Ping-Pong“: Mit wem? Ein Tipp auf eine verbundene Person startet gleich.
- * Match schickt dazu eine Einladung (kommt bei der anderen Person unter „Du bist dran“ an).
+ * „Neues Match“ / „Neues Ping-Pong“: Mit wem? Ein Tipp auf eine verbundene Person öffnet das Werkzeug:
+ * Match zum Aufgabe-Ziehen und Einladen, Ping-Pong für den ersten Strich (er ist die Einladung).
  */
 function mitWemFenster(kontakte: Kontakt[], wie: Wie): void {
   const satz = wie === 'match'
-    ? 'Ihr bekommt dieselbe Aufgabe. Jede Person gestaltet für sich, danach seht ihr beide Werke nebeneinander.'
-    : 'Ihr zeichnet abwechselnd auf dasselbe Blatt, Strich um Strich.';
-  sheet(`Neues ${NAME[wie]}`, `
+    ? 'Ihr bekommt dieselbe Aufgabe. Jede Person gestaltet für sich, dann geht die Schublade auf.'
+    : 'Ihr zeichnet abwechselnd auf dasselbe Blatt, Strich um Strich. Dein erster Strich ist die Einladung.';
+  sheet(`Neues ${ART_NAME[wie]}`, `
     <p>${satz}</p>
     <p class="feld-titel">Mit wem? Tipp auf eine Person.</p>
-    <ul class="verbunden-reihe">${kontakte.map((k) => `<li><button type="button" class="verbunden-person" data-mit="${esc(k.pseudonym)}">${bildVon(k)}<span>${esc(k.pseudonym)}</span></button></li>`).join('')}</ul>
-    <p class="klein">Beta: Die Runde selbst ist in dieser Version noch simuliert.</p>`,
-  (s, zu) => {
-    s.querySelectorAll<HTMLButtonElement>('[data-mit]').forEach((b) => b.addEventListener('click', async () => {
-      const mit = b.dataset.mit!;
-      if (wie === 'match') {
-        try {
-          await daten.nachrichtSenden(mit, '', 'match');
-          meldung(`Einladung an ${mit} gesendet. Du kannst schon anfangen.`);
-        } catch (e) {
-          meldung((e as Error).message);
-          return;
-        }
-      }
-      zu();
-      location.hash = mitLink(wie, mit);
-    }));
-  });
+    <ul class="verbunden-reihe">${kontakte.map((k) => `<li><a class="verbunden-person" href="#/werkzeug/${wie}?mit=${encodeURIComponent(k.pseudonym)}" data-mit>${bildVon(k)}<span>${esc(k.pseudonym)}</span></a></li>`).join('')}</ul>`,
+  (s, zu) => s.querySelectorAll('[data-mit]').forEach((a) => a.addEventListener('click', () => zu())));
 }

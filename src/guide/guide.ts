@@ -193,19 +193,20 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   match: {
     titel: 'Match',
     text: [
-      'Du bekommst ein Gegenüber, das du nicht kennst. Ihr habt dieselbe Aufgabe und 48 Stunden Zeit.',
-      'Erst wenn beide fertig sind, seht ihr beide Werke nebeneinander.',
-      'Danach entscheidet ihr: Danke, verbinden oder gemeinsam teilen. Verbinden und Teilen nur, wenn beide zustimmen.',
-      'In der Beta ist das Gegenüber noch simuliert.',
+      'Match machst du mit einem Menschen, mit dem du verbunden bist. Tipp auf die Person und wähl eine von drei Aufgaben (oder würfel neu).',
+      'Die andere Person bekommt die Einladung (Zähler „neu“ und oben unter Discover › Verbunden). Nimmt sie an, habt ihr 48 Stunden Zeit.',
+      'Jede Person gestaltet für sich, mit CutUp, Skizzle oder einem Werk aus dem Atelier, und gibt es ab.',
+      'Erst wenn beide abgegeben haben, geht die Schublade auf: Ihr seht beide Werke nebeneinander.',
+      'Danach: Sticker statt Like aufkleben. Gezeigt wird nur, wenn ihr beide Ja sagt, und erst nach der Moderation.',
     ],
   },
   'ping-pong': {
     titel: 'Ping-Pong',
     text: [
-      'Ihr zeichnet abwechselnd: Jede Person setzt einen Strich, dann ist die andere dran.',
-      'Wähle Farbe und Dicke, zeichne einen Strich und tippe auf „Zug abgeben“.',
-      'Nach 10 Zügen oder mit „Fertig“ ist euer Bild fertig. Dann siehst du, wie es Strich für Strich entstanden ist.',
-      'In der Beta ist das Gegenüber noch simuliert.',
+      'Ping-Pong spielst du mit einem Menschen, mit dem du verbunden bist. Dein erster Strich ist die Einladung.',
+      'Ihr zeichnet abwechselnd: Jede Person setzt einen Strich und tippt auf „Zug abgeben“. Wer dran ist, sieht den Zähler „neu“.',
+      'Nach 10 Zügen je Person, oder wenn ihr beide „Fertig“ tippt, ist euer Bild fertig. Dann läuft es wie ein Film Strich für Strich ab.',
+      'Das Bild liegt danach bei euch beiden im Atelier. Gezeigt wird nur, wenn ihr beide Ja sagt.',
     ],
   },
   fragebogen: {

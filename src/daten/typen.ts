@@ -168,6 +168,75 @@ export interface Einladung {
   von: string;
   text: string;
   neu: boolean;
+  /** Wohin „Ansehen“ führt (z. B. eine Match- oder Ping-Pong-Runde). */
+  ziel?: string;
+}
+
+// ---------- Match und Ping-Pong mit echten Verbundenen (Andy, 06.12.2026, DB Teil 18) ----------
+
+export type RundeArt = 'match' | 'ping-pong';
+/** eingeladen → laeuft → fertig. Abgelehnt bleibt still (wer eingeladen hat, sieht weiter „eingeladen“). */
+export type RundeStatus = 'eingeladen' | 'laeuft' | 'fertig' | 'abgelehnt' | 'beendet';
+
+/** Ein Ping-Pong-Strich in der Runde. von = aus meiner Sicht. */
+export interface RundeZug {
+  von: 'ich' | 'du';
+  farbe: string;
+  dicke: number;
+  punkte: { x: number; y: number }[];
+}
+
+/**
+ * Eine Runde Match oder Ping-Pong, immer aus MEINER Sicht („du“ = die andere Person).
+ * Keine Zahlen nach außen: nur wer dran ist und was fertig ist.
+ */
+export interface Runde {
+  id: string;
+  art: RundeArt;
+  /** Pseudonym der anderen Person */
+  mit: string;
+  /** Habe ich eingeladen? */
+  ichLade: boolean;
+  status: RundeStatus;
+  /** Match: die gemeinsame Aufgabe. Ping-Pong: leer. */
+  aufgabe: string;
+  /** Satz zur Einladung (freiwillig) */
+  satz: string;
+  erstellt: string;
+  geaendert: string;
+  /** Match: bis wann (48 Stunden nach dem Annehmen) */
+  frist?: string;
+  /** Ping-Pong: wer ist dran? */
+  amZug: 'ich' | 'du' | null;
+  /** Mein Werk (Match: abgegeben, Ping-Pong: meine Kopie im Atelier) */
+  meinWerk?: { id: string; bild: string };
+  /** Werk der anderen Person, erst wenn die Runde fertig ist (Match-Enthüllung) */
+  deinWerk?: { bild: string };
+  /** Hat die andere Person schon abgegeben? (Match, ohne das Bild zu verraten) */
+  duAbgegeben: boolean;
+  /** Ping-Pong: Wer möchte schon aufhören? */
+  ichFertig: boolean;
+  duFertig: boolean;
+  /** Gemeinsam zeigen: erst wenn beide Ja sagen, geht es zur Moderation */
+  ichZeigen: boolean;
+  duZeigen: boolean;
+  /** Sticker als Antwort (statt Like): Bild meines und ihres Stickers */
+  meinSticker?: string;
+  deinSticker?: string;
+  /** Gibt es für mich etwas Neues? (Zähler „neu“) */
+  neu: boolean;
+  /** Ping-Pong: alle Striche (nur bei runde(id), nicht in der Liste) */
+  zuege?: RundeZug[];
+}
+
+/** Was man beim Starten mitgibt. */
+export interface RundeStart {
+  art: RundeArt;
+  mit: string;
+  aufgabe?: string;
+  satz?: string;
+  /** Ping-Pong: der erste Strich ist die Einladung */
+  ersterZug?: Omit<RundeZug, 'von'>;
 }
 
 /**

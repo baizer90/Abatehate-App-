@@ -1654,3 +1654,47 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 /* Handy: vier Discover-Reiter passen in eine Reihe (Forum · Galerie · Verbunden · Leute), gleich verteilt */
 @media (max-width: 480px) { .discover-nav .chip { flex: 1 1 auto; justify-content: center; padding-inline: 8px; } }
+
+/* ---------- Match und Ping-Pong mit echten Verbundenen (Andy, 06.12.2026) ---------- */
+/* „Mit wem?“: dieselben Kacheln wie unter Verbunden, in der schmalen Werkzeug-Seite 4 pro Reihe */
+.runde-wer { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 600px) { .runde-wer { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Aufgabe ziehen: drei große Karten zum Antippen. Schwarzer Rand = klickbar, gewählt = rot */
+.runde-aufgaben { display: grid; gap: 10px; margin: 12px 0; }
+.runde-aufgabe { font: inherit; font-size: 1.05rem; font-weight: 700; text-align: left; padding: 14px 16px; background: var(--weiss); color: var(--schwarz);
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); cursor: pointer; }
+.runde-aufgabe:hover, .runde-aufgabe:focus-visible { background: var(--rot); color: var(--weiss); outline: none; }
+.runde-aufgabe[aria-checked='true'] { background: var(--rot); color: var(--weiss); box-shadow: 6px 6px 0 var(--schwarz); }
+.runde-satz { font-size: 1.05rem; margin: 8px 0 16px; }
+.runde-abgegeben { display: flex; gap: 16px; align-items: flex-start; margin: 16px 0; }
+.runde-abgegeben img { width: 120px; aspect-ratio: 4 / 5; object-fit: cover; border: var(--rahmen) solid var(--schwarz); background: var(--flaeche); }
+.runde-abgegeben p { margin: 0; }
+.runde-fuss { text-align: center; margin-top: 12px; }
+
+/* Idee A: Die Schublade geht auf. Zwei Schubladen, die Front gleitet nach unten weg und gibt das Werk frei. */
+.schubladen { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 16px 0 28px; }
+.schublade { margin: 0; }
+.schublade-korpus { position: relative; overflow: hidden; aspect-ratio: 4 / 5; border: var(--rahmen) solid var(--schwarz); background: var(--flaeche); }
+.schublade-korpus img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.schublade-front { position: absolute; inset: 0; background: var(--weiss); border-top: var(--rahmen) solid var(--schwarz); display: none; }
+.schublade-griff { position: absolute; left: 30%; right: 30%; top: 18%; height: 12px; background: var(--rot); border: var(--rahmen) solid var(--schwarz); }
+.schublade figcaption { font-weight: 700; margin-top: 8px; }
+.schubladen.bewegt .schublade-front { display: block; animation: schublade-auf 1.1s cubic-bezier(.55, 0, .25, 1) forwards; animation-delay: calc(600ms + var(--verzug, 0ms)); }
+.schubladen.bewegt .schublade-korpus img { animation: schublade-licht 1.1s ease-out both; animation-delay: calc(700ms + var(--verzug, 0ms)); }
+@keyframes schublade-auf { 0% { transform: translateY(0); } 15% { transform: translateY(-4%); } 100% { transform: translateY(102%); } }
+@keyframes schublade-licht { from { transform: scale(1.06); filter: brightness(.6); } to { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .schubladen.bewegt .schublade-front { display: none; animation: none; } .schubladen.bewegt .schublade-korpus img { animation: none; } }
+
+/* Idee B: Sticker statt Like */
+.runde-danach h2 { margin-top: 24px; }
+.runde-sticker-reihe { display: flex; gap: 20px; flex-wrap: wrap; margin: 8px 0 12px; }
+.runde-sticker { margin: 0; text-align: center; }
+.runde-sticker img { width: 96px; height: 96px; object-fit: contain; background: var(--weiss); border: var(--rahmen) solid var(--schwarz); }
+.runde-sticker figcaption { font-size: 0.85rem; margin-top: 4px; }
+.runde-sticker-wahl { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
+
+/* Idee C: Ping-Pong als Film */
+.runde-film { justify-content: center; margin: 12px 0; }
+.werkzeug .runde-danach { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; }
+.werkzeug.runde-fertig { height: auto; }
+.werkzeug.runde-fertig .wz-flaeche { flex: none; height: min(70vh, 720px); }

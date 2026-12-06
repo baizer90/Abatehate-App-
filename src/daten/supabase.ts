@@ -17,6 +17,7 @@ import { farbenPruefen, satzPruefen } from './profil-regeln';
 import { stufenWechsel, type Stufe } from './stufen';
 import { cluesAufraeumen } from './clues';
 import { verbindungsTextPruefen, NACHRICHT_MAX } from './verbunden';
+import { rundenEinladungen, satzKuerzen, SATZ_MAX } from './runden';
 import { istGrosseVorschau, vorschauVerkleinern } from './vorschau-klein';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
@@ -25,7 +26,7 @@ import {
 } from './supabase-hilfen';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
-  Einladung, Kontakt, VerbindungsAnfrage, VerbindungStatus,
+  Einladung, Kontakt, Runde, RundeArt, RundeStart, RundeStatus, RundeZug, VerbindungsAnfrage, VerbindungStatus,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, ZettelStatus,
 } from './typen';
 import { kurzAus, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
@@ -83,6 +84,7 @@ const ohneClues = (felder: string) => felder.replace(', clues', '');
 
 /** Antwort von Supabase prüfen: Fehler werden zu verständlichen deutschen Meldungen. */
 const KEINE_VERBINDUNG = 'Das hat gerade nicht geklappt: Die Datenbank antwortet nicht. Warte kurz und versuch es noch einmal.';
+export const TEIL_18_FEHLT = 'Match und Ping-Pong mit Verbundenen gehen erst, wenn Teil 18 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
 const TEIL_16_FEHLT = 'Teilen geht erst, wenn Teil 16 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
 
 function pruef<T>(antwort: { data: T; error: { code?: string; message: string } | null }): T {
@@ -140,6 +142,27 @@ function zettelInhalt(z: Omit<Zettel, 'id' | 'zeit'>): Record<string, unknown> {
     ...(z.text?.trim() ? { text: z.text.trim() } : {}), ...(z.bild ? { bild: z.bild } : {}), ...(z.audio ? { audio: z.audio } : {}),
     ...(z.farben ? { farben: z.farben } : {}), ...(z.ausForum ? { ausForum: z.ausForum } : {}),
     ...(typeof z.pos === 'number' ? { pos: z.pos } : {}),
+  };
+}
+
+/** Eine Runde, wie sie aus der Datenbank kommt (Teil 18, privat.runde_json). */
+interface RundeJson {
+  id: string; art: RundeArt; mit: string | null; ich_lade: boolean; status: RundeStatus; aufgabe: string; satz: string;
+  erstellt: string; geaendert: string; frist: string | null; am_zug: 'ich' | 'du' | null;
+  mein_werk: { id: string; bild: string | null } | null; dein_werk: { bild: string | null } | null; du_abgegeben: boolean;
+  ich_fertig: boolean; du_fertig: boolean; ich_zeigen: boolean; du_zeigen: boolean;
+  mein_sticker: string | null; dein_sticker: string | null; neu: boolean; zuege?: RundeZug[];
+}
+
+export function zuRunde(j: RundeJson): Runde {
+  return {
+    id: j.id, art: j.art, mit: j.mit ?? 'Unbekannt', ichLade: j.ich_lade, status: j.status, aufgabe: j.aufgabe ?? '', satz: j.satz ?? '',
+    erstellt: j.erstellt, geaendert: j.geaendert, ...(j.frist ? { frist: j.frist } : {}), amZug: j.am_zug,
+    ...(j.mein_werk ? { meinWerk: { id: j.mein_werk.id, bild: j.mein_werk.bild ?? '' } } : {}),
+    ...(j.dein_werk?.bild ? { deinWerk: { bild: j.dein_werk.bild } } : {}),
+    duAbgegeben: !!j.du_abgegeben, ichFertig: !!j.ich_fertig, duFertig: !!j.du_fertig, ichZeigen: !!j.ich_zeigen, duZeigen: !!j.du_zeigen,
+    ...(j.mein_sticker ? { meinSticker: j.mein_sticker } : {}), ...(j.dein_sticker ? { deinSticker: j.dein_sticker } : {}),
+    neu: !!j.neu, ...(j.zuege ? { zuege: j.zuege } : {}),
   };
 }
 
@@ -1253,7 +1276,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
           const n: Nachricht = { id: z.id, von: 'Moderation', zeit: z.erstellt, text: z.text, neu: !z.gelesen };
           if (art && art !== 'widerspruch') n.widerspruch = gesendet.has(z.id) ? 'gesendet' : 'moeglich';
           return n;
-        }), ...beispiele].sort((a, b) => b.zeit.localeCompare(a.zeit));
+        })].sort((a, b) => b.zeit.localeCompare(a.zeit));
       }, async () => beispiele);
     });
   }
@@ -1436,12 +1459,11 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
 
   override einladungen(): Promise<Einladung[]> {
     return this.gemerkt('einladungen', async () => {
-      const beispiele = await super.einladungen();
       return this.mit(async (db) => {
-        const match = (await this.direktnachrichten(db)).filter((d) => d.art === 'match')
-          .map((d): Einladung => ({ id: d.id, art: 'match', von: d.von, text: d.text ? `lädt dich zu Match ein: „${d.text}“` : 'lädt dich zu Match ein (Kunst-Tandem).', neu: !d.gelesen }));
-        return [...match, ...beispiele];
-      }, async () => beispiele);
+        // Angemeldet: nur echte Einladungen, keine Beispiel-Personen (Andy 06.12.: kein „Mondschaf“ mehr).
+        if (!(await this.uid(db))) return super.einladungen();
+        return rundenEinladungen(await this.runden().catch(() => []));
+      }, async () => []);
     });
   }
 
@@ -1464,11 +1486,11 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         const fotos = await this.fotoUrls(db, bilder.map((b) => (b.avatar?.art === 'foto' ? b.avatar.pfad : null)));
         const bildVon = new Map(bilder.filter((b) => b.avatar).map((b) => [b.pseudonym.toLowerCase(), kontaktAvatar(b.avatar, (p) => fotos.get(p) ?? '')]));
         const name: Record<string, string> = { anfrage: 'Anfrage', match: 'Match', 'ping-pong': 'Ping-Pong', remix: 'Remix', gruppe: 'Gruppe' };
-        // Beispiel-Personen bleiben sichtbar, sind aber markiert: mit ihnen kann man nichts echt teilen.
-        return [...zeilen.map((z): Kontakt => {
+        // Angemeldet: nur echte Menschen, keine Beispiel-Personen (Andy 06.12.).
+        return zeilen.map((z): Kontakt => {
           const avatar = bildVon.get(z.pseudonym.toLowerCase());
           return { pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit, ...(avatar ? { avatar } : {}) };
-        }), ...beispiele.map((b) => ({ ...b, beispiel: true }))];
+        });
       }, async () => beispiele);
     });
   }
@@ -1479,9 +1501,9 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       return this.mit(async (db) => {
         if (!(await this.uid(db))) return beispiele;
         const zeilen = (pruef(await db.rpc('meine_anfragen')) ?? []) as { id: string; von: string; text: string | null; sticker: string | null; erstellt: string }[];
-        return [...zeilen.map((z): VerbindungsAnfrage => ({
+        return zeilen.map((z): VerbindungsAnfrage => ({
           id: z.id, von: z.von, zeit: z.erstellt, ...(z.text ? { text: z.text } : {}), ...(z.sticker ? { sticker: z.sticker } : {}),
-        })), ...beispiele];
+        }));
       }, async () => beispiele);
     });
   }
@@ -1544,7 +1566,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       return this.mit(async (db) => {
         if (!(await this.uid(db))) return beispiele;
         const zeilen = (pruef(await db.rpc('meine_blockierten')) ?? []) as { pseudonym: string }[];
-        return [...new Set([...zeilen.map((z) => z.pseudonym), ...beispiele])];
+        return [...new Set(zeilen.map((z) => z.pseudonym))];
       }, async () => beispiele);
     });
   }
@@ -1566,6 +1588,101 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const uid = await this.mussAngemeldetSein(db);
       pruef(await db.from('einstellungen_person').upsert({ id: uid, anfragen: an }));
     }, async () => undefined);
+  }
+
+  // ---------- Match und Ping-Pong mit echten Verbundenen (Teil 18) ----------
+  // Angemeldet NIE still auf die Simulation ausweichen (sonst spielt man mit einer erfundenen Person, Andy 06.12.).
+
+  override runden(): Promise<Runde[]> {
+    return this.gemerkt('runden', async () => {
+      if (this.offline()) return [];
+      const db = await this.db();
+      if (!(await this.uid(db))) return super.runden();
+      const antwort = await db.rpc('meine_runden');
+      if (antwort.error) {
+        if (istSchemaFehler(antwort.error)) throw new Error(TEIL_18_FEHLT);
+        if (istNichtErreichbar(antwort.error)) return [];
+        throw new Error(fehlerText(antwort.error));
+      }
+      return ((antwort.data ?? []) as RundeJson[]).map(zuRunde);
+    });
+  }
+
+  /** Eine Runden-Funktion aufrufen (angemeldet). Ohne Anmeldung: Beispiel-Simulation auf dem Gerät. */
+  private async rundeRpc(name: string, args: Record<string, unknown>, lokal: () => Promise<Runde | null>): Promise<Runde | null> {
+    const db = await this.db().catch(() => null);
+    if (!db || !(await this.uid(db))) return lokal();
+    const antwort = await db.rpc(name, args);
+    if (antwort.error) {
+      if (istSchemaFehler(antwort.error)) throw new Error(TEIL_18_FEHLT);
+      throw new Error(fehlerText(antwort.error));
+    }
+    return antwort.data ? zuRunde(antwort.data as RundeJson) : null;
+  }
+
+  private istBeispielRunde(id: string): boolean {
+    return !/^[0-9a-f-]{36}$/i.test(id);
+  }
+
+  override async runde(id: string): Promise<Runde | null> {
+    if (this.istBeispielRunde(id)) return super.runde(id);
+    return this.rundeRpc('runde', { p_id: id }, () => super.runde(id));
+  }
+
+  override async rundeStarten(start: RundeStart): Promise<Runde> {
+    const satz = satzKuerzen(start.satz);
+    const problem = satz ? verbindungsTextPruefen(satz, SATZ_MAX) : null;
+    if (problem) throw new Error(problem);
+    const r = await this.rundeRpc('runde_starten', {
+      p_art: start.art, p_pseudonym: start.mit, p_aufgabe: start.aufgabe ?? '', p_satz: satz, p_strich: start.ersterZug ?? null,
+    }, () => super.rundeStarten(start));
+    if (!r) throw new Error('Die Runde konnte nicht starten. Versuch es bitte noch einmal.');
+    return r;
+  }
+
+  override async rundeAntworten(id: string, annehmen: boolean): Promise<Runde | null> {
+    if (this.istBeispielRunde(id)) return super.rundeAntworten(id, annehmen);
+    return this.rundeRpc('runde_antworten', { p_id: id, p_annehmen: annehmen }, () => super.rundeAntworten(id, annehmen));
+  }
+
+  override async rundeAbgeben(id: string, werkId: string): Promise<Runde | null> {
+    if (this.istBeispielRunde(id)) return super.rundeAbgeben(id, werkId);
+    const db = await this.db();
+    await this.insDatenbank(db, werkId); // Werk liegt evtl. nur auf dem Gerät
+    return this.rundeRpc('runde_abgeben', { p_id: id, p_werk: werkId }, () => super.rundeAbgeben(id, werkId));
+  }
+
+  override async rundeZug(id: string, zug: Omit<RundeZug, 'von'>): Promise<Runde | null> {
+    if (this.istBeispielRunde(id)) return super.rundeZug(id, zug);
+    return this.rundeRpc('runde_zug', { p_id: id, p_strich: zug }, () => super.rundeZug(id, zug));
+  }
+
+  override async rundeFertig(id: string): Promise<Runde | null> {
+    if (this.istBeispielRunde(id)) return super.rundeFertig(id);
+    return this.rundeRpc('runde_fertig', { p_id: id }, () => super.rundeFertig(id));
+  }
+
+  override async rundeZeigen(id: string, ja: boolean): Promise<Runde | null> {
+    if (this.istBeispielRunde(id)) return super.rundeZeigen(id, ja);
+    return this.rundeRpc('runde_zeigen', { p_id: id, p_ja: ja }, () => super.rundeZeigen(id, ja));
+  }
+
+  override async rundeSticker(id: string, werkId: string): Promise<Runde | null> {
+    if (this.istBeispielRunde(id)) return super.rundeSticker(id, werkId);
+    const db = await this.db();
+    await this.insDatenbank(db, werkId);
+    return this.rundeRpc('runde_sticker', { p_id: id, p_werk: werkId }, () => super.rundeSticker(id, werkId));
+  }
+
+  override async rundeGesehen(id: string): Promise<void> {
+    if (this.istBeispielRunde(id)) return super.rundeGesehen(id);
+    const db = await this.db().catch(() => null);
+    if (db && (await this.uid(db))) await db.rpc('runde_gesehen', { p_id: id }).then(() => undefined, () => undefined);
+  }
+
+  override async rundeBeenden(id: string): Promise<void> {
+    if (this.istBeispielRunde(id)) return super.rundeBeenden(id);
+    await this.rundeRpc('runde_beenden', { p_id: id }, async () => null);
   }
 
   override async nachrichtSenden(pseudonym: string, text: string, art: 'text' | 'match' = 'text'): Promise<void> {
