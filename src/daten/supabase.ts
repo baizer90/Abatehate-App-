@@ -1061,11 +1061,17 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
 
   override async forumThemaStarten(unterforumId: string, titel: string, text: string, werkId?: string): Promise<ForumThema> {
     return this.mit(async (db) => {
-      await this.mussAngemeldetSein(db);
+      const uid = await this.mussAngemeldetSein(db);
       if (!titel.trim()) throw new Error('Bitte gib deinem Thema einen Titel.');
       if (this.istArchiviert(unterforumId)) throw new Error('Dieses Projekt ist abgeschlossen.');
-      const neu = pruef(await db.from('forum_themen').insert({ unterforum_id: unterforumId, titel: titel.trim().slice(0, 100) })
-        .select('id').single()) as { id: string };
+      // Erst anlegen, dann in einer ZWEITEN Abfrage die Nummer holen (Andy 06.12.).
+      // Mit „.select()“ direkt am Anlegen lehnte die Datenbank ab: Die Lese-Regel für Themen
+      // (privat.thema_lesbar) sieht das gerade erst angelegte Thema in derselben Abfrage noch nicht.
+      // Dann kam „Das darfst du hier nicht. Bist du angemeldet?“, obwohl man angemeldet war.
+      const titelKurz = titel.trim().slice(0, 100);
+      pruef(await db.from('forum_themen').insert({ unterforum_id: unterforumId, titel: titelKurz }));
+      const neu = pruef(await db.from('forum_themen').select('id').eq('autor', uid).eq('unterforum_id', unterforumId)
+        .eq('titel', titelKurz).order('erstellt', { ascending: false }).limit(1).single()) as { id: string };
       if (werkId) await this.werkTeilen(werkId, 'forum');
       pruef(await db.from('forum_beitraege').insert({ thema_id: neu.id, text: text.trim().slice(0, 2000), werk_id: werkId ?? null }));
       const zeile = pruef(await db.from('forum_themen').select(THEMA_FELDER).eq('id', neu.id).single()) as unknown as ThemaZeile;
