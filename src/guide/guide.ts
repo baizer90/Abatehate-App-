@@ -146,10 +146,14 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   shoutout: {
     titel: 'ShoutOut',
     text: [
-      'Tippe auf „Aufnehmen“ und erzähl bis zu 30 Sekunden. Die Zeit läuft rückwärts.',
+      'Tippe auf „Aufnehmen“ und erzähl bis zu 30 Sekunden. Die Zeit läuft rückwärts. Du kannst früher auf „Stopp“ tippen: Kürzer ist auch gut.',
+      '„Aufnahme laden“ nimmt eine Aufnahme von deinem Gerät, zum Beispiel aus der Sprachmemo-App. Sie darf länger sein (bis 3 Minuten): Du wählst danach die 30 Sekunden aus, die bleiben sollen.',
       'Wähle eine von zehn Verfremdungen, damit dich niemand an der Stimme erkennt. Am sichersten sind die mit ★: Roboter, Flüstern und Chor.',
       'Mit „Stärke“ machst du die Verfremdung noch extremer.',
-      'Mit den Reglern schneidest du Anfang und Ende ab. „Anhören“ spielt die verfremdete Fassung.',
+      'Kürzen: Unter „Kürzen“ siehst du deine Aufnahme als Welle. Zieh die beiden schwarzen Griffe oder tippe in die Welle. Rot ist das, was du hörst und speicherst.',
+      '„Nur Auswahl behalten“ schneidet alles außerhalb von Rot weg. „Auswahl herausschneiden“ entfernt die rote Stelle, zum Beispiel einen Versprecher, und klebt den Rest zusammen. Du kannst mehrmals schneiden.',
+      '„Zurück“ und „Vor“ neben den Schnitt-Knöpfen nehmen einen Schnitt zurück oder machen ihn wieder.',
+      '„Anhören“ spielt die verfremdete Fassung der Auswahl. Ein schwarzer Strich zeigt, wo du gerade bist.',
       'Nenne keine Namen und keine Orte. Geteiltes hört sich die Moderation vorher an.',
     ],
   },
@@ -158,7 +162,10 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Am leichtesten startest du mit einem Schnellstart, zum Beispiel „Mein Viertel klingt so“. Dann sprichst du deine Geschichte dazu.',
       'Mit „Hinzufügen“ legst du Stimmen, Klänge (Regen, Herzschlag, Beat …) oder eigene Geräusche in die Zeitleiste.',
-      'Verschiebe die Blöcke mit dem Finger. Tippe auf einen Block, um Lautstärke, Links/Rechts, Ein- und Ausblenden oder die Schleife einzustellen.',
+      'Bevor eine Stimme in den Mix kommt, kannst du sie kürzen: Griffe an der Welle ziehen, dann „Nur Auswahl behalten“ oder „Auswahl herausschneiden“ (wie bei ShoutOut). „Aufnahme laden“ nimmt eine Datei von deinem Gerät.',
+      'Verschiebe die Blöcke mit dem Finger. Tippe auf einen Block, um Lautstärke, Links/Rechts, Ein- und Ausblenden einzustellen.',
+      'Spurlänge: Am gewählten (roten) Block sind zwei Griffe. Zieh den rechten Griff nach rechts, dann läuft der Klang länger und wiederholt sich (jede Wiederholung hat einen weißen Strich). Nach links wird er kürzer. Der linke Griff schneidet vorne etwas ab. Dasselbe geht mit den Reglern „Läuft so lange“ und „Vorne abschneiden“. „Bis zum Ende des Stücks wiederholen“ lässt ihn bis zum Schluss laufen.',
+      '„Zurück“ und „Vor“ (vorne neben „Abspielen“) nehmen deine letzten Änderungen zurück oder machen sie wieder: verschieben, Länge, Regler, neue oder gelöschte Spuren.',
       'M schaltet eine Spur stumm, S spielt nur diese Spur. Tippe ins Lineal, um ab dort abzuspielen.',
       'Stimmen kommen nur verfremdet in den Mix. Gespeichert wird nur das fertige Hörstück, nie eine Originalaufnahme.',
     ],
@@ -178,7 +185,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Wähle eine Alltagssituation oder beschreibe eine eigene.',
       'Erzähl sie zweimal: einmal so, wie du sie erlebt hast, und einmal aus der Sicht der anderen Person.',
-      'Die Hilfsfragen helfen beim zweiten Schritt. Du kannst schreiben oder sprechen.',
+      'Die Hilfsfragen helfen beim zweiten Schritt. Du kannst schreiben oder sprechen. Gesprochenes kannst du danach kürzen (Griffe an der Welle ziehen).',
       'Das Ergebnis wird eine Text-Karte, die du behalten oder im Forum teilen kannst.',
     ],
   },
