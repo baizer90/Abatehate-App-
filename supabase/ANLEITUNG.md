@@ -26,6 +26,13 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (06.12.2026): Profilbilder deiner Verbundenen (Teil 17)
+
+Unter Discover › Verbunden stehen deine Verbundenen jetzt als Kacheln mit Profilbild und Name. Damit dort das echte Profilbild erscheint (und nicht nur das Zeichen aus dem Pseudonym), einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu ist nur die Funktion **`verbundene_bilder`** (keine neue Tabelle). Ohne Teil 17 funktioniert alles weiter, nur mit Zeichen statt Bildern.
+
 ## Neu (06.12.2026): Blackbook mit Verbundenen teilen (Teil 16)
 
 Eine Blackbook-Seite kann man jetzt mit Menschen teilen, mit denen man verbunden ist („Gemeinsam denken“). Alle legen Zettel dazu.

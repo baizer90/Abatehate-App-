@@ -39,7 +39,7 @@ export function spalteFehlt(fehler: unknown, spalte: string): boolean {
 
 /** Abfragen, die nur lesen, obwohl sie als POST verschickt werden (Funktionen in der Datenbank). */
 const LESE_FUNKTIONEN = new Set([
-  'profil_ansehen', 'meine_verbindungen', 'meine_anfragen', 'meine_direktnachrichten', 'meine_blockierten', 'verbindung_status',
+  'profil_ansehen', 'meine_verbindungen', 'verbundene_bilder', 'meine_anfragen', 'meine_direktnachrichten', 'meine_blockierten', 'verbindung_status',
   'ist_im_team', 'leute_suchen', 'moderation_liste', 'moderation_widersprueche_liste', 'moderation_notizen_liste',
   'mit_mir_geteilte_skizzen', 'skizze_mitglieder', 'moderation_zettel_liste',
 ]);
@@ -293,6 +293,11 @@ function bildDaraus(b: ProfilJson['avatar'], fotoUrl: (pfad: string) => string):
   if (b.art === 'werk' && b.werk_id && b.bild) return { art: 'werk', werkId: b.werk_id, bild: b.bild, status };
   if (b.art === 'foto' && b.pfad) return { art: 'foto', bild: fotoUrl(b.pfad), status };
   return null;
+}
+
+/** Profilbild einer verbundenen Person aus der Abfrage verbundene_bilder (Teil 17). */
+export function kontaktAvatar(j: ProfilJson['avatar'], fotoUrl: (pfad: string) => string): ProfilBild {
+  return bildDaraus(j, fotoUrl) ?? { art: 'zeichen', saat: j.saat ?? 0, ...farbenAus(j.farben?.join(',')) };
 }
 
 /** Projektname zu einem Forum-Bereich (z. B. 'schubladendenken' -> 'Schubladendenken'). */

@@ -20,7 +20,7 @@ import { verbindungsTextPruefen, NACHRICHT_MAX } from './verbunden';
 import { istGrosseVorschau, vorschauVerkleinern } from './vorschau-klein';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
-  ANMELDE_HINWEIS, anmeldeFehlerText, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  ANMELDE_HINWEIS, anmeldeFehlerText, kontaktAvatar, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
@@ -1396,10 +1396,18 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const beispiele = await super.kontakte();
       return this.mit(async (db) => {
         if (!(await this.uid(db))) return beispiele;
-        const zeilen = (pruef(await db.rpc('meine_verbindungen')) ?? []) as { pseudonym: string; ueber: string; seit: string }[];
+        // Beide Abfragen gleichzeitig. Profilbilder (Teil 17) sind freiwillig: fehlt die Funktion, gibt es Zeichen.
+        const [verbindungen, bilderAntwort] = await Promise.all([db.rpc('meine_verbindungen'), db.rpc('verbundene_bilder')]);
+        const zeilen = (pruef(verbindungen) ?? []) as { pseudonym: string; ueber: string; seit: string }[];
+        const bilder = (bilderAntwort.error ? [] : bilderAntwort.data ?? []) as { pseudonym: string; avatar: ProfilJson['avatar'] }[];
+        const fotos = await this.fotoUrls(db, bilder.map((b) => (b.avatar?.art === 'foto' ? b.avatar.pfad : null)));
+        const bildVon = new Map(bilder.filter((b) => b.avatar).map((b) => [b.pseudonym.toLowerCase(), kontaktAvatar(b.avatar, (p) => fotos.get(p) ?? '')]));
         const name: Record<string, string> = { anfrage: 'Anfrage', match: 'Match', 'ping-pong': 'Ping-Pong', remix: 'Remix', gruppe: 'Gruppe' };
         // Beispiel-Personen bleiben sichtbar, sind aber markiert: mit ihnen kann man nichts echt teilen.
-        return [...zeilen.map((z) => ({ pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit })), ...beispiele.map((b) => ({ ...b, beispiel: true }))];
+        return [...zeilen.map((z): Kontakt => {
+          const avatar = bildVon.get(z.pseudonym.toLowerCase());
+          return { pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit, ...(avatar ? { avatar } : {}) };
+        }), ...beispiele.map((b) => ({ ...b, beispiel: true }))];
       }, async () => beispiele);
     });
   }

@@ -6,6 +6,7 @@ import { dieAnderenSindDran, duBistDran, mitLink, verbundenVerlauf, VERLAUF_MAX,
 import type { ForumThema, WerkVorschau } from '../src/daten/typen';
 import { discoverNav } from '../src/ui/discover-nav';
 import { matchMitStarten, type MatchZustand } from '../src/werkzeuge/collab/match';
+import { kontaktAvatar } from '../src/daten/supabase-hilfen';
 
 const werk = (id: string, pseudonym: string, zeit: string): WerkVorschau => ({ id, titel: `Werk ${id}`, pseudonym, bild: 'x.png', zeit, werkzeug: 'cutup' });
 const thema = (id: string, von: string, zeit: string, letzter = von, letzteZeit = zeit): ForumThema => ({
@@ -86,5 +87,26 @@ describe('Discover › Verbunden', () => {
     const pos = ['Neues von deinen Verbundenen', 'Deine Verbundenen\'', 'Zusammen gestalten\'', 'Gemeinsame Notizen\''].map((t) => q.indexOf(`titel: '${t}`));
     expect(pos.every((x) => x > 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  });
+
+  it('Deine Verbundenen als Kacheln: Bild + Name, zwei Reihen, Alle anzeigen, Suche; Bilder mit einer Abfrage', () => {
+    const q = readFileSync('src/seiten/verbunden.ts', 'utf8');
+    expect(q).toMatch(/menschen: kontakte\.length\s*\? `\$\{kachelnHtml\(kontakte\)\}/);
+    expect(q).toContain('Alle anzeigen');
+    expect(q).toContain('data-kachel-suche');
+    const css = readFileSync('src/style.css', 'utf8');
+    expect(css).toMatch(/\.verbunden-kacheln \{[^}]*repeat\(6,/);
+    expect(css).toMatch(/gekuerzt:not\(\.sucht\) li:nth-child\(n\+13\)/);
+    expect(css).toMatch(/gekuerzt:not\(\.sucht\) li:nth-child\(n\+7\)/);
+    const sql = readFileSync('supabase/migrations/20261206000300_verbundene_bilder.sql', 'utf8');
+    expect(sql).toContain('privat.darf_sehen');
+    expect(sql).toContain('grant execute on function public.verbundene_bilder() to authenticated');
+    expect(readFileSync('src/daten/supabase.ts', 'utf8')).toContain("db.rpc('verbundene_bilder')");
+  });
+
+  it('Profilbild von Verbundenen: Foto/Werk/Zeichen wie beim Profil', () => {
+    expect(kontaktAvatar({ art: 'foto', pfad: 'a/b.jpg' }, (p) => `https://x/${p}`)).toMatchObject({ art: 'foto', bild: 'https://x/a/b.jpg' });
+    expect(kontaktAvatar({ art: 'werk', werk_id: 'w1', bild: 'v.jpg' }, () => '')).toMatchObject({ art: 'werk', bild: 'v.jpg' });
+    expect(kontaktAvatar({ art: 'zeichen', saat: 3, farben: null }, () => '')).toEqual({ art: 'zeichen', saat: 3 });
   });
 });
