@@ -1469,3 +1469,85 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .wz-leiste, .wz-farbzeile { -webkit-user-select: none; user-select: none; }
 /* Die Leiste darf nie zusammengedrückt werden (sonst schiebt sie sich über die Farben), die Malfläche gibt nach */
 .wz-leiste { flex: none; }
+
+/* ---------- Atelier: Werke · Skizzenbuch (Andy, 06.12.2026) ---------- */
+.atelier-filter { margin-bottom: 18px; }
+.werk-idee { font-size: 0.8rem; color: var(--grau); }
+.idee-hinweis { border-left: var(--akzent-linie) solid var(--rot); padding: 6px 10px; margin: 10px 0; }
+.idee-hinweis span { color: var(--rot); }
+.werk-idee-link { margin: -4px 0 14px; }
+
+.skizzen-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
+.skizzen-kopf .einleitung { margin: 0; max-width: 40rem; }
+.skizzen-kopf .knopf { flex: none; }
+.skizzen-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 24px; }
+@media (max-width: 600px) { .skizzen-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; } }
+.skizzen-kachel { display: flex; flex-direction: column; gap: 2px; color: var(--schwarz); text-decoration: none; }
+.skizzen-kachel:focus-visible { outline: none; }
+/* Ein Blatt Papier: 2px schwarz (klickbar), Linien wie im Heft, roter Druckversatz beim Drüberfahren */
+.skizzen-blatt {
+  position: relative; display: flex; flex-direction: column; gap: 8px; aspect-ratio: 4 / 5; overflow: hidden; padding: 12px 12px 12px 22px;
+  border: var(--rahmen) solid var(--schwarz); background: var(--weiss);
+  background-image: repeating-linear-gradient(var(--weiss) 0 27px, var(--linie) 27px 28px);
+  transition: box-shadow 0.12s, transform 0.12s;
+}
+.skizzen-blatt::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 2px dashed var(--schwarz); opacity: 0.35; }
+.skizzen-kachel:hover .skizzen-blatt, .skizzen-kachel:focus-visible .skizzen-blatt, .skizzen-kachel:active .skizzen-blatt { box-shadow: 8px 8px 0 var(--rot); transform: translate(-2px, -2px); }
+.skizzen-blatt img { width: 100%; max-height: 62%; object-fit: contain; border: 1px solid var(--linie); background: var(--weiss); }
+.skizzen-blatt-text { font-size: 0.85rem; line-height: 28px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.skizzen-blatt-leer { margin: auto; color: var(--linie); font-size: 3.5rem; line-height: 1; }
+.skizzen-blatt-farben { display: flex; margin-top: auto; border: 1px solid var(--schwarz); height: 16px; flex: none; }
+.skizzen-blatt-farben span { flex: 1; }
+
+.skizze-titelzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.skizze-titelzeile .seiten-titel { margin-bottom: 0.3em; }
+.skizze-dazu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 20px; }
+.skizze-dazu .feld-titel { margin: 0; }
+.skizze-dazu-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.skizze-dazu-knopf {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 76px; min-height: 58px; padding: 6px 8px;
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.skizze-dazu-knopf .wz-symbol { width: 24px; height: 24px; color: var(--rot); }
+.skizze-dazu-knopf:hover { background: var(--rot); color: var(--weiss); }
+.skizze-dazu-knopf:hover .wz-symbol { color: var(--weiss); }
+@media (max-width: 599px) { .skizze-dazu-knopf { min-width: 0; flex: 1 1 calc(33% - 6px); } .skizze-dazu-knoepfe { width: 100%; } }
+
+/* Zettel-Wand: Zettel in Spalten wie auf einer Pinnwand, eckig, ohne Drehung */
+.zettel-wand { columns: 3 230px; column-gap: 18px; }
+@media (max-width: 599px) { .zettel-wand { columns: 1; } }
+.zettel {
+  break-inside: avoid; display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; padding: 12px;
+  border: var(--rahmen) solid var(--schwarz); background: var(--weiss);
+}
+.zettel p { margin: 0; }
+.zettel-art-text { font-size: 1.05rem; }
+.zettel img { width: 100%; height: auto; border: 1px solid var(--linie); }
+.zettel-art-kritzel img { border-color: var(--linie); }
+.zettel audio { width: 100%; }
+.zettel-forum { border-left: var(--akzent-linie) solid var(--rot); }
+.zettel-beschriftung { font-size: 0.9rem; }
+.zettel-farbstreifen { display: flex; border: 1px solid var(--schwarz); height: 46px; }
+.zettel-farbstreifen span { flex: 1; }
+.zettel-farbstreifen.gross { height: 54px; margin-bottom: 10px; }
+.zettel-farbstreifen em { margin: auto; }
+.zettel-fuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--grau); border-top: 1px solid var(--linie); padding-top: 6px; }
+.zettel-knoepfe { display: inline-flex; gap: 10px; align-items: center; }
+.zettel-knoepfe .knopf-text { font-size: 1rem; color: var(--schwarz); }
+.knopf-symbol-klein .wz-symbol { width: 16px; height: 16px; vertical-align: -3px; }
+.zettel-leer { color: var(--grau); border: 1px dashed var(--grau); padding: 18px; }
+.zettel-foto-vorschau { margin: 0 0 10px; }
+.zettel-foto-vorschau img { max-height: 40vh; border: var(--rahmen) solid var(--schwarz); }
+.skizze-werkzeuge { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.skizze-entstanden { margin-top: 6px; }
+
+/* Kritzel-Fläche */
+.kritzel-flaeche { display: block; width: 100%; aspect-ratio: 4 / 3; border: var(--rahmen) solid var(--schwarz); touch-action: none; cursor: crosshair; background: var(--weiss); }
+.kritzel-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0; }
+.kritzel-leiste .farbe { border-color: var(--schwarz); width: 34px; height: 34px; }
+.farbe-dazu { position: relative; }
+.farbe-dazu input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Forum: Antwort ins Skizzenbuch holen */
+.forum-skizze-hinweis { border-left: var(--akzent-linie) solid var(--rot); padding: 6px 12px; }
+.forum-ins-skizzenbuch { margin-left: 10px; }

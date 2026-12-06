@@ -398,3 +398,52 @@ export interface VerlaufEintrag {
 export type ModerationsModus = 'alles-pruefen' | 'gruen-sofort';
 
 export type MeldeGrund = 'beleidigung' | 'hass' | 'drohung' | 'daten' | 'spam' | 'krise' | 'sonstiges';
+
+// ---------- Skizzenbuch (Atelier, Andy 06.12.2026) ----------
+// Ein Ort für halbfertige Gedanken: Jede Seite ist eine Idee. Darauf liegen Zettel
+// (Text, Kritzel, Foto, Sprachnotiz, Farben). Aus einer Seite kann man ein Werkzeug starten,
+// das fertige Werk hängt dann an der Idee (wie Roots). Privat, bis man die Seite im Forum zeigt.
+
+/** Welche Art Zettel es gibt. */
+export type ZettelArt = 'text' | 'kritzel' | 'foto' | 'stimme' | 'farben';
+
+/** Ein Zettel auf einer Skizzenbuch-Seite. */
+export interface Zettel {
+  id: string;
+  art: ZettelArt;
+  zeit: string;
+  /** Text (bei „text“) oder eine kurze Beschriftung (bei Bildern und Stimmen). */
+  text?: string;
+  /** Bild als data-URL (Kritzel oder Foto, auf dem Gerät verkleinert, ohne Standortdaten). */
+  bild?: string;
+  /** Verfremdete Sprachnotiz als data-URL (das Original wird nie gespeichert). */
+  audio?: string;
+  farben?: string[];
+  /** Aus dem Forum zurückgeholt: von wem (nur Pseudonym) und aus welchem Thema. */
+  ausForum?: { pseudonym: string; themaId: string; beitragId?: string };
+}
+
+/** Eine Seite im Skizzenbuch, ohne Zettel (für die Liste, damit sie schnell lädt). */
+export interface SkizzenKurz {
+  id: string;
+  titel: string;
+  erstellt: string;
+  geaendert: string;
+  /** Kleines Bild für die Liste (erstes Kritzel oder Foto, max. 300 px). */
+  vorschau?: string;
+  /** Anfang des ersten Textes. */
+  kurztext?: string;
+  farben?: string[];
+  /** Werke, die aus dieser Idee entstanden sind (IDs). */
+  werke: string[];
+  /** Im Forum gezeigt: Thema in der Werkstatt und das Seitenbild als Werk. */
+  forum?: { themaId: string; werkId?: string };
+}
+
+/** Eine ganze Seite mit allen Zetteln. */
+export interface SkizzenSeite extends SkizzenKurz {
+  zettel: Zettel[];
+}
+
+/** Was man an einer Seite ändern kann (ohne die Zettel). */
+export type SkizzenAenderung = Partial<Pick<SkizzenKurz, 'titel' | 'werke' | 'forum'>>;

@@ -46,6 +46,10 @@ export const WZ_SYMBOL: Record<string, string> = {
   bild: s('<path d="M3 4h18v16H3z"/><path d="M3 17l6-6 4 4 3-3 5 5"/>'),
   stimme: s('<path d="M9 3h6v10H9zM5.5 10v5h13v-5M12 15v5M8 21h8"/>'),
   klang: s('<path d="M3 15v-6M7 18V6M11 21V3M15 17V7M19 14v-4"/>'),
+  // Skizzenbuch: Heft mit Spiralbindung links und zwei Zeilen
+  skizzenbuch: s('<path d="M6 3h15v18H6z"/><path d="M3 6h5M3 10h5M3 14h5M3 18h5M11 8h6M11 12h4"/>'),
+  // Forum: zwei eckige Sprechblasen
+  forum: s('<path d="M2 3h13v9H7l-4 3v-3H2z"/><path d="M18 8h4v9h-1v3l-4-3h-7v-2"/>'),
 };
 
 /** Papierkorb, eckig wie die anderen Symbole (statt Emoji). */
@@ -89,3 +93,11 @@ export const LEISTE_SYMBOL = {
   doppeln: s('<path d="M3 3h12v12H3z"/><path d="M9 9h12v12H9z"/>'),
   fertig: s('<path d="M3 12l6 6L21 6"/>'),
 };
+
+/** Zeichen für die Taste „Filter“: drei Linien mit eckigen Reglern (eckig wie die Menü-Symbole). */
+export const FILTER_SYMBOL = `<svg class="filter-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" fill="none"/>
+  <rect x="6" y="3.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
+  <rect x="13" y="9.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
+  <rect x="5" y="15.5" width="5" height="5" fill="var(--weiss)" stroke="currentColor" stroke-width="2"/>
+</svg>`;

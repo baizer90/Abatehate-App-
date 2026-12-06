@@ -19,6 +19,7 @@ export const LEER_BILD = {
   stimme: WZ_SYMBOL.shoutout,
   farben: WZ_SYMBOL.colorado,
   qr: WZ_SYMBOL.backstage,
+  skizzenbuch: WZ_SYMBOL.skizzenbuch,
 };
 
 export function leer(bild: keyof typeof LEER_BILD, text: string, knopf?: { text: string; ziel: string }): string {

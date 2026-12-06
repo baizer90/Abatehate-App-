@@ -40,11 +40,22 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   atelier: {
     titel: 'Atelier',
     text: [
-      'Hier liegen deine eigenen Werke. Niemand sonst sieht sie, bis du etwas freigibst.',
+      'Oben gibt es zwei Bereiche: Werke und Skizzenbuch.',
+      'Unter „Werke“ liegen deine eigenen Werke. Niemand sonst sieht sie, bis du etwas freigibst.',
+      'Die Taste „Filter“ öffnet die Auswahl: Projekte, Flashbacks, Remixe, Geteiltes, Material und Mitwirkungen. Was gerade an ist, steht daneben, ein Tipp auf × nimmt es wieder weg.',
       'Das Schild an jedem Werk zeigt, wer es sehen darf: Schloss = Nur für mich, Auge = Zeigen (in der Galerie), Pfeile = Zum Weitermachen frei (andere dürfen es remixen, auf Wunsch nur Verbundene). Tippe darauf, um es zu ändern. Zurücknehmen geht jederzeit, fertige Remixe anderer bleiben.',
       'Unauffällige Werke gehen nach der Prüfung automatisch online, alles Fragliche sieht sich vorher das Team an.',
-      'Mit den Filtern oben findest du Projekte, Flashbacks, Remixe und Geteiltes.',
       'Flashback zeigt im Zeitraffer, wie dein Werk entstanden ist. Roots zeigt, woraus es entstanden ist.',
+    ],
+  },
+  skizzenbuch: {
+    titel: 'Skizzenbuch',
+    text: [
+      'Im Skizzenbuch sammelst du Ideen, bevor sie Werke werden. Jede Seite ist eine Idee. Nur du siehst sie.',
+      'Mit „Dazulegen“ legst du Zettel auf die Seite: Text, Kritzel, Foto, Sprachnotiz oder Farben. Fotos werden auf deinem Gerät verkleinert, Standortdaten fallen weg. Von Sprachnotizen wird nur die verfremdete Stimme gespeichert.',
+      '„Daraus ein Werk machen“ startet ein Werkzeug. Speicherst du das Werk, hängt es an deiner Idee. Du findest es unter „Daraus entstanden“ und im Atelier steht am Werk, aus welcher Idee es kommt.',
+      '„Im Forum zeigen“ macht aus deiner Seite ein Thema in der Werkstatt. Die Moderation prüft es vorher, Sprachnotizen bleiben privat. Antworten anderer holst du dort mit „Ins Skizzenbuch“ als Zettel auf deine Seite.',
+      'Es gibt keine Zahlen und keine Likes, auch nicht im Skizzenbuch.',
     ],
   },
   profil: {

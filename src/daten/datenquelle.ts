@@ -8,6 +8,7 @@
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
 import type { Stufe } from './stufen';
 
@@ -61,6 +62,22 @@ export interface Datenquelle {
    * Ist das Werk schon zu sehen, prüft das Team nur dann neu, wenn die Ampel nicht grün ist.
    */
   werkCluesSetzen(id: string, clues: string[]): Promise<void>;
+
+  // Skizzenbuch (Atelier, Andy 06.12.2026): Seiten mit Zetteln, privat.
+  /** Alle eigenen Seiten, neueste zuerst. Ohne Zettel (nur Kurzfassung), damit die Liste schnell lädt. */
+  skizzen(): Promise<SkizzenKurz[]>;
+  /** Eine Seite mit allen Zetteln, oder null. */
+  skizze(id: string): Promise<SkizzenSeite | null>;
+  skizzeAnlegen(titel: string): Promise<SkizzenSeite>;
+  /** Titel, entstandene Werke oder Forum-Thema ändern. */
+  skizzeAendern(id: string, aenderung: SkizzenAenderung): Promise<void>;
+  /** Seite mit allen Zetteln löschen. Entstandene Werke bleiben im Atelier. */
+  skizzeLoeschen(id: string): Promise<void>;
+  /** Zettel dazulegen (Text, Kritzel, Foto, verfremdete Sprachnotiz, Farben). */
+  zettelDazu(skizzeId: string, zettel: Omit<Zettel, 'id' | 'zeit'>): Promise<Zettel>;
+  /** Nur den Text eines Zettels ändern. */
+  zettelAendern(skizzeId: string, zettelId: string, text: string): Promise<void>;
+  zettelLoeschen(skizzeId: string, zettelId: string): Promise<void>;
 
   // Profil
   profil(): Promise<Profil | null>;

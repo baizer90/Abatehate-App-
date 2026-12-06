@@ -26,7 +26,9 @@ import {
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
   Einladung, Kontakt, VerbindungsAnfrage, VerbindungStatus,
+  SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
+import { kurzAus, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
 export type ClientFabrik = () => Promise<SupabaseClient>;
@@ -100,6 +102,31 @@ async function nochmal<T extends { error: unknown }>(versuch: () => Promise<T>):
   }
   await new Promise((fertig) => setTimeout(fertig, 1500));
   return versuch();
+}
+
+/** Spalten einer Skizzenbuch-Seite (ohne Zettel). */
+const SKIZZE_FELDER = 'id, titel, vorschau, kurztext, farben, werke, forum, erstellt, geaendert';
+interface SkizzeZeile {
+  id: string; titel: string; vorschau: string | null; kurztext: string | null; farben: string[] | null;
+  werke: string[] | null; forum: { themaId: string; werkId?: string } | null; erstellt: string; geaendert: string;
+}
+interface ZettelZeile { id: string; art: Zettel['art']; inhalt: Omit<Zettel, 'id' | 'art' | 'zeit'>; erstellt: string }
+function zuSkizzeKurz(z: SkizzeZeile): SkizzenKurz {
+  return {
+    id: z.id, titel: z.titel, erstellt: z.erstellt, geaendert: z.geaendert, werke: z.werke ?? [],
+    ...(z.vorschau ? { vorschau: z.vorschau } : {}), ...(z.kurztext ? { kurztext: z.kurztext } : {}),
+    ...(z.farben?.length ? { farben: z.farben } : {}), ...(z.forum ? { forum: z.forum } : {}),
+  };
+}
+function zuZettel(z: ZettelZeile): Zettel {
+  return { ...(z.inhalt ?? {}), id: z.id, art: z.art, zeit: z.erstellt };
+}
+/** Was von einem Zettel in die Spalte „inhalt“ kommt. */
+function zettelInhalt(z: Omit<Zettel, 'id' | 'zeit'>): Record<string, unknown> {
+  return {
+    ...(z.text?.trim() ? { text: z.text.trim() } : {}), ...(z.bild ? { bild: z.bild } : {}), ...(z.audio ? { audio: z.audio } : {}),
+    ...(z.farben ? { farben: z.farben } : {}), ...(z.ausForum ? { ausForum: z.ausForum } : {}),
+  };
 }
 
 export class SupabaseDatenquelle extends BeispielDatenquelle {
@@ -593,6 +620,127 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const zeilen = pruef(antwort) as { id: string }[];
       if (!zeilen.length) return super.werkCluesSetzen(id, clues); // liegt noch nur auf dem Gerät
     }, () => super.werkCluesSetzen(id, clues));
+  }
+
+  // ---------- Skizzenbuch (Teil 15) ----------
+  // Angemeldet: Seiten und Zettel in der Datenbank (nur für die Person selbst, RLS).
+  // Nicht angemeldet oder Teil 15 fehlt noch: auf dem Gerät (Beispieldaten).
+  // Seiten, die noch auf dem Gerät liegen, bleiben dort und erscheinen in derselben Liste.
+
+  override skizzen(): Promise<SkizzenKurz[]> {
+    return this.gemerkt('skizzen', async () => {
+      const lokal = await super.skizzen();
+      return this.mit(async (db) => {
+        const uid = await this.uid(db);
+        if (!uid) return lokal;
+        const zeilen = pruef(await db.from('skizzen').select(SKIZZE_FELDER).eq('eigentuemer', uid)) as SkizzeZeile[];
+        return sortieren([...zeilen.map(zuSkizzeKurz), ...lokal]);
+      }, async () => lokal);
+    });
+  }
+
+  override async skizze(id: string): Promise<SkizzenSeite | null> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.skizze(id);
+      const [kopf, zettel] = await Promise.all([
+        db.from('skizzen').select(SKIZZE_FELDER).eq('id', id).eq('eigentuemer', uid).maybeSingle(),
+        db.from('skizzen_zettel').select('id, art, inhalt, erstellt').eq('skizze_id', id).order('erstellt').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)),
+      ]);
+      const k = pruef(kopf) as SkizzeZeile | null;
+      if (!k) return super.skizze(id);
+      return { ...zuSkizzeKurz(k), zettel: (pruef(zettel) as ZettelZeile[]).map(zuZettel) };
+    }, () => super.skizze(id));
+  }
+
+  override async skizzeAnlegen(titel: string): Promise<SkizzenSeite> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid || !(await this.profil())) return super.skizzeAnlegen(titel);
+      const id = `skizze-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      const k = pruef(await db.from('skizzen').insert({ id, titel: titelAufraeumen(titel) }).select(SKIZZE_FELDER).single()) as SkizzeZeile;
+      return { ...zuSkizzeKurz(k), zettel: [] };
+    }, () => super.skizzeAnlegen(titel));
+  }
+
+  /** Liegt die Seite in der Datenbank? (sonst auf dem Gerät) */
+  private async skizzeOnline(db: SupabaseClient, id: string): Promise<boolean> {
+    const uid = await this.uid(db);
+    if (!uid) return false;
+    return !!pruef(await db.from('skizzen').select('id').eq('id', id).eq('eigentuemer', uid).maybeSingle());
+  }
+
+  override async skizzeAendern(id: string, a: SkizzenAenderung): Promise<void> {
+    return this.mit(async (db) => {
+      if (!(await this.skizzeOnline(db, id))) return super.skizzeAendern(id, a);
+      const felder: Record<string, unknown> = { geaendert: new Date(this.uhr()).toISOString() };
+      if (a.titel !== undefined) felder.titel = titelAufraeumen(a.titel);
+      if (a.werke) felder.werke = [...new Set(a.werke)];
+      if (a.forum) felder.forum = a.forum;
+      pruef(await db.from('skizzen').update(felder).eq('id', id));
+    }, () => super.skizzeAendern(id, a));
+  }
+
+  override async skizzeLoeschen(id: string): Promise<void> {
+    await super.skizzeLoeschen(id);
+    await this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (uid) pruef(await db.from('skizzen').delete().eq('id', id).eq('eigentuemer', uid));
+    }, async () => undefined);
+  }
+
+  override async zettelDazu(skizzeId: string, z: Omit<Zettel, 'id' | 'zeit'>): Promise<Zettel> {
+    const problem = zettelPruefen(z);
+    if (problem) throw new Error(problem);
+    return this.mit(async (db) => {
+      if (!(await this.skizzeOnline(db, skizzeId))) return super.zettelDazu(skizzeId, z);
+      const { count } = await db.from('skizzen_zettel').select('id', { count: 'exact', head: true }).eq('skizze_id', skizzeId);
+      if ((count ?? 0) >= ZETTEL_MAX) throw new Error(`Auf eine Seite passen ${ZETTEL_MAX} Zettel. Fang eine neue Seite an.`);
+      const id = `zettel-${this.uhr().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      const zeile = pruef(await db.from('skizzen_zettel').insert({ id, skizze_id: skizzeId, art: z.art, inhalt: zettelInhalt(z) })
+        .select('id, art, inhalt, erstellt').abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)).single()) as ZettelZeile;
+      await this.skizzeKurzNeu(db, skizzeId);
+      return zuZettel(zeile);
+    }, () => super.zettelDazu(skizzeId, z));
+  }
+
+  override async zettelAendern(skizzeId: string, zettelId: string, text: string): Promise<void> {
+    return this.mit(async (db) => {
+      if (!(await this.skizzeOnline(db, skizzeId))) return super.zettelAendern(skizzeId, zettelId, text);
+      const alt = pruef(await db.from('skizzen_zettel').select('art, inhalt').eq('id', zettelId).eq('skizze_id', skizzeId).maybeSingle()) as Pick<ZettelZeile, 'art' | 'inhalt'> | null;
+      if (!alt) throw new Error('Diesen Zettel gibt es nicht mehr.');
+      const problem = zettelPruefen({ art: alt.art, ...alt.inhalt, text });
+      if (problem) throw new Error(problem);
+      pruef(await db.from('skizzen_zettel').update({ inhalt: { ...alt.inhalt, text: text.trim() } }).eq('id', zettelId));
+      await this.skizzeKurzNeu(db, skizzeId);
+    }, () => super.zettelAendern(skizzeId, zettelId, text));
+  }
+
+  override async zettelLoeschen(skizzeId: string, zettelId: string): Promise<void> {
+    return this.mit(async (db) => {
+      if (!(await this.skizzeOnline(db, skizzeId))) return super.zettelLoeschen(skizzeId, zettelId);
+      pruef(await db.from('skizzen_zettel').delete().eq('id', zettelId).eq('skizze_id', skizzeId));
+      await this.skizzeKurzNeu(db, skizzeId);
+    }, () => super.zettelLoeschen(skizzeId, zettelId));
+  }
+
+  /**
+   * Kurzfassung für die Liste neu setzen (erster Text, erste Farben, kleines erstes Bild).
+   * Holt dafür nur Text und Farben aller Zettel und höchstens EIN Bild.
+   */
+  private async skizzeKurzNeu(db: SupabaseClient, id: string): Promise<void> {
+    const [texte, bild] = await Promise.all([
+      db.from('skizzen_zettel').select('art, text:inhalt->>text, farben:inhalt->farben').eq('skizze_id', id).order('erstellt'),
+      db.from('skizzen_zettel').select('bild:inhalt->>bild').eq('skizze_id', id).in('art', ['kritzel', 'foto']).order('erstellt').limit(1).maybeSingle(),
+    ]);
+    const zettel = (pruef(texte) as { art: Zettel['art']; text: string | null; farben: string[] | null }[])
+      .map((z) => ({ art: z.art, text: z.text ?? undefined, farben: z.farben ?? undefined }));
+    const kurz = kurzAus(zettel);
+    const gross = (pruef(bild) as { bild: string | null } | null)?.bild ?? null;
+    const klein = gross ? (await vorschauVerkleinern(gross, 300)) ?? gross : null;
+    pruef(await db.from('skizzen').update({
+      kurztext: kurz.kurztext ?? null, farben: kurz.farben ?? [], vorschau: klein, geaendert: new Date(this.uhr()).toISOString(),
+    }).eq('id', id));
   }
 
   /** Ein Werk, das noch nur auf dem Gerät liegt, in die Datenbank übernehmen. */
