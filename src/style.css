@@ -1508,11 +1508,16 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .notiz-zeile-marken { font-size: 0.75rem; color: var(--grau); }
 .notiz-zeile-bild { flex: none; width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--linie); background: var(--weiss); }
 
-.bb-blatt { max-width: 52rem; }
-.notiz { padding-top: 6px; }
-.notiz-leiste { display: flex; align-items: center; gap: 12px; padding-bottom: 6px; margin-bottom: 4px; position: relative; }
-.notiz-leiste .notiz-meta { flex: 1; min-width: 0; }
-.notiz-meta { margin: 0; font-size: 0.85rem; color: var(--grau); }
+.bb-blatt { max-width: 56rem; }
+/* Das Blatt (Andy 06.12.): groß, weiß, 2px schwarzer Rand, man schreibt direkt hinein */
+.notiz {
+  border: var(--rahmen) solid var(--schwarz); background: var(--weiss); padding: 22px 28px 28px;
+  min-height: 62vh; box-sizing: border-box; cursor: text; display: flex; flex-direction: column;
+}
+@media (max-width: 599px) { .notiz { padding: 16px 16px 20px; min-height: 58vh; } }
+.notiz .notiz-fluss { flex: 1; }
+.notiz-leiste { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; position: relative; }
+.notiz-meta { margin: 0 0 6px; font-size: 0.8rem; color: var(--grau); }
 .notiz-plus { position: relative; flex: none; }
 .notiz-plus-knopf { border: var(--rahmen) solid var(--schwarz); color: var(--rot); font-size: 1.6rem; font-weight: 700; }
 .notiz-plus-knopf[aria-expanded="true"] { background: var(--rot); color: var(--weiss); }
@@ -1530,7 +1535,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .notiz-einfuegen:hover .wz-symbol { color: var(--weiss); }
 /* Titel und Text: ohne Rahmen, wie Schreiben auf Papier */
 .notiz textarea { display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; border: 0; padding: 4px 0; background: none; color: var(--schwarz); font: inherit; }
-.notiz textarea:focus { outline: none; box-shadow: inset 3px 0 0 var(--rot); padding-left: 10px; }
+.notiz textarea:focus { outline: none; caret-color: var(--rot); }
 .notiz-titel { font-size: 1.6rem; font-weight: 700; line-height: 1.25; margin: 0 0 4px; }
 .notiz textarea.notiz-titel { font-size: 1.6rem; font-weight: 700; }
 .notiz-text { font-size: 1.05rem; line-height: 1.55; min-height: 2.2em; }
@@ -1555,12 +1560,13 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .notiz-entstanden-reihe { display: flex; gap: 14px; overflow-x: auto; padding: 4px 10px 10px 2px; }
 .notiz-entstanden-reihe .werk-kachel { width: 120px; flex: none; }
 /* Unten drei Knöpfe */
-.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 22px 0 6px; }
+/* Unten am Blatt angesetzt: drei Knöpfe, die Ränder laufen ins Blatt über */
+.notiz-fuss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: -2px 0 6px; }
+.notiz-fuss .knopf + .knopf { margin-left: -2px; }
 .notiz-fuss .knopf { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 0.95rem; line-height: 1.2; }
 .notiz-fuss .wz-symbol { width: 22px; height: 22px; flex: none; }
 @media (max-width: 599px) {
-  .notiz-fuss { grid-template-columns: 1fr; }
-  .notiz-fuss .knopf { flex-direction: row; gap: 8px; }
+  .notiz-fuss .knopf { font-size: 0.82rem; padding: 8px 4px; }
 }
 .zettel-farbstreifen { display: flex; border: 1px solid var(--schwarz); height: 46px; }
 .zettel-farbstreifen span { flex: 1; }
