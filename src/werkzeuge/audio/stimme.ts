@@ -29,6 +29,10 @@ export interface StimmErgebnis {
   staerke: Staerke;
   daten: Float32Array; // verfremdete Abtastwerte (für den Soundmixer)
   rate: number;
+  /** Wo die Auswahl in der ursprünglichen Aufnahme beginnt (Sekunden, nach allem Kürzen). */
+  beginn: number;
+  /** true = live aufgenommen (nicht aus einer Datei geladen). */
+  aufgenommen: boolean;
 }
 
 export interface StimmWerkzeug {
@@ -43,14 +47,22 @@ interface Optionen {
   hinweis?: string;
   geaendert?: () => void;
   start?: Verfremdung; // vorgewählte Verfremdung
+  /** Läuft, sobald das Mikrofon wirklich aufnimmt (Soundmixer: Mix mitspielen). */
+  beiAufnahmeStart?: () => void;
+  /** Läuft, wenn die Aufnahme endet (auch beim Verlassen). */
+  beiAufnahmeStopp?: () => void;
+  /** Zusätzlicher Inhalt direkt neben dem Aufnehmen-Knopf (z. B. „Mix mithören“). */
+  aufnahmeExtra?: string;
 }
 
 export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeug {
   const max = opt.max ?? 30;
   let roh: Float32Array | null = null; // Aufnahme (nur im Arbeitsspeicher, wird nie gespeichert)
   let rate = 48000;
-  let rueck: Float32Array[] = []; // Schnitt-Verlauf: Zurück
-  let vor: Float32Array[] = []; // Schnitt-Verlauf: Vor
+  let vorn = 0; // so viele Sekunden wurden vorne schon weggeschnitten
+  let aufgenommen = false;
+  let rueck: { d: Float32Array; vorn: number }[] = []; // Schnitt-Verlauf: Zurück
+  let vor: { d: Float32Array; vorn: number }[] = []; // Schnitt-Verlauf: Vor
   let verfremdung: Verfremdung = opt.start ?? 'roboter';
   let staerke: Staerke = 1;
   let zwischen: { schluessel: string; b: AudioBuffer } | null = null; // zuletzt berechnete Fassung
@@ -71,6 +83,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
         <span class="stimme-zeit" aria-live="polite">${max} s</span>
         ${opt.dateiErlaubt ? '<label class="knopf knopf-zweit">Aufnahme laden<input type="file" accept="audio/*" hidden data-datei></label>' : ''}
       </div>
+      ${opt.aufnahmeExtra ? `<div class="stimme-extra" data-extra>${opt.aufnahmeExtra}</div>` : ''}
       <div class="stimme-bearbeiten" hidden>
         <p class="feld-titel">Kürzen</p>
         <div class="schnitt" data-schnitt>
@@ -128,8 +141,10 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     rekorder.onstop = async () => {
       strom?.getTracks().forEach((t) => t.stop());
       clearInterval(uhr);
-      await laden(new Blob(teile, { type: rekorder?.mimeType || 'audio/webm' }));
+      opt.beiAufnahmeStopp?.();
+      await laden(new Blob(teile, { type: rekorder?.mimeType || 'audio/webm' }), true);
     };
+    rekorder.onstart = () => opt.beiAufnahmeStart?.();
     rekorder.start();
     knopf.textContent = '■ Stopp';
     knopf.classList.add('laeuft');
@@ -147,7 +162,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     knopf.classList.remove('laeuft');
   }
 
-  async function laden(blob: Blob) {
+  async function laden(blob: Blob, live = false) {
     try {
       const ctx = new AudioContext();
       const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
@@ -157,8 +172,11 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
       roh = buf.getChannelData(0).slice(0, Math.floor(Math.min(buf.duration, LADEN_MAX) * rate));
       rueck = [];
       vor = [];
+      vorn = 0;
+      aufgenommen = live;
       ganzWaehlen();
       aufnahme.hidden = true;
+      el.querySelector<HTMLElement>('[data-extra]')?.setAttribute('hidden', '');
       bearbeiten.hidden = false;
       if (buf.duration > max) meldung(`Die Aufnahme ist länger als ${max} s. Wähle mit den Griffen den Teil, der bleiben soll.`);
       zeigen();
@@ -306,31 +324,33 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
 
   // ---------- Schneiden ----------
 
-  function schneiden(neu: Float32Array) {
+  function schneiden(neu: Float32Array, neuVorn: number) {
     if (!roh) return;
     anhalten();
-    rueck = [...rueck, roh].slice(-20);
+    rueck = [...rueck, { d: roh, vorn }].slice(-20);
     vor = [];
     roh = neu;
+    vorn = neuVorn;
     ganzWaehlen();
     zeigen();
     opt.geaendert?.();
   }
 
   el.querySelector('[data-behalten]')!.addEventListener('click', () => {
-    if (roh) schneiden(behalten(roh, rate, anfang, ende));
+    if (roh) schneiden(behalten(roh, rate, anfang, ende), vorn + anfang);
   });
   el.querySelector('[data-herausschneiden]')!.addEventListener('click', () => {
     if (!roh) return;
     const rest = herausschneiden(roh, rate, anfang, ende);
     if (rest.length / rate < MIN_AUSWAHL) { meldung('Dann bleibt nichts übrig. Wähle eine kleinere Stelle.'); return; }
-    schneiden(rest);
+    // Wird ganz vorne etwas herausgeschnitten, beginnt der Rest später
+    schneiden(rest, anfang <= 0.01 ? vorn + (ende - anfang) : vorn);
   });
   el.querySelector('[data-schnitt-zurueck]')!.addEventListener('click', () => {
     if (!roh || !rueck.length) return;
     anhalten();
-    vor = [roh, ...vor];
-    roh = rueck[rueck.length - 1];
+    vor = [{ d: roh, vorn }, ...vor];
+    ({ d: roh, vorn } = rueck[rueck.length - 1]);
     rueck = rueck.slice(0, -1);
     ganzWaehlen();
     zeigen();
@@ -338,8 +358,8 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
   el.querySelector('[data-schnitt-vor]')!.addEventListener('click', () => {
     if (!roh || !vor.length) return;
     anhalten();
-    rueck = [...rueck, roh];
-    roh = vor[0];
+    rueck = [...rueck, { d: roh, vorn }];
+    ({ d: roh, vorn } = vor[0]);
     vor = vor.slice(1);
     ganzWaehlen();
     zeigen();
@@ -366,6 +386,8 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     roh = null;
     rueck = [];
     vor = [];
+    vorn = 0;
+    el.querySelector<HTMLElement>('[data-extra]')?.removeAttribute('hidden');
     zwischen = null;
     bearbeiten.hidden = true;
     aufnahme.hidden = false;
@@ -378,7 +400,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     async ergebnis() {
       const b = await verfremdet();
       if (!b) return null;
-      return { wav: wavDatenUrl(b), dauer: b.duration, verfremdung, staerke, daten: b.getChannelData(0), rate: b.sampleRate };
+      return { wav: wavDatenUrl(b), dauer: b.duration, verfremdung, staerke, daten: b.getChannelData(0), rate: b.sampleRate, beginn: vorn + anfang, aufgenommen };
     },
     aufraeumen() {
       stoppen();
