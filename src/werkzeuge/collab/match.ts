@@ -8,6 +8,7 @@ import { daten } from '../../daten';
 import { esc, meldung, sheet } from '../../ui/hilfen';
 import { werkzeugKopf } from '../output';
 import { leer } from '../../ui/leer';
+import type { Params } from '../../router';
 
 const SCHLUESSEL = 'abate.match';
 
@@ -50,8 +51,23 @@ export function matchAbgeben(werkId: string): void {
   matchSchreiben({ ...z, phase: 'abgegeben', meinWerkId: werkId });
 }
 
-export async function matchSeite(el: HTMLElement): Promise<() => void> {
+/**
+ * Mit einer bestimmten verbundenen Person starten (Discover › Verbunden, „Mit jemandem zeichnen“, Andy 06.12.):
+ * #/werkzeug/match?mit=Kranich42. Läuft schon ein Match, bleibt es (eins nach dem anderen).
+ */
+export function matchMitStarten(alt: MatchZustand | null, mit: string, jetzt: string, zufall = Math.random): MatchZustand | null {
+  const name = mit.trim().slice(0, 40);
+  if (!name || (alt && alt.phase !== 'enthuellt')) return null;
+  const bild = PARTNER[Math.floor(zufall() * PARTNER.length)].bild; // Beta: Werk des Gegenübers simuliert
+  return { phase: 'gestalten', aufgabe: AUFGABEN[Math.floor(zufall() * AUFGABEN.length)], partner: name, partnerBild: bild, start: jetzt };
+}
+
+export async function matchSeite(el: HTMLElement, p: Params = {}): Promise<() => void> {
   let timer = 0;
+  const neu = p.mit ? matchMitStarten(matchLesen(), p.mit, new Date().toISOString()) : null;
+  if (neu) matchSchreiben(neu);
+  // ?mit= nur einmal auswerten: aus der Adresse nehmen, damit „Neu laden“ kein zweites Match startet
+  if (p.mit) history.replaceState(null, '', '#/werkzeug/match');
   const z = matchLesen();
   const kopf = werkzeugKopf('Match');
   const beta = '<p class="klein">Beta: Das Gegenüber ist in dieser Version simuliert.</p>';

@@ -29,7 +29,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   discover: {
     titel: 'Discover',
     text: [
-      'Hier siehst du, was andere geteilt haben: das Forum, die Galerie und Leute.',
+      'Hier siehst du, was andere geteilt haben: das Forum, die Galerie, deine Verbundenen und Leute.',
       'In der Galerie öffnet die Taste „Filter“ die Auswahl. Was gerade an ist, steht daneben, ein Tipp auf × nimmt es wieder weg. Crew: Alle, Verbunden (Menschen, mit denen du verbunden bist) oder Meine. Medium: Bilder, Klänge, Worte (Echo, Flip) oder Gemeinsames (Match, Ping-Pong, Remix). Offen: „Zum Weitermachen frei“ zeigt Werke, die du remixen darfst. Sie haben den roten Knopf „Weitermachen“. Clues: Stichworte wie //mut, die sich die Leute selbst ausgesucht haben.',
       'Clues sind wie Hashtags, nur mit // davor, z. B. //wut. Jede und jeder gibt dem eigenen Werk beim Speichern bis zu 3 Clues. In der Reihe „Clues“ tippst du einen an oder suchst einen, dann siehst du nur Werke mit diesem Clue. Auch hier gibt es keine Zahlen.',
       'Oben zeigt die Diashow die neuesten Werke groß. Blättere mit den Pfeilen oder wisch nach links und rechts. Darunter stehen alle Werke.',
@@ -78,6 +78,17 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Titelbild: ein Plakat, eine Farbpalette aus Colorado oder ein Werk.',
       'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme.',
       'Fotos und Werke sehen andere erst, wenn das Team sie freigegeben hat. Dein Satz erscheint sofort, wenn er unauffällig ist.',
+    ],
+  },
+  verbunden: {
+    titel: 'Verbunden',
+    text: [
+      'Hier ist alles von den Menschen, mit denen du verbunden bist. Verbunden seid ihr, wenn ihr beide zugestimmt habt.',
+      'Ganz oben stehen neue Anfragen zum Verbinden. Lehnst du ab, erfährt niemand davon.',
+      '„Du bist dran“ zeigt Match- und Ping-Pong-Runden, bei denen jemand auf dich wartet. Mit „Mit jemandem zeichnen“ startest du selbst eine Runde mit einer verbundenen Person.',
+      'Unter „Gemeinsame Notizen“ liegen Seiten, die jemand mit dir geteilt hat. Du kannst dort eigene Zettel dazulegen.',
+      'Darunter siehst du ihre neuen Werke und Forum-Beiträge, das Neueste zuerst. Nach höchstens 20 Karten ist Schluss: Dann bist du auf dem Laufenden.',
+      'Ganz unten stehen alle, mit denen du verbunden bist. Ein Tipp öffnet das Profil. Es gibt keine Zahlen: Niemand sieht, mit wie vielen du verbunden bist.',
     ],
   },
   'leute-finden': {

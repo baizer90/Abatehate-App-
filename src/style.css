@@ -1585,3 +1585,28 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .teilen-person input { width: 20px; height: 20px; accent-color: var(--rot); margin: 0; }
 .teilen-person:has(input:checked) { box-shadow: 4px 4px 0 var(--rot); }
 .skizze-geteilt-hinweis { margin: 8px 0 18px; }
+
+/* ---------- Discover › Verbunden (Andy, 06.12.2026) ---------- */
+.verbunden-teil { margin: 0 0 32px; }
+.verbunden-teil > h2 { margin: 24px 0 12px; }
+/* eine Spalte: die Seite ist schmal, zwei Spalten wären zu eng */
+.verbunden-teil .feed { grid-template-columns: 1fr; }
+/* „Du bist dran“: Werkzeug-Zeichen links, wie die Feed-Karten ohne Werk */
+.dran-karte { align-items: stretch; }
+.dran-zeichen { flex: none; width: 72px; display: flex; align-items: center; justify-content: center; border-right: var(--rahmen) solid var(--schwarz); color: var(--rot); }
+.dran-zeichen svg { width: 40px; height: 40px; }
+/* Verbundene als Kacheln: Zeichen aus dem Pseudonym, darunter der Name. Keine Zahlen. */
+.verbunden-kacheln { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; }
+.verbunden-kachel { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); text-decoration: none; text-align: center; overflow-wrap: anywhere; }
+.verbunden-kachel svg { width: 64px; height: 64px; border: var(--rahmen) solid var(--schwarz); }
+@media (hover: hover) { .verbunden-kachel:hover { background: var(--rot); color: var(--weiss); } }
+.verbunden-kachel:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+/* „Mit jemandem zeichnen“: zwei große Wahl-Knöpfe */
+.zeichnen-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+.kachel-knopf { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; text-align: left; cursor: pointer; }
+.kachel-knopf > span:first-child { color: var(--rot); }
+.kachel-knopf svg { width: 32px; height: 32px; }
+@media (hover: hover) { .kachel-knopf:hover, .kachel-knopf:hover > span { background: var(--rot); color: var(--weiss); } }
+@media (max-width: 420px) { .zeichnen-wahl { grid-template-columns: 1fr; } }
+/* Handy: vier Discover-Reiter passen in eine Reihe (Forum · Galerie · Verbunden · Leute), gleich verteilt */
+@media (max-width: 480px) { .discover-nav .chip { flex: 1 1 auto; justify-content: center; padding-inline: 8px; } }

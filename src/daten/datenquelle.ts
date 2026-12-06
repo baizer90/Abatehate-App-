@@ -32,6 +32,8 @@ export interface Datenquelle {
   forumThemen(unterforumId: string): Promise<ForumThema[]>;
   forumThema(themaId: string): Promise<ForumThemaAnsicht | null>;
   forumSuchen(text: string): Promise<ForumThema[]>;
+  /** Alle Themen, neueste Aktivität zuerst (für „Neues von deinen Verbundenen“ in Discover › Verbunden). */
+  forumNeueste(): Promise<ForumThema[]>;
   /** antwortAuf = ID des Beitrags, auf den man antwortet (für den Antwort-Baum). */
   forumAntworten(themaId: string, text: string, werkId?: string, antwortAuf?: string): Promise<ForumBeitrag>;
   /** Geschlossene Räume (Workshops): Ist der Raum auf diesem Gerät schon geöffnet? */

@@ -8,6 +8,7 @@ import { antwortStrich, type Strich } from './striche';
 import { dickenHtml, farbWahlAnbinden, farbZeileHtml, dickeAnbinden } from '../gemeinsam';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
+import type { Params } from '../../router';
 
 const FARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
 const DICKEN = [4, 10, 22];
@@ -15,9 +16,10 @@ const ZUEGE = 10; // je Person
 const PARTNER = ['Leisetreter', 'Kreidefuchs', 'Tintenfisch'];
 const GROESSE = 900;
 
-export async function pingpongSeite(el: HTMLElement): Promise<() => void> {
+export async function pingpongSeite(el: HTMLElement, p: Params = {}): Promise<() => void> {
   const paletten = await meinePaletten();
-  const partner = PARTNER[Math.floor(Math.random() * PARTNER.length)];
+  // ?mit=Name: mit einer verbundenen Person spielen (Discover › Verbunden, Andy 06.12.). Ihre Striche sind in der Beta noch simuliert.
+  const partner = p.mit?.trim().slice(0, 40) || PARTNER[Math.floor(Math.random() * PARTNER.length)];
   const striche: Strich[] = [];
   let farbe = FARBEN[0];
   let dicke = DICKEN[1];

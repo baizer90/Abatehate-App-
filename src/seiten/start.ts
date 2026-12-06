@@ -41,7 +41,7 @@ export async function startSeite(el: HTMLElement): Promise<void> {
   const feedEl = el.querySelector<HTMLElement>('.feed')!;
   const laden = async (bereich: Bereich) => {
     const karten = await daten.feed(bereich);
-    feedEl.innerHTML = karten.map(karte).join('') + `
+    feedEl.innerHTML = karten.map(feedKarteHtml).join('') + `
       <div class="feed-ende">
         <p><strong>Du bist auf dem Laufenden.</strong></p>
         <p>Lust auf mehr? Fang etwas Eigenes an oder mach den Fragebogen, ganz ohne Anmeldung.</p>
@@ -66,6 +66,7 @@ const MARKE: Record<FeedKarte['art'], string> = {
   flashback: 'Flashback',
   aktion: 'Aktion',
   region: 'Region',
+  forum: 'Forum',
 };
 
 // Karten ohne Werk bekommen ein großes rotes Werkzeug-Zeichen im gleichen Rahmen,
@@ -78,6 +79,7 @@ const ZEICHEN: Record<FeedKarte['art'], keyof typeof WZ_SYMBOL> = {
   flashback: 'flashback',
   aktion: 'cutup',
   region: 'ort',
+  forum: 'forum',
 };
 
 /**
@@ -98,7 +100,8 @@ function karteBilder(k: FeedKarte, extern: boolean): string {
       </div>`;
 }
 
-function karte(k: FeedKarte): string {
+/** Eine Feed-Karte. Auch für Discover › Verbunden (gleiches Aussehen, ein Knopf). */
+export function feedKarteHtml(k: FeedKarte): string {
   const extern = k.knopf.ziel.startsWith('http');
   return `
     <article class="karte">

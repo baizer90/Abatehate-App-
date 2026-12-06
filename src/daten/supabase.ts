@@ -923,6 +923,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     });
   }
 
+  override forumNeueste(): Promise<ForumThema[]> {
+    return this.gemerkt('forumNeueste', async () => this.mit((db) => this.alleThemen(db), () => super.forumNeueste()));
+  }
+
   override async forumSuchen(text: string): Promise<ForumThema[]> {
     const q = text.trim().replace(/[%_\\,()]/g, ' ').trim();
     if (!q) return [];
