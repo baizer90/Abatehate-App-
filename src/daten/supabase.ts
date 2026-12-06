@@ -28,7 +28,7 @@ import type {
   Einladung, Kontakt, VerbindungsAnfrage, VerbindungStatus,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, ZettelStatus,
 } from './typen';
-import { kurzAus, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
+import { kurzAus, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
 export type ClientFabrik = () => Promise<SupabaseClient>;
@@ -134,6 +134,7 @@ function zettelInhalt(z: Omit<Zettel, 'id' | 'zeit'>): Record<string, unknown> {
   return {
     ...(z.text?.trim() ? { text: z.text.trim() } : {}), ...(z.bild ? { bild: z.bild } : {}), ...(z.audio ? { audio: z.audio } : {}),
     ...(z.farben ? { farben: z.farben } : {}), ...(z.ausForum ? { ausForum: z.ausForum } : {}),
+    ...(typeof z.pos === 'number' ? { pos: z.pos } : {}),
   };
 }
 
@@ -789,11 +790,11 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
    */
   private async skizzeKurzNeu(db: SupabaseClient, id: string): Promise<void> {
     const [texte, bild] = await Promise.all([
-      db.from('skizzen_zettel').select('art, text:inhalt->>text, farben:inhalt->farben').eq('skizze_id', id).order('erstellt'),
+      db.from('skizzen_zettel').select('art, text:inhalt->>text, farben:inhalt->farben, pos:inhalt->pos, erstellt').eq('skizze_id', id).order('erstellt'),
       db.from('skizzen_zettel').select('bild:inhalt->>bild').eq('skizze_id', id).in('art', ['kritzel', 'foto']).order('erstellt').limit(1).maybeSingle(),
     ]);
-    const zettel = (pruef(texte) as { art: Zettel['art']; text: string | null; farben: string[] | null }[])
-      .map((z) => ({ art: z.art, text: z.text ?? undefined, farben: z.farben ?? undefined }));
+    const zettel = ordnen((pruef(texte) as { art: Zettel['art']; text: string | null; farben: string[] | null; pos: number | null; erstellt: string }[])
+      .map((z) => ({ art: z.art, text: z.text ?? undefined, farben: z.farben ?? undefined, pos: z.pos ?? undefined, zeit: z.erstellt })));
     const kurz = kurzAus(zettel);
     const gross = (pruef(bild) as { bild: string | null } | null)?.bild ?? null;
     const klein = gross ? (await vorschauVerkleinern(gross, 300)) ?? gross : null;

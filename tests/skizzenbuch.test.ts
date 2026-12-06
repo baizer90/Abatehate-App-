@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BeispielDatenquelle } from '../src/daten/beispiel';
-import { AUS_IDEE, ersteZeile, forumText, kurzAus, kurzDatum, mitgliederAufraeumen, NEUE_IDEE, titelAufraeumen, titelAusText, werkDazu, ZETTEL_MAX, zettelPruefen, zettelStatus } from '../src/daten/skizzenbuch';
+import { AUS_IDEE, ersteZeile, forumText, kurzAus, kurzDatum, mitgliederAufraeumen, NEUE_IDEE, ordnen, posZwischen, textTeilen, titelAufraeumen, titelAusText, werkDazu, ZETTEL_MAX, zettelPruefen, zettelStatus } from '../src/daten/skizzenbuch';
 import { WERKZEUGE } from '../src/werkzeuge/register';
 import { HILFE } from '../src/guide/guide';
 
@@ -202,5 +202,36 @@ describe('Skizzenbuch wie Notizen (Andy 06.12.2026)', () => {
   });
   it('leerer Titel heißt „Neue Idee“', () => {
     expect(titelAufraeumen('  ')).toBe(NEUE_IDEE);
+  });
+});
+
+describe('Blackbook: Einfügen dort, wo man schreibt (Andy 06.12.2026)', () => {
+  const z = (id: string, zeit: string, pos?: number) => ({ id, zeit, ...(pos !== undefined ? { pos } : {}) });
+  it('ordnet nach Platz, ältere Zettel ohne Platz nach ihrer Zeit', () => {
+    const t1 = '2026-12-06T10:00:00.000Z';
+    const t2 = '2026-12-06T10:05:00.000Z';
+    const mitte = (Date.parse(t1) + Date.parse(t2)) / 2;
+    expect(ordnen([z('a', t1), z('b', t2), z('neu', '2026-12-06T11:00:00.000Z', mitte)]).map((x) => x.id)).toEqual(['a', 'neu', 'b']);
+  });
+  it('findet einen Platz dazwischen, davor und danach', () => {
+    expect(posZwischen(10, 20)).toBe(15);
+    expect(posZwischen(undefined, 20)).toBeLessThan(20);
+    expect(posZwischen(10, undefined, 5)).toBe(11);
+    expect(posZwischen(undefined, undefined, 99)).toBe(99);
+  });
+  it('teilt den Text an der Schreibstelle', () => {
+    expect(textTeilen('Erste Idee.\nZweite Idee.', 11)).toEqual({ davor: 'Erste Idee.', danach: 'Zweite Idee.' });
+    expect(textTeilen('Nur davor', 99)).toEqual({ davor: 'Nur davor', danach: '' });
+    expect(textTeilen('Nur danach', 0)).toEqual({ davor: '', danach: 'Nur danach' });
+  });
+  it('Beispieldaten merken sich den Platz', async () => {
+    const d = new BeispielDatenquelle(speicher());
+    const s = await d.skizzeAnlegen('Platz');
+    const a = await d.zettelDazu(s.id, { art: 'text', text: 'oben', pos: 100 });
+    await d.zettelDazu(s.id, { art: 'text', text: 'unten', pos: 300 });
+    await d.zettelDazu(s.id, { art: 'farben', farben: ['#ff3333'], pos: 200 });
+    const seite = await d.skizze(s.id);
+    expect(ordnen(seite!.zettel).map((x) => x.text ?? x.art)).toEqual(['oben', 'farben', 'unten']);
+    expect(a.pos).toBe(100);
   });
 });

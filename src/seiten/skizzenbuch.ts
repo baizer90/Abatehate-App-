@@ -1,7 +1,8 @@
 // Blackbook im Atelier (Andy, 06.12.2026), aufgebaut wie Apple Notizen:
-// - Links (Tablet/Computer) bzw. zuerst (Handy) eine schlichte Liste: Titel, Datum, erste Zeile.
-// - Eine Seite ist einfach Text: Man schreibt los, die erste Zeile ist der Titel.
-// - Ein „＋“ fügt Kritzel, Foto, Sprachnotiz oder Farben in den Text ein.
+// - Die offene Seite steht groß da, wie ein Blatt ohne Kästchen. Beim Öffnen die zuletzt benutzte.
+// - „☰ Seiten“ klappt die Liste auf (Titel, Datum, erste Zeile), ein Tipp auf eine Seite klappt sie zu.
+// - Man schreibt einfach los, die erste Zeile ist der Titel.
+// - Ein „＋“ fügt Kritzel, Foto, Sprachnotiz oder Farben dort ein, wo der Cursor steht.
 // - Unten drei Knöpfe: Werk daraus machen · Teilen · Im Forum zeigen.
 // Technisch bleibt jede Seite eine Liste von Zetteln (Teil 15/16): ein Textabschnitt ist ein Zettel.
 // Alles ist privat, bis man die Seite teilt oder im Forum zeigt. Keine Zahlen.
@@ -9,8 +10,8 @@ import { daten } from '../daten';
 import type { Params } from '../router';
 import type { SkizzenKurz, SkizzenSeite, Werk, Zettel, ZettelArt } from '../daten/typen';
 import {
-  AUS_IDEE, ersteZeile, FORUM_UNTERFORUM, forumText, kurzDatum, NEUE_IDEE, SEITENBILD_WERKZEUG, statusSatz,
-  TITEL_MAX, titelAusText, ZETTEL_NAME, ZETTEL_TEXT_MAX,
+  AUS_IDEE, ersteZeile, FORUM_UNTERFORUM, forumText, kurzDatum, NEUE_IDEE, ordnen, posVon, posZwischen, SEITENBILD_WERKZEUG, statusSatz,
+  textTeilen, TITEL_MAX, titelAusText, ZETTEL_NAME, ZETTEL_TEXT_MAX,
 } from '../daten/skizzenbuch';
 import { esc, meldung, neueId, sheet, wann } from '../ui/hilfen';
 import { atelierNav } from '../ui/atelier-nav';
@@ -31,10 +32,12 @@ const EINFUEGEN: { art: Exclude<ZettelArt, 'text'>; name: string; symbol: string
   { art: 'farben', name: 'Farben', symbol: WZ_SYMBOL.colorado },
 ];
 
-/** Ab dieser Breite stehen Liste und Seite nebeneinander (wie Notizen auf dem iPad). */
-const NEBENEINANDER = '(min-width: 800px)';
+/** Hier merkt sich das Gerät die zuletzt benutzte Seite (beim Öffnen landet man dort). */
+const ZULETZT = 'abate.blackbook-zuletzt';
+const zuletztLesen = () => { try { return localStorage.getItem(ZULETZT); } catch { return null; } };
+const zuletztMerken = (id: string) => { try { localStorage.setItem(ZULETZT, id); } catch { /* egal */ } };
 
-// ---------- Einstieg: Liste und Seite ----------
+// ---------- Einstieg: Blatt groß, Seitenliste zum Aufklappen ----------
 
 export async function skizzenbuchSeite(el: HTMLElement): Promise<void> {
   ideeZielLoeschen();
@@ -46,49 +49,67 @@ export async function skizzeSeite(el: HTMLElement, p: Params): Promise<void> {
 }
 
 /**
- * Baut die Ansicht. Handy: entweder Liste oder Seite. Tablet/Computer: Liste links, Seite rechts
- * (ohne gewählte Seite die zuletzt geänderte).
+ * Baut die Ansicht (Andy 06.12.): Die offene Seite steht groß über die ganze Breite.
+ * Die Seitenliste klappt über „☰ Seiten“ auf und beim Antippen einer Seite wieder zu.
+ * Ohne gewählte Seite öffnet die zuletzt benutzte.
  */
-async function ansicht(el: HTMLElement, id: string | null): Promise<void> {
-  const breit = matchMedia(NEBENEINANDER).matches;
-  const listeZeigen = breit || !id;
-  const [seiten, geteilt] = listeZeigen
-    ? await Promise.all([daten.skizzen(), daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[])])
-    : [[], []] as SkizzenKurz[][];
-  const offenId = id ?? (breit ? seiten[0]?.id ?? geteilt[0]?.id ?? null : null);
+async function ansicht(el: HTMLElement, id: string | null, listeOffen = false): Promise<void> {
+  const [seiten, geteilt] = await Promise.all([daten.skizzen(), daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[])]);
+  const alle = [...seiten, ...geteilt];
+  const zuletzt = zuletztLesen();
+  const offenId = id ?? (alle.some((s) => s.id === zuletzt) ? zuletzt : alle[0]?.id ?? null);
+  const offen = listeOffen || !offenId;
 
   el.innerHTML = `
-    <div class="seite notizen${breit ? ' notizen-breit' : ''}">
+    <div class="seite blackbook">
       <h1 class="nur-vorlesen">Atelier: Blackbook</h1>
-      ${listeZeigen ? atelierNav('skizzenbuch') : ''}
-      <div class="notizen-flaeche">
-        ${listeZeigen ? `<aside class="notizen-spalte" aria-label="Deine Seiten">${listeHtml(seiten, geteilt, offenId)}</aside>` : ''}
-        ${offenId ? '<section class="notiz-spalte" data-notiz><p class="klein">Einen Moment …</p></section>' : ''}
+      ${atelierNav('skizzenbuch')}
+      <div class="bb-flaeche${offen ? ' liste-offen' : ''}" data-flaeche>
+        <aside class="bb-liste" id="bb-liste" aria-label="Deine Seiten">${listeHtml(seiten, geteilt, offenId)}</aside>
+        ${offenId ? '<section class="bb-blatt" data-notiz><p class="klein">Einen Moment …</p></section>' : ''}
       </div>
     </div>`;
+  const flaeche = el.querySelector<HTMLElement>('[data-flaeche]')!;
   el.querySelectorAll('[data-neue-seite]').forEach((b) => b.addEventListener('click', () => void neueSeite()));
+  // Tipp auf die offene Seite in der Liste: nur zuklappen
+  el.querySelectorAll<HTMLAnchorElement>('.notiz-zeile.aktiv').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    listeUmschalten(flaeche, false);
+  }));
 
   if (!offenId) return;
+  zuletztMerken(offenId);
   const spalte = el.querySelector<HTMLElement>('[data-notiz]')!;
-  const neuZeigen = () => void ansicht(el, id ?? offenId);
   const listeAuffrischen = async () => {
-    if (!listeZeigen) return;
     const [s, g] = await Promise.all([daten.skizzen(), daten.skizzenGeteilt().catch(() => [] as SkizzenKurz[])]);
-    const aside = el.querySelector<HTMLElement>('.notizen-spalte');
-    if (aside) aside.innerHTML = listeHtml(s, g, offenId);
-    aside?.querySelectorAll('[data-neue-seite]').forEach((b) => b.addEventListener('click', () => void neueSeite()));
+    const aside = el.querySelector<HTMLElement>('.bb-liste');
+    if (!aside) return;
+    aside.innerHTML = listeHtml(s, g, offenId);
+    aside.querySelectorAll('[data-neue-seite]').forEach((b) => b.addEventListener('click', () => void neueSeite()));
+    aside.querySelectorAll<HTMLAnchorElement>('.notiz-zeile.aktiv').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); listeUmschalten(flaeche, false); }));
   };
-  await notizZeigen(spalte, offenId, { zurueck: !breit, neuZeigen, listeAuffrischen });
+  await notizZeigen(spalte, offenId, {
+    neuZeigen: () => void ansicht(el, offenId),
+    listeAuffrischen,
+    listeUmschalten: () => listeUmschalten(flaeche),
+  });
+}
+
+function listeUmschalten(flaeche: HTMLElement, auf?: boolean): void {
+  const jetzt = flaeche.classList.toggle('liste-offen', auf);
+  flaeche.querySelector('[data-liste-knopf]')?.setAttribute('aria-expanded', String(jetzt));
+  if (jetzt && !matchMedia('(min-width: 800px)').matches) window.scrollTo({ top: 0 });
+  // Die Breite des Blatts ändert sich: Textfelder an den Text anpassen
+  flaeche.querySelectorAll<HTMLTextAreaElement>('.notiz textarea').forEach((t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; });
 }
 
 function listeHtml(seiten: SkizzenKurz[], geteilt: SkizzenKurz[], offenId: string | null): string {
   const kopf = `
     <div class="notizen-kopf">
-      <p class="klein">Ideen sammeln, bevor sie Werke werden. Nur du siehst sie.</p>
       <button class="knopf" data-neue-seite>＋ Neue Seite</button>
     </div>`;
   const leerHtml = !seiten.length && !geteilt.length
-    ? leer('skizzenbuch', 'Dein Blackbook ist noch leer. Tipp auf „Neue Seite“ und schreib einfach los.')
+    ? leer('skizzenbuch', 'Dein Blackbook ist noch leer. Tipp auf „Neue Seite“ und schreib einfach los. Nur du siehst es.')
     : '';
   const zeilen = (liste: SkizzenKurz[]) => `<ul class="notiz-liste">${liste.map((s) => zeileHtml(s, s.id === offenId)).join('')}</ul>`;
   return `${kopf}${leerHtml}${seiten.length ? zeilen(seiten) : ''}
@@ -120,45 +141,50 @@ async function neueSeite(): Promise<void> {
   }
 }
 
-// ---------- Eine Seite: einfach Text ----------
+// ---------- Eine Seite: ein durchgehendes Blatt ----------
 
 interface NotizOptionen {
-  /** Handy: Link „← Blackbook“ zeigen. */
-  zurueck: boolean;
   /** Alles neu laden (nach Einfügen, Teilen, Forum). */
   neuZeigen: () => void;
   /** Nur die Liste neu laden (nach Text- und Titeländerungen). */
   listeAuffrischen: () => Promise<void>;
+  /** Seitenliste auf- und zuklappen. */
+  listeUmschalten: () => void;
 }
+
+/** Wohin „＋“ einfügt: Platz auf der Seite und was danach passiert (Text hinter dem Cursor abtrennen). */
+interface Einfuegeort { pos: number; danach?: (neuPos: number) => Promise<void> }
 
 async function notizZeigen(spalte: HTMLElement, id: string, o: NotizOptionen): Promise<void> {
   const [seite, werke] = await Promise.all([daten.skizze(id), daten.meineWerke().catch(() => [] as Werk[])]);
   if (!seite) {
-    spalte.innerHTML = `${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Blackbook</a></p>' : ''}
-      ${leer('skizzenbuch', 'Diese Seite gibt es nicht mehr.', { text: 'Zum Blackbook', ziel: '#/atelier/skizzenbuch' })}`;
+    spalte.innerHTML = leer('skizzenbuch', 'Diese Seite gibt es nicht mehr.', { text: 'Zum Blackbook', ziel: '#/atelier/skizzenbuch' });
+    try { localStorage.removeItem(ZULETZT); } catch { /* egal */ }
     return;
   }
+  seite.zettel = ordnen(seite.zettel);
   const eigen = !seite.von;
   const entstanden = seite.werke.map((w) => werke.find((x) => x.id === w)).filter((w): w is Werk => !!w);
   const andere = seite.geteiltMit.filter((x) => x !== seite.von);
   const wer = eigen
     ? (seite.geteiltMit.length ? `geteilt mit ${seite.geteiltMit.map(esc).join(', ')}` : 'nur du siehst sie')
-    : `Seite von <a class="leute-link" href="#/discover/leute/${encodeURIComponent(seite.von!)}">${esc(seite.von!)}</a>${andere.length ? `, geteilt mit ${andere.map(esc).join(', ')}` : ''}`;
+    : `von <a class="leute-link" href="#/discover/leute/${encodeURIComponent(seite.von!)}">${esc(seite.von!)}</a>${andere.length ? `, mit ${andere.map(esc).join(', ')}` : ''}`;
   const titelWert = seite.titel === NEUE_IDEE ? '' : seite.titel;
 
   spalte.innerHTML = `
-    ${o.zurueck ? '<p class="zurueck"><a href="#/atelier/skizzenbuch">← Blackbook</a></p>' : ''}
-    <article class="notiz">
-      <div class="notiz-leiste">
-        <p class="notiz-meta">${wann(seite.geaendert)} · ${wer}</p>
-        <div class="notiz-plus">
-          <button class="knopf-icon notiz-plus-knopf" data-plus aria-expanded="false" aria-label="Einfügen: Kritzel, Foto, Sprachnotiz, Farben" title="Einfügen">＋</button>
-          <div class="notiz-plus-menue" data-plus-menue hidden role="group" aria-label="Einfügen">
-            ${EINFUEGEN.map((e) => `<button class="notiz-einfuegen" data-einfuegen="${e.art}">${e.symbol}<span>${e.name}</span></button>`).join('')}
-          </div>
+    <div class="notiz-leiste">
+      <button class="knopf knopf-zweit bb-liste-knopf" data-liste-knopf aria-controls="bb-liste" aria-expanded="false"><span aria-hidden="true">☰</span> Seiten</button>
+      <p class="notiz-meta">${wann(seite.geaendert)} · ${wer}</p>
+      <div class="notiz-plus">
+        <button class="knopf-icon notiz-plus-knopf" data-plus aria-expanded="false" aria-label="Einfügen, wo du gerade schreibst: Kritzel, Foto, Sprachnotiz, Farben" title="Einfügen">＋</button>
+        <div class="notiz-plus-menue" data-plus-menue hidden role="group" aria-label="Einfügen">
+          <p class="klein notiz-plus-hinweis">Kommt dorthin, wo du gerade schreibst.</p>
+          ${EINFUEGEN.map((e) => `<button class="notiz-einfuegen" data-einfuegen="${e.art}">${e.symbol}<span>${e.name}</span></button>`).join('')}
         </div>
       </div>
-      ${!eigen ? '<p class="hinweis skizze-geteilt-hinweis">Gemeinsam denken: Schreib einfach dazu. Texte sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>' : ''}
+    </div>
+    <article class="notiz">
+      ${!eigen ? '<p class="notiz-gast klein">Gemeinsam denken: Schreib einfach dazu. Texte sind gleich da, wenn die Ampel grün ist. Fotos, Kritzel und Sprachnotizen sehen die anderen erst nach der Prüfung.</p>' : ''}
       ${eigen
         ? `<textarea class="notiz-titel" rows="1" maxlength="${TITEL_MAX}" placeholder="${NEUE_IDEE}" aria-label="Titel (erste Zeile)" data-titel>${esc(titelWert)}</textarea>`
         : `<h2 class="notiz-titel">${esc(seite.titel)}</h2>`}
@@ -189,11 +215,14 @@ async function notizZeigen(spalte: HTMLElement, id: string, o: NotizOptionen): P
       <p class="werk-loeschen"><button class="knopf-text" data-seite-loeschen>Seite löschen</button></p>`
     : '<p class="werk-loeschen"><button class="knopf-text" data-verlassen>Seite verlassen</button></p>'}`;
 
+  spalte.querySelector('[data-liste-knopf]')!.addEventListener('click', () => o.listeUmschalten());
   const schreiber = schreibenAnbinden(spalte, seite, o);
 
-  // ＋ Einfügen: erst alles Geschriebene sichern, dann das Fenster öffnen; das Neue kommt ans Ende.
+  // ＋ Einfügen: erst alles sichern, dann die Stelle bestimmen, an der der Cursor stand.
   const plus = spalte.querySelector<HTMLButtonElement>('[data-plus]')!;
   const menue = spalte.querySelector<HTMLElement>('[data-plus-menue]')!;
+  // Auf dem iPad verliert das Textfeld beim Tippen auf ＋ den Cursor: vorher merken.
+  plus.addEventListener('pointerdown', () => schreiber.cursorMerken());
   plus.addEventListener('click', () => {
     const auf = menue.hidden;
     menue.hidden = !auf;
@@ -203,7 +232,7 @@ async function notizZeigen(spalte: HTMLElement, id: string, o: NotizOptionen): P
     menue.hidden = true;
     plus.setAttribute('aria-expanded', 'false');
     await schreiber.sichern();
-    einfuegenFenster(seite, b.dataset.einfuegen as ZettelArt, o.neuZeigen);
+    einfuegenFenster(seite, b.dataset.einfuegen as ZettelArt, o.neuZeigen, schreiber.einfuegeort());
   }));
 
   // Bilder, Stimmen, Farben: Beschriftung ändern oder wegwerfen
@@ -218,7 +247,7 @@ async function notizZeigen(spalte: HTMLElement, id: string, o: NotizOptionen): P
   spalte.querySelector('[data-forum]')?.addEventListener('click', async () => {
     await schreiber.sichern();
     const frisch = await daten.skizze(seite.id);
-    if (frisch) void imForumZeigen(frisch, o.neuZeigen);
+    if (frisch) void imForumZeigen({ ...frisch, zettel: ordnen(frisch.zettel) }, o.neuZeigen);
   });
   spalte.querySelector('[data-seite-loeschen]')?.addEventListener('click', () => seiteLoeschen(seite));
   spalte.querySelector('[data-verlassen]')?.addEventListener('click', () => seiteVerlassen(seite));
@@ -238,21 +267,20 @@ const letztesIstMeinText = (zettel: Zettel[]) => {
 const neuesFeldHtml = (leerSeite: boolean) =>
   `<textarea class="notiz-text" rows="1" maxlength="${ZETTEL_TEXT_MAX}" placeholder="${leerSeite ? 'Schreib einfach los …' : 'Weiterschreiben …'}" aria-label="Text" data-neu></textarea>`;
 
-/** Ein Stück der Seite: eigener Text (zum Schreiben), fremder Text oder ein Anhang. */
+/** Ein Stück des Blatts: eigener Text (zum Schreiben), Text von anderen oder ein Bild/Ton/Farben. Ohne Kästen. */
 function stueckHtml(z: Zettel, meineSeite: boolean): string {
   const status = statusSatz(z);
   const statusHtml = status ? `<p class="notiz-status">${esc(status)}</p>` : '';
-  const herkunft = z.ausForum ? `aus dem Forum, von ${esc(z.ausForum.pseudonym)}` : z.von ? `von ${esc(z.von)}` : '';
+  const herkunft = z.ausForum ? `aus dem Forum, von ${esc(z.ausForum.pseudonym)}` : z.von ? esc(z.von) : '';
   const wegKnopf = (!z.von || meineSeite)
     ? `<button class="knopf-text knopf-symbol-klein" data-zettel-loeschen="${esc(z.id)}" aria-label="${ZETTEL_NAME[z.art]} wegwerfen" title="Wegwerfen">${LOESCHEN_SYMBOL}</button>` : '';
   if (z.art === 'text' && !z.von && !z.ausForum) {
-    return `<div class="notiz-stueck">
-      <textarea class="notiz-text" rows="1" maxlength="${ZETTEL_TEXT_MAX}" aria-label="Text" data-zettel-id="${esc(z.id)}">${esc(z.text ?? '')}</textarea>${statusHtml}</div>`;
+    return `<textarea class="notiz-text" rows="1" maxlength="${ZETTEL_TEXT_MAX}" aria-label="Text" data-zettel-id="${esc(z.id)}">${esc(z.text ?? '')}</textarea>${statusHtml}`;
   }
   if (z.art === 'text') {
-    return `<div class="notiz-stueck notiz-fremd">
-      ${(z.text ?? '').split('\n').filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('')}
-      <p class="notiz-von">${herkunft} · ${wann(z.zeit)} ${wegKnopf}</p></div>`;
+    return `<div class="notiz-fremd">
+      <p class="notiz-von">${herkunft} ${wegKnopf}</p>
+      ${(z.text ?? '').split('\n').filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join('')}</div>`;
   }
   let inhalt = '';
   if (z.art === 'kritzel' || z.art === 'foto') inhalt = `<img src="${z.bild}" alt="${esc(z.text || ZETTEL_NAME[z.art])}">`;
@@ -261,7 +289,7 @@ function stueckHtml(z: Zettel, meineSeite: boolean): string {
   const aendern = !z.von && z.art !== 'farben'
     ? `<button class="knopf-text" data-zettel-aendern="${esc(z.id)}" aria-label="Beschriftung ändern" title="Beschriftung ändern">✎</button>` : '';
   return `
-    <figure class="notiz-anhang notiz-anhang-${z.art}${z.von ? ' notiz-fremd' : ''}${z.status === 'in-pruefung' || z.status === 'abgelehnt' ? ' notiz-wartet' : ''}">
+    <figure class="notiz-anhang notiz-anhang-${z.art}${z.status === 'in-pruefung' || z.status === 'abgelehnt' ? ' notiz-wartet' : ''}">
       ${inhalt}
       <figcaption>${z.text ? `<span>${esc(z.text)}</span>` : ''}${herkunft ? `<span class="notiz-von">${herkunft}</span>` : ''}
         <span class="notiz-anhang-knoepfe">${aendern}${wegKnopf}</span></figcaption>
@@ -272,19 +300,18 @@ function stueckHtml(z: Zettel, meineSeite: boolean): string {
 /**
  * Schreiben ohne Speichern-Knopf: Titel und Texte sichern sich kurz nach dem Tippen
  * und beim Verlassen des Feldes. Ein leerer Text verschwindet.
+ * Merkt sich außerdem, wo der Cursor zuletzt stand (für „＋“).
  */
-function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOptionen): { sichern: () => Promise<void> } {
+function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOptionen): {
+  sichern: () => Promise<void>; cursorMerken: () => void; einfuegeort: () => Einfuegeort;
+} {
   const offen = new Map<HTMLTextAreaElement, number>();
   let kette: Promise<void> = Promise.resolve();
   const inReihe = (f: () => Promise<void>) => { kette = kette.then(f).catch((e) => meldung((e as Error).message)); return kette; };
   const hoehe = (t: HTMLTextAreaElement) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
   let titelGesetzt = seite.titel !== NEUE_IDEE;
   const titelFeld = spalte.querySelector<HTMLTextAreaElement>('[data-titel]');
-
-  const zeileAuffrischen = (titel?: string) => {
-    const zeile = document.querySelector<HTMLElement>(`.notiz-zeile[data-zeile="${CSS.escape(seite.id)}"]`);
-    if (zeile && titel !== undefined) zeile.querySelector('.notiz-zeile-titel')!.textContent = titel || NEUE_IDEE;
-  };
+  let cursor: { feld: HTMLTextAreaElement; stelle: number } | null = null;
 
   const titelSichern = async () => {
     if (!titelFeld) return;
@@ -293,7 +320,7 @@ function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOpt
     await daten.skizzeAendern(seite.id, { titel });
     seite.titel = titel || NEUE_IDEE;
     titelGesetzt = !!titel;
-    zeileAuffrischen(titel);
+    void o.listeAuffrischen();
   };
 
   const textSichern = async (t: HTMLTextAreaElement) => {
@@ -301,7 +328,9 @@ function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOpt
     const zid = t.dataset.zettelId;
     if (!zid) {
       if (!text) return;
-      const z = await daten.zettelDazu(seite.id, { art: 'text', text });
+      // Neues Feld steht immer am Ende der Seite
+      const letzte = seite.zettel[seite.zettel.length - 1];
+      const z = await daten.zettelDazu(seite.id, { art: 'text', text, pos: posZwischen(letzte ? posVon(letzte) : undefined, undefined) });
       t.dataset.zettelId = z.id;
       t.removeAttribute('data-neu');
       t.dataset.alt = text;
@@ -316,10 +345,12 @@ function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOpt
       } else {
         await daten.zettelAendern(seite.id, zid, text);
         t.dataset.alt = text;
+        const z = seite.zettel.find((x) => x.id === zid);
+        if (z) z.text = text;
       }
     }
     // Noch kein Titel? Dann wird die erste Zeile des Textes der Titel (wie bei Notizen).
-    if (!titelGesetzt && titelFeld && seite.von === undefined) {
+    if (!titelGesetzt && titelFeld && !seite.von) {
       const titel = titelAusText(text);
       if (titel) {
         titelFeld.value = titel;
@@ -330,21 +361,24 @@ function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOpt
     void o.listeAuffrischen();
   };
 
-  const planen = (t: HTMLTextAreaElement, f: () => Promise<void>) => {
+  const sicherung = (t: HTMLTextAreaElement) => (t === titelFeld ? titelSichern : () => textSichern(t));
+  const planen = (t: HTMLTextAreaElement) => {
     clearTimeout(offen.get(t));
-    offen.set(t, window.setTimeout(() => { offen.delete(t); void inReihe(f); }, 900));
+    offen.set(t, window.setTimeout(() => { offen.delete(t); void inReihe(sicherung(t)); }, 900));
   };
-  const jetzt = (t: HTMLTextAreaElement, f: () => Promise<void>) => {
+  const jetzt = (t: HTMLTextAreaElement) => {
     clearTimeout(offen.get(t));
     offen.delete(t);
-    return inReihe(f);
+    return inReihe(sicherung(t));
   };
+  const merken = (t: HTMLTextAreaElement) => { if (t !== titelFeld) cursor = { feld: t, stelle: t.selectionStart ?? t.value.length }; };
 
   spalte.querySelectorAll<HTMLTextAreaElement>('textarea').forEach((t) => {
     hoehe(t);
-    const f = t === titelFeld ? titelSichern : () => textSichern(t);
-    t.addEventListener('input', () => { hoehe(t); planen(t, f); });
-    t.addEventListener('blur', () => void jetzt(t, f));
+    t.addEventListener('input', () => { hoehe(t); planen(t); merken(t); });
+    t.addEventListener('blur', () => { merken(t); void jetzt(t); });
+    t.addEventListener('keyup', () => merken(t));
+    t.addEventListener('click', () => merken(t));
   });
   // Enter in der ersten Zeile springt in den Text darunter
   titelFeld?.addEventListener('keydown', (e) => {
@@ -355,15 +389,40 @@ function schreibenAnbinden(spalte: HTMLElement, seite: SkizzenSeite, o: NotizOpt
   // Seite verlassen (Link, Zurück): Offenes noch sichern
   const weg = () => {
     window.removeEventListener('hashchange', weg);
-    offen.forEach((_n, t) => void jetzt(t, t === titelFeld ? titelSichern : () => textSichern(t)));
+    offen.forEach((_n, t) => void jetzt(t));
   };
   window.addEventListener('hashchange', weg);
 
   return {
     sichern: async () => {
-      const alle = [...spalte.querySelectorAll<HTMLTextAreaElement>('textarea')];
-      for (const t of alle) await jetzt(t, t === titelFeld ? titelSichern : () => textSichern(t));
+      for (const t of spalte.querySelectorAll<HTMLTextAreaElement>('textarea')) await jetzt(t);
       await kette;
+    },
+    cursorMerken: () => {
+      const a = document.activeElement;
+      if (a instanceof HTMLTextAreaElement && spalte.contains(a)) merken(a);
+    },
+    einfuegeort: () => {
+      const ende: Einfuegeort = { pos: posZwischen(seite.zettel.length ? posVon(seite.zettel[seite.zettel.length - 1]) : undefined, undefined) };
+      const c = cursor;
+      const zid = c?.feld.dataset.zettelId;
+      if (!c || !zid || !c.feld.isConnected) return ende;
+      const i = seite.zettel.findIndex((z) => z.id === zid);
+      if (i < 0) return ende;
+      const hier = posVon(seite.zettel[i]);
+      const davor = i > 0 ? posVon(seite.zettel[i - 1]) : undefined;
+      const naechste = i + 1 < seite.zettel.length ? posVon(seite.zettel[i + 1]) : undefined;
+      const teile = textTeilen(c.feld.value, c.stelle);
+      // Cursor am Anfang: vor den Text. Am Ende: dahinter. In der Mitte: Text teilen.
+      if (!teile.davor) return { pos: posZwischen(davor, hier) };
+      if (!teile.danach) return { pos: posZwischen(hier, naechste) };
+      return {
+        pos: posZwischen(hier, naechste),
+        danach: async (neuPos) => {
+          await daten.zettelAendern(seite.id, zid, teile.davor);
+          await daten.zettelDazu(seite.id, { art: 'text', text: teile.danach, pos: posZwischen(neuPos, naechste) });
+        },
+      };
     },
   };
 }
@@ -453,18 +512,19 @@ function seiteLoeschen(seite: SkizzenSeite): void {
 }
 // ---------- Einfügen über „＋“ ----------
 
-function einfuegenFenster(seite: SkizzenSeite, art: ZettelArt, fertig: () => void): void {
-  if (art === 'kritzel') kritzelFenster(seite, fertig);
-  if (art === 'foto') fotoFenster(seite, fertig);
-  if (art === 'stimme') stimmFenster(seite, fertig);
-  if (art === 'farben') void farbenFenster(seite, fertig);
+function einfuegenFenster(seite: SkizzenSeite, art: ZettelArt, fertig: () => void, ort: Einfuegeort): void {
+  if (art === 'kritzel') kritzelFenster(seite, fertig, ort);
+  if (art === 'foto') fotoFenster(seite, fertig, ort);
+  if (art === 'stimme') stimmFenster(seite, fertig, ort);
+  if (art === 'farben') void farbenFenster(seite, fertig, ort);
 }
 
-/** Einfügen, Fenster schließen, Seite neu zeigen (das Neue steht am Ende, darunter schreibt man weiter). */
-async function ablegen(seite: SkizzenSeite, z: Omit<Zettel, 'id' | 'zeit'>, zu: () => void, fertig: () => void, knopf?: HTMLButtonElement): Promise<void> {
+/** Einfügen (an der Schreibstelle), Fenster schließen, Seite neu zeigen. */
+async function ablegen(seite: SkizzenSeite, z: Omit<Zettel, 'id' | 'zeit'>, ort: Einfuegeort, zu: () => void, fertig: () => void, knopf?: HTMLButtonElement): Promise<void> {
   if (knopf) knopf.disabled = true;
   try {
-    await daten.zettelDazu(seite.id, z);
+    await daten.zettelDazu(seite.id, { ...z, pos: ort.pos });
+    await ort.danach?.(ort.pos);
     zu();
     fertig();
   } catch (e) {
@@ -492,7 +552,7 @@ function beschriftungFenster(seite: SkizzenSeite, alt: Zettel, fertig: () => voi
 }
 
 /** Schnelles Kritzel: eckiger Stift, Schwarz, Rot und die Farben der eigenen Palette. */
-function kritzelFenster(seite: SkizzenSeite, fertig: () => void): void {
+function kritzelFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort): void {
   sheet('Kritzel', `
     <div class="kritzel">
       <canvas class="kritzel-flaeche" width="800" height="600" aria-label="Zeichenfläche"></canvas>
@@ -559,13 +619,13 @@ function kritzelFenster(seite: SkizzenSeite, fertig: () => void): void {
     const ok = s.querySelector<HTMLButtonElement>('[data-ok]')!;
     ok.addEventListener('click', () => {
       if (!gezeichnet) { meldung('Kritzel erst etwas auf die Fläche.'); return; }
-      void ablegen(seite, { art: 'kritzel', bild: cv.toDataURL('image/png'), text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, zu, fertig, ok);
+      void ablegen(seite, { art: 'kritzel', bild: cv.toDataURL('image/png'), text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, ort, zu, fertig, ok);
     });
   });
 }
 
 /** Foto: wird auf dem Gerät verkleinert, dabei fallen Standortdaten weg. */
-function fotoFenster(seite: SkizzenSeite, fertig: () => void): void {
+function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort): void {
   sheet('Foto', `
     <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen dabei weg.</p>
     <p><label class="knopf" data-foto-knopf>Foto aufnehmen oder wählen<input type="file" accept="image/*" hidden data-foto></label></p>
@@ -588,12 +648,12 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void): void {
         meldung('Das Foto konnte nicht geladen werden.');
       }
     });
-    ok.addEventListener('click', () => void ablegen(seite, { art: 'foto', bild: foto, text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, zu, fertig, ok));
+    ok.addEventListener('click', () => void ablegen(seite, { art: 'foto', bild: foto, text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, ort, zu, fertig, ok));
   });
 }
 
 /** Sprachnotiz (bis 30 Sekunden): gespeichert wird nur die verfremdete Fassung. */
-function stimmFenster(seite: SkizzenSeite, fertig: () => void): void {
+function stimmFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort): void {
   let stimme: StimmWerkzeug | null = null;
   sheet('Sprachnotiz', `
     <div data-stimme></div>
@@ -607,7 +667,7 @@ function stimmFenster(seite: SkizzenSeite, fertig: () => void): void {
     ok.addEventListener('click', async () => {
       const erg = await stimme!.ergebnis();
       if (!erg) { meldung('Nimm zuerst etwas auf.'); return; }
-      await ablegen(seite, { art: 'stimme', audio: erg.wav, text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, () => { stimme?.aufraeumen(); schliessen(); }, fertig, ok);
+      await ablegen(seite, { art: 'stimme', audio: erg.wav, text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, ort, () => { stimme?.aufraeumen(); schliessen(); }, fertig, ok);
     });
     // Beim Schließen Mikrofon freigeben
     new MutationObserver((_m, beob) => {
@@ -617,7 +677,7 @@ function stimmFenster(seite: SkizzenSeite, fertig: () => void): void {
 }
 
 /** Farben: eine eigene Palette aus Colorado übernehmen oder Farben einzeln wählen. */
-async function farbenFenster(seite: SkizzenSeite, fertig: () => void): Promise<void> {
+async function farbenFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort): Promise<void> {
   const paletten = await meinePaletten().catch(() => [] as string[][]);
   sheet('Farben', `
     ${paletten.length ? `<p class="feld-titel">Aus meinen Paletten</p>
@@ -647,7 +707,7 @@ async function farbenFenster(seite: SkizzenSeite, fertig: () => void): Promise<v
     });
     s.querySelector('[data-farben-leeren]')!.addEventListener('click', () => { farben = []; zeigen(); });
     const ok = s.querySelector<HTMLButtonElement>('[data-ok]')!;
-    ok.addEventListener('click', () => void ablegen(seite, { art: 'farben', farben }, zu, fertig, ok));
+    ok.addEventListener('click', () => void ablegen(seite, { art: 'farben', farben }, ort, zu, fertig, ok));
   });
 }
 

@@ -9,7 +9,7 @@ import type {
   Nachricht, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
-import { fuerAndereSichtbar, kurzAus, mitgliederAufraeumen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen, zettelStatus } from './skizzenbuch';
+import { fuerAndereSichtbar, kurzAus, mitgliederAufraeumen, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen, zettelStatus } from './skizzenbuch';
 import { ampel, WORTLISTE } from './ampel';
 import { cluesAufraeumen, cluesNeuPruefen } from './clues';
 import { feedMischen, klangKarte, regionKarte } from './region';
@@ -370,7 +370,7 @@ export class BeispielDatenquelle implements Datenquelle {
     const seite = liste.find((x) => x.id === id);
     if (!seite) throw new Error('Diese Seite gibt es nicht mehr.');
     aendern(seite);
-    const kurz = kurzAus(seite.zettel.filter((z) => !z.von || fuerAndereSichtbar(z)));
+    const kurz = kurzAus(ordnen(seite.zettel.filter((z) => !z.von || fuerAndereSichtbar(z))));
     seite.kurztext = kurz.kurztext;
     seite.farben = kurz.farben;
     seite.vorschau = kurz.bild;
