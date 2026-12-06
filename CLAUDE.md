@@ -15,7 +15,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - **Eckig, nicht abgerundet** (wie das Logo): `--ecke: 0` in src/style.css. Hover = Rot #ff3333 mit weißer Schrift.
 - Farben **Rot #ff3333, Schwarz, Weiß** (Grau nur für Nebentext/Linien). Keine weiteren UI-Farben.
 - Farben/Abstände nur über die Variablen oben in `src/style.css`.
-- Rahmen einheitlich: Kästen, Knöpfe, Felder, Forum-Zeilen immer `var(--rahmen)` (2px, schwarz). **Schwarzer Rand = klickbar** (Andy, 02.12.): rote Knöpfe, aktiver roter Reiter, „?“, SUCHEN, Hover mit roter Fläche behalten den schwarzen Rand. **Rote Fläche ohne Rand = nur Information** (Tabellenköpfe, Nummern, Beta-Schild).
+- Rahmen einheitlich: Kästen, Knöpfe, Felder, Forum-Zeilen immer `var(--rahmen)` (2px, schwarz). **Schwarzer Rand = klickbar** (Andy, 02.12.): rote Knöpfe, aktiver roter Reiter, SUCHEN, Hover mit roter Fläche behalten den schwarzen Rand. **Rote Fläche ohne Rand = nur Information** (Tabellenköpfe, Nummern, Beta-Schild).
 - Seitentitel (`.seiten-titel`, Unterseiten wie Forum, Galerie, Wand) einheitlich 1.6rem mit kurzem rotem Strich, nur wenig größer als Abschnittsüberschriften (h2 1.3rem). Rote Markierung links/oben `var(--akzent-linie)`. Graue 1px-Linien nur als Trennlinien.
 - Hauptmenü am Computer: Andys handgezeichnete Schriftzüge St-ART, D!SCOVER, ATEL!ER, PROF!L (`src/ui/schriftzuege.ts`, Dateien mit `npm run schriftzuege` nach `public/schriftzuege/`). Handy: nur eckige Symbole (`src/ui/symbole.ts`).
 - Hauptseiten St-art, Discover, Atelier ohne sichtbare große Überschrift (der rote Reiter zeigt, wo man ist; `h1.nur-vorlesen`).
@@ -25,6 +25,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Werke wie in einer Galerie: Vorschauen einheitlich 2px schwarz gerahmt, beim Drüberfahren/Antippen roter Druckversatz (wie Profilbild). Titel außerhalb des Rahmens.
 - Newsfeed-Karten: Werk als kleines Hochformat links, ohne Werk ein großes rotes Werkzeug-Zeichen im selben Rahmen (`ZEICHEN` in src/seiten/start.ts). Zeitangaben grau/schwarz. Knopf rot nur zum Mitmachen (öffnet ein Werkzeug), Ansehen/Anhören/Abspielen/Mehr erfahren weiß (Andy, 03.12.). Erklärt in der Tour („Rot oder weiß?“) und im „?“ der Startseite.
 - Diashow-Pfeile der Galerie ohne Rahmen, nur der Pfeil, Hover rot (Andy 06.12., Ausnahme von „schwarzer Rand = klickbar“). Die kleinen Pfeile an Feed-Karten behalten den Rahmen.
+- Hilfe-„?“ (oben im Kopf und klein neben dem Werkzeugnamen) wie die Reiter (Andy 06.12.): in Ruhe nur rotes „?“ ohne Rahmen; Hover, Antippen und offene Hilfe = rote Fläche, schwarzer Rand, weißes „?“ (Klasse `hilfe-offen` am Hilfe-Fenster).
 - Galerie luftig: Kacheln ab 200 px breit, 24–28 px Abstand (Tablet quer 4, hochkant 3, Handy 2 Spalten).
 - Filter und Unter-Reiter immer `.chip` (gleiche Größe überall). Leere Zustände immer mit `leer()` aus `src/ui/leer.ts` (Zeichnung + ein erster Schritt).
 - Zähler „neu“: Andys Handschrift-Ziffern (`ziffern()` in `src/ui/schriftzuege.ts`), hochgestellt ohne Kasten, ab 10 „9+“.

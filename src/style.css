@@ -61,12 +61,14 @@ button, input, textarea, select { font: inherit; }
 }
 .logo { flex: none; }
 .logo img { display: block; height: var(--logo-hoehe); width: auto; }
+/* „?“ wie die Reiter (Andy, 06.12.): in Ruhe nur das rote „?“ ohne Rahmen.
+   Hover, Antippen und offene Hilfe: rote Fläche mit schwarzem Rand, „?“ weiß – wie ein aktiver Reiter. */
 .hilfe-knopf {
-  margin-left: auto; width: 40px; height: 40px; border-radius: var(--ecke);
-  border: var(--rahmen) solid var(--schwarz); background: var(--weiss); font-weight: 700; font-size: 1.1rem; cursor: pointer;
-  color: var(--rot); /* rotes „?“ im schwarzen Rahmen (sonst färbt z. B. Safari es blau) */
+  margin-left: auto; width: 40px; height: 40px; border-radius: var(--ecke); padding: 0;
+  border: var(--rahmen) solid transparent; background: transparent; font-weight: 700; font-size: 1.1rem; cursor: pointer;
+  color: var(--rot); /* rotes „?“ (sonst färbt z. B. Safari es blau) */
 }
-.hilfe-knopf:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
+.hilfe-knopf:hover, .hilfe-knopf:active, body:has(.hilfe-offen) .hilfe-knopf { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 
 /* Handy: Reiter unten, nur Symbole */
 .reiter {
@@ -422,13 +424,14 @@ body.vollbild .fuss { display: none; }
 @media (min-width: 800px) { .werkzeug { height: calc(100dvh - var(--logo-hoehe) - 30px); } }
 .wz-kopf { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--linie); }
 .wz-name { flex: 1; display: flex; align-items: center; gap: 0; min-width: 0; font-size: 1.05rem; }
-/* Kleines „?“ neben dem Werkzeugnamen (Andy, 03.12.): wie das große „?“ oben, nur kleiner */
+/* Kleines „?“ neben dem Werkzeugnamen (Andy, 03.12.): wie das große „?“ oben, nur kleiner.
+   In Ruhe ohne Rahmen; Hover/Antippen/offene Hilfe wie ein aktiver Reiter (Andy, 06.12.). */
 .wz-hilfe {
   flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: 8px; padding: 0;
-  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss);
+  border: var(--rahmen) solid transparent; border-radius: var(--ecke); background: transparent;
   color: var(--rot); font: inherit; font-weight: 700; font-size: 0.95rem; line-height: 1; cursor: pointer;
 }
-.wz-hilfe:hover { background: var(--rot); color: var(--weiss); }
+.wz-hilfe:hover, .wz-hilfe:active, body:has(.hilfe-offen) .wz-hilfe { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 /* Im Werkzeug gibt es das „?“ schon neben dem Namen: das große oben ausblenden, damit es nur eins gibt */
 body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .wz-kopf .knopf { min-height: 38px; padding: 6px 16px; margin-left: 6px; }
