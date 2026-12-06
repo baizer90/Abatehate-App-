@@ -81,7 +81,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
   // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.)
-  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv);
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv, { quadratisch: true });
   const mitte = { x: GROESSE / 2, y: GROESSE / 2 };
   // Jeder Strich merkt sich seine Symmetrie: Wechseln ändert nur die nächsten Striche (Andy, 04.12.)
   const kopien = (s: Strich) => strichKopien(s, sz.symmetrie ?? 1, mitte);

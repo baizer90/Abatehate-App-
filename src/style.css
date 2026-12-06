@@ -1796,3 +1796,8 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 /* Zoom-Knöpfe senkrecht, wenn neben der Fläche mehr Platz ist als darunter (zoom.ts, Andy 06.12.) */
 .wz-zoom.senkrecht { flex-direction: column; }
 .wz-zoom.senkrecht button { margin-left: 0; margin-top: calc(-1 * var(--rahmen)); }
+
+/* Quadratische, große Fläche in Skizzle und CutUp (Andy 06.12.): Breite = Leiste, Höhe = Breite (zoom.ts).
+   Die Seite darf dafür länger werden und scrollen, die Fläche wird nie flach gedrückt. */
+.werkzeug.wz-quadrat { height: auto; }
+.wz-flaeche.zoombar.quadrat { flex: none; min-height: 0; }
