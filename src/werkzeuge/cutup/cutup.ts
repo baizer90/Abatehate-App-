@@ -204,7 +204,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       leiste.innerHTML = [
         k('foto', LEISTE_SYMBOL.foto, 'Foto'), k('text', LEISTE_SYMBOL.text, 'Text'), k('form', LEISTE_SYMBOL.form, 'Form'),
         // Färbt nur das Papier der Collage, nicht die App. Das Kästchen zeigt die aktuelle Papierfarbe (Andy, 04.12.).
-        `<button class="wz-knopf" data-aktion="hintergrund"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papierfarbe</button>`,
+        `<button class="wz-knopf" data-aktion="hintergrund"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papier&shy;farbe</button>`,
       ].join('');
     } else {
       leiste.innerHTML = [
