@@ -93,3 +93,12 @@ export function cluesIn(werke: readonly { clues?: string[] }[]): string[] {
   for (const w of werke) for (const s of w.clues ?? []) alle.add(s);
   return [...alle].sort((a, b) => a.localeCompare(b, 'de'));
 }
+
+/**
+ * Clues nachträglich geändert (Atelier, Andy 06.12.): Muss ein schon gezeigtes Werk neu zur Prüfung?
+ * Wie in der Datenbank (Teil 14): Grün bleibt online, Gelb oder Rot schaut sich das Team an.
+ */
+export function cluesNeuPruefen(titel: string, clues: readonly string[]): boolean {
+  if (ampel([titel, ...clues].join(' ')).stufe !== 'gruen') return true;
+  return clues.some((s) => zusammengeschrieben(s) !== 'gruen');
+}

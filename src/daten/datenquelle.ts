@@ -56,6 +56,11 @@ export interface Datenquelle {
    * Neue Stufen gehen durch die Prüfung, zurücknehmen geht jederzeit (fertige Remixe bleiben).
    */
   werkStufeSetzen(id: string, stufe: Stufe): Promise<void>;
+  /**
+   * Nur die Clues eines eigenen Werks ändern (nachträglich im Atelier, Andy 06.12.).
+   * Ist das Werk schon zu sehen, prüft das Team nur dann neu, wenn die Ampel nicht grün ist.
+   */
+  werkCluesSetzen(id: string, clues: string[]): Promise<void>;
 
   // Profil
   profil(): Promise<Profil | null>;

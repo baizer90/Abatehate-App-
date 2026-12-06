@@ -11,6 +11,8 @@ import { WERKZEUGE, werkzeug } from '../werkzeuge/register';
 import { LOESCHEN_SYMBOL, WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
+import { filterLink } from '../daten/discover-filter';
+import { cluesFenster, cluesKnopfHtml, cluesLinksHtml } from '../ui/clues';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
 import { hatStufe as stufeMoeglich, STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, zurueckZeile, type ZurueckDaten } from '../werkzeuge/zurueck';
@@ -67,6 +69,7 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
           <span class="werk-titel">${esc(w.titel)}</span>
           <span class="werk-von">${NAME[w.werkzeug] ?? w.werkzeug} · ${wann(w.geaendert)}</span>
         </a>
+        ${cluesKnopfHtml(w)}
         <div class="knopf-reihe klein werk-kachel-knoepfe">
           <a class="knopf" href="#/atelier/werk/${esc(w.id)}">Öffnen</a>
           <button class="knopf knopf-zweit knopf-symbol" data-loeschen="${esc(w.id)}" aria-label="„${esc(w.titel)}“ löschen" title="Löschen">${LOESCHEN_SYMBOL}</button>
@@ -75,6 +78,11 @@ export async function atelierSeite(el: HTMLElement, p: Params = {}): Promise<voi
     liste.querySelectorAll<HTMLButtonElement>('[data-loeschen]').forEach((b) => b.addEventListener('click', () => {
       const w = werke.find((x) => x.id === b.dataset.loeschen);
       if (w) loeschenFragen(w, () => void zeigen(filter));
+    }));
+    // Clues unter jedem Werk nachträglich ändern (Andy, 06.12.)
+    liste.querySelectorAll<HTMLButtonElement>('[data-clues-werk]').forEach((b) => b.addEventListener('click', () => {
+      const w = werke.find((x) => x.id === b.dataset.cluesWerk);
+      if (w) cluesFenster(w, () => void zeigen(filter));
     }));
   };
 
@@ -216,11 +224,17 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
           ${hatStufe(w) ? stufenSchildHtml(w) : ''}
           ${andereZiele.map((g) => `<span class="marke">${ZIEL[g.ziel] ?? g.ziel}: ${g.status === 'in-pruefung' ? 'wird geprüft' : 'sichtbar'}</span>`).join(' ')}
         </div>` : ''}
+      <h2 class="werk-abschnitt">Clues</h2>
+      <div class="werk-clues">
+        ${cluesLinksHtml(w.clues, (s) => filterLink({ clue: s }))}
+        <button type="button" class="knopf clues-knopf" data-clues-aendern><span class="stift" aria-hidden="true">✎</span>${w.clues?.length ? 'Clues ändern' : 'Clues dazu'}</button>
+      </div>
       ${weiter}
       <p class="werk-loeschen"><button class="knopf-text" data-loeschen>Werk löschen</button></p>
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
+  el.querySelector('[data-clues-aendern]')!.addEventListener('click', () => cluesFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-loeschen]')!.addEventListener('click', () => loeschenFragen(w, () => { location.hash = '#/atelier'; }));
 }
 
