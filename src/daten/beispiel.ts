@@ -424,7 +424,7 @@ export class BeispielDatenquelle implements Datenquelle {
     if (s?.von) throw new Error('Das kann nur die Person, der die Seite gehört. Du kannst die Seite verlassen.');
     this.schreib(SCHLUESSEL.skizzenbuch, this.seitenLesen().filter((x) => x.id !== id));
   }
-  async skizzeTeilen(id: string, pseudonyme: string[]): Promise<void> {
+  async skizzeTeilen(id: string, pseudonyme: string[]): Promise<string[]> {
     this.meineSeite(id);
     if (pseudonyme.length && !(await this.profil())) throw new Error('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
     const mitglieder = mitgliederAufraeumen(pseudonyme, (await this.kontakte()).map((k) => k.pseudonym));
@@ -435,6 +435,7 @@ export class BeispielDatenquelle implements Datenquelle {
         for (const z of s.zettel) if (!z.status || z.status === 'privat') z.status = zettelStatus(z.art, z.text, true);
       }
     });
+    return mitglieder;
   }
   async skizzeVerlassen(id: string): Promise<void> {
     const s = this.seitenLesen().find((x) => x.id === id);

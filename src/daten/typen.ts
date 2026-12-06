@@ -178,6 +178,8 @@ export interface Kontakt {
   pseudonym: string;
   seit: string;
   ueber: string; // wodurch die Verbindung entstand (Anfrage, Match, Remix …)
+  /** Nur eine Beispiel-Person auf diesem Gerät, nicht in der Datenbank (mit ihr kann man nichts echt teilen). */
+  beispiel?: boolean;
 }
 
 /** Eine Anfrage zum Verbinden, die man bekommen hat. Optional mit einem Satz oder einem Sticker (Skizzle). */

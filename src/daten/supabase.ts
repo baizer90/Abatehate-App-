@@ -80,6 +80,9 @@ const VORSCHAU_FELDER = 'id, titel, werkzeug, vorschau, erstellt, satz_id, elter
 const ohneClues = (felder: string) => felder.replace(', clues', '');
 
 /** Antwort von Supabase prüfen: Fehler werden zu verständlichen deutschen Meldungen. */
+const KEINE_VERBINDUNG = 'Das hat gerade nicht geklappt: Die Datenbank antwortet nicht. Warte kurz und versuch es noch einmal.';
+const TEIL_16_FEHLT = 'Teilen geht erst, wenn Teil 16 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
+
 function pruef<T>(antwort: { data: T; error: { code?: string; message: string } | null }): T {
   if (antwort.error) throw new SupabaseFehler(antwort.error.code, antwort.error.message);
   return antwort.data;
@@ -685,14 +688,30 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, () => super.skizzenGeteilt()));
   }
 
-  override async skizzeTeilen(id: string, pseudonyme: string[]): Promise<void> {
+  override async skizzeTeilen(id: string, pseudonyme: string[]): Promise<string[]> {
     return this.mit(async (db) => {
       if (!(await this.skizzeOnline(db, id))) {
         if (pseudonyme.length) throw new Error('Diese Seite liegt nur auf deinem Gerät. Melde dich an und leg eine neue Seite an, dann kannst du sie teilen.');
         return super.skizzeTeilen(id, pseudonyme);
       }
-      pruef(await db.rpc('skizze_teilen', { p_skizze: id, p_pseudonyme: pseudonyme }));
-    }, () => super.skizzeTeilen(id, pseudonyme));
+      // Fehlt Teil 16 in der Datenbank, NICHT auf das Gerät ausweichen: Dort gibt es die Seite nicht
+      // („Diese Seite gibt es nicht mehr.“, Andy 06.12.). Stattdessen klar sagen, was fehlt.
+      const antwort = await db.rpc('skizze_teilen', { p_skizze: id, p_pseudonyme: pseudonyme });
+      if (antwort.error && istSchemaFehler(antwort.error)) throw new Error(TEIL_16_FEHLT);
+      pruef(antwort);
+      // Nachsehen, mit wem die Seite jetzt wirklich geteilt ist (die Datenbank nimmt nur echte Verbundene).
+      const m = await db.rpc('skizze_mitglieder', { p_skizze: id });
+      return m.error ? pseudonyme : ((m.data ?? []) as string[]);
+    }, () => this.nurAufDemGeraet(id, () => super.skizzeTeilen(id, pseudonyme)));
+  }
+
+  /**
+   * Ersatz, wenn die Datenbank gerade nicht antwortet: nur Seiten, die wirklich auf dem Gerät liegen,
+   * dort ändern. Sonst ehrlich sagen, dass die Verbindung fehlt (statt „Diese Seite gibt es nicht mehr.“).
+   */
+  private async nurAufDemGeraet<T>(id: string, lokal: () => Promise<T>): Promise<T> {
+    if (await super.skizze(id)) return lokal();
+    throw new Error(KEINE_VERBINDUNG);
   }
 
   override async skizzeVerlassen(id: string): Promise<void> {
@@ -735,7 +754,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (a.werke) felder.werke = [...new Set(a.werke)];
       if (a.forum) felder.forum = a.forum;
       pruef(await db.from('skizzen').update(felder).eq('id', id));
-    }, () => super.skizzeAendern(id, a));
+    }, () => this.nurAufDemGeraet(id, () => super.skizzeAendern(id, a)));
   }
 
   override async skizzeLoeschen(id: string): Promise<void> {
@@ -759,7 +778,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS)));
       if (seite.meine) await this.skizzeKurzNeu(db, skizzeId);
       return { ...z, id, zeit: new Date(this.uhr()).toISOString() };
-    }, () => super.zettelDazu(skizzeId, z));
+    }, () => this.nurAufDemGeraet(skizzeId, () => super.zettelDazu(skizzeId, z)));
   }
 
   override async zettelAendern(skizzeId: string, zettelId: string, text: string): Promise<void> {
@@ -772,7 +791,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (problem) throw new Error(problem);
       pruef(await db.from('skizzen_zettel').update({ inhalt: { ...alt.inhalt, text: text.trim() } }).eq('id', zettelId));
       if (seite.meine) await this.skizzeKurzNeu(db, skizzeId);
-    }, () => super.zettelAendern(skizzeId, zettelId, text));
+    }, () => this.nurAufDemGeraet(skizzeId, () => super.zettelAendern(skizzeId, zettelId, text)));
   }
 
   override async zettelLoeschen(skizzeId: string, zettelId: string): Promise<void> {
@@ -781,7 +800,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (!seite) return super.zettelLoeschen(skizzeId, zettelId);
       pruef(await db.from('skizzen_zettel').delete().eq('id', zettelId).eq('skizze_id', skizzeId));
       if (seite.meine) await this.skizzeKurzNeu(db, skizzeId);
-    }, () => super.zettelLoeschen(skizzeId, zettelId));
+    }, () => this.nurAufDemGeraet(skizzeId, () => super.zettelLoeschen(skizzeId, zettelId)));
   }
 
   /**
@@ -1377,7 +1396,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         if (!(await this.uid(db))) return beispiele;
         const zeilen = (pruef(await db.rpc('meine_verbindungen')) ?? []) as { pseudonym: string; ueber: string; seit: string }[];
         const name: Record<string, string> = { anfrage: 'Anfrage', match: 'Match', 'ping-pong': 'Ping-Pong', remix: 'Remix', gruppe: 'Gruppe' };
-        return [...zeilen.map((z) => ({ pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit })), ...beispiele];
+        // Beispiel-Personen bleiben sichtbar, sind aber markiert: mit ihnen kann man nichts echt teilen.
+        return [...zeilen.map((z) => ({ pseudonym: z.pseudonym, ueber: name[z.ueber] ?? z.ueber, seit: z.seit })), ...beispiele.map((b) => ({ ...b, beispiel: true }))];
       }, async () => beispiele);
     });
   }

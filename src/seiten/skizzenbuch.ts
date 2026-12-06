@@ -503,7 +503,8 @@ async function teilenFenster(seite: SkizzenSeite, fertig: () => void): Promise<v
     meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
     return;
   }
-  const verbunden = (await daten.kontakte().catch(() => [])).map((k) => k.pseudonym);
+  // Nur echte Verbundene: Beispiel-Personen gibt es in der Datenbank nicht (Andy 06.12.).
+  const verbunden = (await daten.kontakte().catch(() => [])).filter((k) => !k.beispiel).map((k) => k.pseudonym);
   if (!verbunden.length) {
     sheet('Mit Verbundenen teilen', leer('forum', 'Du bist noch mit niemandem verbunden. Such Leute über ihr Pseudonym und tippe auf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' }));
     return;
@@ -518,9 +519,12 @@ async function teilenFenster(seite: SkizzenSeite, fertig: () => void): Promise<v
       ok.disabled = true;
       const wahl = [...s.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value);
       try {
-        await daten.skizzeTeilen(seite.id, wahl);
+        const drin = await daten.skizzeTeilen(seite.id, wahl);
         zu();
-        meldung(wahl.length ? 'Geteilt. Die anderen finden die Seite unter „Mit mir geteilt“.' : 'Die Seite ist jetzt wieder nur für dich.');
+        const fehlt = wahl.filter((x) => !drin.some((d) => d.toLowerCase() === x.toLowerCase()));
+        meldung(fehlt.length
+          ? `Mit ${fehlt.join(', ')} ging das nicht. Ihr müsst miteinander verbunden sein.`
+          : wahl.length ? 'Geteilt. Die anderen finden die Seite unter „Mit mir geteilt“.' : 'Die Seite ist jetzt wieder nur für dich.');
         fertig();
       } catch (e) {
         ok.disabled = false;
