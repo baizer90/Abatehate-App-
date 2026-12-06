@@ -1,6 +1,6 @@
-// Skizzle: Formen mit Hand-Wackeln, Sprühdose und Stempel (Andy, 06.12.)
+// Skizzle: Formen mit Hand-Wackeln und Sprühdose (Andy, 06.12.; Stempel wieder entfernt)
 import { describe, expect, it } from 'vitest';
-import { formPunkte, sprayKoerner, sprayRadius, STEMPEL, stempelAusStrichen, stempelGroesse, stempelReiheWeiter, wackelKreis, wackelLinie, zufallMit } from '../src/werkzeuge/sticker/formen';
+import { formPunkte, sprayKoerner, sprayRadius, wackelKreis, wackelLinie, zufallMit } from '../src/werkzeuge/sticker/formen';
 import { DICKE_MAX, DICKE_MIN, dickeProbe } from '../src/werkzeuge/gemeinsam';
 
 describe('Skizzle-Formen', () => {
@@ -54,33 +54,6 @@ describe('Sprühdose', () => {
     // in jedem 20-px-Abschnitt liegen Körner
     for (let x = 0; x < 200; x += 20) expect(k.some((q) => q.x >= x && q.x < x + 20)).toBe(true);
     expect(sprayKoerner([{ x: 0, y: 0 }], 20, 9)).toEqual(sprayKoerner([{ x: 0, y: 0 }], 20, 9));
-  });
-});
-
-describe('Stempel', () => {
-  it('eingebaute Stempel liegen im Feld -1 bis 1', () => {
-    expect(STEMPEL.length).toBeGreaterThanOrEqual(5);
-    for (const s of STEMPEL) for (const l of s.form.linien) for (const p of l) {
-      expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
-    }
-  });
-
-  it('beim Ziehen entsteht eine Reihe mit Abstand statt eines Klumpens', () => {
-    const punkte = [{ x: 0, y: 0 }];
-    expect(stempelReiheWeiter(punkte, { x: 5, y: 0 }, 20)).toBe(false);
-    expect(stempelReiheWeiter(punkte, { x: stempelGroesse(20) * 2.5, y: 0 }, 20)).toBe(true);
-  });
-
-  it('eigener Sticker wird zum Stempel (verkleinert auf -1 bis 1)', () => {
-    const f = stempelAusStrichen([
-      { von: 'ich', farbe: '#000', dicke: 10, punkte: [{ x: 100, y: 100 }, { x: 300, y: 200 }] },
-    ])!;
-    expect(f.voll).toBe(false);
-    const alle = f.linien.flat();
-    expect(Math.max(...alle.map((p) => Math.abs(p.x)), ...alle.map((p) => Math.abs(p.y)))).toBeLessThanOrEqual(1);
-    expect(f.breite).toBeGreaterThan(0);
-    expect(stempelAusStrichen([])).toBeNull();
   });
 });
 

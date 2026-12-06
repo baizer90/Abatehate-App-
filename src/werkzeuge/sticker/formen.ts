@@ -1,12 +1,11 @@
-// Neue Pinsel für Skizzle (Andy, 06.12.): Formen mit Hand-Wackeln, Stempel und Sprühdose.
+// Neue Pinsel für Skizzle (Andy, 06.12.): Formen mit Hand-Wackeln und Sprühdose.
+// (Den Stempel hat Andy nach dem Ausprobieren wieder herausgenommen.)
 // Alles soll gezeichnet aussehen, nicht geklebt wie in CutUp: Kreise sind nie ganz rund,
 // Linien zittern leicht, die Sprühdose ist körnig.
 // Reine Rechnung ohne Leinwand, damit sie getestet werden kann.
-import type { Punkt, StempelForm, Strich } from '../collab/striche';
+import type { Punkt } from '../collab/striche';
 
-export type { StempelForm };
-
-export type Pinsel = 'stift' | 'linie' | 'kreis' | 'rechteck' | 'stempel' | 'spray';
+export type Pinsel = 'stift' | 'linie' | 'kreis' | 'rechteck' | 'spray';
 export type FormArt = 'linie' | 'kreis' | 'rechteck';
 
 /**
@@ -129,68 +128,4 @@ export function sprayKoerner(punkte: Punkt[], dicke: number, saat: number): { x:
     for (let k = 1; k <= n; k++) spruehen({ x: q.x + ((p.x - q.x) * k) / n, y: q.y + ((p.y - q.y) * k) / n });
   });
   return koerner;
-}
-
-// ---------- Stempel ----------
-
-const P = (...z: number[]): Punkt[] => Array.from({ length: z.length / 2 }, (_, i) => ({ x: z[i * 2], y: z[i * 2 + 1] }));
-
-function stern(): Punkt[] {
-  return Array.from({ length: 10 }, (_, i) => {
-    const r = i % 2 ? 0.42 : 1;
-    const w = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    return { x: Math.cos(w) * r, y: Math.sin(w) * r };
-  });
-}
-
-/** Eingebaute Stempel: eckig wie das Logo. */
-export const STEMPEL: { id: string; name: string; form: StempelForm }[] = [
-  { id: 'stern', name: 'Stern', form: { voll: true, linien: [stern()] } },
-  { id: 'blitz', name: 'Blitz', form: { voll: true, linien: [P(0.2, -1, -0.6, 0.15, -0.05, 0.15, -0.25, 1, 0.6, -0.2, 0.05, -0.2, 0.35, -1)] } },
-  { id: 'herz', name: 'Herz', form: { voll: true, linien: [P(0, 1, -1, 0, -1, -0.55, -0.55, -0.9, 0, -0.45, 0.55, -0.9, 1, -0.55, 1, 0)] } },
-  { id: 'pfeil', name: 'Pfeil', form: { voll: true, linien: [P(-1, -0.25, 0.2, -0.25, 0.2, -0.75, 1, 0, 0.2, 0.75, 0.2, 0.25, -1, 0.25)] } },
-  { id: 'kreuz', name: 'Kreuz', form: { voll: true, linien: [P(-0.3, -1, 0.3, -1, 0.3, -0.3, 1, -0.3, 1, 0.3, 0.3, 0.3, 0.3, 1, -0.3, 1, -0.3, 0.3, -1, 0.3, -1, -0.3, -0.3, -0.3)] } },
-  { id: 'auge', name: 'Auge', form: { voll: true, linien: [P(-1, 0, 0, -0.6, 1, 0, 0, 0.6), P(-0.25, -0.25, 0.25, -0.25, 0.25, 0.25, -0.25, 0.25)] } },
-];
-
-/** Halbe Größe eines Stempels in Bildpunkten, abhängig von der Dicke. */
-export const stempelGroesse = (dicke: number) => Math.max(14, dicke * 1.6);
-
-/**
- * Aus den Strichen eines eigenen Stickers einen Stempel machen: alles auf -1 bis 1 verkleinern,
- * Linien ausdünnen (weniger Daten), Symmetrie-Kopien mitnehmen.
- */
-export function stempelAusStrichen(striche: Strich[], kopien: (s: Strich) => Strich[] = (s) => [s]): StempelForm | null {
-  const alle = striche.flatMap(kopien).filter((s) => s.punkte.length);
-  if (!alle.length) return null;
-  const xs = alle.flatMap((s) => s.punkte.map((p) => p.x));
-  const ys = alle.flatMap((s) => s.punkte.map((p) => p.y));
-  const dicke = alle.reduce((a, s) => a + s.dicke, 0) / alle.length;
-  const minX = Math.min(...xs) - dicke / 2;
-  const minY = Math.min(...ys) - dicke / 2;
-  const groesse = Math.max(Math.max(...xs) + dicke / 2 - minX, Math.max(...ys) + dicke / 2 - minY, 1);
-  const mx = minX + groesse / 2;
-  const my = minY + groesse / 2;
-  const rund = (v: number) => Math.round(v * 1000) / 1000;
-  const linien = alle.map((s) => {
-    const jeder = Math.max(1, Math.floor(s.punkte.length / 40));
-    const auswahl = s.punkte.filter((_, i) => i % jeder === 0 || i === s.punkte.length - 1);
-    return auswahl.map((p) => ({ x: rund(((p.x - mx) / groesse) * 2), y: rund(((p.y - my) / groesse) * 2) }));
-  });
-  return { voll: false, breite: rund((dicke / groesse) * 2), linien };
-}
-
-/**
- * Beim Ziehen mit dem Stempel: nur einen neuen Abdruck, wenn genug Abstand zum letzten ist.
- * So entsteht eine Reihe statt eines Klumpens.
- */
-export function stempelReiheWeiter(punkte: Punkt[], neu: Punkt, dicke: number): boolean {
-  const letzter = punkte[punkte.length - 1];
-  if (!letzter) return true;
-  return Math.hypot(neu.x - letzter.x, neu.y - letzter.y) >= stempelGroesse(dicke) * 2.3;
-}
-
-/** Leichte Drehung pro Abdruck (wie ein Stempel von Hand), immer gleich für dieselbe Saat. */
-export function stempelDrehung(saat: number, i: number): number {
-  return (zufallMit(saat + i * 13)() - 0.5) * 0.35;
 }

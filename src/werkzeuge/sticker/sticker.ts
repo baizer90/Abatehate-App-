@@ -3,7 +3,8 @@
 // statt eines Likes: kein Zähler, sondern ein kleines Zeichen mit Pseudonym.
 // Neu: Kaleidoskop-Symmetrie (2-, 4-, 8-fach), damit auch ohne Übung schöne Zeichen entstehen,
 // und ein weißer Rand wie bei echten Aufklebern.
-// Neu (Andy, 06.12.): Formen mit Hand-Wackeln (Linie, Kreis, Rechteck), Stempel und Sprühdose,
+// Neu (Andy, 06.12.): Formen mit Hand-Wackeln (Linie, Kreis, Rechteck) und Sprühdose,
+// (den Stempel hat Andy nach dem Ausprobieren wieder herausgenommen),
 // dazu ein Regler für die Strichdicke. Alles bleibt gezeichnet, nicht geklebt wie in CutUp.
 import { daten } from '../../daten';
 import { esc, meldung } from '../../ui/hilfen';
@@ -13,14 +14,13 @@ import { dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneM
 import { outputZeigen, werkzeugKopf } from '../output';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
-import { formPunkte, STEMPEL, stempelAusStrichen, stempelReiheWeiter, type FormArt, type Pinsel, type StempelForm } from './formen';
+import { formPunkte, type FormArt, type Pinsel } from './formen';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 
 const GROESSE = 512;
 const PINSEL: { wert: Pinsel | 'formen'; text: string; symbol: string }[] = [
   { wert: 'stift', text: 'Stift', symbol: LEISTE_SYMBOL.stift },
   { wert: 'formen', text: 'Formen', symbol: LEISTE_SYMBOL.formen },
-  { wert: 'stempel', text: 'Stempel', symbol: LEISTE_SYMBOL.stempel },
   { wert: 'spray', text: 'Sprühen', symbol: LEISTE_SYMBOL.spray },
 ];
 const FORMEN: { wert: FormArt; text: string }[] = [
@@ -41,16 +41,6 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
     meinePaletten(),
   ]);
   const ausForum = !!forumZiel();
-  // Stempel: die eingebauten Formen und bis zu vier eigene Sticker („eigene Zeichen mehrfach aufstempeln“)
-  const mitte0 = { x: GROESSE / 2, y: GROESSE / 2 };
-  const eigene = meine.flatMap((w) => {
-    const striche = ((w.daten as { striche?: Strich[] } | null)?.striche ?? []).filter((x) => !x.art);
-    const symmetrie = ((w.daten as { symmetrie?: Symmetrie } | null)?.symmetrie ?? 1) as Symmetrie;
-    const f = stempelAusStrichen(striche, (x) => strichKopien(x, symmetrie, mitte0));
-    return f ? [{ id: `w:${w.id}`, name: w.titel, form: f, bild: w.vorschau }] : [];
-  }).slice(0, 4);
-  const stempelListe: { id: string; name: string; form: StempelForm; bild?: string }[] = [...STEMPEL, ...eigene];
-  let stempel = stempelListe[0];
 
   el.innerHTML = `
     <div class="werkzeug">
@@ -67,15 +57,13 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
         ${PINSEL.map((p) => `<button class="wz-knopf" data-pinsel="${p.wert}" aria-pressed="${p.wert === pinsel}"><span>${p.symbol}</span>${p.text}</button>`).join('')}
         <span class="wz-trenner" aria-hidden="true"></span>
         ${SYMMETRIEN.map((s) => `<button class="wz-knopf" data-sym="${s.wert}" aria-pressed="${s.wert === sz.symmetrie}"><span>${symbolFuer(s.wert)}</span>${s.text}</button>`).join('')}
-        <!-- Zweite Zeile: Dicke für alles, der Aufkleber-Rand und die Auswahl des gewählten Pinsels (Formen oder Stempel) -->
+        <!-- Zweite Zeile (Andy, 06.12.: gleich groß und gleich gerahmt wie die Knöpfe darüber):
+             Dicke für alles, der Aufkleber-Rand und bei „Formen“ die Wahl Linie, Kreis, Rechteck -->
         <div class="wz-unterzeile">
           ${dickenHtml(dicke)}
-          <button class="wz-wahl" data-rand aria-pressed="true" aria-label="Weißer Rand">${LEISTE_SYMBOL.rand}<span>Rand</span></button>
+          <button class="wz-knopf" data-rand aria-pressed="true" aria-label="Weißer Rand"><span>${LEISTE_SYMBOL.rand}</span>Rand</button>
           <div class="wz-auswahl" data-auswahl="formen" role="group" aria-label="Form" hidden>
-            ${FORMEN.map((f) => `<button class="wz-wahl" data-form="${f.wert}" aria-pressed="${f.wert === form}" aria-label="${f.text}">${LEISTE_SYMBOL[f.wert]}<span>${f.text}</span></button>`).join('')}
-          </div>
-          <div class="wz-auswahl" data-auswahl="stempel" role="group" aria-label="Stempel" hidden>
-            ${stempelListe.map((st, i) => `<button class="wz-wahl wz-wahl-stempel" data-stempel="${i}" aria-pressed="${i === 0}" aria-label="Stempel ${esc(st.name)}" title="${esc(st.name)}">${st.bild ? `<img src="${esc(st.bild)}" alt="">` : stempelSvg(st.form)}</button>`).join('')}
+            ${FORMEN.map((f) => `<button class="wz-knopf" data-form="${f.wert}" aria-pressed="${f.wert === form}"><span>${LEISTE_SYMBOL[f.wert]}</span>${f.text}</button>`).join('')}
           </div>
         </div>
       </div>
@@ -117,20 +105,18 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       const saat = Math.floor(Math.random() * 1e9);
       anfang = p;
       if (pinsel === 'spray') return { ...basis, art: 'spray', saat };
-      if (pinsel === 'stempel') return { ...basis, art: 'stempel', saat, stempel: stempel.form };
       if (pinsel !== 'stift') return { ...basis, form: pinsel, saat };
       return basis;
     },
     bewegen: (s, p) => {
       if (s.form) s.punkte = formPunkte(s.form, anfang, p, s.saat ?? 1);
-      else if (s.art === 'stempel') { if (stempelReiheWeiter(s.punkte, p, s.dicke)) s.punkte.push(p); }
       else s.punkte.push(p);
     },
     zeigen: (s) => zeichnen(s),
     // Neuer Strich: Wiederholen-Stapel leeren (wie in jedem Malprogramm)
     fertig: (s) => { sz.striche.push(s); verlauf.merke(JSON.stringify(sz.striche)); zeichnen(); },
   });
-  // Pinsel wählen: Stift, Formen, Stempel, Sprühen. Formen und Stempel zeigen darunter ihre Auswahl.
+  // Pinsel wählen: Stift, Formen, Sprühen. Formen zeigt darunter die Wahl Linie, Kreis, Rechteck.
   const pinselZeigen = (wert: Pinsel | 'formen') => {
     pinsel = wert === 'formen' ? form : wert;
     el.querySelectorAll('[data-pinsel]').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.pinsel === wert)));
@@ -142,10 +128,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
     el.querySelectorAll('[data-form]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     pinselZeigen('formen');
   }));
-  el.querySelectorAll<HTMLButtonElement>('[data-stempel]').forEach((b) => b.addEventListener('click', () => {
-    stempel = stempelListe[Number(b.dataset.stempel)];
-    el.querySelectorAll('[data-stempel]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  }));
+
   el.querySelectorAll<HTMLButtonElement>('[data-sym]').forEach((b) => b.addEventListener('click', () => {
     sz.symmetrie = Number(b.dataset.sym) as Symmetrie;
     el.querySelectorAll('[data-sym]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -178,14 +161,6 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   });
   zeichnen();
   return () => {};
-}
-
-/** Kleines Bild einer Stempelform für den Auswahl-Knopf. */
-function stempelSvg(f: StempelForm): string {
-  const d = f.linien.map((l) => l.map((p, i) => `${i ? 'L' : 'M'}${(p.x * 10 + 12).toFixed(1)} ${(p.y * 10 + 12).toFixed(1)}`).join('') + (f.voll ? 'Z' : '')).join('');
-  return f.voll
-    ? `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}" fill="currentColor" fill-rule="evenodd"/></svg>`
-    : `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${Math.max(1, (f.breite ?? 0.1) * 10)}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 function symbolFuer(n: Symmetrie): string {

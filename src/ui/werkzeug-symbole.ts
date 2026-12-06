@@ -61,14 +61,13 @@ export const LEISTE_SYMBOL = {
   // Skizzle: Symmetrie
   // Frei = ein einzelner Strich ohne Spiegelachse (der Stift hat jetzt das Bleistift-Zeichen)
   frei: s('<path d="M4 18l6-8 4 5 6-9"/>'),
-  // Skizzle-Pinsel (Andy, 06.12.): Stift, Formen, Stempel, Sprühdose
+  // Skizzle-Pinsel (Andy, 06.12.): Stift, Formen, Sprühdose
   stift: s('<path d="M4 20l1.5-5.5L16 4l4 4L9.5 18.5zM14 6l4 4"/>'),
   formen: s('<path d="M3 21L21 3"/><path d="M13 13h8v8h-8z"/><path d="M4 4h7v7H4z" stroke-dasharray="3 2"/>'),
   linie: s('<path d="M3 20c4-1 6-8 9-8s5 1 9-8" fill="none"/>'),
   // Kreis als Achteck: die Symbole haben keine Rundungen
   kreis: s('<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/>'),
   rechteck: s('<path d="M3 6h18v12H3z"/>'),
-  stempel: s('<path d="M9 3h6v6H9zM12 9v4M4 13h16v4H4zM4 21h16"/>'),
   spray: s('<path d="M7 9h8v12H7zM9 5h4v4H9zM11 3h0"/>' + voll('M17 3h2v2h-2zM20 6h2v2h-2zM17 7h2v2h-2zM20 2h2v2h-2z')),
   spiegel: s('<path d="M12 2v20" stroke-dasharray="3 2"/>' + voll('M10 6L3 12l7 6zM14 6l7 6-7 6z')),
   vier: s('<path d="M12 2v20M2 12h20"/>' + voll('M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z')),
