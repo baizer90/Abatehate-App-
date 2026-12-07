@@ -241,6 +241,24 @@ export function quadratSeite(leistenBreite: number, platz: number, hoehe = Infin
 
 /** Die Knöpfe, an deren Außenkanten sich die Fläche ausrichtet. */
 const LEISTEN_TEILE = '.wz-leiste > :not(.wz-unterzeile):not(.wz-trenner), .wz-unterzeile > *, .wz-farbzeile > *';
+/**
+ * Quadratische Flächen (Skizzle, CutUp) richten sich nur nach den Knopf-Reihen oben, nie nach den Farben:
+ * „Meine Paletten“ kann breiter als das Fenster werden (Andy 07.12.: Skizzle war sonst randlos breit).
+ */
+const QUADRAT_TEILE = '.wz-leiste > :not(.wz-unterzeile):not(.wz-trenner)';
+
+/**
+ * Platz unter der Fläche, den Skizzle (das Werkzeug mit der höchsten Leiste) braucht: zwei Knopf-Reihen,
+ * Dicke/Rand und die Farbzeile. CutUp hält denselben Platz frei, damit beide Flächen gleich groß sind
+ * (Andy 07.12.: „einheitlich wie CutUp“). Werte aus den CSS-Größen der Leiste.
+ */
+export function leistenReserve(knopfH: number, luecke: number): number {
+  // Drei Reihen (die dritte mit dem Dicke-Regler ist etwas höher), Polster oben 8 und unten 4.
+  const leiste = 3 * knopfH + 2 * luecke + 30;
+  // Farbzeile: am Handy 50 px, sonst 56 px hoch (gemessen in Skizzle, 07.12.)
+  const farben = knopfH < 55 ? 50 : 56;
+  return leiste + farben;
+}
 
 /**
  * Außenkanten aller Knöpfe (waagerecht): von der linkesten bis zur rechtesten Kante.
@@ -269,7 +287,7 @@ function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
   const anpassen = () => {
     const platz = werkzeug.clientWidth;
     if (platz !== fuerBreite) { breiteste = 0; fuerBreite = platz; }
-    const k = aussenkanten([...werkzeug.querySelectorAll<HTMLElement>(LEISTEN_TEILE)].map((e) => e.getBoundingClientRect()));
+    const k = aussenkanten([...werkzeug.querySelectorAll<HTMLElement>(quadratisch ? QUADRAT_TEILE : LEISTEN_TEILE)].map((e) => e.getBoundingClientRect()));
     // Gemessen wird die erste Leiste (Grundzustand). Wechselt sie später (CutUp mit gewähltem Teil
     // hat mehr Knöpfe, beim Radieren weniger), bleibt die Fläche gleich breit und springt nicht.
     if (k && !breiteste) breiteste = Math.round(k.rechts - k.links);
@@ -280,8 +298,12 @@ function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
       // (Kopf oben, Leiste und Farben unten, 8 px Luft).
       const main = werkzeug.closest('main');
       const polster = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
-      const unten = werkzeug.getBoundingClientRect().bottom + window.scrollY + polster;
-      const rest = unten - flaeche.offsetHeight + 8;
+      const oben = flaeche.getBoundingClientRect().top + window.scrollY;
+      const darunter = werkzeug.getBoundingClientRect().bottom - flaeche.getBoundingClientRect().bottom;
+      const leistenEl = werkzeug.querySelector<HTMLElement>('.wz-leiste');
+      const st = leistenEl ? getComputedStyle(leistenEl) : null;
+      const reserve = st ? leistenReserve(parseFloat(st.getPropertyValue('--knopf-h')) || 0, parseFloat(st.getPropertyValue('--luecke')) || 0) : 0;
+      const rest = oben + Math.max(darunter, reserve) + polster + 8;
       const seite = quadratSeite(b, platz, window.innerHeight - rest);
       // Breite bleibt = Leiste (wie CutUp, Andy 07.12.); ist das Fenster niedrig, wird nur die
       // Höhe kleiner. Das Papier darin bleibt quadratisch und mittig.

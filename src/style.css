@@ -1815,6 +1815,15 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 /* Skizzle am Computer/Tablet (Andy 07.12.): Kopf bündig mit Fläche und Leiste. Kein Hinweis-Balken
    mehr: Der Text steht in der Hilfe „?“ (ganz rechts neben „Fertig“), damit nichts scrollt. */
 @media (min-width: 800px) {
-  .werkzeug.skizzle > .wz-kopf,
+  .werkzeug.wz-quadrat > .wz-kopf,
+  .werkzeug.wz-quadrat > .wz-aufgabe,
   .werkzeug.skizzle > .sticker-reihe { width: var(--wz-breite, 100%); max-width: 100%; align-self: center; box-sizing: border-box; padding-left: 0; padding-right: 0; }
 }
+
+/* Skizzle und CutUp gleich groß (Andy 07.12.): Knopf-Reihen höchstens 7 Knöpfe breit (wie CutUp),
+   ohne Trennstrich. Daran richtet sich die Breite der Fläche (zoom.ts). */
+.werkzeug.wz-quadrat .wz-leiste {
+  box-sizing: content-box; max-width: calc(7 * var(--knopf-b) + 6 * var(--luecke) + 4px);
+  align-self: center; margin-left: auto; margin-right: auto;
+}
+.werkzeug.wz-quadrat .wz-leiste > .wz-trenner { display: none; }
