@@ -1811,3 +1811,21 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 .bild-ton-bild:hover strong { color: var(--rot); }
 .bild-ton-ansicht { margin: 12px 0; display: grid; gap: 6px; }
 .gruss-gewaehlt { align-items: center; }
+
+/* Skizzle am Computer/Tablet wie ShoutOut (Andy 07.12.): Kopf, Titel mit rotem Strich und
+   Einleitung in grauer Schrift stehen in derselben Spalte wie Fläche und Leiste (bündig links und
+   rechts), statt rosa Kasten über die ganze Breite. Am Handy bleibt alles wie bisher. */
+.skizzle-titel { display: none; }
+@media (min-width: 800px) {
+  .werkzeug.skizzle > .wz-kopf,
+  .werkzeug.skizzle > .skizzle-titel,
+  .werkzeug.skizzle > .wz-aufgabe,
+  .werkzeug.skizzle > .sticker-reihe { width: var(--wz-breite, 100%); max-width: 100%; align-self: center; box-sizing: border-box; }
+  .werkzeug.skizzle > .wz-kopf { padding-left: 0; padding-right: 0; }
+  .werkzeug.skizzle > .skizzle-titel { display: block; margin: 12px auto 0.3em; }
+  .werkzeug.skizzle > .wz-aufgabe {
+    padding: 0 0 12px; background: none; border-left: 0;
+    color: var(--grau); font-size: 1.1rem; font-weight: 400;
+  }
+  .werkzeug.skizzle > .sticker-reihe { padding-left: 0; padding-right: 0; }
+}
