@@ -17,33 +17,34 @@ function markiertHtml(satz: string): string {
   return markieren(satz).map((s) => (s.art ? `<mark class="echo-${s.art}" title="${ERKLAERUNG[s.art]}">${esc(s.text)}</mark>` : esc(s.text))).join('');
 }
 
+// Andy 07.12.: Echo wie die anderen Werkzeuge. „?“ links neben „Fertig“ im Kopf, keine Einleitung
+// (der Text steht in der Hilfe „?“) und ohne Scrollen: Die fünf Echos sind Reiter (Chips),
+// der gewählte Text steht gleich im Feld darunter.
 export function echoSeite(el: HTMLElement): void {
   el.innerHTML = `
-    <div class="seite schmal">
-      ${werkzeugKopf('Echo')}
-      <h1 class="seiten-titel">Echo</h1>
-      <p class="einleitung">Ein Satz hat dich getroffen? Gib ihn ein. Echo zeigt, was ihn scharf macht, und gibt ihn entschärft zurück.</p>
-      <label class="feld"><span>Der Satz, den du gehört oder gelesen hast</span>
-        <textarea rows="3" maxlength="300" data-satz placeholder="z. B. ${esc(BEISPIELE[0])}"></textarea></label>
-      <p class="klein">Ohne Namen. Der Satz bleibt auf deinem Gerät. Geteilt wird nur dein Echo.</p>
+    <div class="seite schmal echo">
+      ${werkzeugKopf('Echo', '<button class="knopf" data-fertig>Fertig</button>')}
+      <h1 class="nur-vorlesen">Echo</h1>
+      <label class="feld" data-eingabe><span>Der Satz, den du gehört oder gelesen hast (ohne Namen)</span>
+        <textarea rows="2" maxlength="300" data-satz placeholder="z. B. ${esc(BEISPIELE[0])}"></textarea></label>
       <div class="echo-markiert" aria-live="polite" data-markiert hidden></div>
       <p class="echo-legende klein" data-legende hidden>
         <mark class="echo-verallgemeinerung">verallgemeinert</mark>
         <mark class="echo-verstaerker">macht schärfer</mark>
         <mark class="echo-abwertung">wertet ab</mark>
       </p>
-      <div class="knopf-reihe">
+      <div class="knopf-reihe" data-eingabe>
         <button class="knopf" data-los>Echo erzeugen</button>
         <button class="knopf knopf-zweit" data-beispiel>Beispiel nehmen</button>
       </div>
       <section data-echos hidden>
-        <h2>Wähle dein Echo</h2>
-        <div class="echo-liste" role="list" data-liste></div>
-        <label class="feld"><span>Dein Echo (du kannst es ändern)</span><textarea rows="3" maxlength="300" data-echo></textarea></label>
-        <p class="klein" data-luecke hidden>Fülle die Lücke […] mit dem, was du wirklich erlebt hast, oder lass sie weg.</p>
+        <h2 class="echo-frage">Wähle dein Echo</h2>
+        <div class="filter echo-liste" role="group" aria-label="Echos" data-liste></div>
+        <textarea rows="3" maxlength="300" data-echo aria-label="Dein Echo (du kannst es ändern)"></textarea>
+        <p class="klein" data-luecke hidden>Fülle die Lücke […] mit deinem Erlebnis oder lass sie weg.</p>
         <div class="knopf-reihe">
-          <button class="knopf" data-fertig>Fertig</button>
-          <button class="knopf knopf-zweit" data-flip>Satz für Flip vorschlagen</button>
+          <button class="knopf knopf-zweit" data-aendern>Satz ändern</button>
+          <button class="knopf knopf-zweit" data-flip>Für Flip vorschlagen</button>
         </div>
       </section>
     </div>`;
@@ -81,9 +82,7 @@ export function echoSeite(el: HTMLElement): void {
     // Echo-Effekt: auffällige Wörter verblassen, dann erscheinen die Echos nacheinander
     markiert.classList.add('verhallt');
     liste.innerHTML = vorschlaege.map((v, i) => `
-      <button class="echo-karte" role="listitem" data-art="${v.art}" aria-pressed="${i === 0}" style="animation-delay:${i * 120}ms">
-        <strong>${esc(v.titel)}</strong><span>${esc(v.text)}</span>
-      </button>`).join('');
+      <button class="chip echo-chip" data-art="${v.art}" aria-pressed="${i === 0}" style="animation-delay:${i * 120}ms">${esc(v.titel)}</button>`).join('');
     const waehlen = (b: HTMLButtonElement) => {
       liste.querySelectorAll('[data-art]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       art = b.dataset.art!;
@@ -92,9 +91,19 @@ export function echoSeite(el: HTMLElement): void {
     };
     liste.querySelectorAll<HTMLButtonElement>('[data-art]').forEach((b) => b.addEventListener('click', () => waehlen(b)));
     el.querySelector<HTMLElement>('[data-echos]')!.hidden = false;
+    // Ohne Scrollen (Andy 07.12.): Eingabe ausblenden, der markierte Satz bleibt oben stehen
+    el.querySelectorAll<HTMLElement>('[data-eingabe]').forEach((x) => (x.hidden = true));
+    legende.hidden = true;
     waehlen(liste.querySelector<HTMLButtonElement>('[data-art]')!);
   });
 
+  el.querySelector('[data-aendern]')!.addEventListener('click', () => {
+    el.querySelectorAll<HTMLElement>('[data-eingabe]').forEach((x) => (x.hidden = false));
+    el.querySelector<HTMLElement>('[data-echos]')!.hidden = true;
+    markiert.classList.remove('verhallt');
+    markierungZeigen();
+    satzEl.focus();
+  });
   el.querySelector('[data-flip]')!.addEventListener('click', async () => {
     const t = satzEl.value.trim();
     if (!t) return;

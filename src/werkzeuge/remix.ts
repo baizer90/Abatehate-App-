@@ -51,17 +51,23 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
   let farbe = '#ff3333';
   let dicke = 12;
   let deckIndex = 0;
+  // Stift oder Radierer (Andy 07.12., wie in Skizzle): Der Radierer nimmt nur deine Striche weg, nie das Original.
+  let pinsel: 'stift' | 'radierer' = 'stift';
 
   el.innerHTML = `
     <div class="werkzeug">
       ${werkzeugKopf('Remix', '<button class="knopf" data-fertig>Fertig</button>')}
-      <p class="wz-aufgabe">Du malst „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weiter. Das Original bleibt unverändert.</p>
+      <!-- Kein Hinweis-Balken mehr (Andy 07.12.): wessen Werk du weitermalst, steht im Namen der Fläche und in der Hilfe „?“ -->
+      <h1 class="nur-vorlesen">Remix: „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weitermalen</h1>
       <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
       <div class="wz-arbeit">
-      <div class="wz-flaeche"><canvas aria-label="Remix-Fläche: Original mit deinen Strichen"></canvas></div>
+      <!-- Wie Skizzle und CutUp (Andy 07.12.): grauer Tisch, Papier mit Schatten, gleich große Fläche -->
+      <div class="wz-flaeche cutup-tisch"><canvas aria-label="Remix-Fläche: „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} mit deinen Strichen"></canvas></div>
       <div class="wz-seite">
       <div class="wz-leiste" role="toolbar" aria-label="Stift und Rahmen">
         ${verlaufKnoepfeHtml()}
+        <button class="wz-knopf" data-pinsel="stift" aria-pressed="true"><span>${LEISTE_SYMBOL.stift}</span>Stift</button>
+        <button class="wz-knopf" data-pinsel="radierer" aria-pressed="false"><span>${LEISTE_SYMBOL.radierer}</span>Radierer</button>
         ${dickenHtml(dicke)}
         <button class="wz-knopf" data-rahmen><span>${LEISTE_SYMBOL.rahmen}</span>Rahmen</button>
         <button class="wz-knopf" data-original><span>${LEISTE_SYMBOL.original}</span>Original</button>
@@ -73,7 +79,8 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
     </div>`;
   const cv = el.querySelector('canvas')!;
   // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.)
-  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv);
+  // Quadratisch wie Skizzle und CutUp (Andy 07.12.): auf jedem Gerät dieselbe Fläche, ohne Scrollen
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv, { quadratisch: true });
   const ctx = cv.getContext('2d')!;
   const zeichnen = (entwurf?: Strich) => {
     cv.width = sz.breite;
@@ -104,11 +111,15 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
   // Meine Paletten aus Colorado (Andy, 05.12.)
   palettenLeisteAnbinden(el, paletten, () => farbe, () => sz.striche.length > 0);
   stiftAnbinden(cv, {
-    neu: (pt) => ({ von: 'ich', farbe, dicke, punkte: [pt] }),
+    neu: (pt): Strich => (pinsel === 'radierer' ? { von: 'ich', farbe, dicke, punkte: [pt], art: 'radierer' } : { von: 'ich', farbe, dicke, punkte: [pt] }),
     zeigen: (s) => zeichnen(s),
     verwerfen: () => zeichnen(),
     fertig: (s) => { sz.striche.push(s); merken(); zeichnen(); },
   });
+  el.querySelectorAll<HTMLButtonElement>('[data-pinsel]').forEach((b) => b.addEventListener('click', () => {
+    pinsel = b.dataset.pinsel === 'radierer' ? 'radierer' : 'stift';
+    el.querySelectorAll('[data-pinsel]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
   el.querySelector('[data-original]')!.addEventListener('click', () => {
     deckIndex = (deckIndex + 1) % DECKKRAFT.length;
     sz.basis!.deckkraft = DECKKRAFT[deckIndex];
@@ -145,7 +156,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
     });
   });
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
-    if (!sz.striche.length) { meldung('Mal zuerst etwas dazu.'); return; }
+    if (!sz.striche.some((s) => s.art !== 'radierer')) { meldung('Mal zuerst etwas dazu.'); return; }
     sz.basis!.deckkraft = 1;
     zeichnen();
     const bild = cv.toDataURL('image/jpeg', 0.85);
@@ -178,8 +189,8 @@ async function auswahl(el: HTMLElement): Promise<void> {
   el.innerHTML = `
     <div class="seite">
       ${werkzeugKopf('Remix')}
-      <h1 class="seiten-titel">Remix</h1>
-      <p class="einleitung">Such dir ein Werk aus und mal es weiter. Du kannst sogar über den Rand hinaus malen.</p>
+      <!-- Keine Einleitung (Andy 07.12.): Was Remix macht, steht in der Hilfe „?“ -->
+      <h1 class="nur-vorlesen">Remix</h1>
       <h2>Zum Weitermachen frei</h2>
       <div class="werk-raster">${frei.map((w) => kachel(`#/werkzeug/remix?werk=${w.id}`, w.bild, w.titel, w.pseudonym)).join('')}</div>
       ${eigene.length ? `<h2>Eigene Werke weitermalen</h2>

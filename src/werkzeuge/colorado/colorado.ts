@@ -4,6 +4,8 @@ import { esc, meldung } from '../../ui/hilfen';
 import { paletteMerken, zurueckZiel } from '../../ui/meine-paletten';
 import { WERKZEUGE } from '../register';
 import { verlaufAnbinden, verlaufKnoepfeHtml } from '../gemeinsam';
+import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
+import { zoomAnbinden } from '../zoom';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { ausHex, hex, palette, schriftAuf, type RGB } from './palette';
 
@@ -14,29 +16,31 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
   const zurueck = zurueckZiel(p.zurueck);
   const zurueckName = zurueck ? (WERKZEUGE.find((w) => w.id === zurueck.split(/[/?]/)[2])?.name ?? 'deinem Werkzeug') : '';
 
+  // Andy 07.12.: Colorado wie die anderen Werkzeuge. „?“ links neben „Fertig“ im Kopf, keine Einleitung
+  // und keine langen Hinweise (stehen in der Hilfe „?“), ohne Scrollen: Foto oben auf dem grauen Tisch,
+  // darunter die Farben und eine Werkzeugleiste mit gleich großen Kacheln wie in Skizzle.
   el.innerHTML = `
-    <div class="seite schmal">
-      ${werkzeugKopf('Colorado')}
-      ${zurueck ? `<p class="zurueck"><a href="#${esc(zurueck)}">← Zurück zu ${esc(zurueckName)}</a></p>` : ''}
-      <h1 class="seiten-titel">Colorado</h1>
-      <p class="einleitung">Sammle die Farben aus deinem Alltag: Hauswand, Himmel, Jacke.</p>
-      <label class="knopf">Foto wählen oder aufnehmen<input type="file" accept="image/*" hidden data-foto></label>
-      <div class="colorado" hidden>
-        <canvas class="colorado-bild" aria-label="Dein Foto. Tippe hinein, um eine Farbe zu übernehmen."></canvas>
-        <p class="klein">Tippe ins Foto, um eine Farbe aufzunehmen. Ist ein Farbfeld ausgewählt, wird es ersetzt.</p>
-        <div class="palette" role="list"></div>
-        <div class="knopf-reihe">
-          ${verlaufKnoepfeHtml('reihe')}
-          <button class="knopf knopf-zweit" data-weniger>− Farbe</button>
-          <button class="knopf knopf-zweit" data-mehr>+ Farbe</button>
-          <button class="knopf" data-fertig>Fertig</button>
-        </div>
-        <p class="klein">Bildschirmfarben weichen von echten Farben ab. Passende Sprüh- und Acrylfarben mit Herstellercode kommen in einer späteren Version. Deine gespeicherten Paletten findest du beim Malen unter „Meine Paletten“: in Skizzle, Remix, Ping-Pong, CutUp (auch für Match und Flip) und Rastara.</p>
+    <div class="werkzeug colorado-wz">
+      ${werkzeugKopf('Colorado', '<button class="knopf" data-fertig>Fertig</button>')}
+      <h1 class="nur-vorlesen">Colorado</h1>
+      ${zurueck ? `<p class="zurueck colorado-zurueck"><a href="#${esc(zurueck)}">← Zurück zu ${esc(zurueckName)}</a></p>` : ''}
+      <div class="wz-flaeche cutup-tisch colorado-flaeche">
+        <label class="knopf colorado-foto" data-foto-knopf>Foto wählen oder aufnehmen<input type="file" accept="image/*" hidden data-foto></label>
+        <canvas class="colorado-bild" hidden aria-label="Dein Foto. Tippe hinein, um eine Farbe zu übernehmen."></canvas>
+      </div>
+      <div class="palette" role="list" aria-label="Deine Farben"></div>
+      <div class="wz-leiste" role="toolbar" aria-label="Farben anpassen">
+        ${verlaufKnoepfeHtml()}
+        <button class="wz-knopf" data-weniger disabled><span>−</span>Weniger</button>
+        <button class="wz-knopf" data-mehr disabled><span>+</span>Mehr</button>
+        <label class="wz-knopf" data-neues-foto hidden><span>${LEISTE_SYMBOL.foto}</span>Neues Foto<input type="file" accept="image/*" hidden data-foto></label>
       </div>
     </div>`;
 
   const cv = el.querySelector<HTMLCanvasElement>('.colorado-bild')!;
   const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  // Dieselbe Fläche wie Skizzle und CutUp (Andy 07.12.), mit Zoom zum genauen Aufnehmen einer Farbe
+  zoomAnbinden(el.querySelector<HTMLElement>('.colorado-flaeche')!, cv, { quadratisch: true });
   const paletteEl = el.querySelector<HTMLElement>('.palette')!;
   // Zurück und Vor (Andy, 03.12.): ein falscher Tipp ins Foto ist schnell zurückgenommen
   const verlauf = verlaufAnbinden(el, (stand) => { farben = JSON.parse(stand) as RGB[]; gewaehlt = -1; zeigen(); }, '[]');
@@ -59,7 +63,7 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
     zeigen();
   }
 
-  el.querySelector<HTMLInputElement>('[data-foto]')!.addEventListener('change', async (e) => {
+  el.querySelectorAll<HTMLInputElement>('[data-foto]').forEach((eingabe) => eingabe.addEventListener('change', async (e) => {
     const datei = (e.target as HTMLInputElement).files?.[0];
     if (!datei) return;
     const url = URL.createObjectURL(datei);
@@ -71,10 +75,15 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
     cv.height = Math.round(img.naturalHeight * f);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     URL.revokeObjectURL(url);
-    el.querySelector<HTMLElement>('.colorado')!.hidden = false;
+    // Foto da: der große Knopf macht Platz, „Neues Foto“ steht in der Leiste
+    cv.hidden = false;
+    el.querySelector<HTMLElement>('[data-foto-knopf]')!.hidden = true;
+    el.querySelector<HTMLElement>('[data-neues-foto]')!.hidden = false;
+    el.querySelectorAll<HTMLButtonElement>('[data-mehr], [data-weniger]').forEach((k) => (k.disabled = false));
     berechnen(6);
     verlauf.neu(JSON.stringify(farben)); // neues Foto: Verlauf beginnt hier
-  });
+    eingabe.value = '';
+  }));
 
   // Pipette
   cv.addEventListener('pointerdown', (e) => {
@@ -93,7 +102,7 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
   el.querySelector('[data-mehr]')!.addEventListener('click', () => berechnen(Math.min(8, farben.length + 1)));
   el.querySelector('[data-weniger]')!.addEventListener('click', () => berechnen(Math.max(3, farben.length - 1)));
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
-    if (!farben.length) return;
+    if (!farben.length) { meldung('Wähle zuerst ein Foto.'); return; }
     const hexe = farben.map(hex);
     const bild = paletteBild(hexe);
     outputZeigen({

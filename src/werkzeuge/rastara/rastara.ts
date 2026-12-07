@@ -49,8 +49,9 @@ export async function rastaraSeite(el: HTMLElement, p: Params): Promise<void> {
   el.innerHTML = `
     <div class="seite">
       ${werkzeugKopf('Rastara')}
-      <h1 class="seiten-titel">Rastara</h1>
-      <p class="einleitung">Bring dein Bild groß an die Wand: Ein Raster teilt es in Kästchen. Du zeichnest ein Kästchen nach dem anderen ab.</p>
+      <!-- Keine Einleitung (Andy 07.12.): Was Rastara macht, steht in der Hilfe „?“ -->
+      <h1 class="nur-vorlesen">Rastara</h1>
+      <h2>Welches Bild bringst du an die Wand?</h2>
       <label class="knopf">Foto wählen<input type="file" accept="image/*" hidden data-foto></label>
       ${eigene.length ? `<h2>Oder ein Werk aus deinem Atelier</h2>
         <div class="werk-raster">${eigene.slice(0, 12).map((w) => `
@@ -78,6 +79,7 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
   el.innerHTML = `
     <div class="werkzeug rastara-wz">
       ${werkzeugKopf('Rastara', '<button class="knopf" data-fertig>Fertig</button>')}
+      <!-- Wie die anderen Werkzeuge (Andy 07.12.): grauer Tisch mit schwarzem Rahmen, Bild darauf wie Papier -->
       <div class="wz-flaeche rastara-flaeche"><canvas aria-label="Bild mit Raster. Tippe auf ein Kästchen, um es groß zu sehen."></canvas></div>
       <div class="rastara-panel">
         <div class="rastara-schritte" role="tablist" aria-label="Schritte">
@@ -105,10 +107,10 @@ async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zust
           <p class="rastara-masse" data-masse></p>
         </div>
         <div class="rastara-teil" data-teil="abzeichnen" hidden>
-          <p>Zeichne das Raster mit Kreide oder Schnur an die Wand, Kästchengröße wie in Schritt 2. Dann ein Kästchen nach dem anderen.</p>
+          <!-- Kurz (Andy 07.12.: ohne Scrollen). Wie man das Raster an die Wand bringt, steht in der Hilfe „?“ -->
           <p class="klein" data-fortschritt></p>
           <p><button class="knopf" data-start>Mit Kästchen A1 anfangen</button></p>
-          <p class="klein">Oder tippe im Bild auf ein Kästchen: Es erscheint groß, und du kannst es abhaken.</p>
+          <p class="klein">Oder tippe im Bild auf ein Kästchen.</p>
         </div>
       </div>
     </div>`;

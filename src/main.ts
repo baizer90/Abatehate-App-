@@ -69,7 +69,7 @@ const ROUTEN: Route[] = [
   { muster: '/werkzeug/shoutout', seite: shoutoutSeite, reiter: 'st-art', hilfe: 'shoutout' },
   { muster: '/werkzeug/soundmixer', seite: soundmixerSeite, reiter: 'st-art', hilfe: 'soundmixer' },
   { muster: '/werkzeug/swap', seite: swapSeite, reiter: 'st-art', hilfe: 'swap' },
-  { muster: '/werkzeug/colorado', seite: coloradoSeite, reiter: 'st-art', hilfe: 'colorado' },
+  { muster: '/werkzeug/colorado', seite: coloradoSeite, reiter: 'st-art', hilfe: 'colorado', vollbild: true },
   { muster: '/werkzeug/match', seite: matchSeite, reiter: 'st-art', hilfe: 'match' },
   { muster: '/werkzeug/ping-pong', seite: pingpongSeite, reiter: 'st-art', hilfe: 'ping-pong', vollbild: true },
   { muster: '/werkzeug/flip', seite: flipSeite, reiter: 'st-art', hilfe: 'flip' },

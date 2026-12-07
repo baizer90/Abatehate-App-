@@ -1305,11 +1305,19 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .rastara-filter[aria-pressed='true'] span { font-weight: 700; color: var(--rot); }
 .rastara-filter:hover canvas { box-shadow: 4px 4px 0 var(--rot); }
 .rastara-wz .rastara-masse { margin: 6px 0; }
-/* Computer und Tablet quer: Bild links groß, Schritte rechts daneben */
-@media (min-width: 800px) {
-  .rastara-wz { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; max-width: 1200px; }
-  .rastara-wz .wz-kopf { grid-column: 1 / -1; }
-  .rastara-panel { border-top: 0; border-left: 1px solid var(--linie); overflow-y: auto; }
+/* Andy 07.12.: Rastara wie die anderen Werkzeuge. Die Schritte stehen auch am Computer UNTER dem Bild
+   (nicht rechts daneben), Kopf, Bild und Schritte sind so breit wie die Skizzle-Leiste (7 Kacheln). */
+.rastara-flaeche { border: var(--rahmen) solid var(--schwarz); padding: clamp(20px, 5vmin, 48px); background: var(--flaeche); }
+.rastara-flaeche canvas { border: 0; box-shadow: 0 2px 16px rgba(0, 0, 0, 0.15); }
+.rastara-panel { border-top: 0; padding-top: 2px; }
+.rastara-schritt { height: 44px; min-height: 0; }
+@media (min-width: 600px) {
+  .rastara-wz > .wz-kopf, .rastara-wz > .rastara-flaeche, .rastara-wz > .rastara-panel {
+    box-sizing: border-box; width: min(100% - 24px, calc(7 * 72px + 6 * 6px + 4px)); align-self: center;
+  }
+  .rastara-wz > .wz-kopf { padding-left: 0; padding-right: 0; }
+  .rastara-wz > .rastara-flaeche { margin-top: 8px; }
+  .rastara-panel { padding-left: 0; padding-right: 0; }
 }
 
 /* ---------- Profil gestalten: Farben fürs Zeichen und Plakat (Andy, 03.12.) ---------- */
@@ -1854,3 +1862,68 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
   .wz-leiste .wz-knopf { font-size: 0.62rem; gap: 0; padding-left: 2px; padding-right: 2px; }
   .wz-leiste .wz-knopf > span:first-child:not([style]) { min-height: 18px; font-size: 1.15rem; }
 }
+
+/* Ping-Pong (Andy 07.12.): Statt rosa Balken eine kurze Zeile oben auf dem grauen Tisch, über dem Papier.
+   So bleibt die Fläche genauso groß wie in Skizzle und CutUp. */
+.wz-flaeche .wz-status {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2; margin: 0; padding: 0 44px;
+  height: clamp(20px, 5vmin, 48px); line-height: clamp(20px, 5vmin, 48px); text-align: center;
+  font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.werkzeug[data-runde] .runde-fuss { margin-top: 4px; font-size: 0.8rem; }
+/* „Strich schicken“ als rote Kachel in der Reihe (schwarzer Rand = klickbar) */
+.wz-leiste .wz-knopf.wz-senden { background: var(--rot); color: var(--weiss); }
+.wz-leiste .wz-knopf.wz-senden:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 599px) {
+  .wz-flaeche .wz-status { font-size: 0.72rem; padding: 0 8px; }
+  .werkzeug[data-runde] .runde-fuss { margin-top: 2px; font-size: 0.75rem; }
+}
+
+/* Swap ohne Scrollen (Andy 07.12.): Situation kleiner, drei Schritte als Reiter, nur einer sichtbar */
+.swap .swap-frage { margin: 12px 0 4px; font-size: 1.1rem; }
+.swap .satz-liste { margin: 0; }
+.swap .satz-liste a { padding: 10px 14px; margin: 8px 0; }
+.swap .satz-liste q { margin-top: 0; font-size: 1.05rem; }
+.swap .knopf-reihe { margin: 8px 0; }
+.swap-satz { font-size: clamp(1.15rem, 4.6vw, 1.6rem); margin: 12px 0 4px; }
+.swap .zurueck { margin: 0 0 10px; }
+.swap-reiter { margin: 0 0 8px; }
+.swap .swap-schritt { border-top: 0; padding: 4px 0 0; }
+.swap .swap-schritt legend { font-size: 1rem; margin-bottom: 6px; }
+.swap .swap-schritt textarea { display: block; box-sizing: border-box; }
+.swap .swap-schritt textarea[hidden] { display: none; }
+.swap-unten { align-items: center; justify-content: space-between; }
+.swap-unten { flex-wrap: nowrap; }
+@media (max-width: 599px) { .swap-reiter .chip { padding-left: 10px; padding-right: 10px; } }
+
+/* Echo ohne Scrollen (Andy 07.12.): Echos als Chips, der gewählte Text steht im Feld darunter */
+.echo .feld { margin: 8px 0; }
+.echo .echo-markiert { font-size: 1.1rem; padding: 8px 12px; margin: 6px 0; }
+.echo .knopf-reihe { margin: 8px 0; }
+.echo .echo-frage { margin: 12px 0 6px; font-size: 1.1rem; }
+.echo .echo-liste { display: flex; flex-wrap: wrap; gap: 8px; }
+.echo-chip { animation: echo-ein 0.4s both; }
+@media (prefers-reduced-motion: reduce) { .echo-chip { animation: none; } }
+.echo [data-echo] { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 4px; padding: 10px 12px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); font: inherit; }
+.echo [data-luecke] { margin: 0; }
+@media (max-width: 599px) { .echo .echo-chip { padding-left: 10px; padding-right: 10px; } }
+.echo .echo-frage { margin-top: 8px; }
+@media (max-width: 599px) {
+  .echo [data-echos] .knopf-reihe { flex-wrap: nowrap; }
+  .echo [data-echos] .knopf-reihe .knopf { padding-left: 10px; padding-right: 10px; font-size: 0.9rem; }
+}
+
+/* Colorado wie die Zeichenwerkzeuge (Andy 07.12.): Foto auf dem grauen Tisch in derselben Fläche wie Skizzle,
+   darunter die Farben und die Leiste, ohne Scrollen */
+.colorado-wz .colorado-zurueck { margin: 6px 8px 0; }
+.colorado-flaeche .colorado-foto { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
+.colorado-flaeche .colorado-foto[hidden], .colorado-flaeche .colorado-bild[hidden] { display: none; }
+.colorado-flaeche:has(.colorado-bild[hidden]) .wz-zoom { display: none; }
+.colorado-flaeche .colorado-bild { cursor: crosshair; }
+.colorado-wz .palette { display: flex; gap: 4px; margin: 8px auto 0; width: var(--wz-breite, auto); max-width: calc(100% - 16px); box-sizing: border-box; }
+.colorado-wz .palette:empty { display: none; }
+.colorado-wz .farbfeld { flex: 1 1 0; min-width: 0; min-height: 0; height: 44px; padding: 4px; font-size: 0.7rem; overflow: hidden; border-color: var(--schwarz); }
+@media (max-width: 599px) { .colorado-wz .farbfeld { font-size: 0.55rem; padding: 2px; height: 40px; } }
+.colorado-wz .wz-leiste label.wz-knopf { cursor: pointer; box-sizing: border-box; }
+.colorado-wz .wz-leiste label.wz-knopf[hidden] { display: none; }
+.colorado-wz .wz-knopf:disabled { opacity: 0.4; cursor: default; }

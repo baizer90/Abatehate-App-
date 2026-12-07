@@ -189,6 +189,8 @@ export interface RundeZug {
   farbe: string;
   dicke: number;
   punkte: { x: number; y: number }[];
+  /** Radierer-Strich (Andy 07.12.): nimmt weg, was vorher gemalt wurde. */
+  art?: 'radierer';
 }
 
 /**
