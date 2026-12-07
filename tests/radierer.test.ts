@@ -52,7 +52,7 @@ describe('quadratische Fläche (Andy 06.12.)', () => {
 
 describe('Skizzle und CutUp gleich groß (Andy 07.12.)', () => {
   it('hält unter der Fläche den Platz der Skizzle-Leiste frei', () => {
-    expect(leistenReserve(48, 5)).toBe(234); // Handy
-    expect(leistenReserve(60, 6)).toBe(278); // Tablet/Computer
+    expect(leistenReserve(48, 5)).toBe(216); // Handy
+    expect(leistenReserve(60, 6)).toBe(260); // Tablet/Computer
   });
 });

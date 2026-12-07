@@ -214,7 +214,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     const verlaufK = `<button class="wz-knopf wz-verlauf" data-aktion="zurueck" aria-label="Rückgängig"><span aria-hidden="true">${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
       <button class="wz-knopf wz-verlauf" data-aktion="vor" aria-label="Wiederholen"><span aria-hidden="true">${LEISTE_SYMBOL.vor}</span>Vor</button>`;
     if (modus === 'schneiden') {
-      leiste.innerHTML = k('schnitt-ende', LEISTE_SYMBOL.fertig, 'Fertig geschnitten');
+      leiste.innerHTML = k('schnitt-ende', LEISTE_SYMBOL.fertig, 'Schnitt fertig');
     } else if (modus === 'radieren') {
       // Radierer: Dicke wie in Skizzle, dann zurück zur normalen Leiste
       leiste.innerHTML = dickenHtml(radierDicke) + k('radier-ende', LEISTE_SYMBOL.fertig, 'Fertig radiert');
@@ -224,7 +224,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         k('foto', LEISTE_SYMBOL.foto, 'Foto'), k('text', LEISTE_SYMBOL.text, 'Text'), k('form', LEISTE_SYMBOL.form, 'Form'),
         k('radieren', LEISTE_SYMBOL.radierer, 'Radierer'),
         // Färbt nur das Papier der Collage, nicht die App. Das Kästchen zeigt die aktuelle Papierfarbe (Andy, 04.12.).
-        `<button class="wz-knopf" data-aktion="hintergrund"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papier&shy;farbe</button>`,
+        `<button class="wz-knopf" data-aktion="hintergrund" aria-label="Papierfarbe" title="Papierfarbe"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papier</button>`,
       ].join('');
     } else {
       leiste.innerHTML = [
