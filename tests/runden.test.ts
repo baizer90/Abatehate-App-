@@ -97,7 +97,7 @@ describe('Runden ohne Datenbank (Gegenüber simuliert)', () => {
     expect((await d.rundeAntworten(einladung.id, true))?.status).toBe('laeuft');
   });
 
-  it('Ping-Pong: erster Strich = Einladung, abwechselnd, nach 10 Zügen je Person fertig', async () => {
+  it('Ping-Pong: erster Strich = Einladung, abwechselnd, nach allen Zügen je Person fertig', async () => {
     const d = await angemeldet();
     let r = await d.rundeStarten({ art: 'ping-pong', mit: 'Kranich42', ersterZug: strich });
     expect(r.amZug).toBe('ich'); // das simulierte Gegenüber hat schon geantwortet

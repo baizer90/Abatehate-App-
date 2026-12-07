@@ -230,7 +230,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Ping-Pong spielst du mit einem Menschen, mit dem du verbunden bist. Dein erster Strich ist die Einladung.',
       'Ihr zeichnet abwechselnd: Setz einen Strich und tipp auf „Strich schicken“. Dann ist die andere Person dran, danach wieder du, immer hin und her. Wer dran ist, sieht den Zähler „neu“.',
-      'Nach 10 Strichen je Person, oder wenn ihr beide oben auf „Aufhören“ tippt, ist euer Bild fertig. Dann läuft es wie ein Film Strich für Strich ab.',
+      'Nach 30 Strichen je Person, oder wenn ihr beide oben auf „Aufhören“ tippt, ist euer Bild fertig. Dann läuft es wie ein Film Strich für Strich ab.',
       'Das Bild liegt danach bei euch beiden im Atelier. Gezeigt wird nur, wenn ihr beide Ja sagt.',
       ZOOM,
     ],

@@ -4,14 +4,14 @@
 //                › Annehmen (oder still „Nicht jetzt“) › beide gestalten › Enthüllung, wenn beide abgegeben haben
 //                › Zusammen fertig: Paar bei beiden, Zeigen nur mit beider Ja (dann Moderation).
 // Ablauf Ping-Pong: Person wählen › erster Strich = Einladung › abwechselnd je ein Strich
-//                › fertig nach 10 Zügen je Person oder wenn beide „Aufhören“ tippen › Bild bei beiden.
+//                › fertig nach 30 Strichen je Person oder wenn beide „Aufhören“ tippen › Bild bei beiden.
 // Ideen (Andy „Ja, mit allen 3“): A Schublade geht auf (Enthüllung), B Sticker statt Like, C Ping-Pong als Film.
 //
 // Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft. Die Datenbank prüft dasselbe noch einmal.
 import type { Runde, RundeArt, RundeStart, RundeZug } from './typen';
 
 /** Höchstens so viele Züge je Person bei Ping-Pong. */
-export const ZUEGE_JE_PERSON = 10;
+export const ZUEGE_JE_PERSON = 30; // Andy 07.12.: mehr als 10 (DB Teil 20, muss zu runde_zug passen)
 /** Match: so lange habt ihr Zeit, nachdem die Einladung angenommen wurde. */
 export const MATCH_STUNDEN = 48;
 export const SATZ_MAX = 200;
