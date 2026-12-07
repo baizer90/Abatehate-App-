@@ -161,7 +161,7 @@ export interface Datenquelle {
   rundeAbgeben(id: string, werkId: string): Promise<Runde | null>;
   /** Ping-Pong: einen Strich setzen (nur, wenn ich dran bin). */
   rundeZug(id: string, zug: Omit<RundeZug, 'von'>): Promise<Runde | null>;
-  /** Ping-Pong: „Fertig“. Wenn beide fertig sind, ist das Bild fertig. */
+  /** Ping-Pong: „Aufhören“ (früher „Fertig“). Wenn beide fertig sind, ist das Bild fertig. */
   rundeFertig(id: string): Promise<Runde | null>;
   /** Zusammen fertig: zeigen (ja) oder nicht. Erst wenn beide Ja sagen, geht es zur Moderation (Galerie). */
   rundeZeigen(id: string, ja: boolean): Promise<Runde | null>;

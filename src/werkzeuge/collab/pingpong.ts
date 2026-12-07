@@ -1,6 +1,9 @@
 // Ping-Pong mit echten Verbundenen (Andy, 06.12.2026, DB Teil 18): abwechselnd je ein Strich auf demselben Blatt.
 // Ablauf: Person wählen › erster Strich = Einladung › hin und her (jeder Zug wird gespeichert,
-//         wer dran ist, sieht den Zähler „neu“) › fertig nach 10 Zügen je Person oder wenn beide „Fertig“ tippen
+//         wer dran ist, sieht den Zähler „neu“) › fertig nach 10 Zügen je Person oder wenn beide „Aufhören“ tippen
+// Andy 07.12.: Das Spiel war oft schon nach einer Runde vorbei. Der Knopf oben hieß „Fertig“ (wie in jedem
+//         Werkzeug, wo er „mein Teil ist fertig“ heißt) und beendete das Bild, „Nicht jetzt“ unten beendete das
+//         ganze Spiel. Jetzt: „Strich schicken“ schickt den Zug, „Aufhören“ und „Ping-Pong beenden“ fragen nach.
 //         › Idee C: Das Bild läuft wie ein Film Strich für Strich ab › Bild bei beiden im Atelier.
 // Adressen: #/werkzeug/ping-pong (Mit wem?) · ?mit=Pseudonym (erster Strich) · ?runde=<id> (die Runde selbst).
 import { daten } from '../../daten';
@@ -76,7 +79,7 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
 
   el.innerHTML = `
     <div class="werkzeug" data-runde>
-      ${werkzeugKopf('Ping-Pong', '<button class="knopf knopf-zweit" data-fertig>Fertig</button>')}
+      ${werkzeugKopf('Ping-Pong', '<button class="knopf knopf-zweit" data-fertig>Aufhören</button>')}
       <p class="wz-aufgabe" aria-live="polite" data-status></p>
       <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
       <div class="wz-arbeit">
@@ -86,7 +89,7 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
           <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
           <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>${LEISTE_SYMBOL.vor}</span>Vor</button>
           ${dickenHtml(dicke)}
-          <button class="knopf" data-abgeben>Zug abgeben</button>
+          <button class="knopf" data-abgeben>Strich schicken</button>
         </div>
         ${farbZeileHtml(farbe, paletten, FARBEN)}
         <p class="klein runde-fuss"><button class="knopf-text" data-nicht></button> · <button class="knopf-text" data-melden>Melden oder blockieren</button></p>
@@ -105,6 +108,8 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
 
   const ichDran = () => !sendet && (r ? r.status === 'laeuft' && r.amZug === 'ich' : true);
   const fertig = () => r?.status === 'fertig';
+  /** Beendet oder still abgelehnt: hier geht nichts mehr. */
+  const vorbei = () => r?.status === 'beendet' || r?.status === 'abgelehnt';
 
   function zeichnen(bis = striche.length) {
     ctx.fillStyle = '#ffffff';
@@ -115,20 +120,22 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
   function statusZeigen() {
     const mein = zuegeVon(r?.zuege ?? [], 'ich');
     if (fertig()) status.innerHTML = `Euer gemeinsames Bild mit <strong>${esc(mit)}</strong> ist fertig.`;
+    else if (vorbei()) status.innerHTML = `Dieses Ping-Pong mit <strong>${esc(mit)}</strong> ist beendet. Ihr könnt jederzeit ein neues starten.`;
     else if (!r) status.innerHTML = `Du spielst mit <strong>${esc(mit)}</strong>. Setz den ersten Strich, er ist deine Einladung.`;
     else if (r.amZug === 'ich') {
       status.innerHTML = r.duFertig
-        ? `${esc(mit)} möchte aufhören. Setz noch einen Strich oder tipp auf „Fertig“.`
-        : `Du bist dran: Antworte ${esc(mit)} mit einem Strich. (Zug ${mein + 1} von ${ZUEGE_JE_PERSON})`;
+        ? `${esc(mit)} möchte aufhören. Zeichne weiter und schick deinen Strich, oder tipp oben auf „Aufhören“.`
+        : `Du bist dran: Zeichne einen Strich und tipp auf „Strich schicken“. (Zug ${mein + 1} von ${ZUEGE_JE_PERSON})`;
     } else {
-      status.innerHTML = `${esc(mit)} ist dran. Du bekommst Bescheid (Zähler „neu“).${r.ichFertig ? ' Du hast „Fertig“ getippt.' : ''}`;
+      status.innerHTML = `${esc(mit)} ist dran. Danach geht das Bild zurück zu dir (Zähler „neu“).${r.ichFertig ? ' Du hast „Aufhören“ getippt.' : ''}`;
     }
     abgeben.disabled = !entwurf || !ichDran() || fertig();
     el.querySelector<HTMLButtonElement>('[data-weg]')!.disabled = !entwurf || !ichDran();
     el.querySelector<HTMLButtonElement>('[data-wieder]')!.disabled = !weg || !!entwurf || !ichDran();
-    fertigKnopf.hidden = !r || fertig() || r.ichFertig;
-    nicht.textContent = !r ? 'Zurück zu Verbunden' : r.ichLade ? 'Ping-Pong beenden' : 'Nicht jetzt';
-    el.querySelector<HTMLElement>('[data-spiel]')!.hidden = fertig();
+    fertigKnopf.hidden = !r || fertig() || vorbei() || r.ichFertig;
+    // „Nicht jetzt“ nur als Antwort auf die Einladung (bevor ich einen Strich gesetzt habe), danach „beenden“
+    nicht.textContent = !r ? 'Zurück zu Verbunden' : !r.ichLade && zuegeVon(r.zuege ?? [], 'ich') === 0 ? 'Nicht jetzt' : 'Ping-Pong beenden';
+    el.querySelector<HTMLElement>('[data-spiel]')!.hidden = fertig() || vorbei();
     // Fertig: Die Seite darf länger werden (Film, Sticker, Zeigen unter dem Bild)
     el.querySelector('.werkzeug')!.classList.toggle('runde-fertig', fertig());
   }
@@ -140,9 +147,9 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     return { x: Math.round(((e.clientX - b.left) / b.width) * GROESSE), y: Math.round(((e.clientY - b.top) / b.height) * GROESSE) };
   };
   cv.addEventListener('pointerdown', (e) => {
-    if (fertig()) return;
+    if (fertig() || vorbei()) return;
     if (!ichDran()) { meldung(`${mit} ist gerade dran.`); return; }
-    if (entwurf) { meldung('Ein Strich pro Zug. Nimm ihn mit „Zurück“ zurück oder gib den Zug ab.'); return; }
+    if (entwurf) { meldung('Ein Strich pro Zug. Nimm ihn mit „Zurück“ zurück oder schick ihn ab.'); return; }
     cv.setPointerCapture(e.pointerId);
     malt = true;
     entwurf = { von: 'ich', farbe, dicke, punkte: [punkt(e)] };
@@ -223,17 +230,24 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
 
   fertigKnopf.addEventListener('click', async () => {
     if (!r) return;
+    if (entwurf && ichDran()) { meldung('Schick erst deinen Strich oder nimm ihn mit „Zurück“ zurück.'); return; }
+    const frage = r.duFertig
+      ? `Euer Bild ist dann fertig. Aufhören?`
+      : `Möchtest du aufhören? Euer Bild ist erst fertig, wenn ${mit} auch auf „Aufhören“ tippt. Bis dahin könnt ihr weiterzeichnen.`;
+    if (!confirm(frage)) return;
     try {
       const neu = await daten.rundeFertig(r.id);
-      if (neu && neu.status !== 'fertig') meldung(`${mit} sieht, dass du fertig bist. Tippt ${mit} auch auf „Fertig“, ist euer Bild fertig.`);
+      if (neu && neu.status !== 'fertig') meldung(`${mit} sieht, dass du aufhören möchtest. Tippt ${mit} auch auf „Aufhören“, ist euer Bild fertig.`);
       if (neu) uebernehmen(neu);
     } catch (e) { meldung((e as Error).message); }
   });
 
   nicht.addEventListener('click', async () => {
-    if (r) {
+    if (r && !vorbei()) {
+      const einladung = !r.ichLade && zuegeVon(r.zuege ?? [], 'ich') === 0;
+      if (!einladung && !confirm(`Ping-Pong mit ${mit} wirklich beenden? Danach könnt ihr an diesem Bild nicht weiterzeichnen.`)) return;
       try { await daten.rundeBeenden(r.id); } catch (e) { meldung((e as Error).message); return; }
-      meldung(r.ichLade ? 'Ping-Pong beendet.' : 'Alles klar. Ihr könnt ein anderes Mal spielen.');
+      meldung(einladung ? 'Alles klar. Ihr könnt ein anderes Mal spielen.' : 'Ping-Pong beendet.');
     }
     location.hash = '#/discover/verbunden';
   });
