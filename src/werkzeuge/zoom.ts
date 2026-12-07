@@ -253,8 +253,8 @@ const QUADRAT_TEILE = '.wz-leiste > :not(.wz-unterzeile):not(.wz-trenner)';
  * (Andy 07.12.: „einheitlich wie CutUp“). Werte aus den CSS-Größen der Leiste.
  */
 export function leistenReserve(knopfH: number, luecke: number): number {
-  // Drei Reihen (die dritte mit dem Dicke-Regler ist etwas höher), Polster oben 8 und unten 4.
-  const leiste = 3 * knopfH + 2 * luecke + 30;
+  // Drei gleich hohe Reihen (Andy 07.12.: alle Kacheln gleich), Polster oben 8 und unten 4.
+  const leiste = 3 * knopfH + 2 * luecke + 12;
   // Farbzeile: am Handy 50 px, sonst 56 px hoch (gemessen in Skizzle, 07.12.)
   const farben = knopfH < 55 ? 50 : 56;
   return leiste + farben;

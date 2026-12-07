@@ -122,7 +122,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'CutUp',
     text: [
       'Füge Fotos, Text und Formen hinzu (z. B. Kreis, Pfeil, Linie).',
-      '„Papierfarbe“ färbt nur das Papier deiner Collage, nicht die App. Der graue Rand drumherum ist dein Tisch.',
+      '„Papier“ (das Kästchen zeigt die Papierfarbe) färbt nur das Papier deiner Collage, nicht die App. Der graue Rand drumherum ist dein Tisch.',
       'Tippe ein Teil an, um es auszuwählen. Ziehen verschiebt es, das rote Quadrat an der Ecke dreht und vergrößert. Mit zwei Fingern geht beides auch.',
       'Ausschneiden: Teil auswählen, dann „Schneiden“ und mit dem Finger eine Linie ziehen. Das Original bleibt erhalten, du kannst jederzeit neu schneiden.',
       'Radierer: Tipp auf „Radierer“ und wisch über Fotos, Texte oder Formen. Dort verschwindet etwas, das Papier bleibt. Die Breite stellst du mit „Dicke“ ein, „Fertig radiert“ bringt dich zurück. Das Wegradierte wandert mit, wenn du das Teil verschiebst oder drehst. „Zurück“ holt es wieder.',
