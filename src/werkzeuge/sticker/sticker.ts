@@ -48,8 +48,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   el.innerHTML = `
     <div class="werkzeug skizzle">
       ${werkzeugKopf('Skizzle', '<button class="knopf" data-fertig>Fertig</button>')}
-      <h1 class="seiten-titel skizzle-titel">Skizzle</h1>
-      <p class="wz-aufgabe">${ausForum ? 'Zeichne dein Zeichen als Reaktion. Statt eines Likes, ohne Zähler.' : 'Zeichne dein eigenes Zeichen. Probier die Symmetrie: Ein Strich wird zum Muster.'}</p>
+      <h1 class="nur-vorlesen">Skizzle</h1>
       ${meine.length && ausForum ? `<div class="sticker-reihe" aria-label="Deine Sticker">
         <span class="klein">Schon fertig:</span>
         ${meine.slice(0, 8).map((w) => `<button class="sticker-mini" data-nimm="${esc(w.id)}" aria-label="${esc(w.titel)} nehmen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}

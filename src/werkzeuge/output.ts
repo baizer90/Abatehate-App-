@@ -184,7 +184,8 @@ export function werkzeugKopf(name: string, rechts = '', beta = true): string {
   return `
     <div class="wz-kopf">
       <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
-      <span class="wz-name"><strong>${esc(name)}</strong>${beta ? ' <span class="marke">Beta</span>' : ''}${hilfeKnopfHtml()}</span>
+      <span class="wz-name"><strong>${esc(name)}</strong>${beta ? ' <span class="marke">Beta</span>' : ''}</span>
       ${rechts}
+      ${hilfeKnopfHtml()}
     </div>`;
 }

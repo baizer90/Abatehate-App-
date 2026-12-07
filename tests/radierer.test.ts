@@ -40,6 +40,10 @@ describe('quadratische Fläche (Andy 06.12.)', () => {
   it('ohne Leiste so breit wie der Platz', () => {
     expect(quadratSeite(0, 390)).toBe(390);
   });
+  it('nie höher als der freie Platz im Fenster (kein Scrollen, Andy 07.12.)', () => {
+    expect(quadratSeite(790, 1200, 520)).toBe(520);
+    expect(quadratSeite(790, 1200, 900)).toBe(790);
+  });
   it('nie winzig', () => {
     expect(quadratSeite(120, 900)).toBe(280);
     expect(quadratSeite(120, 200)).toBe(200);
