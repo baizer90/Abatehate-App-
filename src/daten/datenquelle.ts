@@ -7,7 +7,7 @@
 
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
-  Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkKurz, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
 import type { Stufe } from './stufen';
@@ -64,6 +64,14 @@ export interface Datenquelle {
    * Ist das Werk schon zu sehen, prüft das Team nur dann neu, wenn die Ampel nicht grün ist.
    */
   werkCluesSetzen(id: string, clues: string[]): Promise<void>;
+  /**
+   * Bild und Ton verknüpfen (Andy 06.12., Teil 19): Der Link steht am Bild. null löst ihn.
+   * Ein Ton hängt an höchstens einem Bild: ein alter Link zu diesem Ton wird gelöst.
+   * Ändert nichts an der Freigabe.
+   */
+  werkTonSetzen(bildId: string, tonId: string | null): Promise<void>;
+  /** Das Bild, an dem dieser Ton hängt. Fremde Bilder nur, wenn sie freigegeben sind. */
+  bildZuTon(tonId: string): Promise<WerkKurz | null>;
 
   // Skizzenbuch (Atelier, Andy 06.12.2026): Seiten mit Zetteln, privat.
   /** Alle eigenen Seiten, neueste zuerst. Ohne Zettel (nur Kurzfassung), damit die Liste schnell lädt. */

@@ -50,6 +50,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Das Schild an jedem Werk zeigt, wer es sehen darf: Schloss = Nur für mich, Auge = Zeigen (in der Galerie), Pfeile = Zum Weitermachen frei (andere dürfen es remixen, auf Wunsch nur Verbundene). Tippe darauf, um es zu ändern. Zurücknehmen geht jederzeit, fertige Remixe anderer bleiben.',
       'Unauffällige Werke gehen nach der Prüfung automatisch online, alles Fragliche sieht sich vorher das Team an.',
       'Flashback zeigt im Zeitraffer, wie dein Werk entstanden ist. Roots zeigt, woraus es entstanden ist.',
+      'Töne bearbeiten: Öffne einen ShoutOut oder ein Soundmixer-Stück und tippe auf „✂ Bearbeiten“. Dort schneidest du wie beim Aufnehmen zu (Griffe, „Nur Auswahl behalten“, „Auswahl herausschneiden“). „Speichern“ ersetzt den Ton, „Als neue Fassung speichern“ legt ein neues Werk an und das alte bleibt (beide hängen in Roots zusammen).',
+      'Bild und Ton verknüpfen: Unter einem Bild steht „Ton dazu“, unter einem ShoutOut oder Soundmixer-Stück „Bild dazu“. Wähl das andere Werk aus deinem Atelier. Der Link ist an beiden Werken zu sehen und an beiden zu ändern oder zu lösen. Andere sehen Bild und Ton zusammen erst, wenn beide gezeigt werden.',
     ],
   },
   skizzenbuch: {
@@ -85,7 +87,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Profilbild: ein Zeichen aus deinem Pseudonym, ein eigenes Werk (z. B. ein Sticker, unter „Meine Werke“) oder ein Foto. Klänge wie ShoutOut gehen hier nicht. Zeichen und Plakat kannst du unter „Farben“ auch in deiner Colorado-Palette zeigen.',
       'Name: Dein Pseudonym kannst du ganz oben ändern. Wähle keinen echten Namen.',
       'Titelbild: ein Plakat, eine Farbpalette aus Colorado oder ein Werk.',
-      'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme.',
+      'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme: Unter „Meine ShoutOuts“ hörst du deine ShoutOuts aus dem Atelier an und nimmst einen als Gruß, oder du nimmst einen neuen auf.',
       'Fotos und Werke sehen andere erst, wenn das Team sie freigegeben hat. Dein Satz erscheint sofort, wenn er unauffällig ist.',
     ],
   },
@@ -161,6 +163,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Nur Auswahl behalten“ schneidet alles außerhalb von Rot weg. „Auswahl herausschneiden“ entfernt die rote Stelle, zum Beispiel einen Versprecher, und klebt den Rest zusammen. Du kannst mehrmals schneiden.',
       '„Zurück“ und „Vor“ neben den Schnitt-Knöpfen nehmen einen Schnitt zurück oder machen ihn wieder.',
       '„Anhören“ spielt die verfremdete Fassung der Auswahl. Ein schwarzer Strich zeigt, wo du gerade bist.',
+      'Später zuschneiden: Im Atelier am ShoutOut auf „✂ Bearbeiten“. Dort kannst du ihn auch an ein Bild hängen („Bild dazu“).',
       'Nenne keine Namen und keine Orte. Geteiltes hört sich die Moderation vorher an.',
     ],
   },
@@ -179,6 +182,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Zurück“ und „Vor“ (vorne neben „Abspielen“) nehmen deine letzten Änderungen zurück oder machen sie wieder: verschieben, Länge, Regler, neue oder gelöschte Spuren.',
       'M schaltet eine Spur stumm, S spielt nur diese Spur. Tippe ins Lineal, um ab dort abzuspielen.',
       'Stimmen kommen nur verfremdet in den Mix. Gespeichert wird nur das fertige Hörstück, nie eine Originalaufnahme.',
+      'Später zuschneiden: Im Atelier am Stück auf „✂ Bearbeiten“. Dort schneidest du das fertige Hörstück zu (die einzelnen Spuren werden nicht gespeichert). Mit „Bild dazu“ hängst du es an ein Bild.',
     ],
   },
   forum: {

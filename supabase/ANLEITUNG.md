@@ -26,6 +26,16 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (06.12.2026): Bild und Ton verknüpfen (Teil 19)
+
+Im Atelier kann ein Bild jetzt einen Ton bekommen (ShoutOut oder Soundmixer) und umgekehrt. Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Kontrolle: Im **Table Editor** hat die Tabelle **`werke`** eine neue Spalte **`ton_id`** (keine neue Tabelle).
+
+Der Link steht am Bild (`ton_id` = der Ton). Ein Ton hängt an höchstens einem Bild, man kann nur eigene Töne verknüpfen. Den Link ändern schickt nichts neu zur Moderation. Andere sehen Bild und Ton zusammen erst, wenn beide freigegeben sind.
+Ohne Teil 19 sagt die App: „Bild und Ton verknüpfen geht erst, wenn Teil 19 der Datenbank eingerichtet ist.“
+
 ## Neu (06.12.2026): Match und Ping-Pong mit echten Verbundenen (Teil 18)
 
 Match und Ping-Pong laufen jetzt mit echten Menschen, mit denen du verbunden bist (kein simuliertes Gegenüber, kein „Mondschaf“ mehr). Dafür einmal die Datenbank ergänzen:

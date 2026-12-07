@@ -20,6 +20,8 @@ import { atelierNav } from '../ui/atelier-nav';
 import { FILTER_SYMBOL } from '../ui/werkzeug-symbole';
 import { SEITENBILD_WERKZEUG } from '../daten/skizzenbuch';
 import { ideeZielLoeschen } from '../werkzeuge/ideeziel';
+import { tonBearbeitbar } from './ton-bearbeiten';
+import { bildTonAnbinden, bildTonPlatzHtml } from '../ui/bild-ton';
 
 const FILTER: { wert: string; text: string; passt: (w: Werk) => boolean }[] = [
   { wert: 'alle', text: 'Alle', passt: () => true },
@@ -255,6 +257,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
       ${extra}
       <div class="knopf-reihe werk-aktionen">
         ${bearbeitbar ? `<a class="knopf" href="${esc(oeffnen(w))}">Weiter bearbeiten</a>` : ''}
+        ${tonBearbeitbar(w) ? `<a class="knopf" href="#/atelier/werk/${esc(w.id)}/bearbeiten">✂ Bearbeiten</a>` : ''}
         ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">${WZ_SYMBOL.flashback ?? ''} Flashback</a>` : ''}
         <button class="knopf knopf-zweit" data-roots>${WZ_SYMBOL.roots ?? ''} Roots</button>
         ${d.audio
@@ -267,6 +270,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
           ${hatStufe(w) ? stufenSchildHtml(w) : ''}
           ${andereZiele.map((g) => `<span class="marke">${ZIEL[g.ziel] ?? g.ziel}: ${g.status === 'in-pruefung' ? 'wird geprüft' : 'sichtbar'}</span>`).join(' ')}
         </div>` : ''}
+      ${bildTonPlatzHtml(w)}
       <h2 class="werk-abschnitt">Clues</h2>
       <div class="werk-clues">
         ${cluesLinksHtml(w.clues, (s) => filterLink({ clue: s }))}
@@ -278,6 +282,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-clues-aendern]')!.addEventListener('click', () => cluesFenster(w, () => void werkAnsichtSeite(el, p)));
+  void bildTonAnbinden(el, w, () => void werkAnsichtSeite(el, p));
   el.querySelector('[data-loeschen]')!.addEventListener('click', () => loeschenFragen(w, () => { location.hash = '#/atelier'; }));
 }
 

@@ -8,6 +8,7 @@ import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
+  WerkKurz,
 } from './typen';
 import { fuerAndereSichtbar, kurzAus, mitgliederAufraeumen, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen, zettelStatus } from './skizzenbuch';
 import { ampel, WORTLISTE } from './ampel';
@@ -339,6 +340,8 @@ export class BeispielDatenquelle implements Datenquelle {
     const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
     const neu = { ...werk, geaendert: new Date(this.uhr()).toISOString() };
     const i = liste.findIndex((w) => w.id === werk.id);
+    // Wie in der Datenbank: Speichern ändert den Ton-Link nicht (der ändert sich nur über werkTonSetzen).
+    if (i >= 0 && !('tonId' in werk) && liste[i].tonId) neu.tonId = liste[i].tonId;
     if (i >= 0) liste[i] = neu;
     else liste.push(neu);
     this.schreib(SCHLUESSEL.werke, liste);
@@ -510,6 +513,20 @@ export class BeispielDatenquelle implements Datenquelle {
       w.geteilt = w.geteilt.map((g) => (g.ziel !== 'forum' && g.status === 'veroeffentlicht' ? { ...g, status: 'in-pruefung' as const } : g));
     }
     this.schreib(SCHLUESSEL.werke, liste);
+  }
+
+  async werkTonSetzen(bildId: string, tonId: string | null): Promise<void> {
+    const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
+    const bild = liste.find((x) => x.id === bildId);
+    if (!bild) throw new Error('Werk nicht gefunden.');
+    for (const w of liste) if (tonId && w.tonId === tonId) delete w.tonId; // ein Ton, ein Bild
+    if (tonId) bild.tonId = tonId;
+    else delete bild.tonId;
+    this.schreib(SCHLUESSEL.werke, liste);
+  }
+  async bildZuTon(tonId: string): Promise<WerkKurz | null> {
+    const w = this.lies<Werk[]>(SCHLUESSEL.werke, []).find((x) => x.tonId === tonId);
+    return w ? { id: w.id, titel: w.titel, werkzeug: w.werkzeug, vorschau: w.vorschau } : null;
   }
 
   // ---------- Profil ----------

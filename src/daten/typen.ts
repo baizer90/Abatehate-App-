@@ -135,8 +135,13 @@ export interface Werk {
   elternId?: string;
   /** Selbst gewählte Clues statt Hashtags (ohne „//“, höchstens 3). */
   clues?: string[];
+  /** Nur an Bildern: der verknüpfte Ton (ShoutOut oder Soundmixer), Andy 06.12., Teil 19. */
+  tonId?: string;
   geteilt: { ziel: TeilZiel; status: 'in-pruefung' | 'veroeffentlicht' }[];
 }
+
+/** Kurzform eines Werks, z. B. für die andere Seite einer Bild-Ton-Verknüpfung. */
+export type WerkKurz = Pick<Werk, 'id' | 'titel' | 'werkzeug' | 'vorschau'>;
 
 /** 'profil' = Werk hängt an der eigenen Wand im Profil (Portfolio). Auch das prüft erst die Moderation. */
 /** 'region' = Foto vom fertigen Werk mit Ort, erscheint in den Region-Karten der Startseite (Andy, 03.12.). */
