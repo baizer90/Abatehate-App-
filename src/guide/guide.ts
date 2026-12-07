@@ -200,17 +200,21 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   swap: {
     titel: 'Swap',
     text: [
-      'Wähle eine Alltagssituation oder beschreibe eine eigene.',
-      'Erzähl sie zweimal: einmal so, wie du sie erlebt hast, und einmal aus der Sicht der anderen Person.',
-      'Die Hilfsfragen helfen beim zweiten Schritt. Du kannst schreiben oder sprechen. Gesprochenes kannst du danach kürzen (Griffe an der Welle ziehen).',
+      'Erzähl eine Situation zweimal: so, wie du sie erlebt hast, und so, wie die andere Person sie vielleicht erlebt hat.',
+      'Wähle eine von drei Alltagssituationen („Neu würfeln“ zeigt andere) oder beschreibe eine eigene.',
+      'Die drei Schritte sind Reiter: 1 Ich, 2 Andere Person, 3 Jetzt (freiwillig). „Weiter“ bringt dich zum nächsten Schritt, „Fertig“ oben speichert.',
+      'Hilfsfragen für Schritt 2: Was wusste die andere Person über dich? Was für einen Tag hatte sie vielleicht? Wovor hatte sie vielleicht Angst? Was hätte sie gebraucht, um anders zu handeln?',
+      'Du kannst schreiben oder sprechen („Lieber sprechen“). Nenne keine Namen und keine Orte, deine Stimme wird verfremdet. Gesprochenes kannst du danach kürzen (Griffe an der Welle ziehen).',
       'Das Ergebnis wird eine Text-Karte, die du behalten oder im Forum teilen kannst.',
     ],
   },
   colorado: {
     titel: 'Colorado',
     text: [
-      'Wähle ein Foto. Colorado findet die 5 bis 8 wichtigsten Farben.',
+      'Sammle die Farben aus deinem Alltag: Hauswand, Himmel, Jacke. Wähle ein Foto oder nimm eins auf. Colorado findet die 5 bis 8 wichtigsten Farben.',
       'Tippe ins Foto, um eine Farbe direkt aufzunehmen. Ist ein Farbfeld ausgewählt, wird es ersetzt.',
+      'Unten in der Leiste: „Zurück“ und „Vor“, „Weniger“ und „Mehr“ Farben, „Neues Foto“. Mit „Fertig“ oben speicherst du die Palette.',
+      'Bildschirmfarben weichen von echten Farben ab. Passende Sprüh- und Acrylfarben mit Herstellercode kommen in einer späteren Version.',
       'Gespeicherte Paletten findest du im Atelier unter „Material“ und beim Malen unter „Meine Paletten“: in Skizzle, Remix, Ping-Pong, CutUp (auch für Match und Flip) und Rastara (Flächen).',
     ],
   },
@@ -229,7 +233,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Ping-Pong',
     text: [
       'Ping-Pong spielst du mit einem Menschen, mit dem du verbunden bist. Dein erster Strich ist die Einladung.',
-      'Ihr zeichnet abwechselnd: Setz einen Strich und tipp auf „Strich schicken“. Dann ist die andere Person dran, danach wieder du, immer hin und her. Wer dran ist, sieht den Zähler „neu“.',
+      'Ihr zeichnet abwechselnd: Setz einen Strich und tipp auf „Strich schicken“. Dann ist die andere Person dran, danach wieder du, immer hin und her. Wer dran ist, steht oben auf der Fläche, und wer dran ist, sieht den Zähler „neu“.',
+      'Auch ein Radierer-Strich ist ein Zug: „Radierer“ nimmt weg, was schon gemalt ist, auch Striche der anderen Person. „Stift“ malt wieder.',
       'Nach 30 Strichen je Person, oder wenn ihr beide oben auf „Aufhören“ tippt, ist euer Bild fertig. Dann läuft es wie ein Film Strich für Strich ab.',
       'Das Bild liegt danach bei euch beiden im Atelier. Gezeigt wird nur, wenn ihr beide Ja sagt.',
       ZOOM,
@@ -252,7 +257,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Remix',
     text: [
       'Such dir ein Werk aus, das zum Weitermachen frei ist (roter Knopf „Weitermachen“ in der Galerie), und mal mit dem Finger darauf weiter.',
-      'Das Original bleibt unverändert darunter. „Original“ macht es durchsichtiger, damit deine Striche besser zu sehen sind.',
+      'Du malst das Werk einer anderen Person weiter (oder ein eigenes). Das Original bleibt unverändert darunter. „Original“ macht es durchsichtiger, damit deine Striche besser zu sehen sind.',
+      '„Radierer“ nimmt deine Striche wieder weg, das Original bleibt immer ganz. Wie dick er ist, stellst du mit dem Regler „Dicke“ ein. „Stift“ malt wieder.',
       '„Rahmen“ macht die Fläche größer: Du kannst über den Rand des Bildes hinaus weitermalen.',
       'Dein Remix erscheint im Stammbaum (Roots) des Originals. Beim Speichern entscheidest du, wer ihn sehen darf, und ob andere selbst daran weitermachen dürfen: alle Angemeldeten oder nur Menschen, mit denen du verbunden bist.',
       ZOOM,
@@ -261,9 +267,11 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   rastara: {
     titel: 'Rastara',
     text: [
-      'Rastara legt ein Raster über dein Bild. So kannst du es groß an eine Wand übertragen.',
+      'Bring dein Bild groß an die Wand: Rastara legt ein Raster über dein Bild und teilt es in Kästchen. Du zeichnest ein Kästchen nach dem anderen ab.',
       'Gib die Wandbreite ein und wähle, wie viele Kästchen pro Zeile. Rastara rechnet aus, wie groß jedes Kästchen an der Wand wird.',
       '„Umriss“ zeigt nur die Linien. Das ist leichter abzuzeichnen.',
+      'Drei Schritte unter dem Bild: 1 Filter (wie das Bild aussieht), 2 Raster (Kästchen und Wandbreite), 3 Abzeichnen.',
+      'Abzeichnen: Zeichne das Raster mit Kreide oder Schnur an die Wand, Kästchengröße wie in Schritt 2. Dann ein Kästchen nach dem anderen.',
       'Tippe auf ein Kästchen: Es erscheint groß. Hake es ab, wenn es an der Wand ist. Dein Stand wird im Atelier gespeichert.',
       'Am Ende kannst du unter „Fertig“ dein Bild als Vorlage groß drucken (A3 bis A0, auf A4-Blättern). Standard sind nur die Umrisse: zum Abpausen und selbst Ausmalen.',
       'Fertig an der Wand? Unter „Fertig“ gibt es den Knopf „Foto vom fertigen Werk“. In Roots wächst dein Foto dann als neuer Zweig neben der Vorlage.',
@@ -302,10 +310,11 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   echo: {
     titel: 'Echo',
     text: [
-      'Du hast einen Satz gehört oder gelesen, der verletzt? Gib ihn ein.',
+      'Ein Satz hat dich getroffen? Gib ihn ein, ohne Namen. Echo zeigt, was ihn scharf macht, und gibt ihn entschärft zurück.',
       'Echo markiert, was ihn scharf macht: Verallgemeinerungen, Verstärker und Abwertungen.',
-      'Dann wählst du eins von fünf Echos und kannst es noch ändern. Geteilt wird nur dein Echo, nie der Originalsatz.',
-      'Mit „Satz für Flip vorschlagen“ können andere mit einem Gegenbild antworten. Die Moderation prüft vorher.',
+      'Dann tippst du auf eins von fünf Echos (Genauer hinsehen, Ich-Satz, Frage statt Urteil, Umdrehen, Das Gefühl dahinter). Der Text steht gleich im Feld darunter, dort kannst du ihn ändern. Mit „Fertig“ oben speicherst oder teilst du es.',
+      'Der Originalsatz bleibt auf deinem Gerät. Geteilt wird nur dein Echo, nie der Originalsatz.',
+      '„Satz ändern“ holt das Eingabefeld zurück. Mit „Für Flip vorschlagen“ können andere mit einem Gegenbild antworten. Die Moderation prüft vorher.',
     ],
   },
   sticker: {

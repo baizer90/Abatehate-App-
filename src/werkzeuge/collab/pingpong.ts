@@ -16,7 +16,7 @@ import { abschnittHtml } from '../../ui/forum-format';
 import { mitWemSeiteHtml, nachsehen, rundeKopfHtml, zusammenFertigAnbinden, zusammenFertigHtml } from '../../ui/runde';
 import { werkzeugKopf } from '../output';
 import { type Strich } from './striche';
-import { dickenHtml, farbWahlAnbinden, farbZeileHtml, dickeAnbinden } from '../gemeinsam';
+import { dickenHtml, farbWahlAnbinden, farbZeileHtml, dickeAnbinden, szeneMalen } from '../gemeinsam';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import type { Params } from '../../router';
@@ -62,7 +62,7 @@ export async function pingpongSeite(el: HTMLElement, p: Params = {}): Promise<()
   return () => {};
 }
 
-const alsStrich = (z: RundeZug): Strich => ({ von: z.von === 'ich' ? 'ich' : 'partner', farbe: z.farbe, dicke: z.dicke, punkte: z.punkte });
+const alsStrich = (z: RundeZug): Strich => ({ von: z.von === 'ich' ? 'ich' : 'partner', farbe: z.farbe, dicke: z.dicke, punkte: z.punkte, ...(z.art === 'radierer' ? { art: 'radierer' as const } : {}) });
 
 /** Das Spiel. runde = null: noch nicht gestartet (der erste Strich startet es). */
 async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise<() => void> {
@@ -71,6 +71,8 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
   let striche: Strich[] = (r?.zuege ?? []).map(alsStrich);
   let farbe = FARBEN[0];
   let dicke = 10;
+  // Stift oder Radierer (Andy 07.12., wie in Skizzle). Ein Radierer-Strich ist auch ein Zug.
+  let pinsel: 'stift' | 'radierer' = 'stift';
   let entwurf: Strich | null = null; // mein Strich in diesem Zug, noch nicht abgegeben
   let weg: Strich | null = null; // zurückgenommener Strich, „Vor“ holt ihn wieder
   let timer = 0;
@@ -80,16 +82,19 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
   el.innerHTML = `
     <div class="werkzeug" data-runde>
       ${werkzeugKopf('Ping-Pong', '<button class="knopf knopf-zweit" data-fertig>Aufhören</button>')}
-      <p class="wz-aufgabe" aria-live="polite" data-status></p>
-      <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
+      <!-- Wie Skizzle und CutUp (Andy 07.12.): grauer Tisch, Papier mit Schatten, gleich große Fläche.
+           Kein rosa Balken mehr: wer dran ist, steht als kurze Zeile oben auf dem Tisch, über dem Papier. -->
       <div class="wz-arbeit">
-      <div class="wz-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Gemeinsame Zeichenfläche"></canvas></div>
+      <div class="wz-flaeche cutup-tisch"><p class="wz-status" aria-live="polite" data-status></p><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Gemeinsame Zeichenfläche"></canvas></div>
       <div class="wz-seite" data-spiel>
         <div class="wz-leiste" role="toolbar" aria-label="Stift">
           <button class="wz-knopf wz-verlauf" data-weg aria-label="Rückgängig" disabled><span>${LEISTE_SYMBOL.zurueck}</span>Zurück</button>
           <button class="wz-knopf wz-verlauf" data-wieder aria-label="Wiederholen" disabled><span>${LEISTE_SYMBOL.vor}</span>Vor</button>
+          <button class="wz-knopf" data-pinsel="stift" aria-pressed="true"><span>${LEISTE_SYMBOL.stift}</span>Stift</button>
+          <button class="wz-knopf" data-pinsel="radierer" aria-pressed="false"><span>${LEISTE_SYMBOL.radierer}</span>Radierer</button>
           ${dickenHtml(dicke)}
-          <button class="knopf" data-abgeben>Strich schicken</button>
+          <!-- Eine Kachel wie die anderen (Andy 07.12.), rot = hier geht dein Zug los -->
+          <button class="wz-knopf wz-senden" data-abgeben><span>${LEISTE_SYMBOL.schicken}</span>Strich schicken</button>
         </div>
         ${farbZeileHtml(farbe, paletten, FARBEN)}
         <p class="klein runde-fuss"><button class="knopf-text" data-nicht></button> · <button class="knopf-text" data-melden>Melden oder blockieren</button></p>
@@ -99,7 +104,8 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     </div>`;
 
   const cv = el.querySelector('canvas')!;
-  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv); // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.)
+  // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.); quadratisch wie Skizzle und CutUp (Andy 07.12.)
+  zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv, { quadratisch: true });
   const ctx = cv.getContext('2d')!;
   const status = el.querySelector<HTMLElement>('[data-status]')!;
   const abgeben = el.querySelector<HTMLButtonElement>('[data-abgeben]')!;
@@ -112,22 +118,22 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
   const vorbei = () => r?.status === 'beendet' || r?.status === 'abgelehnt';
 
   function zeichnen(bis = striche.length) {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, GROESSE, GROESSE);
-    for (const s of [...striche.slice(0, bis), ...(entwurf && !fertig() ? [entwurf] : [])]) strichMalen(ctx, s);
+    // szeneMalen kann radieren: Ein Radierer-Strich nimmt weg, was vorher gemalt wurde (auch fremde Striche)
+    szeneMalen(ctx, { breite: GROESSE, hoehe: GROESSE, hintergrund: '#ffffff', striche: [...striche.slice(0, bis), ...(entwurf && !fertig() ? [entwurf] : [])] });
   }
 
   function statusZeigen() {
     const mein = zuegeVon(r?.zuege ?? [], 'ich');
-    if (fertig()) status.innerHTML = `Euer gemeinsames Bild mit <strong>${esc(mit)}</strong> ist fertig.`;
-    else if (vorbei()) status.innerHTML = `Dieses Ping-Pong mit <strong>${esc(mit)}</strong> ist beendet. Ihr könnt jederzeit ein neues starten.`;
-    else if (!r) status.innerHTML = `Du spielst mit <strong>${esc(mit)}</strong>. Setz den ersten Strich, er ist deine Einladung.`;
+    // Kurz, damit es in eine Zeile oben auf dem Tisch passt (Andy 07.12.: nichts soll scrollen). Mehr steht im „?“.
+    if (fertig()) status.innerHTML = `Euer Bild mit <strong>${esc(mit)}</strong> ist fertig.`;
+    else if (vorbei()) status.innerHTML = `Ping-Pong mit <strong>${esc(mit)}</strong> ist beendet.`;
+    else if (!r) status.innerHTML = `Dein erster Strich lädt <strong>${esc(mit)}</strong> ein.`;
     else if (r.amZug === 'ich') {
       status.innerHTML = r.duFertig
-        ? `${esc(mit)} möchte aufhören. Zeichne weiter und schick deinen Strich, oder tipp oben auf „Aufhören“.`
-        : `Du bist dran: Zeichne einen Strich und tipp auf „Strich schicken“. (Zug ${mein + 1} von ${ZUEGE_JE_PERSON})`;
+        ? `<strong>${esc(mit)}</strong> möchte aufhören.`
+        : `<strong>Du bist dran</strong> · Strich ${mein + 1} von ${ZUEGE_JE_PERSON}`;
     } else {
-      status.innerHTML = `${esc(mit)} ist dran. Danach geht das Bild zurück zu dir (Zähler „neu“).${r.ichFertig ? ' Du hast „Aufhören“ getippt.' : ''}`;
+      status.innerHTML = `<strong>${esc(mit)}</strong> ist dran.${r.ichFertig ? ' Du möchtest aufhören.' : ''}`;
     }
     abgeben.disabled = !entwurf || !ichDran() || fertig();
     el.querySelector<HTMLButtonElement>('[data-weg]')!.disabled = !entwurf || !ichDran();
@@ -152,7 +158,7 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     if (entwurf) { meldung('Ein Strich pro Zug. Nimm ihn mit „Zurück“ zurück oder schick ihn ab.'); return; }
     cv.setPointerCapture(e.pointerId);
     malt = true;
-    entwurf = { von: 'ich', farbe, dicke, punkte: [punkt(e)] };
+    entwurf = { von: 'ich', farbe, dicke, punkte: [punkt(e)], ...(pinsel === 'radierer' ? { art: 'radierer' as const } : {}) };
     weg = null;
   });
   cv.addEventListener('pointermove', (e) => {
@@ -180,6 +186,10 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     zeichnen();
   });
 
+  el.querySelectorAll<HTMLButtonElement>('[data-pinsel]').forEach((b) => b.addEventListener('click', () => {
+    pinsel = b.dataset.pinsel === 'radierer' ? 'radierer' : 'stift';
+    el.querySelectorAll('[data-pinsel]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
   farbWahlAnbinden(el, (f) => (farbe = f));
   palettenLeisteAnbinden(el, paletten, () => farbe, () => striche.length > 0 || !!entwurf);
   dickeAnbinden(el, (d) => (dicke = d));
@@ -201,7 +211,7 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
 
   abgeben.addEventListener('click', async () => {
     if (!entwurf || sendet) return;
-    const zug = { farbe: entwurf.farbe, dicke: entwurf.dicke, punkte: entwurf.punkte };
+    const zug = { farbe: entwurf.farbe, dicke: entwurf.dicke, punkte: entwurf.punkte, ...(entwurf.art === 'radierer' ? { art: 'radierer' as const } : {}) };
     sendet = true;
     statusZeigen();
     try {
@@ -311,18 +321,4 @@ async function spiel(el: HTMLElement, start: Runde | null, mit: string): Promise
     else aufhoeren = nachsehen(r.id, r, uebernehmen);
   }
   return () => { clearTimeout(timer); aufhoeren(); };
-}
-
-export function strichMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
-  if (s.punkte.length < 2) return;
-  ctx.save();
-  ctx.strokeStyle = s.farbe;
-  ctx.lineWidth = s.dicke;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (s.farbe === '#ffffff') { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 2; }
-  ctx.beginPath();
-  s.punkte.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-  ctx.stroke();
-  ctx.restore();
 }

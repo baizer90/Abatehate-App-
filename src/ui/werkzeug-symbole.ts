@@ -96,6 +96,8 @@ export const LEISTE_SYMBOL = {
   deckkraft: s('<path d="M3 3h18v18H3z"/>' + voll('M3 21L21 3v18z')),
   doppeln: s('<path d="M3 3h12v12H3z"/><path d="M9 9h12v12H9z"/>'),
   fertig: s('<path d="M3 12l6 6L21 6"/>'),
+  // Ping-Pong: Strich schicken (eckiger Pfeil nach rechts)
+  schicken: s('<path d="M3 12h16M13 6l6 6-6 6"/>'),
 };
 
 /** Zeichen für die Taste „Filter“: drei Linien mit eckigen Reglern (eckig wie die Menü-Symbole). */

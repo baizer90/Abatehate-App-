@@ -26,21 +26,36 @@ const HILFSFRAGEN = [
   'Was hätte sie gebraucht, um anders zu handeln?',
 ];
 
+/** Drei Situationen zum Aussuchen (Andy 07.12.: ohne Scrollen). „Neu würfeln“ zeigt drei andere. */
+export function dreiSituationen(start: number, alle = SITUATIONEN.length): number[] {
+  const n = Math.min(3, alle);
+  return Array.from({ length: n }, (_, i) => (((start + i) % alle) + alle) % alle);
+}
+
+// Andy 07.12.: Swap wie die anderen Werkzeuge. „?“ links neben „Fertig“ im Kopf, keine Einleitung
+// (der Text steht in der Hilfe „?“) und ohne Scrollen: drei Situationen statt zehn, die drei
+// Schritte als Reiter 1 · 2 · 3 statt untereinander.
 export function swapSeite(el: HTMLElement, p: Params): () => void {
   if (p.situation === undefined) {
+    let start = Math.floor(Math.random() * SITUATIONEN.length);
     el.innerHTML = `
-      <div class="seite schmal">
+      <div class="seite schmal swap">
         ${werkzeugKopf('Swap')}
-        <h1 class="seiten-titel">Swap</h1>
-        <p class="einleitung">Erzähl eine Situation zweimal: so, wie du sie erlebt hast, und so, wie die andere Person sie vielleicht erlebt hat.</p>
-        <ul class="satz-liste">
-          ${SITUATIONEN.map((s, i) => `<li><a href="#/werkzeug/swap?situation=${i}"><q>${esc(s)}</q></a></li>`).join('')}
-        </ul>
+        <h1 class="nur-vorlesen">Swap</h1>
+        <h2 class="swap-frage">Welche Situation erzählst du zweimal?</h2>
+        <ul class="satz-liste" data-liste></ul>
+        <div class="knopf-reihe"><button class="knopf knopf-zweit" data-wuerfeln>Neu würfeln</button></div>
         <form class="feld-zeile" data-eigene>
           <input placeholder="Oder beschreibe eine eigene Situation" aria-label="Eigene Situation" maxlength="200">
           <button class="knopf">Los</button>
         </form>
       </div>`;
+    const liste = el.querySelector<HTMLElement>('[data-liste]')!;
+    const zeigen = () => {
+      liste.innerHTML = dreiSituationen(start).map((i) => `<li><a href="#/werkzeug/swap?situation=${i}"><q>${esc(SITUATIONEN[i])}</q></a></li>`).join('');
+    };
+    zeigen();
+    el.querySelector('[data-wuerfeln]')!.addEventListener('click', () => { start += 3; zeigen(); });
     el.querySelector('[data-eigene]')!.addEventListener('submit', (e) => {
       e.preventDefault();
       const t = (e.target as HTMLFormElement).querySelector('input')!.value.trim();
@@ -51,33 +66,49 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
 
   const situation = p.situation === 'eigen' ? (p.text ?? '') : SITUATIONEN[Number(p.situation)] ?? SITUATIONEN[0];
   const stimmen: Record<string, StimmWerkzeug> = {};
-
-  const schritt = (nr: number, id: string, titel: string, hilfe: string, pflicht: boolean) => `
-    <fieldset class="swap-schritt">
-      <legend><span class="nummer">${nr}</span> ${esc(titel)}${pflicht ? '' : ' <small>(freiwillig)</small>'}</legend>
-      ${hilfe}
-      <textarea rows="4" maxlength="800" data-text="${id}" placeholder="Schreib hier …"></textarea>
-      ${nr < 3 ? `<button type="button" class="knopf-text" data-sprechen="${id}">Lieber sprechen</button><div data-stimme="${id}"></div>` : ''}
-    </fieldset>`;
+  const SCHRITTE = [
+    { id: 'ich', kurz: 'Ich', titel: 'So habe ich es erlebt', platzhalter: 'Schreib hier …', pflicht: true },
+    // Die Hilfsfragen stehen im Feld selbst (und in der Hilfe „?“), damit nichts scrollt
+    { id: 'andere', kurz: 'Andere Person', titel: 'So hat es die andere Person vielleicht erlebt', platzhalter: HILFSFRAGEN.join('\n'), pflicht: true },
+    { id: 'jetzt', kurz: 'Jetzt', titel: 'Was ich jetzt anders sehe, in einem Satz', platzhalter: 'Schreib hier …', pflicht: false },
+  ];
 
   el.innerHTML = `
-    <div class="seite schmal">
-      ${werkzeugKopf('Swap')}
-      <p class="zurueck"><a href="#/werkzeug/swap">← Andere Situation</a></p>
-      <blockquote class="satz-gross">${esc(situation)}</blockquote>
-      ${schritt(1, 'ich', 'So habe ich es erlebt', '', true)}
-      ${schritt(2, 'andere', 'So hat es die andere Person vielleicht erlebt', `<ul class="hilfsfragen">${HILFSFRAGEN.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`, true)}
-      ${schritt(3, 'jetzt', 'Was ich jetzt anders sehe, in einem Satz', '', false)}
-      <p><button class="knopf" data-fertig>Fertig</button></p>
+    <div class="seite schmal swap">
+      ${werkzeugKopf('Swap', '<button class="knopf" data-fertig>Fertig</button>')}
+      <h1 class="nur-vorlesen">Swap</h1>
+      <blockquote class="satz-gross swap-satz">${esc(situation)}</blockquote>
+      <p class="zurueck klein"><a href="#/werkzeug/swap">← Andere Situation</a></p>
+      <div class="filter swap-reiter" role="tablist" aria-label="Schritte">
+        ${SCHRITTE.map((x, i) => `<button class="chip" role="tab" data-reiter="${i}" aria-pressed="${i === 0}">${i + 1} ${esc(x.kurz)}</button>`).join('')}
+      </div>
+      ${SCHRITTE.map((x, i) => `
+        <fieldset class="swap-schritt" data-schritt="${i}" ${i ? 'hidden' : ''}>
+          <legend>${esc(x.titel)}${x.pflicht ? '' : ' <small>(freiwillig)</small>'}</legend>
+          <textarea rows="${i === 2 ? 3 : 4}" maxlength="800" data-text="${x.id}" placeholder="${esc(x.platzhalter)}" aria-label="${esc(x.titel)}"></textarea>
+          <div class="knopf-reihe swap-unten">
+            ${i < 2 ? `<button type="button" class="knopf-text" data-sprechen="${x.id}">Lieber sprechen</button>` : ''}
+            ${i < 2 ? `<button type="button" class="knopf knopf-zweit" data-weiter="${i + 1}">Weiter zu ${i + 2}</button>` : ''}
+          </div>
+          ${i < 2 ? `<div data-stimme="${x.id}"></div>` : ''}
+        </fieldset>`).join('')}
     </div>`;
+
+  const reiter = (n: number) => {
+    el.querySelectorAll('[data-reiter]').forEach((b) => b.setAttribute('aria-pressed', String(Number((b as HTMLElement).dataset.reiter) === n)));
+    el.querySelectorAll<HTMLElement>('[data-schritt]').forEach((f) => (f.hidden = Number(f.dataset.schritt) !== n));
+    el.querySelector<HTMLTextAreaElement>(`[data-schritt="${n}"] textarea`)?.focus({ preventScroll: true });
+  };
+  el.querySelectorAll<HTMLButtonElement>('[data-reiter]').forEach((b) => b.addEventListener('click', () => reiter(Number(b.dataset.reiter))));
+  el.querySelectorAll<HTMLButtonElement>('[data-weiter]').forEach((b) => b.addEventListener('click', () => reiter(Number(b.dataset.weiter))));
 
   el.querySelectorAll<HTMLButtonElement>('[data-sprechen]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.sprechen!;
     b.hidden = true;
-    stimmen[id] = stimmWerkzeug(el.querySelector(`[data-stimme="${id}"]`)!, {
-      max: 30,
-      hinweis: 'Nenne keine Namen und keine Orte. Deine Stimme wird verfremdet.',
-    });
+    // Gesprochen statt geschrieben: das Textfeld macht Platz für die Aufnahme
+    el.querySelector<HTMLElement>(`[data-text="${id}"]`)!.hidden = true;
+    // Kein Hinweis-Kasten (Andy 07.12.): „Keine Namen, keine Orte“ steht in der Hilfe „?“
+    stimmen[id] = stimmWerkzeug(el.querySelector(`[data-stimme="${id}"]`)!, { max: 30 });
   }));
 
   el.querySelector('[data-fertig]')!.addEventListener('click', async () => {
@@ -91,6 +122,7 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
     const andere = text('andere');
     if ((!ich && !audio.ich) || (!andere && !audio.andere)) {
       meldung('Bitte erzähl Schritt 1 und 2, als Text oder gesprochen.');
+      reiter(!ich && !audio.ich ? 0 : 1);
       return;
     }
     const jetzt = text('jetzt');

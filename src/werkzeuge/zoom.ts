@@ -261,6 +261,17 @@ export function leistenReserve(knopfH: number, luecke: number): number {
 }
 
 /**
+ * Breite einer vollen Knopf-Reihe (Andy 07.12.: alle quadratischen Flächen gleich groß, auch wenn ein Werkzeug
+ * in der ersten Reihe weniger Knöpfe hat, z. B. Ping-Pong oder Remix): so viele Knöpfe, wie in die Leiste
+ * passen, höchstens 7. `extra` = Abstand hinter „Vor“.
+ */
+export function reihenBreite(knopf: number, luecke: number, innen: number, extra = 0, max = 7): number {
+  if (knopf <= 0 || innen <= 0) return 0;
+  const n = Math.max(1, Math.min(max, Math.floor((innen - extra + luecke) / (knopf + luecke))));
+  return n * knopf + (n - 1) * luecke + extra;
+}
+
+/**
  * Außenkanten aller Knöpfe (waagerecht): von der linkesten bis zur rechtesten Kante.
  * Leere oder versteckte Knöpfe zählen nicht. Ohne Knöpfe: null.
  */
@@ -290,7 +301,22 @@ function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
     const k = aussenkanten([...werkzeug.querySelectorAll<HTMLElement>(quadratisch ? QUADRAT_TEILE : LEISTEN_TEILE)].map((e) => e.getBoundingClientRect()));
     // Gemessen wird die erste Leiste (Grundzustand). Wechselt sie später (CutUp mit gewähltem Teil
     // hat mehr Knöpfe, beim Radieren weniger), bleibt die Fläche gleich breit und springt nicht.
-    if (k && !breiteste) breiteste = Math.round(k.rechts - k.links);
+    if (k && !breiteste) {
+      breiteste = Math.round(k.rechts - k.links);
+      // Quadratisch: immer die Breite einer vollen Reihe, damit jedes Zeichenwerkzeug dieselbe Fläche hat
+      const leistenEl = werkzeug.querySelector<HTMLElement>('.wz-leiste');
+      const knopf = leistenEl?.querySelector<HTMLElement>('.wz-knopf');
+      if (quadratisch && leistenEl && knopf) {
+        const st = getComputedStyle(leistenEl);
+        const vor = leistenEl.querySelector<HTMLElement>('.wz-verlauf + .wz-verlauf');
+        const extra = vor ? parseFloat(getComputedStyle(vor).marginRight) || 0 : 0;
+        // Platz für die Knöpfe: Fensterbreite ohne Innenabstand, höchstens die Höchstbreite der Leiste
+        // (nicht die Leiste selbst messen: mit wenigen Knöpfen ist sie schmaler, z. B. Colorado)
+        const max = parseFloat(st.maxWidth);
+        const innen = Math.min(Number.isFinite(max) ? max : Infinity, platz - (parseFloat(st.paddingLeft) || 0) - (parseFloat(st.paddingRight) || 0));
+        breiteste = Math.max(breiteste, Math.round(reihenBreite(knopf.getBoundingClientRect().width, parseFloat(st.columnGap) || 0, innen, extra)));
+      }
+    }
     const leiste = Math.min(breiteste, platz);
     const b = leiste;
     if (quadratisch) {
