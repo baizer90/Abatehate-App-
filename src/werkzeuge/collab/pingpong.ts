@@ -1,6 +1,6 @@
 // Ping-Pong mit echten Verbundenen (Andy, 06.12.2026, DB Teil 18): abwechselnd je ein Strich auf demselben Blatt.
 // Ablauf: Person wählen › erster Strich = Einladung › hin und her (jeder Zug wird gespeichert,
-//         wer dran ist, sieht den Zähler „neu“) › fertig nach 10 Zügen je Person oder wenn beide „Aufhören“ tippen
+//         wer dran ist, sieht den Zähler „neu“) › fertig nach 30 Strichen je Person oder wenn beide „Aufhören“ tippen
 // Andy 07.12.: Das Spiel war oft schon nach einer Runde vorbei. Der Knopf oben hieß „Fertig“ (wie in jedem
 //         Werkzeug, wo er „mein Teil ist fertig“ heißt) und beendete das Bild, „Nicht jetzt“ unten beendete das
 //         ganze Spiel. Jetzt: „Strich schicken“ schickt den Zug, „Aufhören“ und „Ping-Pong beenden“ fragen nach.

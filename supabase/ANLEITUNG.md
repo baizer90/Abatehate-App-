@@ -26,6 +26,16 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (07.12.2026): Ping-Pong mit mehr Strichen (Teil 20)
+
+Bei Ping-Pong kann jetzt jede Person bis zu 30 Striche setzen (vorher 10). Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Keine neue Tabelle. Es ändert sich nur die Funktion `runde_zug` und die Grenze in `runden_zuege` (Zug-Nummer jetzt bis 60).
+
+Neu ist auch: Wer „Aufhören“ getippt hat und danach doch wieder einen Strich schickt, will weitermachen. Dann zählt sein „Aufhören“ nicht mehr.
+Ohne Teil 20 endet Ping-Pong wie bisher nach 10 Strichen je Person.
+
 ## Neu (06.12.2026): Bild und Ton verknüpfen (Teil 19)
 
 Im Atelier kann ein Bild jetzt einen Ton bekommen (ShoutOut oder Soundmixer) und umgekehrt. Dafür einmal die Datenbank ergänzen:
