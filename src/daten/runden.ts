@@ -4,7 +4,7 @@
 //                › Annehmen (oder still „Nicht jetzt“) › beide gestalten › Enthüllung, wenn beide abgegeben haben
 //                › Zusammen fertig: Paar bei beiden, Zeigen nur mit beider Ja (dann Moderation).
 // Ablauf Ping-Pong: Person wählen › erster Strich = Einladung › abwechselnd je ein Strich
-//                › fertig nach 10 Zügen je Person oder wenn beide „Fertig“ tippen › Bild bei beiden.
+//                › fertig nach 10 Zügen je Person oder wenn beide „Aufhören“ tippen › Bild bei beiden.
 // Ideen (Andy „Ja, mit allen 3“): A Schublade geht auf (Enthüllung), B Sticker statt Like, C Ping-Pong als Film.
 //
 // Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft. Die Datenbank prüft dasselbe noch einmal.
