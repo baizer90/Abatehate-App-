@@ -55,7 +55,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
       </div>` : ''}
       <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
       <div class="wz-arbeit">
-      <div class="wz-flaeche sticker-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Sticker-Fläche"></canvas></div>
+      <div class="wz-flaeche cutup-tisch sticker-flaeche"><canvas width="${GROESSE}" height="${GROESSE}" aria-label="Sticker-Fläche"></canvas></div>
       <div class="wz-seite">
       <div class="wz-leiste sticker-leiste" role="toolbar" aria-label="Pinsel und Symmetrie">
         <!-- Zurück und Vor ganz vorne in der Leiste, mit Text (Andy, 03.12.): oben im Kopf waren sie zu unscheinbar -->

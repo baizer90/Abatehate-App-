@@ -783,8 +783,8 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .rahmen-kreuz [data-seite='unten'] { grid-column: 2; grid-row: 3; }
 
 /* ---------- Sticker ---------- */
-.sticker-flaeche { background: repeating-conic-gradient(var(--linie) 0 25%, var(--weiss) 0 50%) 50% / 24px 24px; }
-.sticker-flaeche canvas { background: transparent; box-shadow: none; outline: 2px dashed var(--grau); }
+/* Skizzle sieht aus wie CutUp (Andy 07.12.): grauer Tisch, weißes Papier mit Schatten (Klasse cutup-tisch).
+   Der gespeicherte Sticker bleibt durchsichtig, nur die Arbeitsfläche ist weiß. */
 .sticker-reihe { display: flex; align-items: center; gap: 6px; padding: 6px 12px; overflow-x: auto; border-bottom: 1px solid var(--linie); }
 .sticker-mini { flex: none; width: 48px; height: 48px; padding: 2px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); cursor: pointer; }
 .sticker-mini:hover { border-color: var(--schwarz); background: var(--rot); }

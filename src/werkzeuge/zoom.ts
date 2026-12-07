@@ -274,7 +274,7 @@ function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
     // hat mehr Knöpfe, beim Radieren weniger), bleibt die Fläche gleich breit und springt nicht.
     if (k && !breiteste) breiteste = Math.round(k.rechts - k.links);
     const leiste = Math.min(breiteste, platz);
-    let b = leiste;
+    const b = leiste;
     if (quadratisch) {
       // Freie Höhe: Fensterhöhe minus alles, was außer der Fläche auf der Seite steht
       // (Kopf oben, Leiste und Farben unten, 8 px Luft).
@@ -283,8 +283,9 @@ function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
       const unten = werkzeug.getBoundingClientRect().bottom + window.scrollY + polster;
       const rest = unten - flaeche.offsetHeight + 8;
       const seite = quadratSeite(b, platz, window.innerHeight - rest);
+      // Breite bleibt = Leiste (wie CutUp, Andy 07.12.); ist das Fenster niedrig, wird nur die
+      // Höhe kleiner. Das Papier darin bleibt quadratisch und mittig.
       flaeche.style.height = `${seite}px`;
-      if (b > 0) b = Math.min(b, seite);
     }
     flaeche.style.width = b > 0 ? `${b}px` : '';
     // Der Kopf richtet sich an der Leiste aus (Skizzle am Computer)
