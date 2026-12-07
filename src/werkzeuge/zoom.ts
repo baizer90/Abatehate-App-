@@ -271,6 +271,9 @@ function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
     if (k && !breiteste) breiteste = Math.round(k.rechts - k.links);
     const b = Math.min(breiteste, platz);
     flaeche.style.width = b > 0 ? `${b}px` : '';
+    // Kopf und Text darüber können sich daran ausrichten (Skizzle am Computer, wie ShoutOut)
+    if (b > 0) werkzeug.style.setProperty('--wz-breite', `${b}px`);
+    else werkzeug.style.removeProperty('--wz-breite');
     flaeche.style.alignSelf = b > 0 ? 'center' : '';
     flaeche.style.marginLeft = b > 0 ? '0' : '';
     flaeche.style.marginRight = b > 0 ? '0' : '';

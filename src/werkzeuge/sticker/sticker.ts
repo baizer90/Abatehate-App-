@@ -46,8 +46,9 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   const ausForum = !!forumZiel();
 
   el.innerHTML = `
-    <div class="werkzeug">
+    <div class="werkzeug skizzle">
       ${werkzeugKopf('Skizzle', '<button class="knopf" data-fertig>Fertig</button>')}
+      <h1 class="seiten-titel skizzle-titel">Skizzle</h1>
       <p class="wz-aufgabe">${ausForum ? 'Zeichne dein Zeichen als Reaktion. Statt eines Likes, ohne Zähler.' : 'Zeichne dein eigenes Zeichen. Probier die Symmetrie: Ein Strich wird zum Muster.'}</p>
       ${meine.length && ausForum ? `<div class="sticker-reihe" aria-label="Deine Sticker">
         <span class="klein">Schon fertig:</span>
