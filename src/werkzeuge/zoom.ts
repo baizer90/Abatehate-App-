@@ -229,9 +229,13 @@ export function zoomAnbinden(flaeche: HTMLElement, cv: HTMLCanvasElement, o: Zoo
   return { anpassen, stufe: () => zoom };
 }
 
-/** Seitenlänge der quadratischen Fläche: so breit wie die Leiste, ohne Leiste nie unter 280 px. */
-export function quadratSeite(leistenBreite: number, platz: number): number {
-  const b = leistenBreite > 0 ? leistenBreite : platz;
+/**
+ * Seitenlänge der quadratischen Fläche: so breit wie die Leiste, ohne Leiste nie unter 280 px.
+ * `hoehe` = freie Höhe im Fenster: Die Fläche wird nie höher, damit man nicht scrollen muss
+ * (Andy 07.12.). Ist das Fenster sehr niedrig, bleibt sie trotzdem mindestens 280 px groß.
+ */
+export function quadratSeite(leistenBreite: number, platz: number, hoehe = Infinity): number {
+  const b = Math.min(leistenBreite > 0 ? leistenBreite : platz, hoehe);
   return Math.max(Math.min(280, platz), Math.round(b));
 }
 
@@ -269,17 +273,29 @@ function buendigMitLeiste(flaeche: HTMLElement, quadratisch: boolean): void {
     // Gemessen wird die erste Leiste (Grundzustand). Wechselt sie später (CutUp mit gewähltem Teil
     // hat mehr Knöpfe, beim Radieren weniger), bleibt die Fläche gleich breit und springt nicht.
     if (k && !breiteste) breiteste = Math.round(k.rechts - k.links);
-    const b = Math.min(breiteste, platz);
+    const leiste = Math.min(breiteste, platz);
+    let b = leiste;
+    if (quadratisch) {
+      // Freie Höhe: Fensterhöhe minus alles, was außer der Fläche auf der Seite steht
+      // (Kopf oben, Leiste und Farben unten, 8 px Luft).
+      const main = werkzeug.closest('main');
+      const polster = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      const unten = werkzeug.getBoundingClientRect().bottom + window.scrollY + polster;
+      const rest = unten - flaeche.offsetHeight + 8;
+      const seite = quadratSeite(b, platz, window.innerHeight - rest);
+      flaeche.style.height = `${seite}px`;
+      if (b > 0) b = Math.min(b, seite);
+    }
     flaeche.style.width = b > 0 ? `${b}px` : '';
-    // Kopf und Text darüber können sich daran ausrichten (Skizzle am Computer, wie ShoutOut)
-    if (b > 0) werkzeug.style.setProperty('--wz-breite', `${b}px`);
+    // Der Kopf richtet sich an der Leiste aus (Skizzle am Computer)
+    if (leiste > 0) werkzeug.style.setProperty('--wz-breite', `${leiste}px`);
     else werkzeug.style.removeProperty('--wz-breite');
     flaeche.style.alignSelf = b > 0 ? 'center' : '';
     flaeche.style.marginLeft = b > 0 ? '0' : '';
     flaeche.style.marginRight = b > 0 ? '0' : '';
-    if (quadratisch) flaeche.style.height = `${quadratSeite(b, platz)}px`;
   };
   new ResizeObserver(anpassen).observe(werkzeug);
+  if (quadratisch) window.addEventListener('resize', anpassen);
   new MutationObserver(anpassen).observe(werkzeug, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   anpassen();
 }

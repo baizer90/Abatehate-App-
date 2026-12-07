@@ -155,6 +155,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   shoutout: {
     titel: 'ShoutOut',
     text: [
+      'Bis zu 30 Sekunden für ein Erlebnis, einen Gedanken oder einen Wunsch. Das Stichwort oben ist freiwillig und wird der Titel.',
+      'Wichtig: Nenne keine Namen und keine Orte. Deine Stimme wird verfremdet, damit dich niemand erkennt.',
       'Tippe auf „Aufnehmen“ und erzähl bis zu 30 Sekunden. Die Zeit läuft rückwärts. Du kannst früher auf „Stopp“ tippen: Kürzer ist auch gut.',
       '„Aufnahme laden“ nimmt eine Aufnahme von deinem Gerät, zum Beispiel aus der Sprachmemo-App. Sie darf länger sein (bis 3 Minuten): Du wählst danach die 30 Sekunden aus, die bleiben sollen.',
       'Wähle eine von zehn Verfremdungen, damit dich niemand an der Stimme erkennt. Am sichersten sind die mit ★: Roboter, Flüstern und Chor.',
@@ -164,7 +166,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Zurück“ und „Vor“ neben den Schnitt-Knöpfen nehmen einen Schnitt zurück oder machen ihn wieder.',
       '„Anhören“ spielt die verfremdete Fassung der Auswahl. Ein schwarzer Strich zeigt, wo du gerade bist.',
       'Später zuschneiden: Im Atelier am ShoutOut auf „✂ Bearbeiten“. Dort kannst du ihn auch an ein Bild hängen („Bild dazu“).',
-      'Nenne keine Namen und keine Orte. Geteiltes hört sich die Moderation vorher an.',
+      'Geteiltes hört sich die Moderation vorher an.',
     ],
   },
   soundmixer: {
@@ -309,7 +311,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   sticker: {
     titel: 'Skizzle',
     text: [
-      'Skizzle ist der einfachste Anfang: Du brauchst kein Foto und keine Vorlage. Zeichne dein eigenes Zeichen, daraus wird dein Sticker.',
+      'Zeichne dein eigenes Zeichen. Probier die Symmetrie: Ein Strich wird zum Muster.',
+      'Skizzle ist der einfachste Anfang: Du brauchst kein Foto und keine Vorlage. Aus deinem Zeichen wird dein Sticker.',
       '„Zurück“ (unten links) nimmt den letzten Strich zurück, „Vor“ holt ihn wieder.',
       'Drei Pinsel: Stift zum freien Zeichnen. Formen für Linie, Kreis und Rechteck, die wie von Hand gezogen aussehen. Sprühen macht körnige Farbe wie aus der Dose.',
       'Radierer: nimmt wieder weg, was du gemalt hast, auch Teile eines Strichs. Wie breit er wischt, stellst du mit „Dicke“ ein. Mit Symmetrie radierst du gespiegelt mit. „Zurück“ holt Wegradiertes wieder.',

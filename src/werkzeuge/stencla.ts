@@ -52,10 +52,11 @@ export async function stenclaSeite(el: HTMLElement, p: Params = {}): Promise<() 
     <div class="werkzeug">
       <div class="wz-kopf stencla-kopf">
         <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
-        <span class="wz-name"><strong>Stencla</strong>${hilfeKnopfHtml()}</span>
+        <span class="wz-name"><strong>Stencla</strong></span>
         <button type="button" class="knopf" data-speichern>Speichern</button>
         <a class="knopf knopf-zweit" href="${STENCLA_URL}" target="_blank" rel="noopener" aria-label="In eigenem Fenster öffnen"><span class="stencla-breit">In eigenem Fenster </span>↗</a>
         ${zurueckKnopfHtml('knopf knopf-zweit stencla-zurueck')}
+        ${hilfeKnopfHtml()}
       </div>
       <iframe class="wz-einbettung" src="${STENCLA_URL}" title="Stencla: Sprühschablonen aus Fotos"
         allow="clipboard-write; fullscreen" loading="eager"></iframe>

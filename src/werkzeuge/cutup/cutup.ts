@@ -114,9 +114,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     <div class="werkzeug">
       <div class="wz-kopf">
         <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
-        <span class="wz-name"><strong>${meta.werkzeug === 'flip' ? 'Flip · Gegenbild' : 'CutUp'}</strong>${hilfeKnopfHtml()}</span>
+        <span class="wz-name"><strong>${meta.werkzeug === 'flip' ? 'Flip · Gegenbild' : 'CutUp'}</strong></span>
         <button class="knopf-icon" data-aktion="neu" aria-label="Neu beginnen" title="Neu beginnen">＋</button>
         <button class="knopf" data-aktion="fertig">Fertig</button>
+        ${hilfeKnopfHtml()}
       </div>
       ${meta.aufgabe ? `<p class="wz-aufgabe">${esc(meta.aufgabe)}</p>` : ''}
       <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
