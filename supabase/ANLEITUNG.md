@@ -26,6 +26,15 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (09.12.2026): Moderation mit Zusammenhang und Verlauf (Teil 21)
+
+In der Moderation siehst du jetzt bei jeder Meldung, um welchen Beitrag es geht, was davor im Thema stand und ob die Person schon früher aufgefallen ist. Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Keine neue Tabelle. Neu ist nur die Funktion `moderation_fall` (nur das Team darf sie aufrufen).
+
+Ohne Teil 21 steht in der Karte unter „Zusammenhang und Verlauf“: „Den Zusammenhang … gibt es erst, wenn Teil 21 der Datenbank eingerichtet ist.“ Alles andere in der Moderation geht trotzdem.
+
 ## Neu (07.12.2026): Ping-Pong mit mehr Strichen (Teil 20)
 
 Bei Ping-Pong kann jetzt jede Person bis zu 30 Striche setzen (vorher 10). Dafür einmal die Datenbank ergänzen:

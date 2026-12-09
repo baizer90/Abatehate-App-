@@ -5,7 +5,7 @@
 
 import type { Datenquelle } from './datenquelle';
 import type {
-  AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
   WerkKurz,
@@ -17,7 +17,7 @@ import { feedMischen, klangKarte, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
 import { pseudonymPruefen } from './pseudonym';
 import { mitStufe, stufenZiele, zeigenZiel, type Stufe } from './stufen';
-import { beispielMeldung, beispielWarteschlange, beispielWiderspruch } from './moderation-beispiel';
+import { beispielFruehereFaelle, beispielMeldung, beispielMeldung2, beispielWarteschlange, beispielWiderspruch } from './moderation-beispiel';
 import { BEISPIEL_RAUMCODE, FORUM_BEREICHE, forumDaten } from './forum-beispiel';
 import {
   anfrageBeantworten, blockieren, enthaelt, NACHRICHT_MAX, statusAus, verbindungsTextPruefen, verbundenStart, type VerbundenSpeicher,
@@ -858,7 +858,7 @@ export class BeispielDatenquelle implements Datenquelle {
       const a = ampel(g.satz.text);
       eigene.push({ art: 'profil-satz', id: 'ich', text: g.satz.text, pseudonym: ich, zeit: new Date(jetzt).toISOString(), ampel: a.stufe, gruende: a.gruende, ort: 'Profil · Satz' });
     }
-    const meldungen: ModerationsEintrag[] = [beispielMeldung(jetzt), ...m.meldungen.map((x): ModerationsEintrag => ({
+    const meldungen: ModerationsEintrag[] = [beispielMeldung(jetzt), beispielMeldung2(jetzt), ...m.meldungen.map((x): ModerationsEintrag => ({
       art: 'meldung', id: x.id, text: `${x.was}: ${x.zielId}`, zeit: x.zeit,
       ampel: x.grund === 'drohung' || x.grund === 'krise' ? 'rot' : 'gelb', gruende: ['gemeldet', ...(x.grund ? [x.grund] : [])], ort: 'Meldung',
       link: x.was === 'werk' ? `#/discover/werk/${x.zielId}` : x.was === 'profil' ? `#/discover/leute/${encodeURIComponent(x.zielId)}` : undefined,
@@ -896,7 +896,8 @@ export class BeispielDatenquelle implements Datenquelle {
     }
     const begr = begruendung?.trim().slice(0, 300) || undefined;
     m.verlauf.unshift({ id: `v-${Date.now().toString(36)}`, art, zielId: id, entscheidung, begruendung: begr, ampel: eintrag?.ampel,
-      gruende: eintrag?.gruende ?? [], vorschau: eintrag?.text.slice(0, 200), zeit: new Date(this.uhr()).toISOString() });
+      gruende: eintrag?.gruende ?? [], vorschau: eintrag?.text.slice(0, 200), zeit: new Date(this.uhr()).toISOString(),
+      ...(eintrag?.pseudonym ? { pseudonym: eintrag.pseudonym } : {}) });
     m.verlauf = m.verlauf.slice(0, 100);
     // Eigene Inhalte auf diesem Gerät: Status übernehmen, bei Ablehnung eine Nachricht schicken
     const ich = (await this.profil())?.pseudonym;
@@ -936,6 +937,43 @@ export class BeispielDatenquelle implements Datenquelle {
   }
   async moderationVerlauf(): Promise<VerlaufEintrag[]> {
     return this.mod().verlauf;
+  }
+  /** Beispiel: Zusammenhang aus den Beispiel-Daten (Forum-Thema, Verlauf auf diesem Gerät, Beispiel-Fälle). */
+  async moderationFall(art: ModerationsArt, id: string): Promise<ModerationsFall> {
+    if (!(await this.istTeam())) throw new Error('Nur für das Moderationsteam.');
+    const jetzt = this.uhr();
+    const m = this.mod();
+    const liste = await this.moderationListe();
+    const e = liste.find((x) => x.art === art && x.id === id);
+    if (!e) return { worum: { was: art }, davor: [], meldungen: [] }; // schon entschieden: im Beispiel nur das Nötigste
+    const themaId = e.link?.match(/^#\/discover\/forum\/thema\/([^?]+)/)?.[1];
+    const { themen, beitraege } = this.forumAlles();
+    const thema = themen.find((t) => t.id === themaId);
+    const davor = themaId
+      ? beitraege.filter((b) => b.themaId === themaId && b.zeit < e.zeit && b.id !== id).sort((a, b) => a.zeit.localeCompare(b.zeit)).slice(-4)
+        .map((b) => ({ id: b.id, pseudonym: b.pseudonym, text: [b.ueberschrift, b.text].filter(Boolean).join(': ') || b.werk?.titel || '',
+          zeit: b.zeit, status: b.inPruefung ? 'in-pruefung' : 'veroeffentlicht', link: `#/discover/forum/thema/${themaId}?beitrag=${encodeURIComponent(b.id)}` }))
+      : [];
+    const was = e.meldung?.was ?? (art === 'beitrag' ? 'forum-beitrag' : art);
+    const gleich = (x: ModerationsEintrag) => x.meldung && e.meldung && x.meldung.was === e.meldung.was && x.meldung.zielId === e.meldung.zielId;
+    const p = e.pseudonym;
+    return {
+      worum: { was, text: e.text, ort: thema ? `Forum · ${thema.titel}` : e.ort, status: art === 'meldung' ? 'veroeffentlicht' : 'in-pruefung',
+        zeit: e.zeit, ...(e.link ? { link: e.link } : {}) },
+      davor,
+      meldungen: liste.filter(gleich).map((x) => ({ id: x.id, zeit: x.zeit, erledigt: false,
+        ...(x.meldung?.grund ? { grund: x.meldung.grund } : {}), ...(x.meldung?.anmerkung ? { anmerkung: x.meldung.anmerkung } : {}) })),
+      ...(p ? {
+        person: {
+          pseudonym: p, link: `#/discover/leute/${encodeURIComponent(p)}`, seit: vor(24 * 40, jetzt),
+          faelle: [...m.verlauf.filter((v) => v.pseudonym === p && !(v.art === art && v.zielId === id) && v.art !== 'meldung')
+            .map((v) => ({ art: v.art, entscheidung: v.entscheidung, zeit: v.zeit, ...(v.begruendung ? { begruendung: v.begruendung } : {}), ...(v.vorschau ? { vorschau: v.vorschau } : {}) })),
+          ...(beispielFruehereFaelle(jetzt)[p] ?? [])].slice(0, 10),
+          meldungen: liste.filter((x) => x.art === 'meldung' && x.pseudonym === p && !gleich(x) && x.id !== id)
+            .map((x) => ({ was: x.meldung!.was, zeit: x.zeit, erledigt: false, ...(x.meldung!.grund ? { grund: x.meldung!.grund } : {}), ...(x.link ? { link: x.link } : {}) })),
+        },
+      } : {}),
+    };
   }
   async moderationModus(): Promise<ModerationsModus> {
     return this.mod().modus;

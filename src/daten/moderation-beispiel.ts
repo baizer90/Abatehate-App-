@@ -1,7 +1,7 @@
 // Beispiel-Warteschlange für die Moderation (nur Beispieldaten, z. B. ?beispiel&team).
 // Die Ampel wird wie im Betrieb aus dem Text berechnet (src/daten/ampel.ts).
 import { ampel } from './ampel';
-import type { ModerationsEintrag } from './typen';
+import type { ModerationsEintrag, ModerationsFall } from './typen';
 
 function vor(stunden: number, jetzt: number): string {
   return new Date(jetzt - stunden * 3600_000).toISOString();
@@ -33,6 +33,26 @@ export function beispielMeldung(jetzt: number): ModerationsEintrag {
     art: 'meldung', id: 'mod-m1', text: 'Du bist so ein Opfer, echt.', pseudonym: 'Nachtfalter7', zeit: vor(2, jetzt),
     ampel: 'gelb', gruende: ['gemeldet', 'beleidigung'], ort: 'Meldung', link: '#/discover/forum/thema/alltag',
     meldung: { was: 'forum-beitrag', zielId: 'mod-x1', grund: 'beleidigung', anmerkung: 'Das war unter meinem Bild.' },
+  };
+}
+
+/** Eine zweite Meldung zum selben Beitrag: In der Moderation wird daraus EINE Karte (Andy 09.12.). */
+export function beispielMeldung2(jetzt: number): ModerationsEintrag {
+  return {
+    art: 'meldung', id: 'mod-m2', text: 'Du bist so ein Opfer, echt.', pseudonym: 'Nachtfalter7', zeit: vor(1, jetzt),
+    ampel: 'gelb', gruende: ['gemeldet', 'hass'], ort: 'Meldung', link: '#/discover/forum/thema/alltag',
+    meldung: { was: 'forum-beitrag', zielId: 'mod-x1', grund: 'hass' },
+  };
+}
+
+/** Frühere Fälle im Beispiel (damit man sieht, wie „Frühere Fälle dieser Person“ aussieht). */
+export function beispielFruehereFaelle(jetzt: number): Record<string, NonNullable<ModerationsFall['person']>['faelle']> {
+  return {
+    Nachtfalter7: [
+      { art: 'beitrag', entscheidung: 'ablehnen', begruendung: 'Bitte ohne Beleidigungen. Sag gern, was dich stört, aber ohne andere abzuwerten.',
+        vorschau: 'Halt die Fresse, du Lauch.', zeit: vor(24 * 9, jetzt) },
+      { art: 'beitrag', entscheidung: 'freigeben', vorschau: 'Okay, das Bild ist eigentlich gar nicht so schlecht.', zeit: vor(24 * 12, jetzt) },
+    ],
   };
 }
 

@@ -443,6 +443,37 @@ export interface ModerationsEintrag {
   widerspruch?: { text: string; zielArt: string; zielId: string; selbstEntschieden: boolean };
   /** Interne Notizen des Teams zu diesem Fall (sieht nur das Team). */
   notizen?: Notiz[];
+  /** Nur bei Meldungen: weitere offene Meldungen zum SELBEN Inhalt (eine Karte, eine Entscheidung für alle). */
+  weitere?: { id: string; grund?: MeldeGrund; anmerkung?: string; zeit: string }[];
+}
+
+/** Eine Zeile im Zusammenhang eines Falls (Antwort davor, Nachricht davor, Werk davor). */
+export interface FallZeile {
+  id?: string;
+  pseudonym?: string;
+  text: string;
+  zeit: string;
+  /** veroeffentlicht · in-pruefung · abgelehnt · privat */
+  status?: string;
+  link?: string;
+  /** Auf diese Zeile bezieht sich der Inhalt (Antwort auf …, entstanden aus …). */
+  bezug?: boolean;
+}
+
+/** Zusammenhang eines Moderationsfalls (Andy 09.12.2026, DB Teil 21): worum es geht, was davor war, frühere Fälle. */
+export interface ModerationsFall {
+  worum: { was: string; text?: string; ort?: string; status?: string; zeit?: string; link?: string };
+  davor: FallZeile[];
+  /** Alle Meldungen zum selben Inhalt (auch erledigte). Wer meldet, bleibt unbekannt. */
+  meldungen: { id: string; grund?: MeldeGrund; anmerkung?: string; zeit: string; erledigt: boolean }[];
+  /** Wessen Inhalt es ist und was es früher schon gab. */
+  person?: {
+    pseudonym: string;
+    seit?: string;
+    link?: string;
+    faelle: { art: string; entscheidung: Entscheidung; begruendung?: string; vorschau?: string; zeit: string }[];
+    meldungen: { was: string; grund?: MeldeGrund; zeit: string; erledigt: boolean; link?: string }[];
+  };
 }
 
 /** Interne Notiz zu einem Fall (nur Team). */
@@ -472,6 +503,8 @@ export interface VerlaufEintrag {
   gruende: string[];
   vorschau?: string;
   zeit: string;
+  /** Nur Beispieldaten: wessen Inhalt es war (für „Frühere Fälle“). */
+  pseudonym?: string;
 }
 
 /** alles-pruefen: alles wartet auf einen Menschen. gruen-sofort: grüne Texte gehen sofort online. */

@@ -6,7 +6,7 @@
 // die Seiten und Werkzeuge müssen dafür nicht geändert werden.
 
 import type {
-  AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
+  AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkKurz, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
 } from './typen';
@@ -188,6 +188,8 @@ export interface Datenquelle {
   /** Entscheiden. Bei „ablehnen“ bekommt die Person eine kurze Nachricht mit der Begründung. */
   moderationEntscheiden(art: ModerationsArt, id: string, entscheidung: Entscheidung, begruendung?: string): Promise<void>;
   moderationVerlauf(): Promise<VerlaufEintrag[]>;
+  /** Zusammenhang eines Falls: worum es geht, was davor war, weitere Meldungen, frühere Fälle der Person (Teil 21). */
+  moderationFall(art: ModerationsArt, id: string): Promise<ModerationsFall>;
   moderationModus(): Promise<ModerationsModus>;
   moderationModusSetzen(modus: ModerationsModus): Promise<void>;
   /** Interne Notiz zu einem Fall (nur Team sieht sie). */
