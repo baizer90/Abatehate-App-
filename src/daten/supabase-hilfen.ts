@@ -103,11 +103,48 @@ export const ANMELDE_HINWEIS = 'abate.anmeldehinweis';
  * Häufigster Grund: Der Link wurde in einem anderen Browser geöffnet als die Anmeldung
  * (z. B. in der Mail-App statt in Safari). Dann fehlt der Schlüssel, der nur im ersten Browser liegt.
  */
-export function linkHinweis(fehlerCode: string | null, angemeldet: boolean): string | null {
+export function linkHinweis(fehlerCode: string | null, angemeldet: boolean, passwortLink = false): string | null {
   if (angemeldet && !fehlerCode) return null;
+  if (passwortLink) {
+    if (fehlerCode === 'otp_expired') return 'Dieser Link zum neuen Passwort ist abgelaufen oder wurde schon benutzt. Tippe unten auf „Passwort vergessen?“, dann bekommst du einen neuen.';
+    return 'Der Link zum neuen Passwort hat nicht geklappt. Tippe unten auf „Passwort vergessen?“, dann bekommst du einen neuen.';
+  }
   if (fehlerCode === 'otp_expired') return 'Dieser Link ist abgelaufen oder wurde schon benutzt. Melde dich bitte noch einmal an, dann bekommst du einen neuen.';
   if (fehlerCode) return 'Der Link hat nicht geklappt. Melde dich bitte noch einmal an, dann bekommst du einen neuen.';
   return 'Falls du gerade deine E-Mail bestätigt hast: Melde dich jetzt einfach mit E-Mail und Passwort an.';
+}
+
+/** Was in der Adresse steht, wenn man über einen Link aus einer E-Mail kommt. */
+export interface Ruecksprung {
+  /** ?code=… (Anmelde-Link der Registrierung, alter Passwort-Link) */
+  code: boolean;
+  /** #access_token=…&refresh_token=… (Link aus „Passwort vergessen“) */
+  token: { access_token: string; refresh_token: string } | null;
+  /** Kommt man aus „Passwort vergessen“? */
+  passwort: boolean;
+  /** Fehler aus dem Link (z. B. otp_expired), sonst null */
+  fehler: string | null;
+}
+
+/**
+ * Liest die Adresse nach dem Tippen auf einen E-Mail-Link. null = kein E-Mail-Link.
+ *
+ * Der Link aus „Passwort vergessen“ bringt die Anmeldung direkt mit (#access_token=…&type=recovery).
+ * Darum klappt er in JEDEM Browser, auch wenn man die E-Mail auf einem anderen Gerät
+ * oder in der Mail-App öffnet (anders als ?code=…, das nur im selben Browser geht).
+ */
+export function ruecksprungLesen(adresse: string): Ruecksprung | null {
+  const url = new URL(adresse);
+  const suche = url.searchParams;
+  const raute = new URLSearchParams(url.hash.replace(/^#\/?/, ''));
+  const wert = (k: string) => suche.get(k) ?? raute.get(k);
+  const access = raute.get('access_token');
+  const refresh = raute.get('refresh_token');
+  const token = access && refresh ? { access_token: access, refresh_token: refresh } : null;
+  const fehler = wert('error_code') ?? (wert('error') !== null || wert('error_description') !== null ? 'unbekannt' : null);
+  const code = suche.has('code');
+  if (!code && !token && !fehler) return null;
+  return { code, token, passwort: suche.has('neues-passwort') || raute.get('type') === 'recovery', fehler };
 }
 
 /** Prüft ein Passwort. Gibt eine Meldung zurück oder null, wenn es passt. */

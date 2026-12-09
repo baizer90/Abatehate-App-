@@ -109,7 +109,11 @@ export function serviceWorkerStarten(): void {
   window.addEventListener('online', () => meldung('Wieder online.'));
   aktualisiertBestaetigen();
   if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.addEventListener('controllerchange', () => neuLaden());
+  // Nur neu laden, wenn eine NEUE Version übernimmt. Beim allerersten Besuch übernimmt der
+  // Service Worker auch (clients.claim), dann soll die Seite NICHT neu laden: Sonst gingen
+  // z. B. Hinweise nach dem Link aus „Passwort vergessen“ verloren.
+  const hatteVersion = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatteVersion) neuLaden(); });
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
