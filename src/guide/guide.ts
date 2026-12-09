@@ -240,6 +240,14 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       ZOOM,
     ],
   },
+  gast: {
+    titel: 'Willkommen bei abate!',
+    text: [
+      'abate! heißt: Hass abbauen, mit Kunst. Hier gestaltest du allein oder mit anderen, ohne Likes und ohne Zahlen.',
+      'Werkzeuge, Galerie, Forum und dein Atelier siehst du, sobald du angemeldet bist. Dafür brauchst du nur ein Pseudonym, eine E-Mail-Adresse und ein Passwort. Deine E-Mail-Adresse sieht niemand.',
+      'Ohne Anmeldung geht der Fragebogen. Er ist anonym.',
+    ],
+  },
   fragebogen: {
     titel: 'Fragebogen',
     text: ['Der Fragebogen ist anonym. Du musst dich nicht anmelden.', 'Jede Frage kannst du auch überspringen.'],
@@ -344,7 +352,7 @@ export function hilfeZeigen(schluessel: string): void {
   sheet(
     `? ${h.titel}`,
     `${h.text.map((t) => `<p>${esc(t)}</p>`).join('')}
-     <p><button class="knopf knopf-zweit" data-tour>Einstiegstour noch einmal ansehen</button></p>`,
+     ${schluessel === 'gast' ? '' : '<p><button class="knopf knopf-zweit" data-tour>Einstiegstour noch einmal ansehen</button></p>'}`,
     (el, schliessen) => {
       // Solange die Hilfe offen ist, sieht das „?“ aus wie ein aktiver Reiter (src/style.css)
       el.parentElement?.classList.add('hilfe-offen');

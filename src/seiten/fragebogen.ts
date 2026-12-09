@@ -46,12 +46,16 @@ export function fragebogenSeite(el: HTMLElement): void {
       if (werte.length) antworten[f.id] = f.art === 'mehrfach' ? werte : werte[0];
     }
     await daten.fragebogenSenden(antworten);
+    const angemeldet = !!(await daten.profil().catch(() => null));
     el.innerHTML = `
       <div class="seite schmal">
         <h1 class="seiten-titel">Danke!</h1>
         <p class="einleitung">Deine Antworten sind angekommen.</p>
-        <p>Magst du gleich etwas gestalten? Dafür brauchst du keine Anmeldung.</p>
-        <p class="knopf-reihe"><a class="knopf" href="#/werkzeug/flip">Ein Gegenbild machen</a> <a class="knopf knopf-zweit" href="#/">Zur Startseite</a></p>
+        ${angemeldet
+          ? `<p>Magst du gleich etwas gestalten?</p>
+        <p class="knopf-reihe"><a class="knopf" href="#/werkzeug/flip">Ein Gegenbild machen</a> <a class="knopf knopf-zweit" href="#/">Zur Startseite</a></p>`
+          : `<p>Magst du mitmachen und selbst gestalten? Dafür meldest du dich mit einem Pseudonym an.</p>
+        <p class="knopf-reihe"><a class="knopf" href="#/profil">Registrieren</a> <a class="knopf knopf-zweit" href="#/">Zur Startseite</a></p>`}
       </div>`;
   });
 }
