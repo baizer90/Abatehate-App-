@@ -160,7 +160,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Tippe auf „Aufnehmen“ und erzähl bis zu 30 Sekunden. Die Zeit läuft rückwärts. Du kannst früher auf „Stopp“ tippen: Kürzer ist auch gut.',
       '„Aufnahme laden“ nimmt eine Aufnahme von deinem Gerät, zum Beispiel aus der Sprachmemo-App. Sie darf länger sein (bis 3 Minuten): Du wählst danach die 30 Sekunden aus, die bleiben sollen.',
       'Wähle eine von zehn Verfremdungen, damit dich niemand an der Stimme erkennt. Am sichersten sind die mit ★: Roboter, Flüstern und Chor.',
-      'Mit „Stärke“ machst du die Verfremdung noch extremer.',
+      'Der Regler „Stärke“ geht von Sanft (natürlicher, gut zu verstehen) bis Stark (fremder). Auch ganz sanft ist deine eigene Tonhöhe weg und die Klangfarbe verschoben: Niemand erkennt dich an der Stimme.',
       'Kürzen: Unter „Kürzen“ siehst du deine Aufnahme als Welle. Zieh die beiden schwarzen Griffe oder tippe in die Welle. Rot ist das, was du hörst und speicherst.',
       '„Nur Auswahl behalten“ schneidet alles außerhalb von Rot weg. „Auswahl herausschneiden“ entfernt die rote Stelle, zum Beispiel einen Versprecher, und klebt den Rest zusammen. Du kannst mehrmals schneiden.',
       '„Zurück“ und „Vor“ neben den Schnitt-Knöpfen nehmen einen Schnitt zurück oder machen ihn wieder.',
