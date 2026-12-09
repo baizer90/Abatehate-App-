@@ -1927,3 +1927,25 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 .colorado-wz .wz-leiste label.wz-knopf { cursor: pointer; box-sizing: border-box; }
 .colorado-wz .wz-leiste label.wz-knopf[hidden] { display: none; }
 .colorado-wz .wz-knopf:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- Gäste (nicht angemeldet, Andy 09.12.2026) ----------
+   Keine Reiter, nur „Anmelden“ oben rechts. Startseite = Willkommen (src/seiten/gast.ts). */
+.kopf-anmelden { display: none; }
+body.gast .reiter { display: none; }
+body.gast .kopf-anmelden { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; text-decoration: none; }
+body.gast main { padding-bottom: 24px; }
+body.gast .fuss { padding-bottom: 24px; }
+body.gast main + .fuss { margin-top: 0; }
+@media (min-width: 800px) { body.gast .kopf-anmelden { min-height: 44px; } }
+.gast-start { max-width: 860px; }
+.gast-titel { font-size: clamp(2.2rem, 8vw, 4rem); line-height: 1.05; margin: 12px 0 20px; }
+.gast-titel .abbau { font-size: inherit; }
+.gast-knoepfe .knopf { min-height: 48px; padding-left: 20px; padding-right: 20px; }
+.gast-schritte { list-style: none; padding: 0; margin: 0; display: grid; gap: 20px; }
+@media (min-width: 700px) { .gast-schritte { grid-template-columns: repeat(3, 1fr); } }
+.gast-schritt { border-top: var(--akzent-linie) solid var(--rot); padding-top: 12px; }
+.gast-schritt h3 { margin: 8px 0 4px; font-size: 1.15rem; }
+.gast-schritt p { margin: 0; color: var(--grau); }
+.gast-symbol { display: block; color: var(--rot); }
+.gast-symbol svg { width: 44px; height: 44px; }
+.gast-fragebogen { margin-top: 12px; }

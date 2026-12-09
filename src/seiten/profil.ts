@@ -23,7 +23,7 @@ export function pseudonymVorschlag(zufall = Math.random): string {
 }
 
 export async function profilSeite(el: HTMLElement, params: Params = {}): Promise<void> {
-  if (!(await daten.profil())) return anmeldung(el);
+  if (!(await daten.profil())) return anmeldung(el, params.art === 'dabei' ? 'dabei' : 'neu');
   let pseudonymHinweis = pseudonymHinweisHolen();
   let als: Beziehung = params.als === 'kontakt' || params.als === 'besucher' ? params.als : 'ich';
   let umhaengen = false;
@@ -113,15 +113,18 @@ function linkHinweisHolen(): string | null {
   }
 }
 
-/** Anmeldung: „Neu hier“ (registrieren) oder „Ich bin schon dabei“ (anmelden). */
-function anmeldung(el: HTMLElement, art: 'neu' | 'dabei' = 'neu'): void {
+/**
+ * Anmeldung: „Neu hier“ (registrieren) oder „Ich bin schon dabei“ (anmelden).
+ * grund: Titel und Satz, wenn ein Gast eine Seite öffnet, die nur Angemeldete sehen (src/daten/gast.ts).
+ */
+export function anmeldung(el: HTMLElement, art: 'neu' | 'dabei' = 'neu', grund?: { titel: string; text: string }): void {
   const hinweis = linkHinweisHolen();
   const neu = art === 'neu';
   el.innerHTML = `
     <div class="seite schmal">
-      <h1 class="seiten-titel">Mitmachen</h1>
+      <h1 class="seiten-titel">${esc(grund?.titel ?? 'Mitmachen')}</h1>
       ${hinweis ? `<p class="hinweis" role="alert"><strong>${esc(hinweis)}</strong></p>` : ''}
-      <p class="einleitung">Zum Gestalten brauchst du keine Anmeldung. Zum Teilen, für Nachrichten und Gruppen schon.</p>
+      <p class="einleitung">${esc(grund?.text ?? 'Zum Gestalten, Entdecken und Teilen meldest du dich mit einem Pseudonym an. Nur das sehen andere von dir.')}</p>
       <div class="filter" role="group" aria-label="Anmeldung">
         <button class="chip" aria-pressed="${neu}" data-art="neu">Neu hier</button>
         <button class="chip" aria-pressed="${!neu}" data-art="dabei">Ich bin schon dabei</button>
@@ -154,7 +157,7 @@ function anmeldung(el: HTMLElement, art: 'neu' | 'dabei' = 'neu'): void {
   const form = el.querySelector('form')!;
   const feld = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
   el.querySelectorAll<HTMLButtonElement>('[data-art]').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.art !== art) anmeldung(el, b.dataset.art as 'neu' | 'dabei');
+    if (b.dataset.art !== art) anmeldung(el, b.dataset.art as 'neu' | 'dabei', grund);
   }));
   el.querySelector('[data-vorschlag]')?.addEventListener('click', () => { feld('pseudonym').value = pseudonymVorschlag(); });
   el.querySelector('[data-vergessen]')?.addEventListener('click', () => passwortVergessen(el, feld('email').value));

@@ -22,6 +22,8 @@ import { profilGestaltenSeite } from './seiten/profil-gestalten';
 import { moderationSeite } from './seiten/moderation';
 import { fragebogenSeite } from './seiten/fragebogen';
 import { baldSeite } from './seiten/bald';
+import { gastSperre, gastStartSeite } from './seiten/gast';
+import { gastDarf } from './daten/gast';
 import { flipSeite, flipSatzSeite } from './werkzeuge/flip';
 import { cutupSeite } from './werkzeuge/cutup/cutup';
 import { stenclaSeite } from './werkzeuge/stencla';
@@ -113,6 +115,7 @@ app.innerHTML = `
       <img src="abate-logo.svg" alt="abate!" width="150" height="40">
     </a>
     <button class="hilfe-knopf" aria-label="Hilfe zu dieser Seite" title="Hilfe">?</button>
+    <a class="knopf kopf-anmelden" href="#/profil?art=dabei">Anmelden</a>
     <nav class="reiter" aria-label="Hauptnavigation">
       <a href="#/st-art" data-reiter="st-art">${SYMBOL.start}${SCHRIFTZUG.start}<span>St-art</span></a>
       <a href="#/discover" data-reiter="discover">${SYMBOL.discover}${SCHRIFTZUG.discover}<span>Discover</span></a>
@@ -147,9 +150,15 @@ async function zeigen(): Promise<void> {
 
   const treffer = finde(ROUTEN, location.hash) ?? finde(ROUTEN, '#/')!;
   const { route, params } = treffer;
-  hilfeSchluessel = route.hilfe;
+  const dieseRunde = ++runde;
+  // Gäste (nicht angemeldet, Andy 09.12.): nur Willkommen, Anmeldung, Fragebogen und Backstage.
+  // Alles andere zeigt die Anmeldung. Im Kopf stehen dann keine Reiter, sondern „Anmelden“.
+  const gast = !(await daten.profil().catch(() => null));
+  if (dieseRunde !== runde) return;
+  document.body.classList.toggle('gast', gast);
+  hilfeSchluessel = gast && (route.muster === '/' || !gastDarf(route.muster)) ? 'gast' : route.hilfe;
 
-  document.body.classList.toggle('vollbild', !!route.vollbild);
+  document.body.classList.toggle('vollbild', !!route.vollbild && !gast);
   document.querySelectorAll<HTMLAnchorElement>('.reiter a').forEach((a) => {
     if (a.dataset.reiter === route.reiter) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -162,13 +171,15 @@ async function zeigen(): Promise<void> {
   seiteEl.replaceChildren(huelle);
   window.scrollTo(0, 0);
   datenquelleZeigen();
-  const dieseRunde = ++runde;
   // Braucht die Seite etwas länger (Daten aus dem Netz), zeigen wir „Einen Moment …“ statt einer leeren Fläche.
   const warten = setTimeout(() => {
     if (!huelle.childElementCount) huelle.innerHTML = LADEN;
   }, 250);
   try {
-    const ergebnis = await route.seite(huelle, params);
+    const ergebnis = !gast ? await route.seite(huelle, params)
+      : route.muster === '/' ? gastStartSeite(huelle)
+      : gastDarf(route.muster) ? await route.seite(huelle, params)
+      : gastSperre(huelle, route);
     if (dieseRunde !== runde) {
       // Inzwischen ist eine andere Seite dran: diese gleich wieder aufräumen.
       if (typeof ergebnis === 'function') ergebnis();
@@ -190,7 +201,14 @@ async function zeigen(): Promise<void> {
   if (huelle.firstElementChild?.classList.contains('laedt-gerade')) huelle.innerHTML = '';
   datenquelleZeigen();
   zaehlerAktualisieren().finally(datenquelleZeigen);
+  // Einstiegstour erst nach der Anmeldung: Sie erklärt die Reiter, die Gäste noch nicht sehen.
+  if (!gast && !tourGezeigt && tourNoetig()) {
+    tourGezeigt = true;
+    // Kurz warten, damit das Startbild der installierten App erst ausgeblendet ist
+    setTimeout(tourStarten, 900);
+  }
 }
+let tourGezeigt = false;
 
 /** Zähler am Profil-Reiter: zeigt nur, dass es NEUES gibt (keine Likes!). */
 async function zaehlerAktualisieren(): Promise<void> {
@@ -209,8 +227,6 @@ async function zaehlerAktualisieren(): Promise<void> {
 
 window.addEventListener('hashchange', zeigen);
 zeigen();
-// Kurz warten, damit das Startbild der installierten App erst ausgeblendet ist
-if (tourNoetig()) setTimeout(tourStarten, 900);
 
 // Offline-Modus und Update-Hinweis (nicht beim Entwickeln).
 if (!import.meta.env.DEV) serviceWorkerStarten();
