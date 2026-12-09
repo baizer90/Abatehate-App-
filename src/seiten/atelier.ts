@@ -1,6 +1,7 @@
 // Atelier: die eigenen Werke. Privat, bis man bewusst teilt.
 // An jedem Werk ein kleines Schild mit der Stufe (Andy, 03.12.): Nur für mich · Zeigen · Zum Weitermachen frei.
 // Ein Tipp darauf ändert die Stufe (src/ui/stufen.ts).
+import { REMIX_NAME, remixAdresse, remixWerkzeug } from '../werkzeuge/remix-ziel';
 import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
 import type { TeilZiel, Werk } from '../daten/typen';
@@ -155,7 +156,7 @@ function geradeGespeichert(w: Werk): string {
           ${hatFlashback(w) ? `<a class="knopf knopf-zweit" href="#/atelier/flashback/${esc(w.id)}">⏵ So ist es entstanden</a>` : ''}
           <a class="knopf knopf-zweit" href="${esc(oeffnen(w))}">Weiter bearbeiten</a>
         </div>
-        ${collage ? `<p class="klein">Weiter damit: <a href="#/werkzeug/rastara?werk=${esc(w.id)}">groß an die Wand (Rastara)</a> · <a href="#/werkzeug/remix?eigen=${esc(w.id)}">weitermalen (Remix)</a></p>` : ''}
+        ${collage ? `<p class="klein">Weiter damit: <a href="#/werkzeug/rastara?werk=${esc(w.id)}">groß an die Wand (Rastara)</a> · <a href="${esc(remixAdresse(w, true))}">weitermachen (${REMIX_NAME[remixWerkzeug(w.werkzeug)]})</a></p>` : ''}
         <p><a class="knopf" href="#/st-art">Etwas Neues anfangen</a></p>
       </div>
     </section>`;
@@ -241,7 +242,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   const weiter = d.audio || d.farben || d.echo || d.situation ? '' : `
       <h2 class="werk-abschnitt">Weitermachen</h2>
       <ul class="werk-weiter">
-        <li><a href="#/werkzeug/remix?eigen=${esc(w.id)}">${WZ_SYMBOL.remix ?? ''} Weitermalen (Remix)</a></li>
+        <li><a href="${esc(remixAdresse(w, true))}">${WZ_SYMBOL.remix ?? ''} Weitermachen mit ${REMIX_NAME[remixWerkzeug(w.werkzeug)]} (neue Fassung)</a></li>
         ${w.werkzeug === 'rastara' ? '' : `<li><a href="#/werkzeug/rastara?werk=${esc(w.id)}">${WZ_SYMBOL.rastara ?? ''} An die Wand bringen (Rastara)</a></li>`}
         ${werkzeug('backstage')?.versteckt ? '' : `<li><a href="#/werkzeug/backstage?werk=${esc(w.id)}">${WZ_SYMBOL.backstage ?? ''} Geschichte als QR-Code (Backstage)</a></li>`}
       </ul>`;

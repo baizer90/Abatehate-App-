@@ -1,6 +1,7 @@
 // Diashow für die Galerie (Andy, 05.12.2026): ein Werk groß, mit eckigen Pfeilen links/rechts blättern,
 // am Handy und iPad einfach wischen. Keine Zahlen („3 von 12“ gibt es bewusst nicht), nur nach Zeit.
 // Das Wischen macht der Browser selbst (scroll-snap), die Pfeile schieben das Band um ein Bild weiter.
+import { remixAdresse } from '../werkzeuge/remix-ziel';
 import type { WerkVorschau } from '../daten/typen';
 import { istKlang } from '../daten/stufen';
 import { esc, wann } from './hilfen';
@@ -23,7 +24,7 @@ function dia(w: WerkVorschau): string {
         <span><strong>${esc(w.titel)}</strong><br><span class="werk-von">${esc(w.pseudonym)} · ${wann(w.zeit)}</span></span>
         <span class="dia-knoepfe">
           <a class="knopf knopf-zweit" href="#/discover/werk/${esc(w.id)}">Ansehen</a>
-          ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>` : ''}
+          ${w.remixFrei ? `<a class="knopf" href="${esc(remixAdresse(w))}">Weitermachen</a>` : ''}
         </span>
       </figcaption>
     </figure>`;
