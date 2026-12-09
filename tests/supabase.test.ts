@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseDatenquelle } from '../src/daten/supabase';
 import {
-  fehlerText, istNichtErreichbar, linkHinweis, pseudonymPruefen, pseudonymVariante, zuBeitrag, zuThema, zuWerkVorschau,
+  fehlerText, istNichtErreichbar, linkHinweis, ruecksprungLesen, pseudonymPruefen, pseudonymVariante, zuBeitrag, zuThema, zuWerkVorschau,
 } from '../src/daten/supabase-hilfen';
 // @ts-expect-error: Hilfsskript ohne Typen
 import { zusammenfuegen } from '../supabase/zusammenfuegen.mjs';
@@ -232,5 +232,30 @@ describe('Link aus der E-Mail', () => {
   it('erklärt abgelaufene Links und den falschen Browser', () => {
     expect(linkHinweis('otp_expired', false)).toContain('abgelaufen');
     expect(linkHinweis(null, false)).toContain('E-Mail und Passwort');
+  });
+  it('schickt bei einem kaputten Passwort-Link zu „Passwort vergessen?“', () => {
+    expect(linkHinweis(null, false, true)).toContain('Passwort vergessen?');
+    expect(linkHinweis('otp_expired', false, true)).toContain('abgelaufen');
+    expect(linkHinweis(null, true, true)).toBeNull();
+  });
+});
+
+describe('Adresse nach dem E-Mail-Link (Passwort vergessen)', () => {
+  const basis = 'https://baizer90.github.io/Abatehate-App-/';
+  it('erkennt keinen Link bei normalen Adressen', () => {
+    expect(ruecksprungLesen(`${basis}#/profil`)).toBeNull();
+    expect(ruecksprungLesen(`${basis}?beispiel#/atelier?neu=w1`)).toBeNull();
+  });
+  it('liest die Anmeldung aus dem Passwort-Link (geht in jedem Browser)', () => {
+    const r = ruecksprungLesen(`${basis}?neues-passwort=1#access_token=abc&expires_in=3600&refresh_token=xyz&token_type=bearer&type=recovery`);
+    expect(r).toEqual({ code: false, token: { access_token: 'abc', refresh_token: 'xyz' }, passwort: true, fehler: null });
+  });
+  it('erkennt den Passwort-Link auch ohne ?neues-passwort (falls Supabase zur Site URL springt)', () => {
+    expect(ruecksprungLesen(`${basis}#access_token=a&refresh_token=b&type=recovery`)?.passwort).toBe(true);
+  });
+  it('erkennt alte Links mit ?code=… und abgelaufene Links', () => {
+    expect(ruecksprungLesen(`${basis}?code=123`)).toEqual({ code: true, token: null, passwort: false, fehler: null });
+    expect(ruecksprungLesen(`${basis}?neues-passwort=1#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid`))
+      .toEqual({ code: false, token: null, passwort: true, fehler: 'otp_expired' });
   });
 });

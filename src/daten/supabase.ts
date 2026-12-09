@@ -21,7 +21,7 @@ import { rundenEinladungen, satzKuerzen, SATZ_MAX } from './runden';
 import { istGrosseVorschau, vorschauVerkleinern } from './vorschau-klein';
 import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
-  ANMELDE_HINWEIS, anmeldeFehlerText, kontaktAvatar, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
+  ANMELDE_HINWEIS, anmeldeFehlerText, ruecksprungLesen, kontaktAvatar, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
@@ -253,13 +253,12 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   private async echterClient(): Promise<SupabaseClient> {
     // Erst laden, wenn es gebraucht wird: Die Beispieldaten-App bleibt klein.
     const { createClient } = await import('@supabase/supabase-js');
-    // Kommt man über den Link aus der E-Mail, steht ?code=… in der Adresse
-    // (oder ?error=… / #error=…, wenn der Link abgelaufen ist).
-    const suche = new URLSearchParams(location.search);
-    const raute = new URLSearchParams(location.hash.replace(/^#\/?/, ''));
-    const hatteCode = suche.has('code');
-    const neuesPasswortLink = suche.has('neues-passwort'); // Link aus „Passwort vergessen“
-    const linkFehler = suche.get('error_code') ?? raute.get('error_code') ?? (suche.has('error') || raute.has('error') ? 'unbekannt' : null);
+    // Kommt man über den Link aus der E-Mail, steht ?code=… in der Adresse (Registrierung),
+    // #access_token=…&type=recovery (Passwort vergessen) oder ?error=… / #error=… (Link abgelaufen).
+    const sprung = ruecksprungLesen(location.href);
+    // Adresse sofort aufräumen: Die Anmeldung aus dem Passwort-Link soll nicht in der Adresse
+    // (und im Verlauf) stehen bleiben. ?code=… lässt Supabase gleich selbst einlösen.
+    if (sprung?.token) history.replaceState(null, '', location.pathname + location.search);
     const client = createClient(this.url, this.schluessel, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'abate.anmeldung' },
       db: { retry: false }, // kein langes Warten: bei Ausfall gleich die Beispieldaten
@@ -276,14 +275,24 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         },
       },
     });
-    if (hatteCode || linkFehler) {
-      // Anmeldung abschließen (Supabase tauscht den Code gegen eine Sitzung), Adresse aufräumen, zum Profil.
-      const { data } = await client.auth.getSession();
-      const hinweis = linkHinweis(linkFehler, !!data.session);
+    if (sprung) {
+      // Anmeldung abschließen (Supabase tauscht den Code gegen eine Sitzung bzw. übernimmt sie
+      // aus dem Passwort-Link), Adresse aufräumen, zum Profil.
+      let angemeldet = false;
+      if (sprung.token && !sprung.fehler) {
+        try {
+          const { data, error } = await client.auth.setSession(sprung.token);
+          angemeldet = !error && !!data.session;
+        } catch { /* kaputter Link: unten kommt der Hinweis */ }
+      } else {
+        const { data } = await client.auth.getSession();
+        angemeldet = !!data.session && !sprung.fehler;
+      }
+      const hinweis = linkHinweis(sprung.fehler, angemeldet, sprung.passwort);
       try {
         if (hinweis) sessionStorage.setItem(ANMELDE_HINWEIS, hinweis);
       } catch { /* ohne Speicher eben ohne Hinweis */ }
-      const ziel = neuesPasswortLink && data.session ? '#/profil/neues-passwort' : '#/profil';
+      const ziel = sprung.passwort && angemeldet ? '#/profil/neues-passwort' : '#/profil';
       history.replaceState(null, '', location.pathname + ziel);
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     }
@@ -489,12 +498,26 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async passwortVergessen(email: string): Promise<void> {
     if (!email.trim().includes('@')) throw new Error('Bitte gib deine E-Mail-Adresse ein.');
     try {
-      const db = await this.db();
+      const db = await this.ruecksetzClient();
       const { error } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${this.basis()}?neues-passwort=1` });
       if (error) throw new SupabaseFehler(error.code, error.message, error.status);
     } catch (fehler) {
       throw this.anmeldeFehler(fehler);
     }
+  }
+
+  /**
+   * Eigener kleiner Client nur für „Passwort vergessen“, OHNE PKCE (flowType 'implicit').
+   * Mit PKCE klappt der Link nur im selben Browser, in dem man ihn angefordert hat.
+   * Auf dem iPad ist die App vom Home-Bildschirm aber ein anderer „Browser“ als Safari,
+   * und die Mail-App öffnet Links oft in Safari. So bringt der Link die Anmeldung selbst mit.
+   */
+  private async ruecksetzClient(): Promise<SupabaseClient> {
+    if (this.fabrik) return this.db(); // Tests: nachgebauter Client
+    const { createClient } = await import('@supabase/supabase-js');
+    return createClient(this.url, this.schluessel, {
+      auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'abate.ruecksetzen' },
+    });
   }
 
   override async neuesPasswort(passwort: string): Promise<void> {

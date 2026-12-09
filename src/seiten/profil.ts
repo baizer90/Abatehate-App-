@@ -212,7 +212,7 @@ function passwortVergessen(el: HTMLElement, email: string): void {
     e.preventDefault();
     try {
       await daten.passwortVergessen((form.elements.namedItem('email') as HTMLInputElement).value);
-      postfach(el, 'Schau in dein Postfach', 'Wir haben dir eine E-Mail geschickt (Betreff „Reset your password“). Tippe darin auf den Link, am besten in diesem Browser. Dann kannst du ein neues Passwort festlegen.');
+      postfach(el, 'Schau in dein Postfach', 'Wir haben dir eine E-Mail geschickt (Betreff „Reset your password“). Tippe darin auf den Link. Das geht auf jedem Gerät, auch auf einem anderen als diesem. Dann legst du ein neues Passwort fest und meldest dich damit überall an.');
     } catch (fehler) {
       meldung((fehler as Error).message);
     }
@@ -289,6 +289,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     }
     case 'neues-passwort': {
       inhalt = kopf('Neues Passwort') + `
+        <p class="einleitung">Leg hier dein neues Passwort fest. Danach meldest du dich überall damit an, auch in der App auf dem Home-Bildschirm.</p>
         <form class="anmeldung" data-passwort>
           <label class="feld"><span>Neues Passwort (mindestens 8 Zeichen)</span>
             <input name="passwort" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>

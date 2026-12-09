@@ -364,6 +364,24 @@ Deutsche Texte stellen wir ein, sobald der Versand über IONOS läuft.
 > Bevor andere mitmachen, richten wir einen eigenen Versand ein (IONOS-Postfach, Umsetzungsplan Schritt 2.x):
 > **Authentication → Emails → SMTP Settings**.
 
+### „Passwort vergessen“ prüfen (Stand 09.12.2026)
+
+So läuft es: **Profil** → **Ich bin schon dabei** → **Passwort vergessen?** → E-Mail eingeben → **Link schicken** →
+in der E-Mail „Reset your password“ auf den Link tippen → die App öffnet **Neues Passwort** → neues Passwort → **Speichern**.
+Der Link geht auf **jedem** Gerät und in jedem Browser (auch wenn du ihn in der App vom Home-Bildschirm angefordert hast).
+
+Klappt es nicht, prüfe in Supabase diese drei Dinge:
+
+1. **Authentication → URL Configuration → Site URL** = `https://baizer90.github.io/Abatehate-App-/`
+   (steht dort `http://localhost:3000`, landet der Link im Nichts).
+2. **Redirect URLs** enthält `https://baizer90.github.io/Abatehate-App-/**` – mit den **zwei Sternchen** am Ende,
+   sonst nimmt Supabase die Adresse mit `?neues-passwort=1` nicht an.
+3. **E-Mail-Adresse aus deinem Supabase-Team:** Ohne eigenen Mail-Server (SMTP) schickt Supabase **nur an Team-Adressen**
+   und nur **wenige E-Mails pro Stunde**. Kommt keine E-Mail: 1 Stunde warten, Spam-Ordner prüfen, mit deiner eigenen Adresse testen.
+   Die Grenze sieht man unter **Authentication → Rate Limits**. Für alle anderen braucht es den IONOS-Versand (**Authentication → Emails → SMTP Settings**).
+
+Jeder Link gilt nur **einmal** und **1 Stunde**. Sagt die App „Link abgelaufen“: noch einmal **Passwort vergessen?** antippen.
+
 ---
 
 ## Schritt 4: Dich selbst als Moderation eintragen
