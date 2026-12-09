@@ -535,6 +535,9 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 
 /* Stimm-Verfremdung: Raster mit Name und kurzer Beschreibung */
 .verfremdung-raster { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.staerke-regler { display: flex; align-items: center; gap: var(--abstand-s, 8px); max-width: 420px; }
+.staerke-regler input[type='range'] { flex: 1; }
+.staerke-regler span { font-size: 0.9rem; }
 @media (max-width: 600px) { .verfremdung-raster { grid-template-columns: repeat(2, 1fr); } }
 .verfremdung-feld {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px;
