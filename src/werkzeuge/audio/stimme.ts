@@ -6,15 +6,9 @@
 import { esc, meldung } from '../../ui/hilfen';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { behalten, griffSetzen, herausschneiden, MIN_AUSWAHL, sekText } from './schnitt';
-import { VERFREMDUNGEN, verfremdenDaten, type Staerke, type Verfremdung } from './verfremdung';
+import { STAERKE_VORGABE, VERFREMDUNGEN, verfremdenDaten, type Staerke, type Verfremdung } from './verfremdung';
 
 export { VERFREMDUNGEN, type Verfremdung, type Staerke };
-
-const STAERKEN: { wert: Staerke; name: string }[] = [
-  { wert: 1, name: 'Klar' },
-  { wert: 2, name: 'Mittel' },
-  { wert: 3, name: 'Extrem' },
-];
 
 /** Abtastrate der gespeicherten Fassung: klein genug für den Gerätespeicher, gut genug für Sprache. */
 const ZIEL_RATE = 16000;
@@ -69,7 +63,7 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
   let rueck: { d: Float32Array; vorn: number }[] = []; // Schnitt-Verlauf: Zurück
   let vor: { d: Float32Array; vorn: number }[] = []; // Schnitt-Verlauf: Vor
   let verfremdung: Verfremdung = opt.start ?? 'roboter';
-  let staerke: Staerke = 1;
+  let staerke: Staerke = STAERKE_VORGABE;
   let zwischen: { schluessel: string; b: AudioBuffer } | null = null; // zuletzt berechnete Fassung
   let anfang = 0;
   let ende = 0;
@@ -111,9 +105,13 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
           <button class="verfremdung-feld" data-verfremdung="${v.wert}" aria-pressed="${v.wert === verfremdung}">
             <strong>${v.name}${v.sicher ? ' ★' : ''}</strong><small>${v.info}</small>
           </button>`).join('')}</div>
-        <p class="klein">Jede Verfremdung erzeugt eine neue Stimme: eigene Tonhöhe, andere Klangfarbe. ★ = am sichersten, dort ist auch die Sprachmelodie weg.</p>
+        <p class="klein">Jede Verfremdung erzeugt eine neue Stimme: eigene Tonhöhe, andere Klangfarbe. Auch ganz sanft erkennt dich niemand an der Stimme. ★ = am sichersten, dort ist auch die Sprachmelodie weg.</p>
         <p class="feld-titel">Stärke</p>
-        <div class="auswahl-reihe">${STAERKEN.map((v) => `<button class="chip" data-staerke="${v.wert}" aria-pressed="${v.wert === staerke}">${v.name}</button>`).join('')}</div>
+        <div class="staerke-regler">
+          <span>Sanft</span>
+          <input type="range" min="0" max="100" step="5" value="${Math.round(staerke * 100)}" data-staerke aria-label="Stärke der Verfremdung, von sanft bis stark">
+          <span>Stark</span>
+        </div>
         </div>
         <div class="knopf-reihe">
           <button class="knopf" data-anhoeren>▶ Anhören</button>
@@ -383,11 +381,11 @@ export function stimmWerkzeug(el: HTMLElement, opt: Optionen = {}): StimmWerkzeu
     el.querySelectorAll('[data-verfremdung]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     anhoeren();
   }));
-  el.querySelectorAll<HTMLButtonElement>('[data-staerke]').forEach((b) => b.addEventListener('click', () => {
-    staerke = Number(b.dataset.staerke) as Staerke;
-    el.querySelectorAll('[data-staerke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  // Erst beim Loslassen neu rechnen (das Rechnen dauert einen Moment)
+  el.querySelector<HTMLInputElement>('[data-staerke]')?.addEventListener('change', (ev) => {
+    staerke = Number((ev.target as HTMLInputElement).value) / 100;
     anhoeren();
-  }));
+  });
   anhoerKnopf.addEventListener('click', () => (abspieler ? anhalten() : anhoeren()));
   el.querySelector('[data-neu]')?.addEventListener('click', () => {
     anhalten();
@@ -458,7 +456,7 @@ export async function aufRate(b: AudioBuffer, rate: number): Promise<Float32Arra
 }
 
 /** Stimme verfremden, damit niemand erkannt werden kann. Ergebnis: 16 kHz, mono. */
-export async function verfremden(b: AudioBuffer, art: Verfremdung, staerke: Staerke = 1): Promise<AudioBuffer> {
+export async function verfremden(b: AudioBuffer, art: Verfremdung, staerke: Staerke = STAERKE_VORGABE): Promise<AudioBuffer> {
   const d = verfremdenDaten(await aufRate(b, ZIEL_RATE), ZIEL_RATE, art, staerke);
   const aus = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: ZIEL_RATE });
   aus.copyToChannel(d as Float32Array<ArrayBuffer>, 0);
