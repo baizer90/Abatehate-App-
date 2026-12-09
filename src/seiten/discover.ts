@@ -1,4 +1,5 @@
 // Discover: entdecken, was andere geteilt haben. Keine Likes, keine Zahlen.
+import { remixAdresse } from '../werkzeuge/remix-ziel';
 import { bildTonAnsicht } from '../ui/bild-ton';
 import { discoverNav } from '../ui/discover-nav';
 import { leer } from '../ui/leer';
@@ -38,7 +39,7 @@ function werkKachel(w: WerkVorschau): string {
         <span class="werk-titel">${esc(w.titel)}</span>
         <span class="werk-von">${esc(w.pseudonym)} · ${wann(w.zeit)}</span>
       </a>
-      ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>` : ''}
+      ${w.remixFrei ? `<a class="knopf" href="${esc(remixAdresse(w))}">Weitermachen</a>` : ''}
     </div>`;
 }
 
@@ -277,7 +278,7 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
       <div class="knopf-reihe">
         ${mitFlashback ? '<button class="knopf knopf-zweit" data-flashback>⏵ Flashback</button>' : ''}
         <button class="knopf knopf-zweit" data-roots>⑂ Roots</button>
-        ${w.remixFrei ? `<a class="knopf" href="#/werkzeug/remix?werk=${esc(w.id)}">Weitermachen</a>` : ''}
+        ${w.remixFrei ? `<a class="knopf" href="${esc(remixAdresse(w))}">Weitermachen</a>` : ''}
       </div>
       ${eigen ? '' : '<p><button class="knopf-text" data-melden>Melden</button></p>'}
     </div>`;

@@ -7,38 +7,32 @@ import { daten } from '../daten';
 import type { Params } from '../router';
 import { esc, meldung, sheet } from '../ui/hilfen';
 import type { Strich } from './collab/striche';
-import { forumZiel } from './forumziel';
+import { forumVorlage, remixAdresse, remixVorlageLaden, remixWerkzeug, type RemixVorlage } from './remix-ziel';
 import { bildVerkleinern, dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from './gemeinsam';
 import { zoomAnbinden } from './zoom';
 import { outputZeigen, werkzeugKopf } from './output';
 import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../ui/meine-paletten';
 
-interface Vorlage { bild: string; titel: string; pseudonym: string; elternId?: string }
-
 const DECKKRAFT = [1, 0.5, 0.2];
 const MAX_ERWEITERUNG = 2; // je Seite
 
-async function vorlageFinden(p: Params): Promise<Vorlage | null> {
-  if (p.werk) {
-    const w = await daten.werkVorschau(p.werk);
-    // Nur Werke, die gerade „zum Weitermachen frei“ sind (Freigabe lässt sich zurücknehmen).
-    if (!w?.remixFrei) {
-      meldung('Dieses Werk ist gerade nicht zum Weitermachen frei.');
-      return null;
-    }
-    return { bild: w.bild, titel: w.titel, pseudonym: w.pseudonym, elternId: w.id };
+/**
+ * Original laden. Ist es mit Skizzle oder CutUp entstanden, geht es dort weiter
+ * (Andy 09.12.: Remix mit den Funktionen des Ursprungs-Werkzeugs, src/werkzeuge/remix-ziel.ts).
+ */
+async function vorlageFinden(p: Params): Promise<RemixVorlage | null | 'weiter'> {
+  const v = (await remixVorlageLaden(p, 'werk', 'eigen')) ?? forumVorlage(p);
+  if (v && !p.ausforum && remixWerkzeug(v.werkzeug) !== 'remix') {
+    location.replace(remixAdresse({ id: v.elternId!, werkzeug: v.werkzeug }, !!p.eigen));
+    return 'weiter';
   }
-  if (p.eigen) {
-    const w = await daten.werk(p.eigen);
-    return w ? { bild: w.vorschau, titel: w.titel, pseudonym: 'dir', elternId: w.id } : null;
-  }
-  const v = forumZiel()?.vorlage;
-  return v && p.ausforum ? { bild: v.bild, titel: v.titel, pseudonym: v.pseudonym, elternId: v.werkId } : null;
+  return v;
 }
 
 export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void> {
   const vorlage = await vorlageFinden(p);
+  if (vorlage === 'weiter') return () => {};
   if (!vorlage) { await auswahl(el); return () => {}; }
 
   const [basis, paletten] = await Promise.all([bildVerkleinern(vorlage.bild, 900), meinePaletten()]);
@@ -192,8 +186,8 @@ async function auswahl(el: HTMLElement): Promise<void> {
       <!-- Keine Einleitung (Andy 07.12.): Was Remix macht, steht in der Hilfe „?“ -->
       <h1 class="nur-vorlesen">Remix</h1>
       <h2>Zum Weitermachen frei</h2>
-      <div class="werk-raster">${frei.map((w) => kachel(`#/werkzeug/remix?werk=${w.id}`, w.bild, w.titel, w.pseudonym)).join('')}</div>
+      <div class="werk-raster">${frei.map((w) => kachel(remixAdresse(w), w.bild, w.titel, w.pseudonym)).join('')}</div>
       ${eigene.length ? `<h2>Eigene Werke weitermalen</h2>
-        <div class="werk-raster">${eigene.slice(0, 12).map((w) => kachel(`#/werkzeug/remix?eigen=${w.id}`, w.vorschau, w.titel, 'du')).join('')}</div>` : ''}
+        <div class="werk-raster">${eigene.filter((w) => !!w.vorschau && !['shoutout', 'soundmixer', 'skizzenbuch'].includes(w.werkzeug)).slice(0, 12).map((w) => kachel(remixAdresse(w, true), w.vorschau, w.titel, 'du')).join('')}</div>` : ''}
     </div>`;
 }

@@ -10,15 +10,23 @@ import { daten } from '../../daten';
 import { esc, meldung } from '../../ui/hilfen';
 import type { Strich } from '../collab/striche';
 import { forumAbgeben, forumZiel } from '../forumziel';
-import { dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
+import { bildVerkleinern, dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
 import { formPunkte, type FormArt, type Pinsel } from './formen';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { zoomAnbinden } from '../zoom';
+import type { Params } from '../../router';
+import { remixVorlageLaden } from '../remix-ziel';
 
 const GROESSE = 512;
+const DECKKRAFT = [1, 0.5, 0.2];
+
+/** Original im Remix mittig auf die quadratische Fläche setzen. */
+function mittig(b: number, h: number): { x: number; y: number; b: number; h: number } {
+  return { x: Math.round((GROESSE - b) / 2), y: Math.round((GROESSE - h) / 2), b, h };
+}
 const PINSEL: { wert: Pinsel | 'formen'; text: string; symbol: string }[] = [
   { wert: 'stift', text: 'Stift', symbol: LEISTE_SYMBOL.stift },
   { wert: 'formen', text: 'Formen', symbol: LEISTE_SYMBOL.formen },
@@ -33,8 +41,17 @@ const SYMMETRIEN: { wert: Symmetrie; text: string }[] = [
   { wert: 1, text: 'Frei' }, { wert: 2, text: 'Spiegel' }, { wert: 4, text: '4-fach' }, { wert: 8, text: 'Kaleido' },
 ];
 
-export async function stickerSeite(el: HTMLElement): Promise<() => void> {
-  const sz: StrichSzene = { breite: GROESSE, hoehe: GROESSE, striche: [], symmetrie: 4, rand: true };
+export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() => void> {
+  // Remix mit Skizzle (Andy 09.12.): Ein Sticker aus Skizzle wird mit allen Skizzle-Funktionen
+  // weitergemalt. Das Original liegt fest darunter (wie im Remix), der Radierer nimmt nur Neues weg.
+  const vorlage = p.remix || p.remixeigen ? await remixVorlageLaden(p, 'remix', 'remixeigen') : null;
+  if ((p.remix || p.remixeigen) && !vorlage) { location.replace('#/werkzeug/remix'); return () => {}; }
+  const basis = vorlage ? await bildVerkleinern(vorlage.bild, GROESSE, 'image/png') : null;
+  const sz: StrichSzene = {
+    breite: GROESSE, hoehe: GROESSE, striche: [], symmetrie: vorlage ? 1 : 4, rand: true,
+    basis: basis ? { bild: basis.bild, ...mittig(basis.breite, basis.hoehe), deckkraft: 1 } : undefined,
+  };
+  let deckIndex = 0;
   let farbe = '#ff3333';
   let dicke = 28;
   let pinsel: Pinsel = 'stift';
@@ -48,7 +65,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   el.innerHTML = `
     <div class="werkzeug skizzle">
       ${werkzeugKopf('Skizzle', '<button class="knopf" data-fertig>Fertig</button>')}
-      <h1 class="nur-vorlesen">Skizzle</h1>
+      <h1 class="nur-vorlesen">${vorlage ? `Skizzle: „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weitermalen` : 'Skizzle'}</h1>
       ${meine.length && ausForum ? `<div class="sticker-reihe" aria-label="Deine Sticker">
         <span class="klein">Schon fertig:</span>
         ${meine.slice(0, 8).map((w) => `<button class="sticker-mini" data-nimm="${esc(w.id)}" aria-label="${esc(w.titel)} nehmen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}
@@ -68,6 +85,7 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
         <div class="wz-unterzeile">
           ${dickenHtml(dicke)}
           <button class="wz-knopf" data-rand aria-pressed="true" aria-label="Weißer Rand"><span>${LEISTE_SYMBOL.rand}</span>Rand</button>
+          ${vorlage ? `<button class="wz-knopf" data-original><span>${LEISTE_SYMBOL.original}</span>Original</button>` : ''}
           <div class="wz-auswahl" data-auswahl="formen" role="group" aria-label="Form" hidden>
             ${FORMEN.map((f) => `<button class="wz-knopf" data-form="${f.wert}" aria-pressed="${f.wert === form}"><span>${LEISTE_SYMBOL[f.wert]}</span>${f.text}</button>`).join('')}
           </div>
@@ -154,21 +172,33 @@ export async function stickerSeite(el: HTMLElement): Promise<() => void> {
   // Zurück und Vor (Andy, 03.12.): Zurückgenommene Striche kommen mit „Vor“ wieder.
   const verlauf = verlaufAnbinden(el, (stand) => { sz.striche = JSON.parse(stand) as Strich[]; zeichnen(); }, '[]');
   el.querySelectorAll<HTMLButtonElement>('[data-nimm]').forEach((b) => b.addEventListener('click', () => forumAbgeben(b.dataset.nimm!)));
+  // Original durchscheinen lassen (wie im Remix): ganz, halb, schwach
+  el.querySelector('[data-original]')?.addEventListener('click', () => {
+    deckIndex = (deckIndex + 1) % DECKKRAFT.length;
+    sz.basis!.deckkraft = DECKKRAFT[deckIndex];
+    meldung(['Original ganz sichtbar', 'Original halb durchsichtig', 'Original nur noch schwach'][deckIndex]);
+    zeichnen();
+  });
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
-    if (!sz.striche.length) { meldung('Zeichne zuerst etwas.'); return; }
+    if (!sz.striche.some((s) => s.art !== 'radierer')) { meldung(vorlage ? 'Mal zuerst etwas dazu.' : 'Zeichne zuerst etwas.'); return; }
+    if (sz.basis) sz.basis.deckkraft = 1;
     zeichnen(undefined, false);
     const bild = cv.toDataURL('image/png');
     zeichnen();
+    if (sz.basis) { sz.basis.deckkraft = DECKKRAFT[deckIndex]; zeichnen(); }
+    const b = sz.basis;
     outputZeigen({
-      titel: 'Mein Sticker',
+      titel: vorlage ? `Remix von „${vorlage.titel}“` : 'Mein Sticker',
       werkzeug: 'sticker',
       vorschau: bild,
-      inhalt: { striche: sz.striche, breite: GROESSE, hoehe: GROESSE, symmetrie: sz.symmetrie, rand: sz.rand },
+      elternId: vorlage?.elternId,
+      inhalt: { striche: sz.striche, breite: GROESSE, hoehe: GROESSE, symmetrie: sz.symmetrie, rand: sz.rand, ...(b ? { basis: { x: b.x, y: b.y, b: b.b, h: b.h, deckkraft: 1 } } : {}) },
+      ...(basis ? { bilder: { basis: basis.daten } } : {}),
       download: { url: bild, name: 'sticker.png', text: 'Als Bild herunterladen' },
       teilen: [],
       stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
       vorschauHtml: `<img class="output-vorschau sticker-vorschau" src="${bild}" alt="Dein Sticker">`,
-      hinweis: 'Deine Sticker aus Skizzle liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
+      hinweis: vorlage?.elternId ? `Dein Remix wächst im Stammbaum (Roots) von „${vorlage.titel}“.` : 'Deine Sticker aus Skizzle liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
     });
   });
   zeichnen();

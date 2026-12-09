@@ -13,6 +13,8 @@ import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from './ideeziel';
 import { rundenKnopfHtml, rundenZielAbgeben } from './collab/rundenziel';
+import { TON_DAZU_KNOPF, tonDazuFenster, tonZielHinweisHtml, tonZielVerknuepfen } from './tonziel';
+import { TON_ARTEN } from '../ui/bild-ton';
 
 export interface OutputDaten {
   werkId?: string;
@@ -44,12 +46,15 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   let werkId = o.werkId;
   const vorher = werkId ? await daten.werk(werkId) : null;
   const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
+  // Remix (Andy 09.12.): gleich eine Stimme oder einen Klang dazu (ShoutOut, Soundmixer)
+  const tonDazu = !!o.elternId && !TON_ARTEN.includes(o.werkzeug);
   sheet('Fertig!', `
     ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
     ${o.hinweis ? `<p class="klein">${esc(o.hinweis)}</p>` : ''}
     <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
     ${cluesWahlHtml()}
     ${ideeHinweisHtml()}
+    ${tonZielHinweisHtml(o.werkzeug)}
     ${rundenKnopfHtml(o.werkzeug)}
     ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
@@ -57,6 +62,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     <div class="knopf-reihe">
       <button class="knopf" data-out="speichern">Im Atelier speichern</button>
       ${o.download ? `<button class="knopf knopf-zweit" data-out="laden">${esc(o.download.text ?? 'Herunterladen')}</button>` : ''}
+      ${tonDazu ? TON_DAZU_KNOPF : ''}
       ${(o.extra ?? []).map((x, i) => `<button class="knopf knopf-zweit" data-extra="${i}">${esc(x.text)}</button>`).join('')}
     </div>
     ${o.teilen.length ? `
@@ -88,6 +94,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       });
       werkId = w.id;
       await ideeVerknuepfen(w.id);
+      await tonZielVerknuepfen(o.werkzeug, w.id);
       // Gewählte Stufe übernehmen (ohne Anmeldung bleibt es privat, die App sagt Bescheid)
       stufeGemeldet = false;
       if (o.stufen && stufeVon(w).stufe !== stufe()) {
@@ -97,6 +104,12 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       gespeichert?.(w.id);
       return w;
     };
+    s.querySelector('[data-ton-dazu]')?.addEventListener('click', async () => {
+      try {
+        const w = await speichern();
+        tonDazuFenster({ id: w.id, titel: w.titel });
+      } catch (e) { meldung((e as Error).message); }
+    });
     s.querySelector('[data-runden-ziel]')?.addEventListener('click', async () => {
       try { await rundenZielAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
     });

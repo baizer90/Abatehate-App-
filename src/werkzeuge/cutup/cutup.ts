@@ -6,6 +6,8 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
+import { remixVorlageLaden } from '../remix-ziel';
+import { TON_DAZU_KNOPF, tonDazuFenster } from '../tonziel';
 import { LEISTE_SYMBOL, LOESCHEN_SYMBOL } from '../../ui/werkzeug-symbole';
 import { forumAbgeben, forumKnopfHtml } from '../forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from '../ideeziel';
@@ -83,15 +85,16 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     const satz = (await daten.flipSaetze()).find((s) => s.id === p.satz);
     meta = { titel: 'Mein Gegenbild', werkzeug: 'flip', satzId: p.satz, aufgabe: satz ? `„${satz.text}“` : undefined };
     if (satz) collage.teile.push(satzAlsText(satz.text));
-  } else if (p.remix) {
-    const vorlage = await daten.werkVorschau(p.remix);
-    if (vorlage) {
-      meta = { titel: `Remix von „${vorlage.titel}“`, werkzeug: 'cutup', elternId: vorlage.id, aufgabe: `Du malst „${vorlage.titel}“ von ${vorlage.pseudonym} weiter.` };
-      const url = await rastern(vorlage.bild, 1080);
-      const id = neueId('bild');
-      bilder[id] = url.daten;
-      collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
-    }
+  } else if (p.remix || p.remixeigen) {
+    // Remix mit CutUp (Andy 09.12.): Eine Collage wird mit allen CutUp-Funktionen weitergemacht.
+    // Das Original kommt als Bild-Teil auf das Papier; das gespeicherte Original bleibt unverändert.
+    const vorlage = await remixVorlageLaden(p, 'remix', 'remixeigen');
+    if (!vorlage) { location.replace('#/werkzeug/remix'); return () => {}; }
+    meta = { titel: `Remix von „${vorlage.titel}“`, werkzeug: 'cutup', elternId: vorlage.elternId };
+    const url = await rastern(vorlage.bild, 1080);
+    const id = neueId('bild');
+    bilder[id] = url.daten;
+    collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
   } else if (p.match) {
     // Match: neues Werk zur gemeinsamen Aufgabe
     meta = { titel: 'Mein Match-Werk', werkzeug: 'cutup', aufgabe: rundenZiel()?.aufgabe };
@@ -680,6 +683,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         <button class="knopf" data-out="speichern">Im Atelier speichern</button>
         <button class="knopf knopf-zweit" data-out="laden">Als Bild herunterladen</button>
         <button class="knopf knopf-zweit" data-out="stencla">An Stencla übergeben</button>
+        ${meta.elternId ? TON_DAZU_KNOPF : ''}
       </div>
       <h3>Share: mit anderen</h3>
       <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
@@ -694,6 +698,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
       s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
       s.querySelector<HTMLButtonElement>('[data-runden-ziel]')?.setAttribute('data-out', 'match');
+      s.querySelector<HTMLButtonElement>('[data-ton-dazu]')?.setAttribute('data-out', 'ton-dazu');
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
         const was = b.dataset.out!;
         try {
@@ -710,6 +715,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
           if (stufeVon(werk).stufe !== stufe()) await stufeAnwenden(werk, stufe());
           if (was === 'forum-thema') {
             await forumAbgeben(werk.id);
+            return;
+          }
+          if (was === 'ton-dazu') {
+            tonDazuFenster({ id: werk.id, titel: werk.titel });
             return;
           }
           if (was === 'match') {

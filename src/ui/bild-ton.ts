@@ -5,6 +5,7 @@
 import { daten } from '../daten';
 import type { Werk, WerkKurz } from '../daten/typen';
 import { esc, meldung, sheet } from './hilfen';
+import { tonZielSetzen } from '../werkzeuge/tonziel';
 
 export const TON_ARTEN = ['shoutout', 'soundmixer'];
 const TON_NAME: Record<string, string> = { shoutout: 'ShoutOut', soundmixer: 'Soundmixer' };
@@ -79,14 +80,19 @@ async function setzen(bildId: string, tonId: string | null, text: string, fertig
 }
 
 /** Fenster: eigene Töne zum Wählen (Liste ohne Tonaufnahme, darum nur Titel). */
-async function tonFenster(bild: Werk, fertig: () => void): Promise<void> {
+export async function tonFenster(bild: Werk, fertig: () => void): Promise<void> {
   const toene = (await daten.meineWerke()).filter(istTon);
   sheet('Ton zum Bild', toene.length ? `
     <p class="klein">Tipp einen Ton an. Er hängt dann an „${esc(bild.titel)}“.</p>
     <div class="werk-wahl">${toene.map((t) => wahlKnopf(t, t.id === bild.tonId)).join('')}</div>` : `
     <p>Noch kein Ton in deinem Atelier.</p>
-    <p class="knopf-reihe"><a class="knopf" href="#/werkzeug/shoutout">ShoutOut aufnehmen</a><a class="knopf knopf-zweit" href="#/werkzeug/soundmixer">Soundmixer</a></p>`,
+    <p class="knopf-reihe"><a class="knopf" href="#/werkzeug/shoutout" data-ton-neu>ShoutOut aufnehmen</a><a class="knopf knopf-zweit" href="#/werkzeug/soundmixer" data-ton-neu>Soundmixer</a></p>`,
   (fenster, schliessen) => {
+    // Neu aufgenommen oder gemischt (Andy 09.12.): Der Ton hängt danach von selbst an diesem Bild.
+    fenster.querySelectorAll('[data-ton-neu]').forEach((a) => a.addEventListener('click', () => {
+      tonZielSetzen(bild.id, bild.titel);
+      document.querySelectorAll('.sheet-huelle').forEach((x) => x.remove());
+    }));
     fenster.querySelectorAll<HTMLButtonElement>('[data-wahl]').forEach((b) => b.addEventListener('click', () => {
       schliessen();
       void setzen(bild.id, b.dataset.wahl!, 'Bild und Ton sind verknüpft.', fertig);
