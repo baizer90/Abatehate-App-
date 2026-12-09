@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filter, hall, umrechnen, verzerren } from '../src/werkzeuge/audio/effekte';
-import { verfremdenDaten, VERFREMDUNGEN } from '../src/werkzeuge/audio/verfremdung';
+import { formantBei, verfremdenDaten, VERFREMDUNGEN } from '../src/werkzeuge/audio/verfremdung';
 import { mulberry } from '../src/werkzeuge/colorado/palette';
 import { KLAENGE, klangMachen } from '../src/werkzeuge/soundmixer/klaenge';
 import { MIX_RATE, mischen, spurSignal, type Spur } from '../src/werkzeuge/soundmixer/mixer';
@@ -41,21 +41,41 @@ function grundton(d: Float32Array): number {
 describe('Stimmverfremdung', () => {
   const original = vokal(1);
   it.each(VERFREMDUNGEN.map((v) => v.wert))('%s: gleiche Länge, hörbar, kaum Ähnlichkeit mit dem Original', (art) => {
-    const x = verfremdenDaten(original, RATE, art, 2, mulberry(1));
+    const x = verfremdenDaten(original, RATE, art, 0.5, mulberry(1));
     expect(x.length).toBe(original.length);
     expect(Math.max(...x.map(Math.abs))).toBeGreaterThan(0.5);
     expect(x.every(Number.isFinite)).toBe(true);
     expect(korrelation(original, x)).toBeLessThan(0.3);
   });
   it('tiefe und hohe Stimme klingen danach gleich hoch (eigene Tonhöhe ist weg)', () => {
-    for (const [art, ziel] of [['tief', 98], ['hoch', 225], ['roboter', 125]] as const) {
+    for (const [art, ziel] of [['tief', 100], ['hoch', 185], ['roboter', 125]] as const) {
       for (const grund of [110, 230]) {
-        const f = grundton(verfremdenDaten(vokal(1, grund), RATE, art, 1, mulberry(3)));
+        const f = grundton(verfremdenDaten(vokal(1, grund), RATE, art, 0, mulberry(3)));
         expect(Math.abs(f - ziel) / ziel).toBeLessThan(0.15);
       }
     }
   });
 });
+
+describe('Regler Stärke (Andy 09.12.)', () => {
+  it('auch ganz sanft ist jede Stimme unkenntlich: wenig Ähnlichkeit, eigene Tonhöhe weg', () => {
+    for (const art of VERFREMDUNGEN.map((v) => v.wert)) {
+      const x = verfremdenDaten(original0(), RATE, art, 0, mulberry(2));
+      expect(x.every(Number.isFinite)).toBe(true);
+      expect(korrelation(original0(), x)).toBeLessThan(0.3);
+    }
+  });
+  it('Klangfarbe ist immer mindestens 6 % verschoben, stark weiter als sanft', () => {
+    for (const f of [0.84, 0.9, 0.93, 0.95, 1.04, 1.08, 1.15]) {
+      const sanft = formantBei(f, 0);
+      const stark = formantBei(f, 1);
+      expect(Math.abs(Math.log(sanft))).toBeGreaterThanOrEqual(Math.log(1.06) - 1e-9);
+      expect(Math.abs(Math.log(stark))).toBeGreaterThan(Math.abs(Math.log(sanft)) - 1e-9);
+    }
+  });
+});
+
+function original0(): Float32Array { return vokal(1); }
 
 describe('Effekte', () => {
   it('Tiefpass dämpft hohe Töne', () => {

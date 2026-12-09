@@ -23,13 +23,16 @@ export interface NeuStimmeOptionen {
   formant: number; // Klangfarbe: < 1 = größer/tiefer, > 1 = kleiner/heller
   fluestern?: boolean; // nur Rauschen, keine Töne
   hauch?: number; // 0..1 Anteil Atemgeräusch auch in stimmhaften Lauten (macht es weicher)
+  lebendig?: number; // 0..1 leichtes, ZUFÄLLIGES Schwanken der Tonhöhe (klingt weniger nach Summer; nicht das eigene Zittern)
   zufall?: () => number;
 }
 
 const SCHRITT = 80; // 5 ms bei 16 kHz
 const N_HUELLE = 512;
 const N_TON = 1024;
-const LIFTER = 26; // Glättung der Hülle (kleiner = gröber, weniger persönliche Details)
+/** Glättung der Hülle: kleiner = gröber, weniger persönliche Details; größer = deutlichere Laute.
+ *  Muss unter der kürzesten Sprech-Periode bleiben (400 Hz = 40 Werte), sonst kommt die eigene Tonhöhe zurück. */
+export const LIFTER = { min: 22, max: 34 };
 
 export interface Analyse {
   rate: number;
@@ -41,7 +44,8 @@ export interface Analyse {
 }
 
 /** Sprache untersuchen: Klangfarbe, Tonhöhe, stimmhaft/rauschend, Lautstärke. */
-export function analysieren(d: Float32Array, rate: number): Analyse {
+export function analysieren(d: Float32Array, rate: number, lifter = 26): Analyse {
+  const glaetten = Math.max(LIFTER.min, Math.min(LIFTER.max, Math.round(lifter)));
   const rahmen = Math.ceil(d.length / SCHRITT);
   const huelle: Float32Array[] = [];
   const f0 = new Float32Array(rahmen);
@@ -72,7 +76,7 @@ export function analysieren(d: Float32Array, rate: number): Analyse {
     fft(re, im, 1);
     for (let k = 0; k < N_HUELLE; k++) {
       const q = Math.min(k, N_HUELLE - k);
-      const f = q < LIFTER ? 1 : 0;
+      const f = q < glaetten ? 1 : 0;
       re[k] = (re[k] / N_HUELLE) * f;
       im[k] = (im[k] / N_HUELLE) * f;
     }
@@ -156,12 +160,25 @@ export function synthetisieren(a: Analyse, laenge: number, o: NeuStimmeOptionen)
     ziel[r] = Math.min(o.zielHz * 1.8, Math.max(o.zielHz / 1.8, letzte));
   }
   const zielGlatt = mittelGlatt(ziel, 6);
+  // Ein bisschen Leben: langsames, zufälliges Schwanken (wie bei jedem Menschen, aber nicht das eigene).
+  // Ohne das klingt die neue Stimme wie ein Summer.
+  const lebendig = o.lebendig ?? 0.5;
+  if (lebendig > 0) {
+    const p1 = zufall() * 6.3, p2 = zufall() * 6.3;
+    for (let r = 0; r < rahmen; r++) {
+      const t = (r * SCHRITT) / rate;
+      const wackeln = 0.006 * Math.sin(2 * Math.PI * 5.2 * t + p1) + 0.012 * Math.sin(2 * Math.PI * 0.7 * t + p2);
+      zielGlatt[r] *= 1 + wackeln * lebendig;
+    }
+  }
 
   const aus = new Float32Array(laenge);
   // 1) Obertöne (stimmhafte Laute)
   if (!o.fluestern) {
     const maxH = Math.ceil(grenze / 50);
     const phase = new Float64Array(maxH + 1);
+    // Zufällige Anfangs-Phasen: Sonst addieren sich alle Obertöne zu harten Klicks (schnarrender Summer)
+    for (let h = 1; h <= maxH; h++) phase[h] = zufall() * 2 * Math.PI;
     for (let r = 0; r < rahmen; r++) {
       const r2 = Math.min(rahmen - 1, r + 1);
       const fA = zielGlatt[r];
@@ -201,7 +218,7 @@ export function synthetisieren(a: Analyse, laenge: number, o: NeuStimmeOptionen)
   const fenster = hann(N);
   const re = new Float32Array(N);
   const im = new Float32Array(N);
-  const hauch = o.hauch ?? 0.08;
+  const hauch = o.hauch ?? 0.15;
   for (let pos = -N / 2; pos < laenge; pos += hop) {
     for (let i = 0; i < N; i++) { re[i] = (zufall() * 2 - 1) * fenster[i]; im[i] = 0; }
     fft(re, im, -1);
