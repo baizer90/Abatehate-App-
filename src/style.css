@@ -535,6 +535,9 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 
 /* Stimm-Verfremdung: Raster mit Name und kurzer Beschreibung */
 .verfremdung-raster { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.staerke-regler { display: flex; align-items: center; gap: var(--abstand-s, 8px); max-width: 420px; }
+.staerke-regler input[type='range'] { flex: 1; }
+.staerke-regler span { font-size: 0.9rem; }
 @media (max-width: 600px) { .verfremdung-raster { grid-template-columns: repeat(2, 1fr); } }
 .verfremdung-feld {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px;
@@ -939,6 +942,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .sicht-schild.sicht-oeffentlich { background: var(--schwarz); color: var(--weiss); }
 .sicht-schild:hover, .sicht-schild:focus-visible { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); padding-right: 9px; }
 .sicht-schild .schloss { display: block; flex: none; }
+.sicht-option strong { display: inline-flex; align-items: center; gap: 8px; }
 .sicht-text { display: none; }
 .sicht-schild:hover .sicht-text, .sicht-schild:focus-visible .sicht-text { display: inline; }
 .sicht-wahl { display: grid; gap: 8px; margin: 12px 0; }
@@ -978,7 +982,8 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .raum-titel { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 16px; font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -0.03em; }
 .raum-nr { display: inline-flex; color: var(--rot); }
 .raum-nr .ziffern { height: 1.4em; width: auto; }
-.raum-titel .sicht-schild { margin-left: 0; }
+.raum-titel .sicht-schild { margin-left: auto; }
+.raum-titel .raum-knopf + .sicht-schild { margin-left: 0; }
 .raum-knopf { margin-left: auto; min-height: 38px; padding: 6px 14px; font-size: 0.9rem; }
 .raum-zeile { margin-top: -8px; }
 
@@ -1027,7 +1032,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* Spuren: eine rote Linie mit eckigen Haltestellen; Gruppen als Stempel */
 .spur-block { margin: 18px 0 26px; }
 .spur-block h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.spur-block h3 .sicht-schild { margin-left: 0; }
+.spur-block h3 .sicht-schild { margin-left: auto; }
 .spur { list-style: none; margin: 0; padding: 0 0 0 26px; position: relative; }
 .spur::before { content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; width: var(--akzent-linie); background: var(--rot); }
 .spur-halt { position: relative; display: grid; grid-template-columns: 84px 1fr auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--linie); }
@@ -1091,6 +1096,8 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .gestalten-sprung a:hover { background: var(--rot); border-color: var(--schwarz); color: var(--weiss); }
 .gestalten-teil { padding: 28px 0; border-bottom: 1px solid var(--linie); scroll-margin-top: 230px; }
 .gestalten-teil h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 1.6rem; }
+/* Symbol „Wer sieht das?“ oben rechts an jedem Teil (Andy 09.12.) */
+.gestalten-teil h2 .sicht-schild { margin-left: auto; font-size: 0.72rem; }
 .gestalten-teil h3 { margin: 22px 0 8px; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.06em; }
 .zeichen-wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
 .zeichen-eins, .titel-eins {
@@ -1935,3 +1942,19 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 .colorado-wz .wz-leiste label.wz-knopf { cursor: pointer; box-sizing: border-box; }
 .colorado-wz .wz-leiste label.wz-knopf[hidden] { display: none; }
 .colorado-wz .wz-knopf:disabled { opacity: 0.4; cursor: default; }
+
+/* Profil gestalten: Stil-Reihe, „Überrasch mich“, „Passend zum Profilbild“ (Andy 09.12.) */
+.stil-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.stil-chip { display: inline-flex; align-items: center; gap: 8px; }
+.stil-muster { display: inline-flex; width: 22px; height: 22px; border: 1px solid var(--schwarz); flex: none; background: var(--weiss); }
+.stil-muster svg { display: block; width: 100%; height: 100%; }
+.gestalten-ideen { margin-top: 12px; }
+.gestalten-ideen .knopf { display: inline-flex; align-items: center; gap: 8px; }
+.gestalten-ideen .stift { color: var(--rot); }
+.gestalten-ideen .knopf:hover .stift { color: var(--weiss); }
+.passend-mini { display: inline-flex; width: 24px; height: 24px; border: 1px solid var(--schwarz); }
+.passend-mini svg, .passend-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Neue Zeichen kommen wie aus einer Schublade heraus */
+.zeichen-wahl.ziehen > *, .titel-wahl.ziehen > * { animation: schublade-raus 0.32s ease-out both; animation-delay: calc(var(--i, 8) * 35ms); }
+@keyframes schublade-raus { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .zeichen-wahl.ziehen > *, .titel-wahl.ziehen > * { animation: none; } }

@@ -56,21 +56,26 @@ export interface ProfilOptionen {
   verbindenLeiste?: string;
 }
 
-// Eckige Schlösser: zu = nur ich, halb offen = Verbundene, offen = alle
-const schloss = (buegel: string) =>
-  `<svg class="schloss" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="${buegel}"/><path d="M5 12h14v9H5z"/></svg>`;
-const SCHLOSS: Record<string, string> = {
-  privat: schloss('M8 12V4h8v8'),
-  kontakte: schloss('M8 12V4h8v4'),
-  oeffentlich: schloss('M8 12V2h8v3'),
+// „Wer sieht was“ als eckiges Symbol oben rechts an jedem Bereich (Andy 09.12.):
+// Schloss = nur ich, zwei Personen = Verbundene, Auge = alle (wie „Zeigen“ bei den Freigabe-Stufen).
+const sym = (pfad: string) =>
+  `<svg class="schloss" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${pfad}</svg>`;
+export const SICHT_SYMBOL: Record<Sichtbarkeit, string> = {
+  privat: sym('<path d="M4 11h16v10H4zM8 11V4h8v7"/><path d="M12 15v2"/>'),
+  kontakte: sym('<path d="M3 4h6v6H3zM15 4h6v6h-6zM1 21v-7h10v7M13 21v-7h10v7"/>'),
+  oeffentlich: sym('<path d="M2 12l10-7 10 7-10 7z"/><path d="M10 10h4v4h-4z" fill="currentColor" stroke="none"/>'),
 };
+
+/** Das Symbol als Knopf: ein Tipp öffnet die Auswahl (sichtWaehlen). Auch in „Profil gestalten“. */
+export function sichtKnopf(b: ProfilBereich, s: Sichtbarkeit): string {
+  // Nur das Symbol. Der Text erscheint beim Drüberfahren oder Antippen.
+  return `<button type="button" class="sicht-schild sicht-${s}" data-sicht="${b}" data-sicht-wert="${s}" aria-label="${esc(BEREICH_TEXT[b].name)}: sichtbar für ${SICHT_TEXT[s]}. Ändern" title="Wer sieht das? ${SICHT_TEXT[s]}">
+    ${SICHT_SYMBOL[s]}<span class="sicht-text" aria-hidden="true">${SICHT_TEXT[s]}</span></button>`;
+}
 
 function schild(a: ProfilAnsicht, o: ProfilOptionen, b: ProfilBereich): string {
   if (!o.eigen || o.als !== 'ich') return '';
-  const s = a.sicht[b];
-  // Nur ein kleines eckiges Schloss. Der Text erscheint erst beim Drüberfahren oder Antippen.
-  return `<button class="sicht-schild sicht-${s}" data-sicht="${b}" aria-label="${esc(BEREICH_TEXT[b].name)}: sichtbar für ${SICHT_TEXT[s]}. Ändern" title="Sichtbar für ${SICHT_TEXT[s]}">
-    ${SCHLOSS[s]}<span class="sicht-text" aria-hidden="true">${SICHT_TEXT[s]}</span></button>`;
+  return sichtKnopf(b, a.sicht[b]);
 }
 
 function kopfHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
@@ -112,8 +117,8 @@ function wandHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
   const leer = eigen && !werke.length;
   return `
     <section class="raum raum-wand" aria-labelledby="raum-wand">
-      <h2 class="raum-titel" id="raum-wand">${raumNr(1)}<span>Wand</span>${schild(a, o, 'wand')}
-        ${eigen && werke.length ? `<button class="knopf knopf-zweit raum-knopf" data-umhaengen aria-pressed="${!!o.umhaengen}">${o.umhaengen ? 'Fertig umgehängt' : 'Umhängen'}</button>` : ''}</h2>
+      <h2 class="raum-titel" id="raum-wand">${raumNr(1)}<span>Wand</span>
+        ${eigen && werke.length ? `<button class="knopf knopf-zweit raum-knopf" data-umhaengen aria-pressed="${!!o.umhaengen}">${o.umhaengen ? 'Fertig umgehängt' : 'Umhängen'}</button>` : ''}${schild(a, o, 'wand')}</h2>
       ${o.umhaengen ? '<p class="klein">Zieh ein Werk an eine andere Stelle oder nimm die Pfeile. „Größe“ wechselt klein, mittel, groß.</p>' : ''}
       <div class="wand ${o.umhaengen ? 'umhaengen' : ''}">
         ${werke.map((w, i) => wandWerkHtml(w, i, werke.length, o, eigen)).join('')}
@@ -359,13 +364,13 @@ function werkFenster(w: WandWerk, eigen: boolean): void {
   });
 }
 
-function sichtWaehlen(b: ProfilBereich, jetzt: Sichtbarkeit, fertig: () => void): void {
+export function sichtWaehlen(b: ProfilBereich, jetzt: Sichtbarkeit, fertig: () => void): void {
   const werte: Sichtbarkeit[] = ['privat', 'kontakte', 'oeffentlich'];
   sheet(`Wer sieht „${BEREICH_TEXT[b].name}“?`, `
     <p class="klein">${esc(BEREICH_TEXT[b].was)}.</p>
     <div class="sicht-wahl" role="radiogroup">
       ${werte.map((w) => `<button class="sicht-option" role="radio" aria-checked="${w === jetzt}" data-wert="${w}">
-        <strong>${SICHT_TEXT[w]}</strong><small>${w === 'privat' ? 'Niemand außer dir (Voreinstellung)' : w === 'kontakte' ? 'Nur Menschen, mit denen du verbunden bist' : 'Alle, auch ohne Anmeldung'}</small></button>`).join('')}
+        <strong>${SICHT_SYMBOL[w]}${SICHT_TEXT[w]}</strong><small>${w === 'privat' ? 'Niemand außer dir (Voreinstellung)' : w === 'kontakte' ? 'Nur Menschen, mit denen du verbunden bist' : 'Alle, auch ohne Anmeldung'}</small></button>`).join('')}
     </div>
     <p class="klein">Fotos und Werke sehen andere trotzdem erst nach der Moderation. Unauffällige Sätze erscheinen sofort.</p>`, (s, schliessen) => {
     s.querySelectorAll<HTMLButtonElement>('[data-wert]').forEach((k) => k.addEventListener('click', async () => {
