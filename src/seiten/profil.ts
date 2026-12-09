@@ -12,6 +12,7 @@ import { profilAktivieren, profilHtml, leuteLink, type Beziehung, type ProfilOpt
 import { ART_NAME, rundenZeilen } from '../daten/runden';
 import { anfrageKarteHtml, anfragenAktivieren, matchEinladen, nachrichtFenster, verbindenAktivieren, verbindenFussHtml, verbindenLeisteHtml } from '../ui/verbunden';
 import { leer } from '../ui/leer';
+import { kachelnAktivieren, kachelnHtml } from '../ui/verbundene-kacheln';
 
 const TIERE = ['Kranich', 'Fuchs', 'Mondschaf', 'Tintenfisch', 'Specht', 'Igel', 'Wal', 'Falter'];
 const DINGE = ['Funken', 'Rhein', 'Pinsel', 'Schere', 'Kreide', 'Leise', 'Laut', 'Bunt'];
@@ -226,6 +227,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
   }
   const kopf = (titel: string) => `<p class="zurueck"><a href="#/profil">← ${reiterWort('profil')}</a></p><h1 class="seiten-titel">${titel}</h1>`;
   let inhalt = '';
+  let breit = false; // Verbunden: so breit wie Discover, damit 6 Kacheln in eine Reihe passen
   switch (p.bereich) {
     case 'nachrichten': {
       const n = await daten.nachrichten();
@@ -270,13 +272,21 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     case 'kontakte': // alte Adresse
     case 'verbunden': {
       const [k, anfragen] = await Promise.all([daten.kontakte(), daten.anfragen()]);
+      // Wie Discover › Verbunden (Andy 09.12.2026): Anfragen oben, darunter die Verbundenen als Kacheln
+      // mit Profilbild und Name. Nachricht und Match gibt es am Profil der Person (ein Tipp auf die Kachel).
+      breit = true;
       inhalt = kopf('Verbunden') + `
-        <p class="klein">Verbunden seid ihr, wenn ihr beide zustimmt. Dann könnt ihr euch Nachrichten schreiben und zu Match einladen. Niemand sieht, mit wie vielen du verbunden bist.</p>
-        ${anfragen.length ? `<h2>Anfragen</h2>${anfragen.map((a) => anfrageKarteHtml(a, leuteLink(a.von))).join('')}<h2>Verbunden</h2>` : ''}
-        ${k.length ? `<ul class="liste verbunden-liste">${k.map((x) => `<li>
-          <a class="leute-link" href="${leuteLink(x.pseudonym)}"><strong>${esc(x.pseudonym)}</strong></a> <span class="klein">über ${esc(x.ueber)} seit ${new Date(x.seit).toLocaleDateString('de-DE')}</span>
-          <span class="knopf-reihe klein"><button class="knopf" data-antworten="${esc(x.pseudonym)}">Nachricht</button><button class="knopf knopf-zweit" data-match="${esc(x.pseudonym)}">Zu Match einladen</button></span></li>`).join('')}</ul>`
-          : leer('tandem', 'Du bist noch mit niemandem verbunden. Auf jedem Profil gibt es den Knopf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' })}`;
+        <p class="einleitung">Verbunden seid ihr, wenn ihr beide zustimmt. Ein Tipp aufs Bild öffnet das Profil: Dort könnt ihr euch Nachrichten schreiben und zu Match einladen. Niemand sieht, mit wie vielen du verbunden bist.</p>
+        ${anfragen.length ? `<section class="verbunden-anfragen" aria-label="Anfragen zum Verbinden">
+          ${anfragen.map((a) => anfrageKarteHtml(a, leuteLink(a.von))).join('')}
+        </section>` : ''}
+        <section class="forum-ebene">
+          <h2>Deine Verbundenen</h2>
+          ${k.length
+            ? `${kachelnHtml(k, leuteLink)}<p class="klein"><a href="#/discover/leute">Weitere Leute finden</a> · <a href="#/discover/verbunden">Zusammen gestalten</a></p>`
+            : leer('tandem', 'Du bist noch mit niemandem verbunden. Auf jedem Profil gibt es den Knopf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' })}
+        </section>`;
+      window.setTimeout(() => kachelnAktivieren(el));
       window.setTimeout(() => anfragenAktivieren(el, anfragen, () => profilBereichSeite(el, p)));
       break;
     }
@@ -319,7 +329,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     default:
       inhalt = kopf('Nicht gefunden');
   }
-  el.innerHTML = `<div class="seite schmal">${inhalt}</div>`;
+  el.innerHTML = `<div class="seite${breit ? '' : ' schmal'}">${inhalt}</div>`;
   if (p.bereich === 'nachrichten') void daten.nachrichtenGelesen().catch(() => undefined);
 
   el.querySelectorAll<HTMLButtonElement>('[data-melden]').forEach((b) => b.addEventListener('click', () => meldenFenster('nachricht', b.dataset.melden!)));

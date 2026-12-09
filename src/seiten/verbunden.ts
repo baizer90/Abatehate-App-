@@ -20,6 +20,7 @@ import { leer } from '../ui/leer';
 import { anfrageKarteHtml, anfragenAktivieren } from '../ui/verbunden';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { kontaktBild } from '../ui/runde';
+import { kachelnAktivieren, kachelnHtml } from '../ui/verbundene-kacheln';
 import { tabelleHtml, zeichenHtml, zeileHtml } from '../ui/forum-format';
 import { leuteLink } from './profil-ansicht';
 
@@ -66,7 +67,7 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
       ? `${tabelle('Was', 'Wann', verlauf.map(neuZeile))}<p class="klein verbunden-ende"><strong>Du bist auf dem Laufenden.</strong></p>`
       : `<p class="klein">${kontakte.length ? 'Gerade gibt es nichts Neues.' : 'Sobald du mit jemandem verbunden bist, siehst du hier neue Werke und Forum-Beiträge.'}</p>`,
     menschen: kontakte.length
-      ? `${kachelnHtml(kontakte)}<p class="klein"><a href="#/discover/leute">Weitere Leute finden</a></p>`
+      ? `${kachelnHtml(kontakte, leuteLink)}<p class="klein"><a href="#/discover/leute">Weitere Leute finden</a></p>`
       : leer('tandem', 'Du bist noch mit niemandem verbunden. Auf jedem Profil gibt es den Knopf „Verbinden“.', { text: 'Leute finden', ziel: '#/discover/leute' }),
   };
 
@@ -135,63 +136,6 @@ function neuZeile(k: FeedKarte): string {
     esc(k.titel), esc(k.text), `<span class="forum-wann">${wann(k.zeit)}</span><span class="forum-wer">${esc(k.knopf.text)}</span>`);
 }
 
-const bildVon = kontaktBild;
-
-/**
- * „Deine Verbundenen“ als Kacheln (Andy 06.12.): nur Profilbild und Name, mehrere neben- und untereinander.
- * Bleibt auch bei vielen übersichtlich: zuerst zwei Reihen (Rest per CSS versteckt), dann „Alle anzeigen“.
- * Zwei Reihen = 12 am Tablet/Computer (6 pro Reihe), 6 am Handy (3 pro Reihe).
- * Ab KACHELN_SUCHE Personen gibt es ein Suchfeld. Keine Zahl („23 Verbundene“) – nur der Knopf.
- */
-const KACHELN_HANDY = 6;
-const KACHELN_GROSS = 12;
-const KACHELN_SUCHE = 13;
-
-function kachelnHtml(kontakte: Kontakt[]): string {
-  const viele = kontakte.length > KACHELN_HANDY;
-  // 7 bis 12 Personen passen am Tablet in zwei Reihen: Knopf dann nur am Handy
-  const nurHandy = kontakte.length <= KACHELN_GROSS ? ' nur-handy' : '';
-  return `
-    ${kontakte.length >= KACHELN_SUCHE ? `<div class="verbunden-suche">
-      <input type="search" data-kachel-suche placeholder="Name suchen" aria-label="Unter deinen Verbundenen suchen" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false">
-    </div>` : ''}
-    <ul class="verbunden-kacheln${viele ? ' gekuerzt' : ''}" data-kacheln>
-      ${kontakte.map((k) => `<li data-name="${esc(k.pseudonym.toLowerCase())}">
-        <a class="verbunden-kachel" href="${esc(leuteLink(k.pseudonym))}">
-          <span class="verbunden-kachel-bild">${bildVon(k)}</span>
-          <span class="verbunden-kachel-name">${esc(k.pseudonym)}</span>
-        </a></li>`).join('')}
-    </ul>
-    <p class="klein verbunden-keiner" data-kachel-keiner style="display: none">Niemand mit diesem Namen.</p>
-    ${viele ? `<button type="button" class="knopf knopf-zweit verbunden-alle${nurHandy}" data-kachel-alle aria-expanded="false">Alle anzeigen</button>` : ''}`;
-}
-
-function kachelnAktivieren(el: HTMLElement): void {
-  const liste = el.querySelector<HTMLElement>('[data-kacheln]');
-  if (!liste) return;
-  const alle = el.querySelector<HTMLButtonElement>('[data-kachel-alle]');
-  alle?.addEventListener('click', () => {
-    const offen = liste.classList.toggle('gekuerzt') === false;
-    alle.textContent = offen ? 'Weniger anzeigen' : 'Alle anzeigen';
-    alle.setAttribute('aria-expanded', String(offen));
-  });
-  const suche = el.querySelector<HTMLInputElement>('[data-kachel-suche]');
-  const keiner = el.querySelector<HTMLElement>('[data-kachel-keiner]')!;
-  suche?.addEventListener('input', () => {
-    const q = suche.value.trim().toLowerCase();
-    // Beim Suchen zählen alle Personen, nicht nur die ersten zwei Reihen.
-    liste.classList.toggle('sucht', !!q);
-    let treffer = 0;
-    liste.querySelectorAll<HTMLElement>('li').forEach((li) => {
-      const passt = !q || (li.dataset.name ?? '').includes(q);
-      li.hidden = !passt;
-      if (passt) treffer++;
-    });
-    keiner.style.display = treffer ? 'none' : '';
-    if (alle) alle.style.display = q ? 'none' : '';
-  });
-}
-
 /**
  * „Neues Match“ / „Neues Ping-Pong“: Mit wem? Ein Tipp auf eine verbundene Person öffnet das Werkzeug:
  * Match zum Aufgabe-Ziehen und Einladen, Ping-Pong für den ersten Strich (er ist die Einladung).
@@ -203,6 +147,6 @@ function mitWemFenster(kontakte: Kontakt[], wie: Wie): void {
   sheet(`Neues ${ART_NAME[wie]}`, `
     <p>${satz}</p>
     <p class="feld-titel">Mit wem? Tipp auf eine Person.</p>
-    <ul class="verbunden-reihe">${kontakte.map((k) => `<li><a class="verbunden-person" href="#/werkzeug/${wie}?mit=${encodeURIComponent(k.pseudonym)}" data-mit>${bildVon(k)}<span>${esc(k.pseudonym)}</span></a></li>`).join('')}</ul>`,
+    <ul class="verbunden-reihe">${kontakte.map((k) => `<li><a class="verbunden-person" href="#/werkzeug/${wie}?mit=${encodeURIComponent(k.pseudonym)}" data-mit>${kontaktBild(k)}<span>${esc(k.pseudonym)}</span></a></li>`).join('')}</ul>`,
   (s, zu) => s.querySelectorAll('[data-mit]').forEach((a) => a.addEventListener('click', () => zu())));
 }
