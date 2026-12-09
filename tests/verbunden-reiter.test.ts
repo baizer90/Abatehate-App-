@@ -45,8 +45,8 @@ describe('Discover › Verbunden', () => {
   });
 
   it('Deine Verbundenen als Kacheln: Bild + Name, zwei Reihen, Alle anzeigen, Suche; Bilder mit einer Abfrage', () => {
-    const q = readFileSync('src/seiten/verbunden.ts', 'utf8');
-    expect(q).toMatch(/menschen: kontakte\.length\s*\? `\$\{kachelnHtml\(kontakte\)\}/);
+    const q = readFileSync('src/ui/verbundene-kacheln.ts', 'utf8');
+    expect(readFileSync('src/seiten/verbunden.ts', 'utf8')).toMatch(/menschen: kontakte\.length\s*\? `\$\{kachelnHtml\(kontakte, leuteLink\)\}/);
     expect(q).toContain('Alle anzeigen');
     expect(q).toContain('data-kachel-suche');
     const css = readFileSync('src/style.css', 'utf8');
@@ -57,6 +57,13 @@ describe('Discover › Verbunden', () => {
     expect(sql).toContain('privat.darf_sehen');
     expect(sql).toContain('grant execute on function public.verbundene_bilder() to authenticated');
     expect(readFileSync('src/daten/supabase.ts', 'utf8')).toContain("db.rpc('verbundene_bilder')");
+  });
+
+  it('Profil › Verbunden zeigt dieselben Kacheln wie Discover (Andy 09.12.)', () => {
+    const q = readFileSync('src/seiten/profil.ts', 'utf8');
+    expect(q).toContain('kachelnHtml(k, leuteLink)');
+    expect(q).toContain('kachelnAktivieren(el)');
+    expect(q).not.toContain('verbunden-liste');
   });
 
   it('Profilbild von Verbundenen: Foto/Werk/Zeichen wie beim Profil', () => {
