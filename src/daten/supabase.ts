@@ -19,13 +19,13 @@ import { cluesAufraeumen } from './clues';
 import { verbindungsTextPruefen, NACHRICHT_MAX } from './verbunden';
 import { rundenEinladungen, satzKuerzen, SATZ_MAX } from './runden';
 import { istGrosseVorschau, vorschauVerkleinern } from './vorschau-klein';
-import { notizenZuordnen, zuModerationsEintrag, zuVerlauf, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
+import { notizenZuordnen, zuModerationsEintrag, zuModerationsFall, zuVerlauf, type FallJson, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, kontaktAvatar, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
 } from './supabase-hilfen';
 import type {
-  AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
+  AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
   Einladung, Kontakt, Runde, RundeArt, RundeStart, RundeStatus, RundeZug, VerbindungsAnfrage, VerbindungStatus,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, ZettelStatus,
   WerkKurz,
@@ -85,6 +85,7 @@ const ohneClues = (felder: string) => felder.replace(', clues', '');
 
 /** Antwort von Supabase prüfen: Fehler werden zu verständlichen deutschen Meldungen. */
 const KEINE_VERBINDUNG = 'Das hat gerade nicht geklappt: Die Datenbank antwortet nicht. Warte kurz und versuch es noch einmal.';
+export const TEIL_21_FEHLT = 'Den Zusammenhang (was davor war, frühere Fälle) gibt es erst, wenn Teil 21 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
 export const TEIL_18_FEHLT = 'Match und Ping-Pong mit Verbundenen gehen erst, wenn Teil 18 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
 const TEIL_16_FEHLT = 'Teilen geht erst, wenn Teil 16 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
 
@@ -1395,6 +1396,15 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const zeilen = pruef(await db.from('moderation_verlauf').select('*').order('erstellt', { ascending: false }).limit(50)) as VerlaufZeile[];
       return zeilen.map(zuVerlauf);
     }, () => super.moderationVerlauf());
+  }
+
+  override async moderationFall(art: ModerationsArt, id: string): Promise<ModerationsFall> {
+    if (this.offline()) return super.moderationFall(art, id);
+    const db = await this.db();
+    const antwort = await db.rpc('moderation_fall', { p_art: art, p_id: id });
+    // Fehlt Teil 21, NICHT still auf Beispieldaten ausweichen (das wären falsche Personen): klar sagen, was fehlt.
+    if (istSchemaFehler(antwort.error)) throw new Error(TEIL_21_FEHLT);
+    return zuModerationsFall((pruef(antwort) ?? {}) as FallJson);
   }
 
   override async moderationModus(): Promise<ModerationsModus> {

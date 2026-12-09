@@ -350,6 +350,17 @@ export async function themaSeite(el: HTMLElement, p: Params): Promise<void> {
       ${archiviert ? '<p class="hinweis">Dieses Projekt ist abgeschlossen. Du kannst lesen, aber nicht mehr antworten.</p>' : ''}
     </div>`;
 
+  // Direkt zu einer Antwort springen (z. B. aus der Moderation: …/thema/x?beitrag=<id>) und sie hervorheben.
+  if (p.beitrag) {
+    const ziel = el.querySelector<HTMLElement>(`#beitrag-${CSS.escape(p.beitrag)}`);
+    if (ziel) {
+      ziel.classList.add('hervorgehoben');
+      requestAnimationFrame(() => ziel.scrollIntoView({ block: 'center' }));
+    } else {
+      meldung('Diese Antwort ist gerade nicht sichtbar (wartet auf Freigabe oder wurde zurückgezogen).');
+    }
+  }
+
   el.querySelectorAll<HTMLButtonElement>('[data-antworten]').forEach((b) => b.addEventListener('click', () => {
     const ziel = beitraege.find((x) => x.id === b.dataset.antworten)!;
     antwortStarten(a, ziel);

@@ -4,7 +4,8 @@
 // Im Verlauf lässt sich jede Entscheidung wieder öffnen.
 import { daten } from '../daten';
 import { ampel, GRUND, gruendeText, type FilterWort } from '../daten/ampel';
-import type { AmpelStufe, Entscheidung, ModerationsEintrag, ModerationsModus, VerlaufEintrag, WortEintrag } from '../daten/typen';
+import { alleIds, meldungenBuendeln } from '../daten/moderation-hilfen';
+import type { AmpelStufe, Entscheidung, ModerationsEintrag, ModerationsFall, ModerationsModus, VerlaufEintrag, WortEintrag } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
 import { leer } from '../ui/leer';
@@ -67,7 +68,7 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
     let bilderAuto = false;
     let stimmenAuto = false;
     try {
-      if (ansicht === 'liste') liste = await daten.moderationListe();
+      if (ansicht === 'liste') liste = meldungenBuendeln(await daten.moderationListe());
       if (ansicht === 'verlauf') verlauf = await daten.moderationVerlauf();
       if (ansicht === 'einstellungen') [modus, bilderAuto, stimmenAuto, woerter] = await Promise.all([daten.moderationModus(), daten.moderationBilderAuto(), daten.moderationStimmenAuto(), daten.wortliste()]);
     } catch (e) {
@@ -87,9 +88,10 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
     aktivieren(liste);
   };
 
-  const entscheiden = async (e: Pick<ModerationsEintrag, 'art' | 'id'>, was: Entscheidung, begruendung?: string, text?: string) => {
+  const entscheiden = async (e: Pick<ModerationsEintrag, 'art' | 'id' | 'weitere'>, was: Entscheidung, begruendung?: string, text?: string) => {
     try {
-      await daten.moderationEntscheiden(e.art, e.id, was, begruendung);
+      // Mehrfach gemeldet = eine Karte: Die Entscheidung gilt für jede Meldung zu diesem Inhalt.
+      for (const id of alleIds({ id: e.id, weitere: e.weitere } as ModerationsEintrag)) await daten.moderationEntscheiden(e.art, id, was, begruendung);
       if (text) meldung(text);
       await zeigen();
     } catch (f) {
@@ -120,6 +122,23 @@ export async function moderationSeite(el: HTMLElement, p: Params = {}): Promise<
         const text = e.art === 'widerspruch' ? `Widerspruch ${was === 'freigeben' ? 'stattgegeben' : 'abgelehnt'}. Die Person bekommt eine Nachricht.` : `${wer} ${ENTSCHEIDUNG_TEXT[was]}. Rückgängig im Verlauf.`;
         void entscheiden(e, was, feld?.value, text);
       }));
+      // Zusammenhang und Verlauf: erst beim Aufklappen laden (bei Meldungen gleich offen)
+      const zh = karte.querySelector<HTMLDetailsElement>('[data-zusammenhang]');
+      let geladen = false;
+      const laden = async () => {
+        if (!zh?.open || geladen) return;
+        geladen = true;
+        const ziel = zh.querySelector<HTMLElement>('[data-fall]')!;
+        // Beim Widerspruch: der Zusammenhang des abgelehnten Inhalts
+        const [art, id] = e.widerspruch ? [e.widerspruch.zielArt as ModerationsEintrag['art'], e.widerspruch.zielId] : [e.art, e.id];
+        try {
+          ziel.innerHTML = fallHtml(await daten.moderationFall(art, id), e);
+        } catch (f) {
+          ziel.innerHTML = `<p class="klein">${esc((f as Error).message)}</p>`;
+        }
+      };
+      zh?.addEventListener('toggle', () => void laden());
+      void laden();
       karte.querySelector<HTMLFormElement>('[data-notiz]')?.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const f = ev.currentTarget as HTMLFormElement;
@@ -253,11 +272,43 @@ function listeHtml(liste: ModerationsEintrag[], filter: Filter): string {
       : leer('forum', filter === 'alle' ? 'Alles erledigt. Gerade wartet nichts auf dich.' : 'Hier wartet gerade nichts.', filter === 'alle' ? undefined : { text: 'Alle ansehen', ziel: '#/profil/moderation' })}`;
 }
 
-function eintragHtml(e: ModerationsEintrag): string {
-  const meldungTeil = e.meldung ? `
+/** Was ein Fall ist, in einfacher Sprache (Andy 09.12.: man muss sofort sehen, worum es geht). */
+export const ART_TEXT: Record<string, string> = {
+  beitrag: 'Forum-Antwort', thema: 'Neues Forum-Thema', satz: 'Satz-Vorschlag für Flip', werk: 'Geteiltes Werk', sticker: 'Sticker als Reaktion',
+  'profil-satz': 'Satz im Profil', 'profil-foto': 'Profilfoto', 'titel-foto': 'Titelbild', zettel: 'Zettel in geteilten Notizen',
+  widerspruch: 'Widerspruch', meldung: 'Meldung',
+};
+/** Was gemeldet wurde (Spalte „was“ der Meldungen). */
+export const WAS_TEXT: Record<string, string> = {
+  'forum-beitrag': 'Forum-Antwort', werk: 'Werk', profil: 'Profil', nachricht: 'Private Nachricht', anfrage: 'Anfrage zum Verbinden', thema: 'Forum-Thema',
+};
+const STATUS_TEXT: Record<string, string> = {
+  veroeffentlicht: 'ist online', 'in-pruefung': 'wartet auf Freigabe', abgelehnt: 'nicht sichtbar', privat: 'privat (nur die beiden)',
+};
+
+/** Die Zeile „Worum geht es?“ oben auf jeder Karte. */
+export function worumText(e: ModerationsEintrag): string {
+  if (e.meldung) return `Gemeldet: ${WAS_TEXT[e.meldung.was] ?? e.meldung.was}`;
+  return ART_TEXT[e.art] ?? e.art;
+}
+
+function meldungTeilHtml(e: ModerationsEintrag): string {
+  if (!e.meldung) return '';
+  const alle = [{ grund: e.meldung.grund, anmerkung: e.meldung.anmerkung, zeit: e.zeit }, ...(e.weitere ?? [])];
+  if (alle.length === 1) {
+    return `
     <p class="mod-meldung"><strong>Gemeldet${e.meldung.grund ? `: ${esc(MELDE_GRUND[e.meldung.grund])}` : ''}</strong>
       ${e.meldung.anmerkung ? `<br>„${esc(e.meldung.anmerkung)}“` : ''}
-      <br><span class="klein">Wer gemeldet hat, wird nicht gespeichert.</span></p>` : '';
+      <br><span class="klein">Wer gemeldet hat, wird nicht gespeichert.</span></p>`;
+  }
+  return `
+    <div class="mod-meldung"><strong>Mehrfach gemeldet</strong>
+      <ul class="mod-zh-liste">${alle.map((m) => `<li>${m.grund ? esc(MELDE_GRUND[m.grund]) : 'ohne Grund'}${m.anmerkung ? `: „${esc(m.anmerkung)}“` : ''} <span class="klein">${wann(m.zeit)}</span></li>`).join('')}</ul>
+      <span class="klein">Deine Entscheidung gilt für alle Meldungen zu diesem Inhalt. Wer gemeldet hat, wird nicht gespeichert.</span></div>`;
+}
+
+function eintragHtml(e: ModerationsEintrag): string {
+  const meldungTeil = meldungTeilHtml(e);
   const krise = e.gruende.includes('krise') || e.meldung?.grund === 'krise';
   const w = e.widerspruch;
   const knoepfe = e.art === 'meldung'
@@ -278,7 +329,8 @@ function eintragHtml(e: ModerationsEintrag): string {
     <article class="mod-eintrag ampel-rand-${e.ampel}" data-eintrag="${esc(`${e.art}:${e.id}`)}">
       <header class="mod-kopf">
         ${ampelMarke(e.ampel)}
-        <span class="klein">${esc(e.ort)}${e.pseudonym ? ` · ${esc(e.pseudonym)}` : ''} · ${wann(e.zeit)}</span>
+        <strong class="mod-worum">${esc(worumText(e))}</strong>
+        <span class="klein">${e.ort && e.art !== 'meldung' ? `${esc(e.ort)} · ` : ''}${e.pseudonym ? `von ${esc(e.pseudonym)} · ` : ''}${wann(e.zeit)}</span>
       </header>
       ${gruende.length ? `<p class="mod-grund">Warum markiert: ${esc(gruende.map((g) => GRUND[g as keyof typeof GRUND] ?? MELDE_GRUND[g as keyof typeof MELDE_GRUND] ?? g).join(', '))}</p>` : ''}
       ${meldungTeil}
@@ -286,7 +338,11 @@ function eintragHtml(e: ModerationsEintrag): string {
       ${e.bild ? `<img class="mod-bild" src="${esc(e.bild)}" alt="${esc(e.text)}">` : ''}
       ${e.audio ? `<audio controls src="${esc(e.audio)}" class="audio-spieler"></audio>` : ''}
       ${e.text ? `<p class="mod-text">${esc(e.text)}</p>` : ''}
-      ${e.link ? `<p class="klein"><a href="${esc(e.link)}">Im Zusammenhang ansehen</a></p>` : ''}
+      ${e.link ? `<p class="klein"><a href="${esc(e.link)}">${e.link.includes('?beitrag=') ? 'Zum Beitrag springen' : 'Im Zusammenhang ansehen'}</a></p>` : ''}
+      <details class="mod-begruendung mod-zusammenhang" data-zusammenhang${e.art === 'meldung' || e.art === 'widerspruch' ? ' open' : ''}>
+        <summary>Zusammenhang und Verlauf</summary>
+        <div data-fall><p class="klein">Lädt …</p></div>
+      </details>
       ${krise ? `<p class="hinweis">Hier geht es vielleicht jemandem nicht gut. Bitte persönlich Hilfe anbieten (Nachricht), nicht nur ablehnen. ${HILFE_TEXT}</p>` : ''}
       <details class="mod-begruendung">
         <summary>Begründung an die Person (freiwillig)</summary>
@@ -305,6 +361,43 @@ function eintragHtml(e: ModerationsEintrag): string {
         </form>
       </details>
     </article>`;
+}
+
+/** Der aufgeklappte Zusammenhang: worum es geht, was davor war, weitere Meldungen, frühere Fälle der Person. */
+export function fallHtml(f: ModerationsFall, e: Pick<ModerationsEintrag, 'art' | 'weitere'>): string {
+  const w = f.worum;
+  const was = WAS_TEXT[w.was] ?? ART_TEXT[w.was] ?? w.was;
+  const titelDavor = w.was === 'nachricht' ? 'Davor im Gespräch' : w.was === 'werk' ? 'Entstanden aus' : 'Davor im Thema';
+  const zeile = (text: string, meta: string, link?: string, bezug?: boolean, selbst?: boolean) => `
+    <li class="${selbst ? 'mod-zh-selbst' : ''}">
+      <span class="klein">${meta}${bezug ? ' · <strong>darauf bezieht es sich</strong>' : ''}</span><br>${esc(text) || '<span class="klein">(ohne Text)</span>'}
+      ${link ? ` <a class="klein" href="${esc(link)}">ansehen</a>` : ''}
+    </li>`;
+  const davor = f.davor.length ? `
+    <p class="mod-zh-titel">${titelDavor}</p>
+    <ol class="mod-zh-liste mod-zh-davor">
+      ${f.davor.map((z) => zeile(z.text, [z.pseudonym ? esc(z.pseudonym) : '', wann(z.zeit), z.status && z.status !== 'veroeffentlicht' ? esc(STATUS_TEXT[z.status] ?? z.status) : ''].filter(Boolean).join(' · '), z.link, z.bezug)).join('')}
+      ${w.text && w.was !== 'werk' ? zeile(w.text, `<strong>${e.art === 'meldung' ? 'der gemeldete Inhalt' : 'dieser Inhalt'}</strong>${w.zeit ? ` · ${wann(w.zeit)}` : ''}`, w.link, false, true) : ''}
+    </ol>` : (w.was === 'forum-beitrag' ? '<p class="mod-zh-titel">Davor im Thema</p><p class="klein">Das ist die erste Antwort im Thema.</p>' : '');
+  const zuMeldungen = f.meldungen.length ? `
+    <p class="mod-zh-titel">Meldungen zu diesem Inhalt</p>
+    <ul class="mod-zh-liste">${f.meldungen.map((m) => `<li>${m.grund ? esc(MELDE_GRUND[m.grund]) : 'ohne Grund'}${m.anmerkung ? `: „${esc(m.anmerkung)}“` : ''}
+      <span class="klein">${wann(m.zeit)} · ${m.erledigt ? 'erledigt' : 'offen'}</span></li>`).join('')}</ul>` : '';
+  const p = f.person;
+  const fruehere = p ? `
+    <p class="mod-zh-titel">Frühere Fälle von ${esc(p.pseudonym)}</p>
+    <p class="klein">${[p.seit ? `Dabei seit ${wann(p.seit)}` : '', p.link ? `<a href="${esc(p.link)}">Profil ansehen</a>` : ''].filter(Boolean).join(' · ')}</p>
+    ${p.faelle.length || p.meldungen.length ? `<ul class="mod-zh-liste">
+      ${p.faelle.map((x) => `<li><strong>${esc(ENTSCHEIDUNG_TEXT[x.entscheidung] ?? x.entscheidung)}</strong> (${esc(ART_TEXT[x.art] ?? x.art)}): ${esc(x.vorschau ?? '')}
+        ${x.begruendung ? `<br><span class="klein">Begründung: ${esc(x.begruendung)}</span>` : ''}<br><span class="klein">${wann(x.zeit)}</span></li>`).join('')}
+      ${p.meldungen.map((m) => `<li><strong>gemeldet</strong> (${esc(WAS_TEXT[m.was] ?? m.was)})${m.grund ? `: ${esc(MELDE_GRUND[m.grund])}` : ''}
+        <br><span class="klein">${wann(m.zeit)} · ${m.erledigt ? 'erledigt' : 'offen'}</span>${m.link ? ` <a class="klein" href="${esc(m.link)}">ansehen</a>` : ''}</li>`).join('')}
+    </ul>` : '<p class="klein">Noch keine früheren Fälle.</p>'}` : '';
+  return `
+    <p class="mod-zh-titel">Worum es geht</p>
+    <p>${esc(was)}${w.ort ? ` · ${esc(w.ort)}` : ''}${w.status ? ` · <strong>${esc(STATUS_TEXT[w.status] ?? w.status)}</strong>` : ''}${w.zeit ? ` · ${wann(w.zeit)}` : ''}
+      ${w.link ? `<br><a href="${esc(w.link)}">${w.link.includes('?beitrag=') ? 'Zum Beitrag springen' : 'Ansehen'}</a>` : ''}</p>
+    ${davor}${zuMeldungen}${fruehere}`;
 }
 
 /** Worum es beim Widerspruch ging, in einfacher Sprache. */
