@@ -19,6 +19,7 @@ import { tonBearbeitenSeite } from './seiten/ton-bearbeiten';
 import { skizzeSeite, skizzenbuchSeite } from './seiten/skizzenbuch';
 import { leuteSeite, profilSeite, profilBereichSeite } from './seiten/profil';
 import { profilGestaltenSeite } from './seiten/profil-gestalten';
+import { profilBildSeite } from './seiten/profil-bild';
 import { moderationSeite } from './seiten/moderation';
 import { fragebogenSeite } from './seiten/fragebogen';
 import { baldSeite } from './seiten/bald';
@@ -63,6 +64,7 @@ const ROUTEN: Route[] = [
   { muster: '/atelier/flashback/:id', seite: flashbackSeite, reiter: 'atelier', hilfe: 'flashback' },
   { muster: '/profil', seite: profilSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/profil/gestalten', seite: profilGestaltenSeite, reiter: 'profil', hilfe: 'profil-gestalten' },
+  { muster: '/profil/bild/:ziel', seite: profilBildSeite, reiter: 'profil', hilfe: 'profil-bild' },
   { muster: '/profil/moderation', seite: moderationSeite, reiter: 'profil', hilfe: 'moderation' },
   { muster: '/profil/:bereich', seite: profilBereichSeite, reiter: 'profil', hilfe: 'profil' },
   { muster: '/fragebogen', seite: fragebogenSeite, hilfe: 'fragebogen' },

@@ -13,6 +13,7 @@ import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from './ideeziel';
 import { rundenKnopfHtml, rundenZielAbgeben } from './collab/rundenziel';
+import { bildZielKnopfHtml, bildZielNehmen } from './bildziel';
 import { TON_DAZU_KNOPF, tonDazuFenster, tonZielHinweisHtml, tonZielVerknuepfen } from './tonziel';
 import { TON_ARTEN } from '../ui/bild-ton';
 
@@ -55,6 +56,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     ${cluesWahlHtml()}
     ${ideeHinweisHtml()}
     ${tonZielHinweisHtml(o.werkzeug)}
+    ${bildZielKnopfHtml(o.werkzeug)}
     ${rundenKnopfHtml(o.werkzeug)}
     ${forumKnopfHtml()}
     <h3>Keep: für dich</h3>
@@ -109,6 +111,9 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
         const w = await speichern();
         tonDazuFenster({ id: w.id, titel: w.titel });
       } catch (e) { meldung((e as Error).message); }
+    });
+    s.querySelector('[data-bild-ziel]')?.addEventListener('click', async () => {
+      try { await bildZielNehmen((await speichern()).id); } catch (e) { meldung((e as Error).message); }
     });
     s.querySelector('[data-runden-ziel]')?.addEventListener('click', async () => {
       try { await rundenZielAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
