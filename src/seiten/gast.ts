@@ -1,7 +1,7 @@
 // Ansicht für Gäste (nicht angemeldet, Andy 09.12.2026).
-// Die Startseite ist dann eine Willkommensseite: was abate! ist, Registrieren/Anmelden, Fragebogen.
+// Die Startseite ist dann eine Willkommensseite: was abate! ist und Registrieren/Anmelden.
 // Keine Werkzeuge, keine Galerie, kein Newsfeed: das sehen nur Angemeldete (Regeln in src/daten/gast.ts).
-import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
+import { abschnittHtml, kopfzeileHtml, tabelleHtml, zeileHtml, zeichenHtml } from '../ui/forum-format';
 import { installHinweisEinbauen } from '../ui/webapp';
 import { anmeldung } from './profil';
 import { gastGrund } from '../daten/gast';
@@ -13,30 +13,20 @@ const SCHRITTE = [
   { symbol: 'atelier', titel: 'Collect', text: 'Deine Werke liegen in deinem Atelier. Erst mal nur für dich. Du entscheidest, was andere sehen.' },
 ] as const;
 
+// Aufbau wie die Forum-Übersicht (Andy 10.12.): Seitentitel in normaler Größe, nummerierter Abschnitt,
+// Create · Collaborate · Collect untereinander als Zeilen. Kein Fragebogen auf dieser Seite.
 export function gastStartSeite(el: HTMLElement): void {
   el.innerHTML = `
     <div class="seite gast-start">
-      <h1 class="gast-titel"><span class="abbau">Hass</span> abbauen.<br>Mit Kunst.</h1>
+      ${kopfzeileHtml('<span class="gast-durch">Hass</span> abbauen. Mit Kunst.')}
       <p class="einleitung">abate! ist ein Ort zum Gestalten, Zeigen und Weitermachen. Ohne Likes, ohne Zahlen. Andere sehen von dir nur dein Pseudonym.</p>
-      <div class="knopf-reihe gast-knoepfe">
+      <div class="knopf-reihe">
         <a class="knopf" href="#/profil">Neu hier? Registrieren</a>
         <a class="knopf knopf-zweit" href="#/profil?art=dabei">Anmelden</a>
       </div>
       <div data-install></div>
-      <h2>So geht abate!</h2>
-      <ol class="gast-schritte">
-        ${SCHRITTE.map((s) => `
-          <li class="gast-schritt">
-            <span class="gast-symbol" aria-hidden="true">${WZ_SYMBOL[s.symbol]}</span>
-            <h3>${s.titel}</h3>
-            <p>${s.text}</p>
-          </li>`).join('')}
-      </ol>
-      <section class="gast-fragebogen">
-        <h2>Erst mal reinschnuppern?</h2>
-        <p>Der Fragebogen geht ganz ohne Anmeldung und ist anonym.</p>
-        <p><a class="knopf knopf-zweit" href="#/fragebogen">Zum Fragebogen</a></p>
-      </section>
+      ${abschnittHtml('so-geht', 1, 'So geht abate!', '',
+        tabelleHtml('Was du hier machst', '', SCHRITTE.map((s) => zeileHtml(null, zeichenHtml(s.symbol), s.titel, s.text, ''))))}
       <p class="klein">Mehr über das Projekt: <a href="https://abatehate.art/start/" target="_blank" rel="noopener">abatehate.art</a></p>
     </div>`;
   installHinweisEinbauen(el.querySelector<HTMLElement>('[data-install]')!);
