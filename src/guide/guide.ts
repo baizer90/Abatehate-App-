@@ -99,6 +99,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '3 Collage: genauso mit CutUp.',
       '4 Foto/Werk: ein Werk aus deinem Atelier oder ein Foto. Klänge wie ShoutOut gehen nicht.',
       'Ausschnitt: Bei Foto und Werk ziehst du das Bild auf der Bühne mit dem Finger zurecht, − und + zoomen, „Ganzes Bild“ setzt zurück.',
+      'Speichern: Alles auf der Bühne ist erst ein Entwurf. Unten tippst du auf „Speichern“, mit „Verwerfen“ bleibt das alte Bild. Gehst du ungespeichert weg, fragt die App nach.',
       'Fotos und Werke sehen andere erst nach der Moderation. Bis dahin sehen sie dein Muster.',
     ],
   },

@@ -2029,3 +2029,19 @@ body.gast main + .fuss { margin-top: 0; }
   .werkstatt-wege { grid-template-columns: repeat(2, 1fr); }
   .werkstatt-weg { min-height: 88px; }
 }
+
+/* Bild-Werkstatt: Speichern immer sichtbar unten (Andy 10.12.) */
+.speicher-leiste {
+  position: sticky; bottom: calc(var(--reiter-hoehe) + env(safe-area-inset-bottom)); z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px;
+  margin: 28px 0 0; padding: 12px 0; background: var(--weiss); border-top: 1px solid var(--linie);
+}
+.speicher-leiste .speicher-stand { margin-right: auto; font-weight: 700; color: var(--grau); }
+.speicher-leiste.offen .speicher-stand { color: var(--rot); }
+.speicher-leiste .knopf[data-speichern]:disabled { opacity: 0.4; cursor: default; }
+@media (min-width: 800px) { .speicher-leiste { bottom: 0; } }
+@media (max-width: 600px) {
+  .speicher-leiste { gap: 6px 10px; padding: 8px 0; }
+  .speicher-leiste .speicher-stand { flex-basis: 100%; font-size: 0.9rem; }
+  .speicher-leiste .knopf { flex: 1; }
+}

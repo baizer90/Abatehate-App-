@@ -7,12 +7,15 @@
 //   3 Collage  – CutUp, genauso
 //   4 Foto/Werk – ein Werk aus dem Atelier oder ein Foto
 // Bei Foto und Werk schiebt man auf der Bühne den Ausschnitt mit dem Finger und zoomt mit − / +.
+// Speichern (Andy 10.12. nachmittags): Alles auf der Bühne ist erst ein Entwurf. Gespeichert wird nur mit
+// dem roten Knopf „Speichern“ (unten immer sichtbar), „Verwerfen“ holt das gespeicherte Bild zurück.
+// Wer mit ungespeicherten Änderungen weggeht, wird gefragt.
 import { daten } from '../daten';
 import { AUSSCHNITT_MITTE, ausschnittPruefen, ausschnittStil, ausschnittVerschieben, ZOOM_MAX } from '../daten/ausschnitt';
-import type { Ausschnitt, GestaltungAenderung, ProfilGestaltung, Werk } from '../daten/typen';
+import type { Ausschnitt, GestaltungAenderung, ProfilBild, ProfilGestaltung, TitelBild, Werk } from '../daten/typen';
 import type { Params } from '../router';
 import { farbWahl, werkeFenster, werkWahlZeile, zeichenFarben } from '../ui/bild-wahl';
-import { esc, meldung } from '../ui/hilfen';
+import { esc, meldung, sheet } from '../ui/hilfen';
 import { palettenAus } from '../ui/meine-paletten';
 import { reiterWort } from '../ui/schriftzuege';
 import { MISCHUNG_START, STILE, mischungAus, paletteTitel, saatAus, titelVerhaeltnis, zeichenAvatar, zeichenTitel, type Mischung } from '../ui/zeichen';
@@ -22,6 +25,40 @@ import { bildVerkleinern } from '../werkzeuge/gemeinsam';
 import { avatarHtml, sichtKnopf, sichtWaehlen, titelHtml } from './profil-ansicht';
 
 type Ziel = BildZielArt;
+type BildAenderung = NonNullable<GestaltungAenderung['titel']>;
+
+/** Entwurf in der Werkstatt: neues Bild und/oder neuer Ausschnitt, noch nicht gespeichert. */
+export interface BildEntwurf { bild?: BildAenderung; ausschnitt?: Ausschnitt | null }
+
+export const entwurfOffen = (e: BildEntwurf): boolean => e.bild !== undefined || e.ausschnitt !== undefined;
+
+/** So sieht das Bild mit dem Entwurf aus (für Bühne und Vorschau). Neues Foto/Werk beginnt in der Mitte. */
+export function mitEntwurf(b: ProfilBild | TitelBild, e: BildEntwurf, werke: Pick<Werk, 'id' | 'vorschau'>[]): ProfilBild | TitelBild {
+  let neu: ProfilBild | TitelBild = b;
+  if (e.bild) {
+    const n = e.bild;
+    if (n.art === 'zeichen') neu = { art: 'zeichen', saat: n.saat, ...(n.farben?.length ? { farben: n.farben } : {}) };
+    else if (n.art === 'palette') neu = { art: 'palette', farben: n.farben };
+    else if (n.art === 'werk') neu = { art: 'werk', werkId: n.werkId, bild: werke.find((w) => w.id === n.werkId)?.vorschau ?? '', status: 'in-pruefung' };
+    else neu = { art: 'foto', bild: n.bild, status: 'in-pruefung' };
+  }
+  if (e.ausschnitt !== undefined && (neu.art === 'werk' || neu.art === 'foto')) {
+    neu = { ...neu };
+    if (e.ausschnitt) neu.ausschnitt = e.ausschnitt; else delete neu.ausschnitt;
+  }
+  return neu;
+}
+
+/** Was beim Speichern an die Datenbank geht. */
+export function entwurfAenderung(ziel: Ziel, e: BildEntwurf): GestaltungAenderung {
+  const a: GestaltungAenderung = {};
+  if (e.bild) {
+    if (ziel === 'titel') a.titel = e.bild;
+    else if (e.bild.art !== 'palette') a.avatar = e.bild;
+  }
+  if (e.ausschnitt !== undefined) a.ausschnitt = { [ziel]: e.ausschnitt };
+  return a;
+}
 type Weg = 'muster' | 'zeichnen' | 'collage' | 'foto';
 
 const WEGE: { id: Weg; name: string; was: string; symbol: string }[] = [
@@ -55,21 +92,57 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
   const p = profil.pseudonym;
   let weg: Weg | null = (['muster', 'zeichnen', 'collage', 'foto'] as Weg[]).find((w) => w === params.weg) ?? null;
   let pult: Mischung | null = null;
+  let entwurf: BildEntwurf = {};
+  let stand: { g: ProfilGestaltung; werke: Werk[] } | null = null;
 
-  const aendern = async (a: GestaltungAenderung, text?: string) => {
+  /** Etwas auf der Bühne ändern: nur Entwurf, gespeichert wird mit „Speichern“. */
+  const vormerken = (e: BildEntwurf) => {
+    entwurf = { ...entwurf, ...e };
+    // Neues Bild = neuer Ausschnitt in der Mitte
+    if (e.bild && e.ausschnitt === undefined) delete entwurf.ausschnitt;
+    zeichnenSeite();
+  };
+
+  const speichern = async (): Promise<boolean> => {
+    if (!entwurfOffen(entwurf)) return true;
+    const a = entwurfAenderung(ziel, entwurf);
+    const knopf = el.querySelector<HTMLButtonElement>('[data-speichern]');
+    if (knopf) { knopf.disabled = true; knopf.textContent = 'Speichert …'; }
     try {
       await daten.profilAendern(a);
-      if (text) meldung(text);
+      const pruefung = !!entwurf.bild && (entwurf.bild.art === 'werk' || entwurf.bild.art === 'foto');
+      entwurf = {};
+      meldung(pruefung ? `Gespeichert. Andere sehen dein ${bildZielName(ziel)} nach der Moderation.` : 'Gespeichert.');
       await zeigen();
+      return true;
     } catch (e) {
       meldung((e as Error).message);
+      if (knopf) { knopf.disabled = false; knopf.textContent = 'Speichern'; }
+      return false;
     }
+  };
+
+  const verwerfen = () => {
+    entwurf = {};
+    pult = null;
+    void zeigen();
   };
 
   const zeigen = async (): Promise<void> => {
     const [g, werke] = await Promise.all([daten.profilGestaltung(), daten.meineWerke()]);
     if (!g) { location.hash = '#/profil'; return; }
-    const b = g[ziel];
+    stand = { g, werke };
+    zeichnenSeite();
+  };
+
+  /** Seite aus dem geladenen Stand und dem Entwurf zeichnen (ohne neu zu laden). */
+  const zeichnenSeite = (): void => {
+    if (!stand) return;
+    const { werke } = stand;
+    const gespeichert = stand.g;
+    const b = mitEntwurf(gespeichert[ziel], entwurf, werke);
+    const g = { ...gespeichert, [ziel]: b } as ProfilGestaltung;
+    const offen = entwurfOffen(entwurf);
     weg ??= wegFuer(b, werke);
     if (!pult) {
       const m = b.art === 'zeichen' ? mischungAus(b.saat) : null;
@@ -92,34 +165,45 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
           ${ziel === 'avatar' ? avatarHtml(g.avatar, p) : titelHtml(g.titel, p)}
         </div>
         ${mitBild ? ausschnittLeiste(b.ausschnitt) : `<p class="klein werkstatt-unter">So sieht dein ${bildZielName(ziel)} im Profil aus.</p>`}
-        ${b.art !== 'zeichen' && b.art !== 'palette' && b.status !== 'veroeffentlicht' ? '<p class="hinweis">Wartet auf die Moderation. Bis dahin sehen andere dein Muster-Zeichen.</p>' : ''}
+        ${!offen && b.art !== 'zeichen' && b.art !== 'palette' && b.status !== 'veroeffentlicht' ? '<p class="hinweis">Wartet auf die Moderation. Bis dahin sehen andere dein Muster-Zeichen.</p>' : ''}
         <div class="werkstatt-wege" role="tablist" aria-label="Wie willst du dein Bild machen?">
           ${WEGE.map((w, i) => `<button type="button" role="tab" class="werkstatt-weg" data-weg="${w.id}" aria-selected="${w.id === weg}">
             <span class="weg-nr" aria-hidden="true">${i + 1}</span>${WZ_SYMBOL[w.symbol] ?? ''}<strong>${w.name}</strong><small>${w.was}</small></button>`).join('')}
         </div>
         <section class="werkstatt-teil" role="tabpanel">${wegHtml(weg, ziel, g, werke, p, pult)}</section>
+        ${speicherLeiste(offen)}
       </div>`;
     window.scrollTo(0, scroll);
     aktivieren(g, werke);
   };
 
+  const leisteAktualisieren = () => {
+    const alt = el.querySelector('.speicher-leiste');
+    if (alt) alt.outerHTML = speicherLeiste(entwurfOffen(entwurf));
+    speicherKnoepfe();
+  };
+  const speicherKnoepfe = () => {
+    el.querySelector('[data-speichern]')?.addEventListener('click', () => { void speichern(); });
+    el.querySelector('[data-verwerfen]')?.addEventListener('click', verwerfen);
+  };
+
   function aktivieren(g: ProfilGestaltung, werke: Werk[]): void {
     el.querySelector<HTMLButtonElement>('[data-sicht]')?.addEventListener('click', () =>
       sichtWaehlen('kopf', g.sicht.kopf, () => { void zeigen(); }));
+    speicherKnoepfe();
     el.querySelectorAll<HTMLButtonElement>('[data-weg]').forEach((k) => k.addEventListener('click', () => {
       weg = k.dataset.weg as Weg;
       history.replaceState(null, '', `#/profil/bild/${ziel}?weg=${weg}`);
-      void zeigen();
+      zeichnenSeite();
     }));
     // 1 Muster: Mischpult
     const zeichnen = (m: Mischung, farben?: string[]) =>
       (ziel === 'avatar' ? zeichenAvatar(p, saatAus(m), undefined, farben) : zeichenTitel(p, saatAus(m), undefined, farben));
     const farben = zeichenFarben(g[ziel]);
-    const speichern = (m: Mischung, f = farben) =>
-      aendern(ziel === 'avatar' ? { avatar: { art: 'zeichen', saat: saatAus(m), farben: f } } : { titel: { art: 'zeichen', saat: saatAus(m), farben: f } });
+    const muster = (m: Mischung, f = farben) => vormerken({ bild: { art: 'zeichen', saat: saatAus(m), farben: f } });
     el.querySelectorAll<HTMLButtonElement>('[data-stil]').forEach((k) => k.addEventListener('click', () => {
       pult = { ...pult!, stil: Number(k.dataset.stil) };
-      void speichern(pult);
+      muster(pult);
     }));
     el.querySelectorAll<HTMLInputElement>('[data-regler]').forEach((r) => {
       // Beim Schieben nur neu zeichnen (schnell), beim Loslassen speichern
@@ -128,27 +212,26 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
         const buehne = el.querySelector<HTMLElement>('[data-buehne]');
         if (buehne) { buehne.innerHTML = zeichnen(pult, farben); buehne.classList.remove('verschiebbar'); }
       });
-      r.addEventListener('change', () => { void speichern(pult!); });
+      r.addEventListener('change', () => { muster(pult!); });
     });
     el.querySelectorAll<HTMLButtonElement>(`[data-${ziel}-farben]`).forEach((k) => k.addEventListener('click', () => {
       const f = (ziel === 'avatar' ? k.dataset.avatarFarben : k.dataset.titelFarben) || '';
-      void speichern(pult!, f ? f.split(',') : []);
+      muster(pult!, f ? f.split(',') : []);
     }));
     el.querySelector('[data-wie-profilbild]')?.addEventListener('click', () => {
       if (g.avatar.art !== 'zeichen') return;
       pult = mischungAus(g.avatar.saat).stil > 0 ? mischungAus(g.avatar.saat) : pult;
-      void speichern(pult!, g.avatar.farben);
+      muster(pult!, g.avatar.farben);
     });
     el.querySelectorAll<HTMLButtonElement>('[data-titel-palette]').forEach((k) => k.addEventListener('click', () =>
-      aendern({ titel: { art: 'palette', farben: k.dataset.titelPalette!.split(',') } })));
+      vormerken({ bild: { art: 'palette', farben: k.dataset.titelPalette!.split(',') } })));
     // 2 + 3 Zeichnen und Collage: Werkzeug öffnen, das Ziel merken
-    el.querySelectorAll<HTMLAnchorElement>('[data-werkzeug-start]').forEach((a) => a.addEventListener('click', () => bildZielSetzen(ziel)));
+    el.querySelectorAll<HTMLAnchorElement>('[data-werkzeug-start]').forEach((a) => a.addEventListener('click', () => { entwurf = {}; bildZielSetzen(ziel); }));
     // 4 Foto/Werk
     el.querySelector(`[data-werke-fenster="${ziel}"]`)?.addEventListener('click', () => {
       const b = g[ziel];
       werkeFenster(ziel, werke, b.art === 'werk' ? b.werkId : null, (werkId) =>
-        aendern(ziel === 'avatar' ? { avatar: { art: 'werk', werkId } } : { titel: { art: 'werk', werkId } },
-          `Ist jetzt dein ${bildZielName(ziel)}. Andere sehen es nach der Moderation.`));
+        vormerken({ bild: { art: 'werk', werkId } }));
     });
     el.querySelector<HTMLInputElement>('[data-foto]')?.addEventListener('change', async (e) => {
       const datei = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -156,8 +239,7 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
       try {
         // Auf dem Gerät verkleinern: dabei fallen Standort- und Kameradaten weg.
         const bild = (await bildVerkleinern(datei, ziel === 'avatar' ? 640 : 1600)).daten;
-        await aendern(ziel === 'avatar' ? { avatar: { art: 'foto', bild } } : { titel: { art: 'foto', bild } },
-          'Foto gespeichert. Andere sehen es erst nach der Moderation.');
+        vormerken({ bild: { art: 'foto', bild } });
       } catch {
         meldung('Dieses Bild konnte nicht gelesen werden.');
       }
@@ -173,16 +255,16 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
     const img = buehne?.querySelector<HTMLImageElement>('img');
     if (!buehne || !img) return;
     let a: Ausschnitt = ausschnittPruefen(b.ausschnitt ?? AUSSCHNITT_MITTE);
-    let gespeichert = JSON.stringify(a);
+    let vorher = JSON.stringify(a);
     const zeigenAus = () => { img.setAttribute('style', ausschnittStil(a)); };
-    const sichern = async () => {
-      if (JSON.stringify(a) === gespeichert) return;
-      gespeichert = JSON.stringify(a);
-      try {
-        await daten.profilAendern({ ausschnitt: { [ziel]: a } });
-      } catch (e) {
-        meldung((e as Error).message);
-      }
+    // Nur vormerken: gespeichert wird mit „Speichern“
+    const sichern = () => {
+      if (JSON.stringify(a) === vorher) return;
+      vorher = JSON.stringify(a);
+      entwurf = { ...entwurf, ausschnitt: a };
+      const zoomen = el.querySelectorAll<HTMLButtonElement>('[data-zoom]');
+      zoomen.forEach((k) => { if (k.dataset.zoom === '-1') k.disabled = a.zoom <= 1; if (k.dataset.zoom === '1') k.disabled = a.zoom >= ZOOM_MAX; });
+      leisteAktualisieren();
     };
     let start: { x: number; y: number; a: Ausschnitt } | null = null;
     buehne.addEventListener('pointerdown', (e) => {
@@ -195,26 +277,61 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
       a = ausschnittVerschieben(start.a, e.clientX - start.x, e.clientY - start.y, buehne.clientWidth, buehne.clientHeight);
       zeigenAus();
     });
-    const ende = () => { if (!start) return; start = null; buehne.classList.remove('zieht'); void sichern(); };
+    const ende = () => { if (!start) return; start = null; buehne.classList.remove('zieht'); sichern(); };
     buehne.addEventListener('pointerup', ende);
     buehne.addEventListener('pointercancel', ende);
     buehne.addEventListener('wheel', (e) => {
       e.preventDefault();
       a = ausschnittPruefen({ ...a, zoom: a.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1) });
       zeigenAus();
-      void sichern();
+      sichern();
     }, { passive: false });
     el.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((k) => k.addEventListener('click', () => {
       a = k.dataset.zoom === 'mitte' ? { ...AUSSCHNITT_MITTE } : ausschnittPruefen({ ...a, zoom: a.zoom + Number(k.dataset.zoom) * 0.25 });
       zeigenAus();
-      void sichern();
+      sichern();
     }));
   }
 
   const neuMessen = () => el.querySelector<HTMLElement>('.werkstatt')?.style.setProperty('--titel-verh', String(titelVerhaeltnis(document.documentElement.clientWidth)));
   window.addEventListener('resize', neuMessen);
+
+  // Weggehen mit ungespeicherten Änderungen: erst fragen (Links in der App und Schließen des Fensters)
+  const wegKlick = (ev: MouseEvent) => {
+    if (!entwurfOffen(entwurf)) return;
+    const a = (ev.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!a || a.hasAttribute('data-werkzeug-start')) return;
+    const ziel2 = a.getAttribute('href')!;
+    if (ziel2.split('?')[0] === `#/profil/bild/${ziel}`) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    sheet('Änderungen speichern?', `
+      <p>Dein ${bildZielName(ziel)} ist noch nicht gespeichert.</p>
+      <div class="knopf-reihe"><button class="knopf" data-ja>Speichern</button><button class="knopf knopf-zweit" data-nein>Nicht speichern</button></div>`,
+    (fenster, schliessen) => {
+      fenster.querySelector('[data-ja]')?.addEventListener('click', async () => { schliessen(); if (await speichern()) location.hash = ziel2; });
+      fenster.querySelector('[data-nein]')?.addEventListener('click', () => { schliessen(); entwurf = {}; location.hash = ziel2; });
+    });
+  };
+  const vorDemSchliessen = (ev: BeforeUnloadEvent) => { if (entwurfOffen(entwurf)) ev.preventDefault(); };
+  document.addEventListener('click', wegKlick, true);
+  window.addEventListener('beforeunload', vorDemSchliessen);
   await zeigen();
-  return () => window.removeEventListener('resize', neuMessen);
+  return () => {
+    window.removeEventListener('resize', neuMessen);
+    document.removeEventListener('click', wegKlick, true);
+    window.removeEventListener('beforeunload', vorDemSchliessen);
+  };
+}
+
+/** Immer sichtbare Leiste unten: Speichern (rot) und Verwerfen. */
+function speicherLeiste(offen: boolean): string {
+  return `
+    <div class="speicher-leiste ${offen ? 'offen' : ''}" role="region" aria-label="Speichern">
+      <span class="speicher-stand">${offen ? 'Noch nicht gespeichert' : '✓ Alles gespeichert'}</span>
+      ${offen ? '<button type="button" class="knopf knopf-zweit" data-verwerfen>Verwerfen</button>' : ''}
+      <button type="button" class="knopf" data-speichern ${offen ? '' : 'disabled'}>Speichern</button>
+    </div>`;
 }
 
 function ausschnittLeiste(a: Ausschnitt | undefined): string {
