@@ -1084,8 +1084,10 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* ---------- Profil gestalten ---------- */
 .gestalten { max-width: 900px; }
 .gestalten-vorschau { position: sticky; top: 62px; z-index: 5; background: var(--weiss); padding: 8px 0 14px; border-bottom: var(--rahmen) solid var(--schwarz); }
-@media (min-width: 800px) { .gestalten-vorschau { top: 72px; } }
-.gestalten-vorschau .profil-titelbild { height: 90px; }
+/* Kopf scrollt am Computer/Tablet mit weg: die Vorschau klebt dann ganz oben (sonst sah man Text darüber, Andy 10.12.) */
+@media (min-width: 800px) { .gestalten-vorschau { top: 0; padding-top: calc(8px + env(safe-area-inset-top)); } }
+/* Titelbild im echten Seitenverhältnis wie im Profil (--titel-verh setzt profil-gestalten.ts), nur kleiner */
+.gestalten-vorschau .profil-titelbild { height: 90px; width: min(100%, calc(90px * var(--titel-verh, 6))); }
 .gestalten-vorschau .profil-kopf-zeile { margin-top: -34px; gap: 14px; padding-left: 12px; }
 .gestalten-vorschau .profil-avatar { width: 76px; }
 .gestalten-vorschau .profil-avatar::before { transform: translate(6px, 6px); }
@@ -1964,7 +1966,18 @@ body.gast main + .fuss { margin-top: 0; }
 .gast-symbol { display: block; color: var(--rot); }
 .gast-symbol svg { width: 44px; height: 44px; }
 .gast-fragebogen { margin-top: 12px; }
-/* Profil gestalten: Stil-Reihe, „Überrasch mich“, „Passend zum Profilbild“ (Andy 09.12.) */
+/* Profil gestalten: Mischpult für Profil- und Titelbild (Andy 10.12.) */
+.mischpult { display: grid; gap: 16px 24px; margin: 12px 0 4px; }
+.mischpult-avatar { grid-template-columns: minmax(120px, 200px) 1fr; align-items: start; }
+@media (max-width: 600px) { .mischpult-avatar { grid-template-columns: 1fr; } .pult-bild-avatar { width: 160px; } }
+.pult-bild { border: var(--rahmen) solid var(--schwarz); background: var(--weiss); overflow: hidden; }
+.pult-bild svg { display: block; width: 100%; height: 100%; }
+.pult-bild-avatar { aspect-ratio: 1; }
+/* Titelbild im selben Seitenverhältnis wie im Profil (--titel-verh), damit man denselben Ausschnitt sieht */
+.pult-bild-titel { width: 100%; aspect-ratio: var(--titel-verh, 4); }
+.pult-regler { display: grid; gap: 10px; margin: 6px 0 4px; max-width: 520px; }
+.regler-zeile { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 12px; font-weight: 700; }
+.regler-zeile input { width: 100%; }
 .stil-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
 .stil-chip { display: inline-flex; align-items: center; gap: 8px; }
 .stil-muster { display: inline-flex; width: 22px; height: 22px; border: 1px solid var(--schwarz); flex: none; background: var(--weiss); }
@@ -1975,7 +1988,3 @@ body.gast main + .fuss { margin-top: 0; }
 .gestalten-ideen .knopf:hover .stift { color: var(--weiss); }
 .passend-mini { display: inline-flex; width: 24px; height: 24px; border: 1px solid var(--schwarz); }
 .passend-mini svg, .passend-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Neue Zeichen kommen wie aus einer Schublade heraus */
-.zeichen-wahl.ziehen > *, .titel-wahl.ziehen > * { animation: schublade-raus 0.32s ease-out both; animation-delay: calc(var(--i, 8) * 35ms); }
-@keyframes schublade-raus { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .zeichen-wahl.ziehen > *, .titel-wahl.ziehen > * { animation: none; } }

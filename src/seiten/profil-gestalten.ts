@@ -1,8 +1,8 @@
 // Profil gestalten (#/profil/gestalten): sechs Schritte auf einer Seite.
 // Name (Pseudonym ändern, Andy 03.12.) · 1 Profilbild · 2 Titelbild · 3 Satz · 4 Gruß · 5 Wand · 6 Wer sieht was.
 // Jede Änderung wird sofort gespeichert, oben sieht man den Kopf so, wie er gleich aussieht.
-// Andy 09.12.: Zeichen nach Stil wählen (Chips), „Überrasch mich“, „Passend zum Profilbild“,
-// „Selbst zeichnen“ mit Skizzle; „Wer sieht was“ als Symbol oben rechts an jedem Bereich.
+// Andy 10.12.: Profilbild und Titelbild über dasselbe Mischpult selbst einstellen (Stil + drei Regler,
+// kein Zufall); das Titelbild erscheint im echten Profil-Format. „Wer sieht was“ als Symbol oben rechts.
 import { daten } from '../daten';
 import { vorPruefen } from '../ui/ampel-hinweis';
 import { BEREICHE, BEREICH_TEXT, SICHT_TEXT, alsBildWaehlbar, satzPruefen, standardSicht, wandAbhaengen, wandAufhaengen } from '../daten/profil-regeln';
@@ -10,38 +10,35 @@ import type { GestaltungAenderung, ProfilBereich, ProfilGestaltung, Sichtbarkeit
 import type { Params } from '../router';
 import { esc, meldung, sheet } from '../ui/hilfen';
 import { ziffern, reiterWort } from '../ui/schriftzuege';
-import { AVATAR_STILE, TITEL_STILE, avatarBauart, nummerVon, paletteTitel, passenderTitelStil, saatAus, stilVon, zeichenAvatar, zeichenTitel, type Stil } from '../ui/zeichen';
+import { MISCHUNG_START, STILE, mischungAus, paletteTitel, saatAus, titelVerhaeltnis, zeichenAvatar, zeichenTitel, type Mischung } from '../ui/zeichen';
 import { palettenAus } from '../ui/meine-paletten'; // Colorado-Paletten, derselbe Baustein wie in den Werkzeugen
 import { bildVerkleinern } from '../werkzeuge/gemeinsam';
 import { avatarHtml, sichtKnopf, sichtWaehlen, titelHtml } from './profil-ansicht';
 import { leer } from '../ui/leer';
 
 const nr = (n: number) => `<span class="raum-nr" aria-hidden="true">${ziffern(n, 'currentColor')}</span>`;
-const VARIANTEN = 8;
+type Ziel = 'avatar' | 'titel';
+const REGLER: { name: keyof Omit<Mischung, 'stil'>; text: string; max: number }[] = [
+  { name: 'menge', text: 'Wie viel', max: 9 }, { name: 'groesse', text: 'Wie groß', max: 9 }, { name: 'anordnung', text: 'Anordnung', max: 999 },
+];
 
 export async function profilGestaltenSeite(el: HTMLElement, params: Params = {}): Promise<void> {
   let profil = await daten.profil();
   if (!profil) { location.hash = '#/profil'; return; }
-  // Gewählter Stil und erste Nummer der gezeigten Reihe (Stil steckt in der Saat, siehe zeichen.ts)
-  let avatarStil = -1;
-  let avatarBasis = 0;
-  let titelStil = -1;
-  let titelBasis = 0;
-  // Nach „Neue ziehen“/„Überrasch mich“ fahren die Zeichen wie aus einer Schublade heraus
-  let ziehen: 'avatar' | 'titel' | null = null;
+  // Einstellungen am Mischpult, solange die Seite offen ist (gespeichert wird beim Loslassen)
+  const pult: Partial<Record<Ziel, Mischung>> = {};
 
   const zeigen = async () => {
     const [g, werke] = await Promise.all([daten.profilGestaltung(), daten.meineWerke()]);
     if (!g) { location.hash = '#/profil'; return; }
     const scroll = window.scrollY;
     const p = profil!.pseudonym;
-    if (avatarStil < 0) {
-      avatarStil = g.avatar.art === 'zeichen' ? stilVon(g.avatar.saat) : 0;
-      avatarBasis = g.avatar.art === 'zeichen' ? nummerVon(g.avatar.saat) : 0;
-    }
-    if (titelStil < 0) {
-      titelStil = g.titel.art === 'zeichen' ? stilVon(g.titel.saat) : 0;
-      titelBasis = g.titel.art === 'zeichen' ? nummerVon(g.titel.saat) : 0;
+    for (const ziel of ['avatar', 'titel'] as Ziel[]) {
+      const b = g[ziel];
+      const m = b.art === 'zeichen' ? mischungAus(b.saat) : null;
+      // Altes Zeichen (Stil 0) oder Werk/Foto: das Mischpult startet mit Blöcken in der Mitte
+      if (m && m.stil > 0) pult[ziel] = m;
+      else pult[ziel] ??= { stil: 1, ...MISCHUNG_START };
     }
     el.innerHTML = `
       <div class="seite gestalten">
@@ -49,8 +46,8 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
         <h1 class="seiten-titel">Profil gestalten</h1>
         <p class="einleitung">Kein Standard-Profil: Dein Bild ist ein Zeichen, dein Titelbild ein Plakat, deine Werke hängen an einer Wand. Alles ist erst mal privat.</p>
         <div class="gestalten-vorschau" aria-label="Vorschau">
-          <div class="profil-titelbild">${titelHtml(g.titel, p)}</div>
-          <div class="profil-kopf-zeile"><div class="profil-avatar">${avatarHtml(g.avatar, p)}</div><div class="profil-name"><strong>${esc(p)}</strong>
+          <div class="profil-titelbild" data-vorschau="titel">${titelHtml(g.titel, p)}</div>
+          <div class="profil-kopf-zeile"><div class="profil-avatar" data-vorschau="avatar">${avatarHtml(g.avatar, p)}</div><div class="profil-name"><strong>${esc(p)}</strong>
             ${g.satz ? `<span class="profil-satz klein-satz"><span class="satz-marke">Was ich heute abbaue</span><span class="abbau">${esc(g.satz.text)}</span></span>` : ''}</div></div>
         </div>
         <nav class="gestalten-sprung" aria-label="Schritte">
@@ -58,8 +55,8 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
           <a href="#/profil/gestalten" data-sprung="gruss">Gruß</a><a href="#/profil/gestalten" data-sprung="wand">Wand</a><a href="#/profil/gestalten" data-sprung="sicht">Wer sieht was</a>
         </nav>
         ${nameTeil(p)}
-        ${bildTeil(g, werke, p, avatarStil, avatarBasis, ziehen === 'avatar')}
-        ${titelTeil(g, werke, p, titelStil, titelBasis, ziehen === 'titel')}
+        ${bildTeil(g, werke, p, pult.avatar!)}
+        ${titelTeil(g, werke, p, pult.titel!)}
         ${satzTeil(g)}
         ${grussTeil(g, werke)}
         ${wandTeil(g, werke)}
@@ -67,9 +64,20 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
         <p><a class="knopf" href="#/profil">Fertig, zum Profil</a></p>
       </div>`;
     window.scrollTo(0, scroll);
-    ziehen = null;
+    formatAnpassen();
     aktivieren(g, werke);
   };
+
+  /**
+   * Titelbild im echten Format zeigen (Andy 10.12.): Im Profil ist es so breit wie die Profilseite und
+   * clamp(150px, 26vw, 300px) hoch. Alle Vorschauen hier bekommen dasselbe Seitenverhältnis,
+   * sonst sähe man einen anderen Ausschnitt als später im Profil.
+   */
+  const formatAnpassen = () => {
+    el.querySelector<HTMLElement>('.gestalten')?.style.setProperty('--titel-verh', String(titelVerhaeltnis(document.documentElement.clientWidth)));
+  };
+  window.addEventListener('resize', formatAnpassen);
+  window.addEventListener('hashchange', () => window.removeEventListener('resize', formatAnpassen), { once: true });
 
   const aendern = async (a: GestaltungAenderung, text?: string) => {
     try {
@@ -114,32 +122,36 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
     // Wer sieht was: Symbol oben rechts an jedem Bereich
     el.querySelectorAll<HTMLButtonElement>('.gestalten-teil [data-sicht]').forEach((b) => b.addEventListener('click', () =>
       sichtWaehlen(b.dataset.sicht as ProfilBereich, b.dataset.sichtWert as Sichtbarkeit, () => { void zeigen(); })));
-    // 1 Profilbild: Stil wählen, dann ein Zeichen aus der Reihe
-    el.querySelectorAll<HTMLButtonElement>('[data-avatar-stil]').forEach((b) => b.addEventListener('click', () => {
-      avatarStil = Number(b.dataset.avatarStil);
-      avatarBasis = g.avatar.art === 'zeichen' && stilVon(g.avatar.saat) === avatarStil ? nummerVon(g.avatar.saat) : 0;
-      ziehen = 'avatar';
-      void zeigen();
+    // 1 + 2 Mischpult (Profilbild und Titelbild gleich): Stil, drei Regler, Farben
+    const zeichnen = (ziel: Ziel, m: Mischung, farben?: string[]) =>
+      (ziel === 'avatar' ? zeichenAvatar(profil!.pseudonym, saatAus(m), undefined, farben) : zeichenTitel(profil!.pseudonym, saatAus(m), undefined, farben));
+    const farbenVon = (ziel: Ziel) => zeichenFarben(g[ziel]);
+    const speichern = (ziel: Ziel, m: Mischung, farben = farbenVon(ziel)) =>
+      aendern(ziel === 'avatar' ? { avatar: { art: 'zeichen', saat: saatAus(m), farben } } : { titel: { art: 'zeichen', saat: saatAus(m), farben } });
+    el.querySelectorAll<HTMLButtonElement>('[data-stil]').forEach((b) => b.addEventListener('click', () => {
+      const ziel = b.dataset.ziel as Ziel;
+      pult[ziel] = { ...pult[ziel]!, stil: Number(b.dataset.stil) };
+      void speichern(ziel, pult[ziel]!);
     }));
-    el.querySelector('[data-avatar-wuerfeln]')?.addEventListener('click', () => {
-      // Überrasch mich: irgendein Stil (nicht Mix), irgendeine Nummer, gleich gespeichert
-      avatarStil = 1 + Math.floor(Math.random() * (AVATAR_STILE.length - 1));
-      avatarBasis = Math.floor(Math.random() * 5000);
-      ziehen = 'avatar';
-      void aendern({ avatar: { art: 'zeichen', saat: saatAus(avatarStil, avatarBasis), farben: zeichenFarben(g.avatar) } });
+    el.querySelectorAll<HTMLInputElement>('[data-regler]').forEach((r) => {
+      const ziel = r.dataset.ziel as Ziel;
+      // Beim Schieben nur neu zeichnen (schnell), beim Loslassen speichern
+      r.addEventListener('input', () => {
+        pult[ziel] = { ...pult[ziel]!, [r.dataset.regler!]: Number(r.value) };
+        const svg = zeichnen(ziel, pult[ziel]!, farbenVon(ziel));
+        el.querySelectorAll<HTMLElement>(`[data-pult-bild="${ziel}"], [data-vorschau="${ziel}"]`).forEach((ort) => { ort.innerHTML = svg; });
+      });
+      r.addEventListener('change', () => { void speichern(ziel, pult[ziel]!); });
     });
-    el.querySelectorAll<HTMLButtonElement>('[data-avatar-saat]').forEach((b) => b.addEventListener('click', () =>
-      aendern({ avatar: { art: 'zeichen', saat: Number(b.dataset.avatarSaat), farben: zeichenFarben(g.avatar) } })));
-    // Farben fürs Zeichen: behält das gewählte Zeichen (oder nimmt das erste der Reihe)
-    el.querySelectorAll<HTMLButtonElement>('[data-avatar-farben]').forEach((b) => b.addEventListener('click', () => {
-      const farben = b.dataset.avatarFarben ? b.dataset.avatarFarben.split(',') : [];
-      aendern({ avatar: { art: 'zeichen', saat: g.avatar.art === 'zeichen' ? g.avatar.saat : saatAus(avatarStil, avatarBasis), farben } });
-    }));
-    el.querySelectorAll<HTMLButtonElement>('[data-titel-farben]').forEach((b) => b.addEventListener('click', () => {
-      const farben = b.dataset.titelFarben ? b.dataset.titelFarben.split(',') : [];
-      aendern({ titel: { art: 'zeichen', saat: g.titel.art === 'zeichen' ? g.titel.saat : saatAus(titelStil, titelBasis), farben } });
-    }));
-    el.querySelector('[data-avatar-mehr]')?.addEventListener('click', () => { avatarBasis += VARIANTEN; ziehen = 'avatar'; void zeigen(); });
+    el.querySelector('[data-titel-wie-bild]')?.addEventListener('click', () => {
+      pult.titel = { ...pult.avatar! };
+      void speichern('titel', pult.titel, farbenVon('avatar'));
+    });
+    // Farben fürs Zeichen: behält die Einstellungen am Mischpult
+    (['avatar', 'titel'] as Ziel[]).forEach((ziel) => el.querySelectorAll<HTMLButtonElement>(`[data-${ziel}-farben]`).forEach((b) => b.addEventListener('click', () => {
+      const farben = (ziel === 'avatar' ? b.dataset.avatarFarben : b.dataset.titelFarben) || '';
+      void speichern(ziel, pult[ziel]!, farben ? farben.split(',') : []);
+    })));
     // „Meine Werke“ öffnet ein eigenes Fenster mit den eigenen Werken (Andy, 05.12.)
     el.querySelector('[data-werke-fenster="avatar"]')?.addEventListener('click', () =>
       werkeFenster('avatar', werke, g.avatar.art === 'werk' ? g.avatar.werkId : null, (werkId) =>
@@ -148,24 +160,7 @@ export async function profilGestaltenSeite(el: HTMLElement, params: Params = {})
       const bild = await foto(e.currentTarget as HTMLInputElement, 640);
       if (bild) aendern({ avatar: { art: 'foto', bild } }, 'Foto gespeichert. Andere sehen es erst nach der Moderation.');
     });
-    // 2 Titelbild
-    el.querySelectorAll<HTMLButtonElement>('[data-titel-saat]').forEach((b) => b.addEventListener('click', () =>
-      aendern({ titel: { art: 'zeichen', saat: Number(b.dataset.titelSaat), farben: zeichenFarben(g.titel) } })));
-    el.querySelector('[data-titel-mehr]')?.addEventListener('click', () => { titelBasis += 4; ziehen = 'titel'; void zeigen(); });
-    el.querySelectorAll<HTMLButtonElement>('[data-titel-stil]').forEach((b) => b.addEventListener('click', () => {
-      titelStil = Number(b.dataset.titelStil);
-      titelBasis = g.titel.art === 'zeichen' && stilVon(g.titel.saat) === titelStil ? nummerVon(g.titel.saat) : 0;
-      ziehen = 'titel';
-      void zeigen();
-    }));
-    // Passend zum Profilbild: gleiche Formensprache, gleiche Farben
-    el.querySelector('[data-titel-passend]')?.addEventListener('click', () => {
-      if (g.avatar.art !== 'zeichen') return;
-      titelStil = passenderTitelStil(avatarBauart(profil!.pseudonym, g.avatar.saat));
-      titelBasis = nummerVon(g.avatar.saat);
-      ziehen = 'titel';
-      void aendern({ titel: { art: 'zeichen', saat: saatAus(titelStil, titelBasis), farben: g.avatar.farben } }, 'Titelbild passt jetzt zu deinem Profilbild.');
-    });
+    // 2 Titelbild: Palette, Werk, Foto
     el.querySelectorAll<HTMLButtonElement>('[data-titel-palette]').forEach((b) => b.addEventListener('click', () =>
       aendern({ titel: { art: 'palette', farben: b.dataset.titelPalette!.split(',') } })));
     el.querySelector('[data-werke-fenster="titel"]')?.addEventListener('click', () =>
@@ -271,37 +266,46 @@ function werkeFenster(ziel: 'avatar' | 'titel', werke: Werk[], gewaehltId: strin
   });
 }
 
-/** Stil-Reihe als Chips (gleiche Größe wie überall). Mit kleinem Muster-Zeichen davor. */
-function stilChips(ziel: 'avatar' | 'titel', stile: Stil[], aktiv: number, muster: (stil: number) => string): string {
-  return `
-      <div class="stil-wahl" role="group" aria-label="Stil">
-        ${stile.map((st) => `<button type="button" class="chip stil-chip" data-${ziel}-stil="${st.id}" aria-pressed="${st.id === aktiv}"><span class="stil-muster" aria-hidden="true">${muster(st.id)}</span>${esc(st.name)}</button>`).join('')}
-      </div>`;
-}
-
 /** Kopf eines Gestaltungs-Teils: Nummer, Name, rechts das Symbol „Wer sieht das?“. */
 function teilKopf(n: number | null, name: string, g: ProfilGestaltung, bereich: ProfilBereich): string {
   return `<h2>${n ? `${nr(n)} ` : ''}<span>${name}</span>${sichtKnopf(bereich, g.sicht[bereich])}</h2>`;
 }
 
-function bildTeil(g: ProfilGestaltung, werke: Werk[], p: string, stil: number, basis: number, ziehen: boolean): string {
-  const saaten = Array.from({ length: VARIANTEN }, (_, i) => saatAus(stil, basis + i));
-  const farben = zeichenFarben(g.avatar);
-  const gewaehlt = g.avatar.art === 'zeichen' ? g.avatar.saat : -1;
+/**
+ * Mischpult (Andy 10.12.): Stil als Chips, darunter drei Regler und die Farben. Gleich für
+ * Profil- und Titelbild. Das Bild daneben ist groß, das Titelbild im echten Profil-Format.
+ */
+function mischpult(ziel: Ziel, g: ProfilGestaltung, p: string, m: Mischung, farben: string[] | undefined, werke: Werk[]): string {
+  const b = g[ziel];
+  const aktiv = b.art === 'zeichen' && mischungAus(b.saat).stil > 0;
+  const bild = ziel === 'avatar' ? zeichenAvatar(p, saatAus(m), undefined, farben) : zeichenTitel(p, saatAus(m), undefined, farben);
+  return `
+      <div class="mischpult mischpult-${ziel}">
+        <div class="pult-bild pult-bild-${ziel}" data-pult-bild="${ziel}">${bild}</div>
+        <div class="pult-teile">
+          <div class="stil-wahl" role="group" aria-label="Stil">
+            ${STILE.map((st) => `<button type="button" class="chip stil-chip" data-ziel="${ziel}" data-stil="${st.id}" aria-pressed="${aktiv && st.id === m.stil}">
+              <span class="stil-muster" aria-hidden="true">${zeichenAvatar(p, saatAus({ stil: st.id, ...MISCHUNG_START, menge: st.id === 6 ? 0 : MISCHUNG_START.menge }), undefined, farben)}</span>${esc(st.name)}</button>`).join('')}
+          </div>
+          <div class="pult-regler">
+            ${REGLER.map((r) => `<label class="regler-zeile"><span>${r.text}</span>
+              <input type="range" min="0" max="${r.max}" step="1" value="${m[r.name]}" data-ziel="${ziel}" data-regler="${r.name}"></label>`).join('')}
+          </div>
+          ${farbWahl(ziel, farben, palettenAus(werke))}
+          ${aktiv ? '' : '<p class="klein">Tipp einen Stil an oder schieb einen Regler, dann wird es dein Zeichen.</p>'}
+        </div>
+      </div>`;
+}
+
+function bildTeil(g: ProfilGestaltung, werke: Werk[], p: string, m: Mischung): string {
   return `
     <section class="gestalten-teil" id="bild">
       ${teilKopf(1, 'Profilbild', g, 'kopf')}
-      <p class="klein">Kein Foto nötig. Dein Zeichen baut die App aus deinem Pseudonym. Wähl einen Stil und tipp ein Zeichen an.</p>
-      ${stilChips('avatar', AVATAR_STILE, stil, (st) => zeichenAvatar(p, saatAus(st, 7), undefined, farben))}
-      <div class="zeichen-wahl ${ziehen ? 'ziehen' : ''}">
-        ${saaten.map((s, i) => `<button class="zeichen-eins" style="--i:${i}" data-avatar-saat="${s}" aria-pressed="${gewaehlt === s}" aria-label="Zeichen ${i + 1}">${zeichenAvatar(p, s, undefined, farben)}</button>`).join('')}
-        <button class="zeichen-eins zeichen-mehr" data-avatar-mehr aria-label="Neue Zeichen ziehen">↻<small>neue ziehen</small></button>
-      </div>
+      <p class="klein">Kein Foto nötig. Stell dir dein Zeichen selbst ein: erst den Stil, dann wie viel, wie groß und wie angeordnet.</p>
+      ${mischpult('avatar', g, p, m, zeichenFarben(g.avatar), werke)}
       <div class="knopf-reihe gestalten-ideen">
-        <button type="button" class="knopf knopf-zweit" data-avatar-wuerfeln><span aria-hidden="true">⚄</span> Überrasch mich</button>
         <a class="knopf knopf-zweit" href="#/werkzeug/sticker"><span class="stift" aria-hidden="true">✎</span> Selbst zeichnen mit Skizzle</a>
       </div>
-      ${farbWahl('avatar', farben, palettenAus(werke))}
       <h3>Oder ein eigenes Werk</h3>
       ${werkWahlZeile('avatar', werke, g.avatar.art === 'werk' ? g.avatar.werkId : null)}
       <h3>Oder ein Foto</h3>
@@ -311,22 +315,15 @@ function bildTeil(g: ProfilGestaltung, werke: Werk[], p: string, stil: number, b
     </section>`;
 }
 
-function titelTeil(g: ProfilGestaltung, werke: Werk[], p: string, stil: number, basis: number, ziehen: boolean): string {
+function titelTeil(g: ProfilGestaltung, werke: Werk[], p: string, m: Mischung): string {
   const paletten = palettenAus(werke);
-  const farben = zeichenFarben(g.titel);
-  const gewaehlt = g.titel.art === 'zeichen' ? g.titel.saat : -1;
   return `
     <section class="gestalten-teil" id="titel">
       ${teilKopf(2, 'Titelbild', g, 'kopf')}
-      <p class="klein">Das breite Bild oben. Ein ruhiges Plakat aus deinem Pseudonym, eine Farbpalette aus Colorado oder eins deiner Werke.</p>
-      ${stilChips('titel', TITEL_STILE, stil, (st) => zeichenAvatar(p, saatAus([3, 5, 2, 7, 8][st] ?? 1, 7), undefined, farben))}
-      <div class="titel-wahl ${ziehen ? 'ziehen' : ''}">
-        ${Array.from({ length: 4 }, (_, i) => saatAus(stil, basis + i)).map((s, i) => `<button class="titel-eins" style="--i:${i}" data-titel-saat="${s}" aria-pressed="${gewaehlt === s}" aria-label="Plakat ${i + 1}">${zeichenTitel(p, s, undefined, farben)}</button>`).join('')}
-        <button class="titel-eins zeichen-mehr" data-titel-mehr aria-label="Neue Plakate ziehen">↻<small>neue ziehen</small></button>
-      </div>
-      ${g.avatar.art === 'zeichen' ? `<div class="knopf-reihe gestalten-ideen"><button type="button" class="knopf knopf-zweit" data-titel-passend>
-        <span class="passend-mini" aria-hidden="true">${avatarHtml(g.avatar, p)}</span> Passend zum Profilbild</button></div>` : ''}
-      ${farbWahl('titel', farben, paletten)}
+      <p class="klein">Das breite Bild oben im Profil, mit denselben Stilen und Reglern wie dein Profilbild. Du siehst genau den Ausschnitt, der im Profil zu sehen ist.</p>
+      ${mischpult('titel', g, p, m, zeichenFarben(g.titel), werke)}
+      <div class="knopf-reihe gestalten-ideen"><button type="button" class="knopf knopf-zweit" data-titel-wie-bild>
+        <span class="passend-mini" aria-hidden="true">${avatarHtml(g.avatar, p)}</span> Gleich wie mein Profilbild</button></div>
       <h3>Oder nur die Farbpalette als Streifen</h3>
       ${paletten.length ? `<div class="titel-wahl">${paletten.map((f) => `<button class="titel-eins" data-titel-palette="${esc(f.join(','))}" aria-pressed="${g.titel.art === 'palette' && g.titel.farben.join(',') === f.join(',')}" aria-label="Palette ${esc(f.join(' '))}">${paletteTitel(f)}</button>`).join('')}</div>`
     : '<p class="klein">Noch keine Palette. <a href="#/werkzeug/colorado">Mit Colorado Farben aus einem Foto holen</a>.</p>'}
