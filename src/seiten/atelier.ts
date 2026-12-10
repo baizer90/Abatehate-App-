@@ -14,6 +14,7 @@ import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
 import { filterLink } from '../daten/discover-filter';
 import { cluesFenster, cluesLinksHtml } from '../ui/clues';
+import { NAME_KNOPF_HTML, nameFenster } from '../ui/werk-name';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
 import { hatStufe as stufeMoeglich, STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, zurueckZeile, type ZurueckDaten } from '../werkzeuge/zurueck';
@@ -251,7 +252,10 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   el.innerHTML = `
     <div class="seite schmal">
       <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
-      <h1 class="seiten-titel">${esc(w.titel)}</h1>
+      <div class="werk-titel-zeile">
+        <h1 class="seiten-titel">${esc(w.titel)}</h1>
+        ${NAME_KNOPF_HTML}
+      </div>
       <p class="einleitung">${NAME[w.werkzeug] ?? esc(w.werkzeug)}${d.partner ? ` mit ${esc(d.partner)}` : ''} · ${wann(w.geaendert)}</p>
       ${idee ? `<p class="klein werk-idee-link">✎ Aus der Idee <a href="#/atelier/skizzenbuch/${esc(idee.id)}">${esc(idee.titel)}</a> in deinen Notizen</p>` : ''}
       ${inhalt || `<figure class="werk-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`}
@@ -282,6 +286,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
+  el.querySelector('[data-name-aendern]')!.addEventListener('click', () => nameFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-clues-aendern]')!.addEventListener('click', () => cluesFenster(w, () => void werkAnsichtSeite(el, p)));
   void bildTonAnbinden(el, w, () => void werkAnsichtSeite(el, p));
   el.querySelector('[data-loeschen]')!.addEventListener('click', () => loeschenFragen(w, () => { location.hash = '#/atelier'; }));

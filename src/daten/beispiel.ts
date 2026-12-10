@@ -14,6 +14,7 @@ import type {
 import { fuerAndereSichtbar, kurzAus, mitgliederAufraeumen, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen, zettelStatus } from './skizzenbuch';
 import { ampel, WORTLISTE } from './ampel';
 import { cluesAufraeumen, cluesNeuPruefen } from './clues';
+import { werkNameAufraeumen } from './werk-name';
 import { feedMischen, klangKarte, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
 import { pseudonymPruefen } from './pseudonym';
@@ -513,6 +514,18 @@ export class BeispielDatenquelle implements Datenquelle {
     if (cluesNeuPruefen(w.titel, neu)) {
       w.geteilt = w.geteilt.map((g) => (g.ziel !== 'forum' && g.status === 'veroeffentlicht' ? { ...g, status: 'in-pruefung' as const } : g));
     }
+    this.schreib(SCHLUESSEL.werke, liste);
+  }
+
+  async werkUmbenennen(id: string, titel: string): Promise<void> {
+    const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
+    const w = liste.find((x) => x.id === id);
+    if (!w) throw new Error('Werk nicht gefunden.');
+    const neu = werkNameAufraeumen(titel);
+    if (neu === w.titel) return;
+    w.titel = neu;
+    // Wie die Datenbank: Ein schon gezeigtes Werk mit neuem Namen schaut sich das Team an. Forum-Beiträge bleiben.
+    w.geteilt = w.geteilt.map((g) => (g.ziel !== 'forum' && g.status === 'veroeffentlicht' ? { ...g, status: 'in-pruefung' as const } : g));
     this.schreib(SCHLUESSEL.werke, liste);
   }
 
