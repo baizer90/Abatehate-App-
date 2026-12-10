@@ -7,8 +7,9 @@ import { daten } from '../daten';
 import {
   BEREICH_TEXT, SICHT_TEXT, wandAbhaengen, wandAufhaengen, wandGroesse, wandVerschieben,
 } from '../daten/profil-regeln';
+import { ausschnittStil } from '../daten/ausschnitt';
 import type {
-  ProfilAnsicht, ProfilBereich, ProfilBild, Sichtbarkeit, Spur, TitelBild, WandPlatz, WandWerk,
+  Ausschnitt, ProfilAnsicht, ProfilBereich, ProfilBild, Sichtbarkeit, Spur, TitelBild, WandPlatz, WandWerk,
 } from '../daten/typen';
 import { esc, meldung, sheet } from '../ui/hilfen';
 import { ziffern } from '../ui/schriftzuege';
@@ -28,15 +29,21 @@ export function monat(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('de-DE', { month: 'short', year: 'numeric' });
 }
 
+/** Foto/Werk mit Ausschnitt (Bild-Werkstatt, Andy 10.12.): Rahmen schneidet ab, das Bild ist verschoben/gezoomt. */
+function bildMitAusschnitt(bild: string, ausschnitt?: Ausschnitt): string {
+  const stil = ausschnittStil(ausschnitt);
+  return `<span class="bild-ausschnitt"><img src="${esc(bild)}" alt=""${stil ? ` style="${stil}"` : ''}></span>`;
+}
+
 export function avatarHtml(b: ProfilBild, pseudonym: string): string {
   if (b.art === 'zeichen') return zeichenAvatar(pseudonym, b.saat, undefined, b.farben);
-  return `<img src="${esc(b.bild)}" alt="">`;
+  return bildMitAusschnitt(b.bild, b.ausschnitt);
 }
 
 export function titelHtml(t: TitelBild, pseudonym: string): string {
   if (t.art === 'zeichen') return zeichenTitel(pseudonym, t.saat, undefined, t.farben);
   if (t.art === 'palette') return paletteTitel(t.farben);
-  return `<img src="${esc(t.bild)}" alt="">`;
+  return bildMitAusschnitt(t.bild, t.ausschnitt);
 }
 
 const pruefHinweis = (an: boolean, text = 'wartet auf Moderation') => (an ? `<em class="pruef-marke">${text}</em>` : '');
@@ -78,6 +85,14 @@ function schild(a: ProfilAnsicht, o: ProfilOptionen, b: ProfilBereich): string {
   return sichtKnopf(b, a.sicht[b]);
 }
 
+/**
+ * Im eigenen Profil: Titelbild und Profilbild antippen = Bild-Werkstatt (Andy 10.12.).
+ * Der Link liegt über dem ganzen Bild, unten rechts steht ein kleiner Stift ✎.
+ */
+function bearbeitenLink(ziel: 'avatar' | 'titel'): string {
+  return `<a class="bild-bearbeiten" href="#/profil/bild/${ziel}" aria-label="${ziel === 'avatar' ? 'Profilbild' : 'Titelbild'} in der Werkstatt gestalten"><span aria-hidden="true">✎</span></a>`;
+}
+
 function kopfHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
   const eigen = o.eigen && o.als === 'ich';
   const beziehung = !o.eigen && a.beziehung === 'kontakt' ? ' · ihr seid verbunden' : '';
@@ -97,9 +112,9 @@ function kopfHtml(a: ProfilAnsicht, o: ProfilOptionen): string {
   const titelPruef = eigen && 'status' in a.titel && a.titel.status !== 'veroeffentlicht';
   return `
     <header class="profil-kopf">
-      <div class="profil-titelbild">${titelHtml(a.titel, a.pseudonym)}${pruefHinweis(titelPruef)}${schild(a, o, 'kopf')}</div>
+      <div class="profil-titelbild">${titelHtml(a.titel, a.pseudonym)}${eigen ? bearbeitenLink('titel') : ''}${pruefHinweis(titelPruef)}${schild(a, o, 'kopf')}</div>
       <div class="profil-kopf-zeile">
-        <div class="profil-avatar">${avatarHtml(a.avatar, a.pseudonym)}${pruefHinweis(avatarPruef)}</div>
+        <div class="profil-avatar">${avatarHtml(a.avatar, a.pseudonym)}${eigen ? bearbeitenLink('avatar') : ''}${pruefHinweis(avatarPruef)}</div>
         <div class="profil-name">
           <h1>${esc(a.pseudonym)}</h1>
           <p class="profil-seit">dabei seit ${esc(monat(a.seit))}${beziehung}</p>

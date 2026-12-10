@@ -9,6 +9,7 @@
 // - Ist Supabase nicht erreichbar (kein Netz, Tabellen fehlen noch), springt die App
 //   von selbst auf die Beispieldaten auf dem Gerät um. Nichts geht kaputt.
 
+import { ausschnittAus, ausschnittText } from './ausschnitt';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from './beispiel';
 import { feedMischen, klangKarte, regionKarte } from './region';
@@ -1263,6 +1264,16 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         z.wand = a.wand.slice(0, 60);
       }
       for (const [b, v] of Object.entries(a.sicht ?? {}) as [ProfilBereich, Sichtbarkeit][]) z[sichtSpalte(b)] = v;
+      // Ausschnitt (Teil 22): neues Foto/Werk = wieder das ganze Bild. Nur mitschicken, wenn die
+      // Spalte schon da ist (sonst klappt das Speichern auch ohne Teil 22).
+      const teil22 = !!alt && 'avatar_ausschnitt' in alt;
+      for (const ziel of ['avatar', 'titel'] as const) {
+        const neu = a.ausschnitt?.[ziel];
+        if (neu !== undefined) {
+          if (!teil22) throw new Error('Den Ausschnitt kann die App erst speichern, wenn Teil 22 der Datenbank eingerichtet ist (supabase/einrichten.sql).');
+          z[`${ziel}_ausschnitt`] = neu ? ausschnittText(neu) : null;
+        } else if (a[ziel] && teil22) z[`${ziel}_ausschnitt`] = null;
+      }
       const geaendert = pruef(await db.from('profil_gestaltung').update(z).eq('id', uid).select('id')) as { id: string }[];
       if (!geaendert.length) pruef(await db.from('profil_gestaltung').insert(z).select('id'));
       // Alte Fotos aufräumen (nicht schlimm, wenn es nicht klappt)
@@ -1281,8 +1292,17 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         if (!name) return null;
         const j = pruef(await db.rpc('profil_ansehen', { p_pseudonym: name })) as ProfilJson | null;
         if (!j) return super.profilAnsehen(pseudonym); // z. B. Beispiel-Pseudonyme aus der Galerie
-        const fotos = await this.fotoUrls(db, [j.avatar.pfad, j.titel.pfad]);
+        const [fotos, aus] = await Promise.all([
+          this.fotoUrls(db, [j.avatar.pfad, j.titel.pfad]),
+          // Ausschnitt (Teil 22). Fehlt die Funktion noch, zeigt die App das ganze Bild.
+          db.rpc('profil_ausschnitte', { p_pseudonym: name }).then((r) => (r.error ? null : r.data as { avatar?: string | null; titel?: string | null } | null)),
+        ]);
         const a = zuProfilAnsicht(j, (p) => fotos.get(p) ?? '', (id) => FORUM_BEREICHE.find((b) => b.id === id)?.titel ?? id);
+        for (const ziel of ['avatar', 'titel'] as const) {
+          const b = a[ziel];
+          const x = ausschnittAus(aus?.[ziel]);
+          if (x && (b.art === 'werk' || b.art === 'foto')) b.ausschnitt = x;
+        }
         return pseudonym && a.beziehung !== 'ich' ? { ...a, verbindung: await this.verbindungStatus(a.pseudonym) } : a;
       }, () => super.profilAnsehen(pseudonym));
     });

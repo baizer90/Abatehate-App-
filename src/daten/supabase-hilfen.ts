@@ -1,7 +1,9 @@
 // Kleine Hilfen für die Supabase-Datenquelle: Fehler übersetzen und Tabellenzeilen
 // in die Typen der App umwandeln. Ohne Netz, damit man sie leicht testen kann.
 
+import { ausschnittAus } from './ausschnitt';
 import type {
+  Ausschnitt,
   ForumBeitrag, ForumThema, ProfilAnsicht, ProfilBereich, ProfilBild, ProfilGestaltung, Pruefstatus, Sichtbarkeit, Spur, TeilZiel, TitelBild,
   WandPlatz, WandWerk, Werk, WerkVorschau,
 } from './typen';
@@ -41,7 +43,7 @@ export function spalteFehlt(fehler: unknown, spalte: string): boolean {
 const LESE_FUNKTIONEN = new Set([
   'profil_ansehen', 'meine_verbindungen', 'verbundene_bilder', 'meine_anfragen', 'meine_direktnachrichten', 'meine_blockierten', 'verbindung_status',
   'ist_im_team', 'leute_suchen', 'moderation_liste', 'moderation_widersprueche_liste', 'moderation_notizen_liste',
-  'mit_mir_geteilte_skizzen', 'skizze_mitglieder', 'moderation_zettel_liste', 'meine_runden', 'runde', 'moderation_fall',
+  'mit_mir_geteilte_skizzen', 'skizze_mitglieder', 'moderation_zettel_liste', 'meine_runden', 'runde', 'moderation_fall', 'profil_ausschnitte',
 ]);
 
 /**
@@ -279,6 +281,8 @@ export interface GestaltungZeile {
   avatar_art: 'zeichen' | 'werk' | 'foto'; avatar_saat: number; avatar_farben?: string | null; avatar_werk_id: string | null; avatar_pfad: string | null; avatar_status: Pruefstatus;
   titel_art: 'zeichen' | 'palette' | 'werk' | 'foto'; titel_saat: number; titel_farben: string | null; titel_werk_id: string | null; titel_pfad: string | null; titel_status: Pruefstatus;
   satz: string | null; satz_status: Pruefstatus; gruss_werk_id: string | null; wand: WandPlatz[] | null;
+  /** Teil 22: Ausschnitt „x,y,zoom“ (fehlt, solange Teil 22 nicht ausgeführt ist) */
+  avatar_ausschnitt?: string | null; titel_ausschnitt?: string | null;
   [sicht: `sicht_${string}`]: Sichtbarkeit;
 }
 
@@ -292,12 +296,15 @@ export const sichtSpalte = (b: ProfilBereich): `sicht_${ProfilBereich}` => `sich
 export function zuGestaltung(z: GestaltungZeile | null, bildVon: (werkId: string) => string, fotoUrl: (pfad: string) => string): ProfilGestaltung {
   const g = standardGestaltung();
   if (!z) return g;
-  if (z.avatar_art === 'werk' && z.avatar_werk_id) g.avatar = { art: 'werk', werkId: z.avatar_werk_id, bild: bildVon(z.avatar_werk_id), status: 'in-pruefung' };
-  else if (z.avatar_art === 'foto' && z.avatar_pfad) g.avatar = { art: 'foto', bild: fotoUrl(z.avatar_pfad), status: z.avatar_status };
+  const aa = ausschnittAus(z.avatar_ausschnitt);
+  const ta = ausschnittAus(z.titel_ausschnitt);
+  const mitA = (a: Ausschnitt | undefined) => (a ? { ausschnitt: a } : {});
+  if (z.avatar_art === 'werk' && z.avatar_werk_id) g.avatar = { art: 'werk', werkId: z.avatar_werk_id, bild: bildVon(z.avatar_werk_id), status: 'in-pruefung', ...mitA(aa) };
+  else if (z.avatar_art === 'foto' && z.avatar_pfad) g.avatar = { art: 'foto', bild: fotoUrl(z.avatar_pfad), status: z.avatar_status, ...mitA(aa) };
   else g.avatar = { art: 'zeichen', saat: z.avatar_saat ?? 0, ...farbenAus(z.avatar_farben) };
   if (z.titel_art === 'palette' && z.titel_farben) g.titel = { art: 'palette', farben: z.titel_farben.split(',') };
-  else if (z.titel_art === 'werk' && z.titel_werk_id) g.titel = { art: 'werk', werkId: z.titel_werk_id, bild: bildVon(z.titel_werk_id), status: 'in-pruefung' };
-  else if (z.titel_art === 'foto' && z.titel_pfad) g.titel = { art: 'foto', bild: fotoUrl(z.titel_pfad), status: z.titel_status };
+  else if (z.titel_art === 'werk' && z.titel_werk_id) g.titel = { art: 'werk', werkId: z.titel_werk_id, bild: bildVon(z.titel_werk_id), status: 'in-pruefung', ...mitA(ta) };
+  else if (z.titel_art === 'foto' && z.titel_pfad) g.titel = { art: 'foto', bild: fotoUrl(z.titel_pfad), status: z.titel_status, ...mitA(ta) };
   else g.titel = { art: 'zeichen', saat: z.titel_saat ?? 0, ...farbenAus(z.titel_farben) };
   if (z.satz) g.satz = { text: z.satz, status: z.satz_status };
   if (z.gruss_werk_id) g.gruss = { werkId: z.gruss_werk_id, status: 'in-pruefung' };

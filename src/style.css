@@ -876,14 +876,14 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .profil-titelbild {
   position: relative; height: clamp(150px, 26vw, 300px); border: var(--rahmen) solid var(--schwarz); overflow: hidden; background: var(--weiss);
 }
-.profil-titelbild > svg, .profil-titelbild > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profil-titelbild > svg, .profil-titelbild > img, .profil-titelbild > .bild-ausschnitt { display: block; width: 100%; height: 100%; object-fit: cover; }
 .profil-titelbild .sicht-schild { position: absolute; right: 10px; top: 10px; }
 .profil-titelbild .pruef-marke { position: absolute; left: 10px; top: 10px; }
 .profil-kopf-zeile { display: flex; align-items: flex-end; gap: 20px; margin-top: -56px; padding: 0 0 0 20px; position: relative; flex-wrap: wrap; }
 .profil-avatar { position: relative; flex: none; width: clamp(108px, 16vw, 168px); aspect-ratio: 1; }
 /* Roter Versatz: eine rote Fläche ohne Rand hinter dem Bild */
 .profil-avatar::before { content: ''; position: absolute; inset: 0; transform: translate(12px, 12px); background: var(--rot); }
-.profil-avatar > svg, .profil-avatar > img {
+.profil-avatar > svg, .profil-avatar > img, .profil-avatar > .bild-ausschnitt {
   position: relative; display: block; width: 100%; height: 100%; object-fit: cover; border: var(--rahmen) solid var(--schwarz); background: var(--weiss);
 }
 .profil-avatar .pruef-marke { position: absolute; left: 0; bottom: -28px; white-space: nowrap; }
@@ -1055,7 +1055,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .tandem { display: grid; grid-template-columns: auto 72px 1fr; gap: 14px; align-items: center; padding: 14px; border: var(--rahmen) solid var(--schwarz); }
 .tandem-paar { position: relative; display: block; width: 78px; height: 56px; }
 .tandem-paar > span { position: absolute; top: 0; width: 48px; height: 48px; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); overflow: hidden; }
-.tandem-paar > span > svg, .tandem-paar > span > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tandem-paar > span > svg, .tandem-paar > span > img, .tandem-paar > span > .bild-ausschnitt { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tandem-a { left: 0; }
 .tandem-b { left: 28px; top: 8px !important; }
 .tandem-paar:hover .tandem-b { border-color: var(--rot); }
@@ -1688,7 +1688,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .verbunden-haupt { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .verbunden-haupt .forum-zelle-haupt { min-width: 0; }
 .verbunden-bild { flex: none; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; }
-.verbunden-bild > img, .verbunden-bild > svg { width: 56px; height: 56px; object-fit: cover; border: var(--rahmen) solid var(--schwarz); display: block; }
+.verbunden-bild > img, .verbunden-bild > svg, .verbunden-bild > .bild-ausschnitt { width: 56px; height: 56px; object-fit: cover; border: var(--rahmen) solid var(--schwarz); display: block; }
 .verbunden-zeichen { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: var(--rahmen) solid var(--schwarz); color: var(--rot); }
 .verbunden-zeichen svg { width: 30px; height: 30px; }
 /* Fertiges Match: beide Werke nebeneinander im selben Rahmen */
@@ -1706,7 +1706,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .verbunden-kacheln li[hidden] { display: none; }
 .verbunden-kachel { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--schwarz); text-decoration: none; text-align: center; }
 .verbunden-kachel-bild { display: block; width: 100%; aspect-ratio: 1; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); overflow: hidden; transition: box-shadow 0.12s, transform 0.12s; }
-.verbunden-kachel-bild > img, .verbunden-kachel-bild > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.verbunden-kachel-bild > img, .verbunden-kachel-bild > svg, .verbunden-kachel-bild > .bild-ausschnitt { width: 100%; height: 100%; object-fit: cover; display: block; }
 .verbunden-kachel-name { font-weight: 600; font-size: 0.95rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) { .verbunden-kachel:hover .verbunden-kachel-bild { box-shadow: 5px 5px 0 var(--rot); transform: translate(-2px, -2px); } .verbunden-kachel:hover .verbunden-kachel-name { color: var(--rot); } }
 .verbunden-kachel:active .verbunden-kachel-bild { box-shadow: 5px 5px 0 var(--rot); }
@@ -1728,7 +1728,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .verbunden-person:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
 @media (max-width: 640px) {
   .verbunden-haupt { gap: 12px; }
-  .verbunden-bild, .verbunden-bild > img, .verbunden-bild > svg, .verbunden-zeichen { width: 44px; height: 44px; }
+  .verbunden-bild, .verbunden-bild > img, .verbunden-bild > svg, .verbunden-bild > .bild-ausschnitt, .verbunden-zeichen { width: 44px; height: 44px; }
   .verbunden-bild:has(.verbunden-paar.zwei) { width: 82px; }
   .verbunden-paar img { width: 39px; height: 40px; }
   .verbunden-paar:not(.zwei) img { width: 40px; }
@@ -1956,15 +1956,7 @@ body.gast main + .fuss { margin-top: 0; }
 @media (min-width: 800px) { body.gast .kopf-anmelden { min-height: 44px; } }
 /* Willkommen wie die Forum-Übersicht (Andy 10.12.): Titel normal groß, „Hass“ rot durchgestrichen */
 .gast-durch { background: linear-gradient(var(--rot), var(--rot)) no-repeat 0 58% / 100% 0.16em; }
-/* Profil gestalten: Mischpult für Profil- und Titelbild (Andy 10.12.) */
-.mischpult { display: grid; gap: 16px 24px; margin: 12px 0 4px; }
-.mischpult-avatar { grid-template-columns: minmax(120px, 200px) 1fr; align-items: start; }
-@media (max-width: 600px) { .mischpult-avatar { grid-template-columns: 1fr; } .pult-bild-avatar { width: 160px; } }
-.pult-bild { border: var(--rahmen) solid var(--schwarz); background: var(--weiss); overflow: hidden; }
-.pult-bild svg { display: block; width: 100%; height: 100%; }
-.pult-bild-avatar { aspect-ratio: 1; }
-/* Titelbild im selben Seitenverhältnis wie im Profil (--titel-verh), damit man denselben Ausschnitt sieht */
-.pult-bild-titel { width: 100%; aspect-ratio: var(--titel-verh, 4); }
+/* Bild-Werkstatt: Regler und Stil-Chips im Weg „Muster“ (Andy 10.12.) */
 .pult-regler { display: grid; gap: 10px; margin: 6px 0 4px; max-width: 520px; }
 .regler-zeile { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 12px; font-weight: 700; }
 .regler-zeile input { width: 100%; }
@@ -1978,3 +1970,62 @@ body.gast main + .fuss { margin-top: 0; }
 .gestalten-ideen .knopf:hover .stift { color: var(--weiss); }
 .passend-mini { display: inline-flex; width: 24px; height: 24px; border: 1px solid var(--schwarz); }
 .passend-mini svg, .passend-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Foto/Werk mit Ausschnitt (Bild-Werkstatt, Andy 10.12.): Rahmen schneidet ab, Bild verschoben/gezoomt */
+.bild-ausschnitt { display: block; overflow: hidden; width: 100%; height: 100%; }
+.bild-ausschnitt > img { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; }
+
+/* Im eigenen Profil: Bild antippen = Bild-Werkstatt (Andy 10.12.) */
+.bild-bearbeiten { position: absolute; inset: 0; z-index: 1; display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px; text-decoration: none; }
+.bild-bearbeiten span {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; font-size: 1.05rem; font-weight: 700;
+  background: var(--weiss); color: var(--rot); border: var(--rahmen) solid var(--schwarz);
+}
+.bild-bearbeiten:hover span, .bild-bearbeiten:focus-visible span { background: var(--rot); color: var(--weiss); }
+.profil-avatar .bild-bearbeiten { padding: 6px; }
+.profil-titelbild .sicht-schild, .profil-titelbild .pruef-marke { z-index: 2; }
+
+/* Profil gestalten: Bild im echten Format + „In der Werkstatt gestalten“ */
+.bild-karte { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 20px; margin: 12px 0 4px; text-decoration: none; color: var(--schwarz); }
+.bild-karte .profil-avatar { width: 140px; }
+.bild-karte .profil-avatar::before { transform: translate(8px, 8px); }
+.bild-karte .profil-titelbild { flex: 1 1 100%; height: auto; aspect-ratio: var(--titel-verh, 4); }
+.bild-karte .knopf { display: inline-flex; align-items: center; gap: 8px; }
+.bild-karte .stift { color: var(--rot); }
+.bild-karte:hover .knopf { background: var(--rot); color: var(--weiss); }
+.bild-karte:hover .stift { color: var(--weiss); }
+
+/* Bild-Werkstatt (#/profil/bild/avatar|titel) */
+.werkstatt { max-width: 1100px; }
+.werkstatt-kopf { display: flex; align-items: center; gap: 12px; }
+.werkstatt-kopf .seiten-titel { margin-right: auto; }
+.werkstatt-ziel { display: flex; gap: 8px; margin: 0 0 16px; }
+.werkstatt-buehne { position: relative; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); overflow: hidden; margin: 0 0 8px; }
+.werkstatt-buehne > svg, .werkstatt-buehne > img, .werkstatt-buehne > .bild-ausschnitt { display: block; width: 100%; height: 100%; object-fit: cover; }
+.buehne-avatar { width: min(320px, 70vw); aspect-ratio: 1; }
+/* Titelbild genau so breit/hoch wie im Profil (--titel-verh), damit der Ausschnitt stimmt */
+.buehne-titel { width: 100%; aspect-ratio: var(--titel-verh, 4); }
+.werkstatt-buehne.verschiebbar { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.werkstatt-buehne.verschiebbar.zieht { cursor: grabbing; }
+.werkstatt-buehne img { pointer-events: none; -webkit-user-drag: none; }
+.werkstatt-unter { margin: 4px 0 8px; }
+.ausschnitt-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.ausschnitt-leiste .klein { margin: 0 8px 0 0; }
+.werkstatt-wege { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 24px 0 8px; }
+.werkstatt-weg {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 104px; padding: 22px 8px 10px;
+  border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; cursor: pointer; text-align: center;
+}
+.werkstatt-weg .wz-symbol { font-size: 1.8rem; }
+.werkstatt-weg strong { font-size: 1rem; line-height: 1.1; }
+.werkstatt-weg small { font-size: 0.75rem; color: var(--grau); line-height: 1.2; }
+.weg-nr { position: absolute; left: 6px; top: 4px; font-size: 0.8rem; font-weight: 700; color: var(--rot); }
+.werkstatt-weg:hover { background: var(--rot); color: var(--weiss); }
+.werkstatt-weg[aria-selected='true'] { background: var(--schwarz); color: var(--weiss); }
+.werkstatt-weg:hover small, .werkstatt-weg[aria-selected='true'] small, .werkstatt-weg:hover .weg-nr, .werkstatt-weg[aria-selected='true'] .weg-nr { color: var(--weiss); }
+.werkstatt-teil { border-top: var(--akzent-linie) solid var(--rot); padding-top: 4px; }
+.werkstatt-teil h2 { margin-top: 0.8em; }
+@media (max-width: 600px) {
+  .werkstatt-wege { grid-template-columns: repeat(2, 1fr); }
+  .werkstatt-weg { min-height: 88px; }
+}

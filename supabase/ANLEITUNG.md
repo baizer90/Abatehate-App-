@@ -26,6 +26,15 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (10.12.2026): Ausschnitt für Profil- und Titelbild (Teil 22)
+
+In der Bild-Werkstatt (Profil › Titelbild oder Profilbild antippen) kannst du bei einem Foto oder Werk den Ausschnitt mit dem Finger verschieben und hineinzoomen. Damit andere denselben Ausschnitt sehen, einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu: zwei Spalten `avatar_ausschnitt` und `titel_ausschnitt` in `profil_gestaltung` und die Funktion `profil_ausschnitte`. Ein neuer Ausschnitt braucht keine neue Moderation.
+
+Ohne Teil 22 sagt die Werkstatt beim Speichern des Ausschnitts, dass Teil 22 fehlt. Alles andere geht trotzdem.
+
 ## Neu (09.12.2026): Moderation mit Zusammenhang und Verlauf (Teil 21)
 
 In der Moderation siehst du jetzt bei jeder Meldung, um welchen Beitrag es geht, was davor im Thema stand und ob die Person schon früher aufgefallen ist. Dafür einmal die Datenbank ergänzen:

@@ -84,11 +84,22 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   'profil-gestalten': {
     titel: 'Profil gestalten',
     text: [
-      'Profilbild: ein Zeichen aus deinem Pseudonym, ein eigenes Werk (z. B. ein Sticker, unter „Meine Werke“) oder ein Foto. Klänge wie ShoutOut gehen hier nicht. Zeichen und Plakat kannst du unter „Farben“ auch in deiner Colorado-Palette zeigen.',
       'Name: Dein Pseudonym kannst du ganz oben ändern. Wähle keinen echten Namen.',
-      'Titelbild: ein Plakat, eine Farbpalette aus Colorado oder ein Werk.',
+      'Profilbild und Titelbild machst du in der Bild-Werkstatt: Tipp auf „In der Werkstatt gestalten“ oder im Profil direkt auf das Bild.',
       'Dein Satz „Was ich heute abbaue“ wird im Profil rot durchgestrichen. Ein Gruß ist ein ShoutOut mit verfremdeter Stimme: Unter „Meine ShoutOuts“ hörst du deine ShoutOuts aus dem Atelier an und nimmst einen als Gruß, oder du nimmst einen neuen auf.',
       'Fotos und Werke sehen andere erst, wenn das Team sie freigegeben hat. Dein Satz erscheint sofort, wenn er unauffällig ist.',
+    ],
+  },
+  'profil-bild': {
+    titel: 'Bild-Werkstatt',
+    text: [
+      'Oben siehst du dein Bild genau so, wie es im Profil aussieht. Oben rechts stellst du ein, wer es sieht.',
+      '1 Muster: Wähl einen Stil und stell ihn mit „Wie viel“, „Wie groß“ und „Anordnung“ ein. Dazu Farben, auch deine Colorado-Paletten. Muster brauchen keine Moderation.',
+      '2 Zeichnen: Skizzle öffnet sich. Am Ende tippst du auf „Als Profilbild nehmen“ (oder Titelbild) und kommst hierher zurück.',
+      '3 Collage: genauso mit CutUp.',
+      '4 Foto/Werk: ein Werk aus deinem Atelier oder ein Foto. Klänge wie ShoutOut gehen nicht.',
+      'Ausschnitt: Bei Foto und Werk ziehst du das Bild auf der Bühne mit dem Finger zurecht, − und + zoomen, „Ganzes Bild“ setzt zurück.',
+      'Fotos und Werke sehen andere erst nach der Moderation. Bis dahin sehen sie dein Muster.',
     ],
   },
   verbunden: {

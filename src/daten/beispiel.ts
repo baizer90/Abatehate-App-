@@ -3,6 +3,7 @@
 // - Eigene Werke, Profil und Fragebogen werden nur auf DIESEM Gerät gespeichert (localStorage).
 // Nichts verlässt das Gerät.
 
+import { ausschnittPruefen } from './ausschnitt';
 import type { Datenquelle } from './datenquelle';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
@@ -1063,6 +1064,13 @@ export class BeispielDatenquelle implements Datenquelle {
         await this.werkTeilen(w.id, 'profil');
         g.titel = { art: 'werk', werkId: w.id, bild: w.vorschau, status: 'in-pruefung' };
       } else g.titel = { art: 'foto', bild: a.titel.bild, status: 'in-pruefung' };
+    }
+    for (const ziel of ['avatar', 'titel'] as const) {
+      const neu = a.ausschnitt?.[ziel];
+      const b = g[ziel];
+      if (neu === undefined || (b.art !== 'werk' && b.art !== 'foto')) continue;
+      if (neu) b.ausschnitt = ausschnittPruefen(neu);
+      else delete b.ausschnitt;
     }
     if (a.satz !== undefined) {
       const text = (a.satz ?? '').trim();

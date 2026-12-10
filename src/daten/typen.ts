@@ -305,15 +305,18 @@ export type Pruefstatus = 'in-pruefung' | 'veroeffentlicht' | 'abgelehnt';
 export type ProfilBild =
   /** farben: eigene Farben aus Colorado statt Rot/Schwarz/Weiß (Andy, 03.12.) */
   | { art: 'zeichen'; saat: number; farben?: string[] }
-  | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus }
-  | { art: 'foto'; bild: string; status: Pruefstatus };
+  | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus; ausschnitt?: Ausschnitt }
+  | { art: 'foto'; bild: string; status: Pruefstatus; ausschnitt?: Ausschnitt };
 
 /** Titelbild: Zeichen-Muster, Colorado-Palette (nur Farben, keine Moderation), Werk oder Foto. */
 export type TitelBild =
   | { art: 'zeichen'; saat: number; farben?: string[] }
   | { art: 'palette'; farben: string[] }
-  | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus }
-  | { art: 'foto'; bild: string; status: Pruefstatus };
+  | { art: 'werk'; werkId: string; bild: string; status: Pruefstatus; ausschnitt?: Ausschnitt }
+  | { art: 'foto'; bild: string; status: Pruefstatus; ausschnitt?: Ausschnitt };
+
+/** Welcher Teil eines Fotos/Werks im Profil zu sehen ist (Bild-Werkstatt, Andy 10.12.; src/daten/ausschnitt.ts). */
+export interface Ausschnitt { x: number; y: number; zoom: number }
 
 /** Ein Platz an der Wand (Portfolio). Die Reihenfolge der Liste = Reihenfolge an der Wand. */
 export interface WandPlatz {
@@ -405,6 +408,8 @@ export interface GestaltungAenderung {
   gruss?: string | null;
   wand?: WandPlatz[];
   sicht?: Partial<Record<ProfilBereich, Sichtbarkeit>>;
+  /** Ausschnitt eines Fotos/Werks verschieben (null = ganzes Bild). Braucht keine neue Prüfung. */
+  ausschnitt?: { avatar?: Ausschnitt | null; titel?: Ausschnitt | null };
 }
 
 export type FragebogenAntworten = Record<string, string | string[]>;
