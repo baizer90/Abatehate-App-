@@ -219,6 +219,10 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .karte-marke { color: var(--grau); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
 .karte-flach { margin: 12px 0; }
 .karte.ungelesen { border-left: var(--akzent-linie) solid var(--rot); }
+/* Weitermachen (Andy 11.12.2026): Feed-Karte oben unter dem Spark, kleine rote Marke, leer = kein Abstand */
+.weitermachen-platz:empty { display: none; }
+.weitermachen-platz { margin: 0 0 24px; }
+.weitermachen-marke { color: var(--rot); }
 .feed-ende { grid-column: 1 / -1; text-align: center; padding: 24px; border-top: var(--akzent-linie) solid var(--rot); margin-top: 8px; }
 
 /* ---------- St-art ---------- */
