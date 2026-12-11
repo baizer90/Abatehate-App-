@@ -18,6 +18,7 @@ import { bildZielKnopfHtml, bildZielNehmen } from '../bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from '../workshop/workshopziel';
 import { hilfeKnopfHtml } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
+import { bildfilterFenster, type FilterWahl } from '../../ui/bildfilter';
 import { daten } from '../../daten';
 import type { TeilZiel, Werk } from '../../daten/typen';
 import type { Params } from '../../router';
@@ -259,6 +260,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       leiste.innerHTML = [
         t.art === 'bild' ? k('schneiden', LEISTE_SYMBOL.schneiden, 'Schneiden') : '',
         t.art === 'bild' ? k('zuschnitt', LEISTE_SYMBOL.zuschnitt, 'Zuschnitt') : '',
+        // Bildfilter (Andy 11.12.): Graffiti, Comic, Polaroid … mit Stärke-Regler
+        t.art === 'bild' ? k('bildfilter', LEISTE_SYMBOL.bildfilter, 'Filter') : '',
         t.art === 'text' ? k('text-aendern', LEISTE_SYMBOL.text, 'Ändern') : '',
         t.art !== 'bild' ? k('farbe', LEISTE_SYMBOL.farbe, 'Farbe') : '',
         k('radieren', LEISTE_SYMBOL.radierer, 'Radierer'),
@@ -485,6 +488,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         neuZeichnen();
         break;
       case 'zuschnitt': if (t) zuschnittWaehlen(t); break;
+      case 'bildfilter': if (t?.bildId) void filterWaehlen(t); break;
       case 'vorne':
       case 'hinten':
         if (t) {
@@ -510,6 +514,34 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         }
         break;
     }
+  }
+
+  /**
+   * Filter für ein Bild (Andy 11.12.). Der Filter rechnet immer vom Original aus, nicht vom schon
+   * gefilterten Bild: darum merken wir uns, woher ein gefiltertes Bild kommt (nur solange CutUp offen ist).
+   */
+  const filterHerkunft = new Map<string, { original: string; wahl: FilterWahl }>();
+  async function filterWaehlen(t: Teil) {
+    const herkunft = filterHerkunft.get(t.bildId!);
+    const originalId = herkunft?.original ?? t.bildId!;
+    const quelle = bilder[originalId];
+    if (!quelle) return;
+    const neu = await bildfilterFenster(quelle, herkunft?.wahl);
+    if (!neu) return;
+    // Gleicher Maßstab wie vorher: Polaroid bekommt einen Rahmen dazu, das Foto darin bleibt so groß
+    const vorher = bilderGeladen.get(t.bildId!);
+    const proPixel = vorher?.naturalWidth ? t.w / vorher.naturalWidth : 0;
+    if (proPixel) { t.w = neu.breite * proPixel; t.h = neu.hoehe * proPixel; }
+    if (neu.filter === 'original') {
+      t.bildId = originalId;
+    } else {
+      const id = neueId('bild');
+      bilder[id] = neu.daten;
+      await ladeBilder({ [id]: neu.daten }, bilderGeladen);
+      filterHerkunft.set(id, { original: originalId, wahl: { filter: neu.filter, staerke: neu.staerke, farben: neu.farben } });
+      t.bildId = id;
+    }
+    geaendert();
   }
 
   // ---------- 4. Hinzufügen ----------

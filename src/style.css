@@ -1349,6 +1349,38 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .rastara-filter[aria-pressed='true'] canvas { box-shadow: 4px 4px 0 var(--rot); }
 .rastara-filter[aria-pressed='true'] span { font-weight: 700; color: var(--rot); }
 .rastara-filter:hover canvas { box-shadow: 4px 4px 0 var(--rot); }
+/* Bildfilter (Andy 11.12., src/ui/bildfilter.ts): Vorschau oben, Filter als Vorschaubilder wie in Rastara */
+.bildfilter-buehne { display: grid; place-items: center; padding: 12px; background: var(--flaeche); border: var(--rahmen) solid var(--schwarz); }
+.bildfilter-buehne canvas { display: block; max-width: 100%; max-height: 34vh; width: auto; height: auto; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15); }
+/* Stärke und „Übernehmen“ bleiben unten sichtbar, auch wenn man durch die Filter scrollt */
+.bildfilter-fuss {
+  position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); z-index: 1; background: var(--weiss);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie);
+}
+.bildfilter-fuss [data-staerke-teil] { flex: 1 1 220px; }
+.bildfilter-fuss .staerke-regler { max-width: none; }
+.bildfilter-fuss .klein { margin: 0; }
+.bildfilter-fuss .knopf { order: -1; }
+@media (min-width: 800px) {
+  .sheet.bildfilter-fenster { max-width: 980px; }
+  .bildfilter { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 20px; }
+  .bildfilter-buehne { align-self: start; }
+  .bildfilter-buehne canvas { max-height: 56vh; }
+  .bildfilter-wahlen .bildfilter-reihe { margin-top: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bildfilter-fuss { grid-column: 1 / -1; }
+}
+.bildfilter-reihe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; margin: 14px 0 4px; }
+@media (min-width: 520px) { .bildfilter-reihe { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.bildfilter-wahl {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; border: 0; background: none;
+  font: inherit; font-size: 0.75rem; color: var(--schwarz); cursor: pointer; min-width: 0;
+}
+.bildfilter-wahl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bildfilter-wahl canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border: var(--rahmen) solid var(--schwarz); }
+.bildfilter-wahl[aria-pressed='true'] canvas, .bildfilter-wahl:hover canvas { box-shadow: 4px 4px 0 var(--rot); }
+.bildfilter-wahl[aria-pressed='true'] span { font-weight: 700; color: var(--rot); }
+.bildfilter-farben { display: inline-flex; vertical-align: middle; }
+.bildfilter-farben i { display: block; width: 10px; height: 14px; }
 .rastara-wz .rastara-masse { margin: 6px 0; }
 /* Andy 07.12.: Rastara wie die anderen Werkzeuge. Die Schritte stehen auch am Computer UNTER dem Bild
    (nicht rechts daneben), Kopf, Bild und Schritte sind so breit wie die Skizzle-Leiste (7 Kacheln). */
