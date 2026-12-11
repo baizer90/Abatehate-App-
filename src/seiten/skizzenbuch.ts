@@ -7,6 +7,7 @@
 // Technisch bleibt jede Seite eine Liste von Zetteln (Teil 15/16): ein Textabschnitt ist ein Zettel.
 // Alles ist privat, bis man die Seite teilt oder im Forum zeigt. Keine Zahlen.
 import { bildfilterFenster, type FilterWahl } from '../ui/bildfilter';
+import { bildVorDemTeilen, gesichterFenster } from '../ui/gesichter';
 import { daten } from '../daten';
 import type { Params } from '../router';
 import type { SkizzenKurz, SkizzenSeite, Werk, Zettel, ZettelArt } from '../daten/typen';
@@ -516,6 +517,7 @@ async function teilenFenster(seite: SkizzenSeite, fertig: () => void): Promise<v
   }
   sheet('Mit Verbundenen teilen', `
     <p class="klein">Wer ein Häkchen hat, sieht die Seite und kann Zettel dazulegen. Zettel mit Fotos, Kritzeln und Sprachnotizen prüft vorher die Moderation. Das gilt auch für deine.</p>
+    ${seite.zettel.some((z) => z.art === 'foto' && !z.von) ? '<p class="klein">Fotos, die schon auf der Seite sind, sehen die anderen so, wie sie sind. Neue Fotos bekommen beim Einfügen automatisch verdeckte Gesichter.</p>' : ''}
     <div class="teilen-liste">${verbunden.map((x) => `
       <label class="teilen-person"><input type="checkbox" value="${esc(x)}"${seite.geteiltMit.includes(x) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
     <p><button class="knopf" data-ok>Übernehmen</button></p>`, (s, zu) => {
@@ -672,7 +674,8 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
     <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen dabei weg.</p>
     <p><label class="knopf" data-foto-knopf>Foto aufnehmen oder wählen<input type="file" accept="image/*" hidden data-foto></label></p>
     <figure class="zettel-foto-vorschau" hidden data-vorschau><img alt="Vorschau"></figure>
-    <p hidden data-filter-zeile><button class="knopf knopf-zweit" data-filter>Filter wählen</button></p>
+    <p class="knopf-reihe" hidden data-filter-zeile><button class="knopf knopf-zweit" data-gesichter>Gesichter verdecken</button><button class="knopf knopf-zweit" data-filter>Filter wählen</button></p>
+    ${seite.geteiltMit.length ? '<p class="klein">Diese Seite ist geteilt: Gesichter verdeckt die App beim Einfügen automatisch.</p>' : ''}
     ${beschriftungsFeld()}
     <p><button class="knopf" data-ok disabled>Einfügen</button></p>`, (s, zu) => {
     let foto = '';
@@ -704,7 +707,24 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
       filterWahl = { filter: neu.filter, staerke: neu.staerke, farben: neu.farben };
       s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
     });
-    ok.addEventListener('click', () => void ablegen(seite, { art: 'foto', bild: foto, text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, ort, zu, fertig, ok));
+    // Gesichter verdecken (Andy 11.12.): von Hand; danach rechnet der Filter vom verdeckten Foto
+    s.querySelector('[data-gesichter]')!.addEventListener('click', async () => {
+      const neu = await gesichterFenster(original);
+      if (!neu?.geaendert) return;
+      original = neu.daten;
+      foto = original;
+      filterWahl = undefined;
+      s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
+    });
+    ok.addEventListener('click', async () => {
+      // Geteilte Seite: andere sehen das Foto, darum Gesichter automatisch verdecken
+      if (seite.geteiltMit.length) {
+        const geschuetzt = await bildVorDemTeilen(foto);
+        if (!geschuetzt) return;
+        foto = geschuetzt;
+      }
+      void ablegen(seite, { art: 'foto', bild: foto, text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, ort, zu, fertig, ok);
+    });
   });
 }
 
@@ -787,7 +807,9 @@ async function imForumZeigen(seite: SkizzenSeite, fertig: () => void): Promise<v
     <p class="klein">Bevor andere es sehen, prüft die Moderation Bild und Text. Sprachnotizen bleiben privat. Zu sehen ist nur dein Pseudonym.</p>
     <p><button class="knopf" data-senden disabled>Absenden zur Moderation</button></p>`, async (s, zu) => {
     const knopf = s.querySelector<HTMLButtonElement>('[data-senden]')!;
-    const bild = await seitenBild(seite);
+    // Gesichter auf Fotos der Seite verdecken, bevor es ins Forum geht (Andy 11.12.)
+    const bild = await bildVorDemTeilen(await seitenBild(seite));
+    if (!bild) { zu(); meldung('Nicht geteilt.'); return; }
     s.querySelector<HTMLImageElement>('[data-bild]')!.src = bild;
     knopf.disabled = false;
     knopf.addEventListener('click', async () => {

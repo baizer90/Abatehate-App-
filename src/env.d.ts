@@ -12,3 +12,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+// Dateien, die Vite als Adresse einbindet (z. B. das Modell der Gesichtserkennung)
+declare module '*?url' {
+  const adresse: string;
+  export default adresse;
+}

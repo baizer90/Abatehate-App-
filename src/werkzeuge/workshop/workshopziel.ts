@@ -3,6 +3,7 @@
 // oben der rote Knopf „Ins Gemeinschaftsbild geben“: Das Werk wird im Atelier gespeichert (nur für dich),
 // das Bild geht als Feld in den Workshop (Moderation), und es geht zurück zum Gemeinschaftsbild.
 import { daten } from '../../daten';
+import { werkVorDemTeilen } from '../../ui/gesichter';
 import { FELD_PX, feldName, workshopLink } from '../../daten/workshop';
 import { esc, meldung } from '../../ui/hilfen';
 
@@ -68,7 +69,10 @@ export async function feldBild(quelle: string, px = FELD_PX): Promise<string> {
 export async function workshopZielAbgeben(werk: { id: string; vorschau: string }): Promise<void> {
   const z = workshopZiel();
   if (!z) return;
-  await daten.workshopFeldAbgeben(z.workshopId, z.nr, await feldBild(werk.vorschau), werk.id);
+  // Gesichter verdecken, bevor die Gruppe es sieht (Andy 11.12.)
+  const geprueft = await werkVorDemTeilen(werk.id);
+  if (!geprueft) { meldung('Nicht abgegeben.'); return; }
+  await daten.workshopFeldAbgeben(z.workshopId, z.nr, await feldBild(geprueft.gesichterVerdeckt ? geprueft.vorschau : werk.vorschau), werk.id);
   workshopZielLoeschen();
   document.querySelector('.sheet-huelle')?.remove();
   meldung('Abgegeben! Die Gruppe sieht dein Feld nach der Moderation.');

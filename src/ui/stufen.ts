@@ -6,6 +6,7 @@
 import { daten } from '../daten';
 import { istFrei, STUFE_TEXT, stufenFuer, stufeVon, type Stufe } from '../daten/stufen';
 import type { Werk } from '../daten/typen';
+import { werkVorDemTeilen } from './gesichter';
 import { esc, meldung, sheet } from './hilfen';
 
 const s = (pfad: string) =>
@@ -82,6 +83,11 @@ export async function stufeAnwenden(werk: Werk, neu: Stufe): Promise<boolean> {
   if (neu === alt) return true;
   if (neu !== 'privat' && !(await daten.profil())) {
     meldung('Zum Zeigen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
+    return false;
+  }
+  // Gesichter verdecken, bevor andere es sehen (Andy 11.12.)
+  if (neu !== 'privat' && !(await werkVorDemTeilen(werk.id))) {
+    meldung('Nicht geteilt. Dein Werk bleibt nur für dich.');
     return false;
   }
   await daten.werkStufeSetzen(werk.id, neu);

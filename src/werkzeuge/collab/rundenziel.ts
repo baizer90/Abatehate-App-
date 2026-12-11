@@ -2,6 +2,7 @@
 // Die App merkt sich die Runde für diese Sitzung (sessionStorage). Im Fertig-Fenster gibt es dann
 // den Knopf „Für Match abgeben“ (bzw. bei einem Sticker „An eure Runde kleben“, Idee B: Sticker statt Like).
 import { daten } from '../../daten';
+import { werkVorDemTeilen } from '../../ui/gesichter';
 import { rundeLink } from '../../daten/runden';
 import type { RundeArt } from '../../daten/typen';
 import { esc, meldung } from '../../ui/hilfen';
@@ -55,6 +56,8 @@ export function rundenKnopfHtml(werkzeug: string): string {
 export async function rundenZielAbgeben(werkId: string): Promise<void> {
   const z = rundenZiel();
   if (!z) return;
+  // Die andere Person sieht das Werk ohne Moderation: Gesichter vorher verdecken (Andy 11.12.)
+  if (!(await werkVorDemTeilen(werkId))) { meldung('Nicht abgegeben.'); return; }
   if (z.was === 'sticker') await daten.rundeSticker(z.rundeId, werkId);
   else await daten.rundeAbgeben(z.rundeId, werkId);
   rundenZielLoeschen();

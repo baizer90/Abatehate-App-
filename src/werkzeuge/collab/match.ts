@@ -4,6 +4,7 @@
 // Adressen: #/werkzeug/match (Mit wem?) · ?mit=Pseudonym (Einladen) · ?runde=<id> (die Runde selbst).
 // Die Regeln stehen in src/daten/runden.ts, die Bausteine in src/ui/runde.ts.
 import { daten } from '../../daten';
+import { werkVorDemTeilen } from '../../ui/gesichter';
 import { aufgabenZurWahl, rundeLink, rundeOffen, SATZ_MAX } from '../../daten/runden';
 import type { Runde } from '../../daten/typen';
 import { abschnittHtml, bildHtml, tabelleHtml, zeichenHtml, zeileHtml } from '../../ui/forum-format';
@@ -213,6 +214,7 @@ async function atelierFenster(r: Runde, neu: (r: Runde) => void): Promise<void> 
     : leer('atelier', 'Dein Atelier ist noch leer. Gestalte mit CutUp etwas Neues.', { text: 'Mit CutUp anfangen', ziel: '#/werkzeug/cutup?match=1' }),
   (s, zu) => s.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', async () => {
     try {
+      if (!(await werkVorDemTeilen(b.dataset.werk!))) { meldung('Nicht abgegeben.'); return; }
       const x = await daten.rundeAbgeben(r.id, b.dataset.werk!);
       zu();
       meldung('Abgegeben!');

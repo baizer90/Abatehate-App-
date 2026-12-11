@@ -94,6 +94,8 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Mit „Schneiden“ schneidest du ein Teil aus.',
     'Tippe auf ein Foto. Dann tippe auf „Filter“. Dann sieht das Foto zum Beispiel aus wie ein Comic.',
     'Mit „Stärke“ machst du den Filter stärker oder schwächer.',
+    'Tippe auf ein Foto. Dann tippe auf „Gesichter“. Dann sieht man keine Gesichter mehr.',
+    'Zeigst du dein Bild anderen? Dann verdeckt die App Gesichter von selbst.',
     'Mit „Zurück“ machst du den letzten Schritt rückgängig.',
     'Bist du fertig? Dann tippe oben auf „Fertig“.',
   ],

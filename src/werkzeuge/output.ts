@@ -9,6 +9,7 @@ import type { TeilZiel, Werk } from '../daten/typen';
 import { esc, meldung, neueId, sheet } from '../ui/hilfen';
 import { stufeAnwenden, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
 import { stufeVon } from '../daten/stufen';
+import { gezeigtesWerkPruefen, werkVorDemTeilen } from '../ui/gesichter';
 import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from './ideeziel';
@@ -85,7 +86,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     const speichern = async (): Promise<Werk> => {
       const jetzt = new Date().toISOString();
       const alt = werkId ? await daten.werk(werkId) : null;
-      const w = await daten.werkSpeichern({
+      let w = await daten.werkSpeichern({
         id: werkId ?? neueId('werk'),
         titel: titelEl.value.trim() || o.titelFeld?.ersatz || 'Ohne Titel',
         werkzeug: o.werkzeug,
@@ -107,6 +108,9 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       if (o.stufen && stufeVon(w).stufe !== stufe()) {
         await stufeAnwenden(w, stufe());
         stufeGemeldet = true;
+      } else {
+        // Schon gezeigt: neue Fotos auch auf Gesichter prüfen (Andy 11.12.)
+        w = await gezeigtesWerkPruefen(w);
       }
       gespeichert?.(w.id);
       return w;
@@ -150,6 +154,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
           meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
           return;
         }
+        if (!(await werkVorDemTeilen(w.id))) { meldung('Nicht geteilt.'); return; }
         await daten.werkTeilen(w.id, b.dataset.teilen as TeilZiel);
         meldung('Danke! Die Moderation prüft deinen Beitrag, dann wird er sichtbar.');
       } catch (e) {

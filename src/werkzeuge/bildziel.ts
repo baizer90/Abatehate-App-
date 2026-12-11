@@ -4,6 +4,7 @@
 // Das Werk wird im Atelier gespeichert, als Bild gesetzt (Moderation wie jedes Werk), und es geht
 // zurück in die Werkstatt, wo man noch den Ausschnitt wählen kann.
 import { daten } from '../daten';
+import { werkVorDemTeilen } from '../ui/gesichter';
 import { esc, meldung } from '../ui/hilfen';
 
 const SCHLUESSEL = 'abate.bildziel';
@@ -49,6 +50,8 @@ export function bildZielKnopfHtml(werkzeug: string): string {
 export async function bildZielNehmen(werkId: string): Promise<void> {
   const z = bildZiel();
   if (!z) return;
+  // Andere sehen das Bild: Gesichter verdecken (Andy 11.12.)
+  if (!(await werkVorDemTeilen(werkId))) { meldung('Nicht übernommen.'); return; }
   await daten.profilAendern(z.ziel === 'avatar' ? { avatar: { art: 'werk', werkId } } : { titel: { art: 'werk', werkId } });
   bildZielLoeschen();
   document.querySelector('.sheet-huelle')?.remove();

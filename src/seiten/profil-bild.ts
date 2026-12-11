@@ -11,6 +11,7 @@
 // dem roten Knopf „Speichern“ (unten immer sichtbar), „Verwerfen“ holt das gespeicherte Bild zurück.
 // Wer mit ungespeicherten Änderungen weggeht, wird gefragt.
 import { bildfilterFenster } from '../ui/bildfilter';
+import { bildVorDemTeilen, werkVorDemTeilen } from '../ui/gesichter';
 import { daten } from '../daten';
 import { AUSSCHNITT_MITTE, ausschnittPruefen, ausschnittStil, ausschnittVerschieben, ZOOM_MAX } from '../daten/ausschnitt';
 import type { Ausschnitt, GestaltungAenderung, ProfilBild, ProfilGestaltung, TitelBild, Werk } from '../daten/typen';
@@ -110,6 +111,11 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
     const knopf = el.querySelector<HTMLButtonElement>('[data-speichern]');
     if (knopf) { knopf.disabled = true; knopf.textContent = 'Speichert …'; }
     try {
+      // Andere sehen das Bild: Gesichter verdecken (Andy 11.12.). Ein Werk wird im Atelier
+      // verdeckt (auf Wunsch mit privater Kopie), ein Foto direkt hier.
+      if (entwurf.bild?.art === 'werk') {
+        if (!(await werkVorDemTeilen(entwurf.bild.werkId))) { meldung('Nicht gespeichert.'); if (knopf) { knopf.disabled = false; knopf.textContent = 'Speichern'; } return false; }
+      }
       await daten.profilAendern(a);
       const pruefung = !!entwurf.bild && (entwurf.bild.art === 'werk' || entwurf.bild.art === 'foto');
       entwurf = {};
@@ -242,7 +248,10 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
         const klein = (await bildVerkleinern(datei, ziel === 'avatar' ? 640 : 1600)).daten;
         // Gleich danach: Filter wählen (Andy 11.12.). Schließen ohne Übernehmen = Foto ohne Filter.
         const gefiltert = await bildfilterFenster(klein);
-        vormerken({ bild: { art: 'foto', bild: gefiltert?.daten ?? klein } });
+        // Andere sehen das Bild: Gesichter verdecken (Andy 11.12.). „Nicht teilen“ = Foto nicht nehmen.
+        const geschuetzt = await bildVorDemTeilen(gefiltert?.daten ?? klein);
+        if (!geschuetzt) return;
+        vormerken({ bild: { art: 'foto', bild: geschuetzt } });
       } catch {
         meldung('Dieses Bild konnte nicht gelesen werden.');
       }

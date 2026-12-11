@@ -10,6 +10,7 @@ import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
 import { esc, meldung, neueId, sheet } from '../ui/hilfen';
 import { bildVerkleinern } from './gemeinsam';
+import { bildVorDemTeilen } from '../ui/gesichter';
 import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 
 import { ZURUECK_NAME, ZURUECK_WERKZEUG, ortAufraeumen, type Herkunft, type ZurueckDaten } from './zurueck-regeln';
@@ -34,7 +35,7 @@ export async function zurueckbringen(herkunft: Herkunft, vorlageId?: string, tit
   sheet(ZURUECK_NAME, `
     <p>Du hast etwas gesprüht, gemalt oder geklebt? Mach ein Foto davon. So kommt dein Werk zurück in die App.</p>
     <label class="knopf" data-foto-knopf>Foto aufnehmen oder wählen<input type="file" accept="image/*" hidden data-foto></label>
-    <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen weg. Tipp: Achte darauf, dass keine Gesichter oder Autokennzeichen zu sehen sind.</p>
+    <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen weg. Gesichter verdeckt die App automatisch, du kannst nachbessern. Achte selbst auf Autokennzeichen.</p>
     <figure class="zurueck-vorschau" data-vorschau hidden><img alt="Dein Foto"></figure>
     <label class="feld"><span>Titel</span><input type="text" maxlength="60" data-titel value="${esc(titel)}"></label>
     ${cluesWahlHtml()}
@@ -67,7 +68,11 @@ export async function zurueckbringen(herkunft: Herkunft, vorlageId?: string, tit
       const datei = (e.target as HTMLInputElement).files?.[0];
       if (!datei) return;
       try {
-        foto = (await bildVerkleinern(datei, 1600)).daten;
+        const klein = (await bildVerkleinern(datei, 1600)).daten;
+        // Das Foto geht in die Galerie: Gesichter gleich verdecken (Andy 11.12.)
+        const geschuetzt = await bildVorDemTeilen(klein);
+        if (!geschuetzt) return;
+        foto = geschuetzt;
         const fig = s.querySelector<HTMLElement>('[data-vorschau]')!;
         fig.querySelector('img')!.src = foto;
         fig.hidden = false;

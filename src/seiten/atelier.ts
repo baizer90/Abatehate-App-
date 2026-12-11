@@ -4,6 +4,7 @@
 import { REMIX_NAME, remixAdresse, remixWerkzeug } from '../werkzeuge/remix-ziel';
 import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
+import { werkVorDemTeilen } from '../ui/gesichter';
 import type { TeilZiel, Werk } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
@@ -200,6 +201,7 @@ function naechsteSchritte(el: HTMLElement, w: Werk): void {
           meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
           return;
         }
+        if (!(await werkVorDemTeilen(w.id))) { meldung('Nicht geteilt.'); return; }
         await daten.werkTeilen(w.id, b.dataset.ziel as TeilZiel);
         zu();
         meldung('Danke! Die Moderation prüft dein Werk, dann wird es sichtbar.');

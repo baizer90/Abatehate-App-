@@ -5,6 +5,7 @@
 import { daten } from '../daten';
 import { esc, meldung, sheet } from '../ui/hilfen';
 import { vorPruefen } from '../ui/ampel-hinweis';
+import { werkVorDemTeilen } from '../ui/gesichter';
 
 const SCHLUESSEL = 'abate.forumziel';
 
@@ -50,7 +51,9 @@ export function forumKnopfHtml(): string {
 export async function forumAbgeben(werkId: string): Promise<void> {
   const z = forumZiel();
   if (!z) return;
-  const w = await daten.werk(werkId);
+  // Gesichter verdecken, bevor es ins Forum geht (Andy 11.12.)
+  const w = await werkVorDemTeilen(werkId);
+  if (!w) { meldung('Nicht geteilt.'); return; }
   document.querySelector('.sheet-huelle')?.remove();
   antwortVorschau(z, { werkId, titel: w?.titel ?? 'Dein Werk', bild: w?.vorschau, audio: (w?.daten as { audio?: string } | null)?.audio });
 }
