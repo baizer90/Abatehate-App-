@@ -370,6 +370,16 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .diashow-pfeil.klein.links { margin-left: -6px; }   /* Pfeilspitze bündig mit der Bildkante */
 .diashow-pfeil.klein.rechts { margin-right: -6px; }
 @media (min-width: 800px) { .karte-band-huelle { width: 132px; } }
+/* Feed-Karten und Weitermachen wie der Spark des Tages (Andy 11.12.2026): gleicher Innenabstand,
+   Bild + Text oben, der eine Knopf unten links im Rahmen (bündig mit dem Bild). In zwei Spalten
+   steht der Knopf in jeder Karte ganz unten. */
+.karte.feed-karte { display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; padding: 18px 22px 20px; }
+.feed-karte > .karte-bild-link, .feed-karte > .karte-band-huelle { margin: 0; }
+.feed-karte > .karte-bild-link { margin-bottom: var(--karte-pfeile); }
+.feed-karte > .karte-text { padding: 0 0 0 20px; }
+.feed-karte .karte-text p:last-child { margin-bottom: 0; }
+.feed-karte > .karte-fuss { grid-column: 1 / -1; padding-top: 4px; }
+@media (max-width: 600px) { .karte.feed-karte { padding: 14px 16px 16px; } .feed-karte > .karte-text { padding-left: 16px; } }
 @media (max-width: 600px) {
   /* Handy: Bild fast randlos, Pfeile kleiner über dem Bildrand; Wischen ist hier der Hauptweg. */
   .dia { --dia-hoehe: min(56vh, 520px); }
