@@ -4,11 +4,11 @@
 //   * Idee B „Sticker statt Like“: Jede Person klebt einen eigenen Skizzle-Sticker an das gemeinsame Werk.
 //   * Zusammen zeigen: erst wenn beide Ja sagen, geht es zur Moderation (Galerie). Melden immer mit einem Tipp.
 import { daten } from '../daten';
-import { ART_NAME, rundeLink, rundeOffen } from '../daten/runden';
+import { ART_NAME, rundeLink, rundeOffen, type RundenZeile } from '../daten/runden';
 import type { Kontakt, Runde, RundeArt } from '../daten/typen';
 import { avatarHtml, leuteLink } from '../seiten/profil-ansicht';
 import { rundenZielSetzen } from '../werkzeuge/collab/rundenziel';
-import { esc, meldung, sheet } from './hilfen';
+import { esc, meldung, sheet, wann } from './hilfen';
 import { hilfeKnopfHtml } from '../werkzeuge/output';
 import { abschnittHtml, bildHtml, kopfzeileHtml, pfadHtml, tabelleHtml, zeichenHtml, zeileHtml } from './forum-format';
 import { leer } from './leer';
@@ -18,6 +18,20 @@ import { zeichenAvatar } from './zeichen';
 /** Profilbild der Person (wenn sie es Verbundenen zeigt), sonst das Zeichen aus dem Pseudonym. */
 export function kontaktBild(k: Kontakt): string {
   return k.avatar && (k.avatar.art === 'zeichen' || k.avatar.bild) ? avatarHtml(k.avatar, k.pseudonym) : zeichenAvatar(k.pseudonym);
+}
+
+/**
+ * Eine Runde als Forum-Zeile: Du bist dran (rot) · X ist dran · Zusammen fertig.
+ * Match-Paare zeigen beide Bilder. Benutzt von Discover › Verbunden und Profil › Einladungen.
+ */
+export function rundenZeileHtml(z: RundenZeile): string {
+  const bild = z.bilder.length
+    ? `<span class="verbunden-paar${z.bilder.length > 1 ? ' zwei' : ''}">${z.bilder.map((b) => `<img src="${esc(b)}" alt="" loading="lazy">`).join('')}</span>`
+    : zeichenHtml(z.art);
+  const stand = z.stand === 'dran'
+    ? `<span class="verbunden-dran">Du bist dran</span>`
+    : z.stand === 'fertig' && z.neu ? `<span class="verbunden-dran">${esc(z.standText)}</span>` : `<span class="forum-wann">${esc(z.standText)}</span>`;
+  return zeileHtml(z.ziel, bild, `${ART_NAME[z.art]} mit ${esc(z.mit)}`, esc(z.text), `${stand}<span class="forum-wer">${wann(z.zeit)}</span>`);
 }
 
 /**

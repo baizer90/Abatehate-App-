@@ -12,14 +12,14 @@
 // Die Regeln (ohne Browser-Befehle) stehen in src/daten/verbunden.ts.
 import { daten } from '../daten';
 import { verbundenVerlauf } from '../daten/verbunden';
-import { ART_NAME, rundenZeilen, type RundenZeile } from '../daten/runden';
+import { ART_NAME, rundenZeilen } from '../daten/runden';
 import type { FeedKarte, Kontakt, Runde, SkizzenKurz } from '../daten/typen';
 import { discoverNav } from '../ui/discover-nav';
 import { esc, sheet, wann } from '../ui/hilfen';
 import { leer } from '../ui/leer';
 import { anfrageKarteHtml, anfragenAktivieren } from '../ui/verbunden';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
-import { kontaktBild } from '../ui/runde';
+import { kontaktBild, rundenZeileHtml } from '../ui/runde';
 import { kachelnAktivieren, kachelnHtml } from '../ui/verbundene-kacheln';
 import { tabelleHtml, zeichenHtml, zeileHtml } from '../ui/forum-format';
 import { leuteLink } from './profil-ansicht';
@@ -30,7 +30,7 @@ const ABSCHNITTE = [
   // Reihenfolge Andy 06.12.2026: Neues · Deine Verbundenen · Zusammen gestalten · Gemeinsame Notizen
   { id: 'neues', titel: 'Neues von deinen Verbundenen', text: 'Neue Werke und Forum-Beiträge, das Neueste zuerst.' },
   { id: 'menschen', titel: 'Deine Verbundenen', text: 'Ein Tipp aufs Bild öffnet das Profil. Niemand sieht, mit wie vielen du verbunden bist.' },
-  { id: 'zusammen', titel: 'Zusammen gestalten', text: 'Match und Ping-Pong mit Menschen, mit denen du verbunden bist. Oben steht, wo du dran bist.' },
+  { id: 'zusammen', titel: 'Zusammen gestalten', text: 'Match und Ping-Pong mit Menschen, mit denen du verbunden bist. Oben steht, wo du dran bist. Alle Runden, auch ältere, findest du unter Profil › Einladungen.' },
   { id: 'notizen', titel: 'Gemeinsame Notizen', text: 'Seiten, die jemand mit dir geteilt hat. Ihr legt beide Zettel dazu.' },
 ] as const;
 
@@ -58,7 +58,8 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
 
   const inhalt: Record<(typeof ABSCHNITTE)[number]['id'], string> = {
     zusammen: (rundenFehler ? `<p class="hinweis">${esc(rundenFehler)}</p>` : '') + (zusammen.length
-      ? tabelle('Runde', 'Stand', zusammen.map(rundenZeile))
+      ? tabelle('Runde', 'Stand', zusammen.map(rundenZeileHtml))
+        + '<p class="klein"><a href="#/profil/einladungen">Alle Einladungen ansehen: Offen · Läuft · Fertig</a></p>'
       : leer('tandem', 'Noch keine Runde. Starte oben ein Match oder ein Ping-Pong.')),
     notizen: notizen.length
       ? tabelle('Seite', 'Zuletzt', notizen.map(notizZeile))
@@ -112,17 +113,6 @@ export async function verbundenSeite(el: HTMLElement): Promise<void> {
 const tabelle = tabelleHtml;
 const zeile = (ziel: string, bild: string, titel: string, text: string, stand: string) => zeileHtml(ziel, bild, titel, text, stand);
 const symbol = zeichenHtml;
-
-/** Eine Runde: Du bist dran (rot) · X ist dran · Zusammen fertig. Match-Paare zeigen beide Bilder. */
-function rundenZeile(z: RundenZeile): string {
-  const bild = z.bilder.length
-    ? `<span class="verbunden-paar${z.bilder.length > 1 ? ' zwei' : ''}">${z.bilder.map((b) => `<img src="${esc(b)}" alt="" loading="lazy">`).join('')}</span>`
-    : symbol(z.art);
-  const stand = z.stand === 'dran'
-    ? `<span class="verbunden-dran">Du bist dran</span>`
-    : z.stand === 'fertig' && z.neu ? `<span class="verbunden-dran">${esc(z.standText)}</span>` : `<span class="forum-wann">${esc(z.standText)}</span>`;
-  return zeile(z.ziel, bild, `${ART_NAME[z.art]} mit ${esc(z.mit)}`, esc(z.text), `${stand}<span class="forum-wer">${wann(z.zeit)}</span>`);
-}
 
 function notizZeile(s: SkizzenKurz): string {
   return zeile(`#/atelier/skizzenbuch/${encodeURIComponent(s.id)}`,

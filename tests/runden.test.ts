@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BeispielDatenquelle } from '../src/daten/beispiel';
 import { SupabaseDatenquelle, zuRunde } from '../src/daten/supabase';
-import { AUFGABEN, aufgabenZurWahl, rundeLink, rundenEinladungen, rundenZeilen, ZUEGE_JE_PERSON } from '../src/daten/runden';
+import { AUFGABEN, aufgabenZurWahl, einladungenNachStand, rundeLink, rundenEinladungen, rundenZeilen, ZUEGE_JE_PERSON } from '../src/daten/runden';
 import type { Runde } from '../src/daten/typen';
 import { istSchreibAnfrage } from '../src/daten/supabase-hilfen';
 
@@ -61,6 +61,26 @@ describe('Runden: Regeln', () => {
     ]);
     expect(e.map((x) => x.id)).toEqual(['a', 'c']);
     expect(e[0]).toMatchObject({ von: 'Zweitkonto', ziel: '#/werkzeug/match?runde=a' });
+  });
+});
+
+describe('Profil › Einladungen: Offen · Läuft · Fertig (Andy 11.12.2026)', () => {
+  it('angenommene Runden bleiben auffindbar, auch wenn nichts neu ist', () => {
+    const fertige = Array.from({ length: 9 }, (_, i) => runde({ id: `f${i}`, status: 'fertig', meinWerk: { id: `w${i}`, bild: 'x.jpg' } }));
+    const g = einladungenNachStand([
+      runde({ id: 'an-mich', status: 'eingeladen', ichLade: false, neu: true }),
+      runde({ id: 'von-mir', status: 'eingeladen', ichLade: true }),
+      runde({ id: 'angenommen', status: 'laeuft', ichLade: false, neu: false }),
+      runde({ id: 'pp', art: 'ping-pong', status: 'laeuft', amZug: 'du', neu: false }),
+      runde({ id: 'weg', status: 'beendet' }),
+      runde({ id: 'still', status: 'abgelehnt', ichLade: false }),
+      ...fertige,
+    ]);
+    expect(g.offen.map((z) => z.id)).toEqual(['an-mich', 'von-mir']);
+    expect(g.laeuft.map((z) => z.id).sort()).toEqual(['angenommen', 'pp']);
+    expect(g.laeuft.find((z) => z.id === 'angenommen')?.stand).toBe('dran');
+    // Fertige alle, nicht nur die letzten sechs
+    expect(g.fertig).toHaveLength(9);
   });
 });
 
