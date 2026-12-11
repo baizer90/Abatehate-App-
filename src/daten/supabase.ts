@@ -24,6 +24,7 @@ import { notizenZuordnen, zuModerationsEintrag, zuModerationsFall, zuVerlauf, ty
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, ruecksprungLesen, kontaktAvatar, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
+  istNetzWeg,
 } from './supabase-hilfen';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
@@ -52,6 +53,10 @@ const WARTEZEIT = 10_000;
  * (z. B. Stencla: das Foto kann mehrere MB groß sein, am Handy dauert das).
  */
 const WARTEZEIT_GROSS = 60_000;
+/** Die eigene Werk-Liste kann mit vielen Werken länger brauchen (Andy, 11.12.: sonst war das Atelier leer). */
+const WARTEZEIT_LISTE = 30_000;
+/** Ereignis an window: Angemeldet, aber die Datenbank antwortet gerade nicht (Hinweis in src/ui/verbindung.ts). */
+export const AUSFALL_EREIGNIS = 'abate:datenbank-ausfall';
 /**
  * Spalten für die Werk-LISTE: nur, was Atelier & Co. für die Kacheln brauchen.
  * Ohne die großen Fotos (bilder), ohne den langen Verlauf (nur den 2. Zwischenstand als Merker
@@ -341,12 +346,37 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       }
       if (istNichtErreichbar(fehler)) {
         if (!this.ausfallSeit) console.warn('Supabase nicht erreichbar, nutze Beispieldaten.', fehler);
-        this.ausfallSeit = this.uhr();
         this.ausfallGrund = kurzGrund(fehler);
+        // Nur wenn das Netz wirklich weg ist, eine Minute lang gar nicht mehr fragen.
+        // War nur EINE Abfrage zu langsam (Zeit abgelaufen, Fehler 5xx), gilt der Ersatz nur für sie.
+        // Früher legte eine langsame Abfrage die ganze App still: Atelier, Galerie, Profil waren leer,
+        // „als hätte ich mich gerade neu angemeldet“ (Andy, 11.12.).
+        if (istNetzWeg(fehler)) this.ausfallSeit = this.uhr();
+        this.ausfallMelden();
         return ersatz();
       }
       throw new Error(fehlerText(fehler));
     }
+  }
+
+  /**
+   * Angemeldet, aber die Datenbank antwortet nicht: Die App zeigt dann Ersatzdaten (leer).
+   * Damit niemand denkt, die Werke seien weg, sagt ein Hinweis Bescheid (src/ui/verbindung.ts).
+   */
+  private ausfallMelden(): void {
+    if (typeof window === 'undefined' || !this.hatSitzung()) return;
+    window.dispatchEvent(new CustomEvent(AUSFALL_EREIGNIS, { detail: { grund: this.ausfallGrund } }));
+  }
+
+  /** Liegt auf diesem Gerät eine Anmeldung? (liest nur den Speicher, fragt nicht im Netz) */
+  private hatSitzung(): boolean {
+    try { return !!this.speicher.getItem('abate.anmeldung'); } catch { return false; }
+  }
+
+  /** „Nochmal versuchen“: Ausfall vergessen, damit die nächste Abfrage wieder Supabase fragt. */
+  neuVersuchen(): void {
+    this.ausfallSeit = 0;
+    this.vergessen();
   }
 
   /** ID der angemeldeten Person oder null. Fragt nicht im Netz nach (liest die gespeicherte Sitzung). */
@@ -607,8 +637,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         // 10 Sekunden ab („AbortError: Fetch is aborted“, Andy 04.12.). Klänge ohne Tonaufnahme.
         // Beide Abfragen laufen gleichzeitig.
         const [bilder, klaenge] = await Promise.all([
-          this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).not('werkzeug', 'in', `(${KLANG_WERKZEUGE.join(',')})`), WERK_LISTE),
-          this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).in('werkzeug', KLANG_WERKZEUGE), KLANG_LISTE),
+          this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).not('werkzeug', 'in', `(${KLANG_WERKZEUGE.join(',')})`)
+            .abortSignal(AbortSignal.timeout(WARTEZEIT_LISTE)), WERK_LISTE),
+          this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).in('werkzeug', KLANG_WERKZEUGE)
+            .abortSignal(AbortSignal.timeout(WARTEZEIT_LISTE)), KLANG_LISTE),
         ]);
         const zeilen = [...(pruef(bilder) as unknown as WerkZeile[]), ...(pruef(klaenge) as unknown as WerkZeile[])];
         const online: Werk[] = [];
