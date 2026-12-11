@@ -1,8 +1,10 @@
 // Guide: das "?" auf jeder Seite und die Einstiegstour beim ersten Besuch.
 // Texte bewusst kurz und in einfacher Sprache.
 
-import { esc, sheet } from '../ui/hilfen';
+import { esc, fokusImKreis, sheet } from '../ui/hilfen';
 import { mitSchriftzuegen, reiterWort } from '../ui/schriftzuege';
+import { barrierearm, barrierearmSetzen, vorlesenAnbinden, vorlesenKnopfHtml, vorlesenStopp } from '../ui/barrierearm';
+import { HILFE_LEICHT, TOUR_LEICHT } from './leicht';
 
 /** Zoom in den Zeichenflächen (Andy 06.12.): steht in der Kurzanleitung jedes Werkzeugs mit Zoom. */
 const ZOOM = 'Zoom: Mit − und + unten rechts an der Fläche vergrößerst du sie, ein Tipp auf die Prozentzahl zeigt wieder alles. Am Computer geht es auch mit Strg (Mac: ⌘) und Mausrad, am Handy und iPad mit zwei Fingern: auseinanderziehen vergrößert, ziehen verschiebt. Mit einem Finger malst du ganz normal weiter.';
@@ -88,6 +90,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Dein Profil ist wie eine kleine Ausstellung: oben dein Zeichen, dein Titelbild und dein Satz, darunter vier Räume: Wand, Spuren, Tandems und Sticker-Wand.',
       'Neben jedem Bereich steht, wer ihn sieht: Nur ich, Verbundene oder Alle. Am Anfang ist alles „Nur ich“. Tippe auf das Schild, um es zu ändern.',
       'Mit „Ansehen als“ prüfst du, was Verbundene oder alle anderen sehen.',
+      'Barrierearm: Unter Einstellungen schaltest du Leichte Sprache, große Bedienflächen und stärkeren Kontrast an. Im „?“ liest dir „Vorlesen“ die Hilfe vor.',
       'Unter „Nur für dich“ findest du Nachrichten, Einladungen, Verbunden, Gruppen und Einstellungen. Nach außen zeigen wir nur dein Pseudonym, nie deine E-Mail-Adresse.',
       'Verbunden: Auf jedem Profil gibt es „Verbinden“. Wenn ihr beide zustimmt, könnt ihr euch Nachrichten schreiben und zu Match einladen. Niemand sieht, mit wie vielen du verbunden bist.',
       'Ablehnen bleibt still, die andere Person erfährt nichts. Blockieren und Melden gehen mit einem Tipp. In den Einstellungen kannst du Anfragen ganz ausschalten.',
@@ -389,11 +392,27 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   },
 };
 
-export function hilfeZeigen(schluessel: string): void {
+/** Die Absätze der Hilfe, in Leichter Sprache, wenn sie an ist und es sie für diese Seite gibt. */
+export function hilfeAbsaetze(schluessel: string, leicht = barrierearm().leicht): { titel: string; text: string[]; leicht: boolean } {
   const h = HILFE[schluessel] ?? HILFE.start;
+  const l = leicht ? HILFE_LEICHT[schluessel in HILFE ? schluessel : 'start'] : undefined;
+  return { titel: h.titel, text: l ?? h.text, leicht: !!l };
+}
+
+export function hilfeZeigen(schluessel: string): void {
+  const e = barrierearm();
+  const h = hilfeAbsaetze(schluessel, e.leicht);
+  const fehltLeicht = e.leicht && !h.leicht;
+  // Oben: Vorlesen und Leichte Sprache (Andy 11.12., barrierearm). Leichte Sprache gilt danach überall.
+  const werkzeuge = `<div class="hilfe-werkzeuge knopf-reihe">
+      ${vorlesenKnopfHtml()}
+      <button type="button" class="chip" data-leicht aria-pressed="${e.leicht}">Leichte Sprache</button>
+    </div>`;
   sheet(
     `? ${h.titel}`,
-    `${h.text.map((t) => `<p>${esc(t)}</p>`).join('')}
+    `${werkzeuge}
+     ${fehltLeicht ? '<p class="klein">Diese Hilfe gibt es noch nicht in Leichter Sprache.</p>' : ''}
+     <div class="hilfe-text${h.leicht ? ' leicht' : ''}">${h.text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
      ${schluessel === 'gast' ? '' : '<p><button class="knopf knopf-zweit" data-tour>Einstiegstour noch einmal ansehen</button></p>'}`,
     (el, schliessen) => {
       // Solange die Hilfe offen ist, sieht das „?“ aus wie ein aktiver Reiter (src/style.css)
@@ -401,6 +420,14 @@ export function hilfeZeigen(schluessel: string): void {
       el.querySelector('[data-tour]')?.addEventListener('click', () => {
         schliessen();
         tourStarten();
+      });
+      vorlesenAnbinden(el, () => [h.titel, ...h.text].join('\n'), e.vorlesenSofort);
+      el.querySelector('[data-leicht]')?.addEventListener('click', () => {
+        barrierearmSetzen({ leicht: !e.leicht });
+        schliessen();
+        hilfeZeigen(schluessel);
+        // Fokus wieder auf denselben Schalter, damit man mit der Tastatur nicht von vorn suchen muss
+        document.querySelector<HTMLElement>('.sheet [data-leicht]')?.focus();
       });
     },
     `? ${mitSchriftzuegen(esc(h.titel))}`,
@@ -448,27 +475,37 @@ export function tourStarten(): void {
   const huelle = document.createElement('div');
   huelle.className = 'tour-huelle';
   document.body.append(huelle);
+  // Tastatur: Tab bleibt in der Tour
+  huelle.addEventListener('keydown', (e) => { if (e.key === 'Tab') fokusImKreis(huelle, e); });
 
+  const vorher = document.activeElement as HTMLElement | null;
   const fertig = () => {
+    vorlesenStopp();
     huelle.remove();
+    vorher?.focus?.();
     try { localStorage.setItem(TOUR_SCHLUESSEL, '1'); } catch { /* egal */ }
   };
 
   const zeigen = () => {
-    const s = TOUR[schritt];
+    // Leichte Sprache (Andy 11.12.): gleiche Schritte, einfachere Sätze, ohne Zusatz-Bilder
+    const e = barrierearm();
+    const s = e.leicht ? TOUR_LEICHT[schritt] : TOUR[schritt];
     const letzter = schritt === TOUR.length - 1;
     huelle.innerHTML = `
       <div class="tour" role="dialog" aria-modal="true" aria-label="Einstiegstour">
         <div class="tour-punkte" aria-hidden="true">${TOUR.map((_, i) => `<span class="${i === schritt ? 'aktiv' : ''}"></span>`).join('')}</div>
         <h2>${esc(s.titel)}</h2>
-        ${s.html ?? `<p>${esc(s.text)}</p>`}
+        ${'html' in s && s.html ? s.html : `<p>${esc(s.text)}</p>`}
+        ${vorlesenKnopfHtml() ? `<p class="tour-vorlesen">${vorlesenKnopfHtml()}</p>` : ''}
         <div class="tour-knoepfe">
           <button class="knopf-text" data-ueberspringen>Überspringen</button>
           <button class="knopf" data-weiter>${letzter ? 'Los geht’s' : 'Weiter'}</button>
         </div>
       </div>`;
+    vorlesenAnbinden(huelle, () => `${s.titel}\n${s.text}`, e.vorlesenSofort);
     huelle.querySelector('[data-ueberspringen]')!.addEventListener('click', fertig);
     huelle.querySelector('[data-weiter]')!.addEventListener('click', () => {
+      vorlesenStopp();
       if (letzter) fertig();
       else { schritt++; zeigen(); }
     });

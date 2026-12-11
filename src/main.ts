@@ -5,6 +5,7 @@ import { SYMBOL } from './ui/symbole';
 import { SCHRIFTZUG, ziffern } from './ui/schriftzuege';
 import { serviceWorkerStarten } from './ui/webapp';
 import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
+import { barrierearmAnwenden } from './ui/barrierearm';
 import { daten } from './daten';
 import { nurBeispieldaten } from './daten/konfig';
 import { fehlerText } from './daten/supabase-hilfen';
@@ -115,6 +116,8 @@ function datenquelleZeigen(): void {
 }
 
 // ---------- Rahmen ----------
+// Barrierearm (große Bedienflächen, Kontrast) gleich am Anfang setzen, damit nichts springt
+barrierearmAnwenden();
 const app = document.getElementById('app')!;
 app.innerHTML = `
   <a class="sprung" href="#seite">Zum Inhalt springen</a>
@@ -133,6 +136,7 @@ app.innerHTML = `
     </nav>
   </header>
   <main id="seite" tabindex="-1"></main>
+  <p class="nur-vorlesen" aria-live="polite" data-seiten-ansage></p>
   <footer class="fuss">
     Prototyp · <span data-datenquelle>${daten.name}</span> · <a href="#/fragebogen">Fragebogen</a> ·
     <a href="https://abatehate.art/start/" target="_blank" rel="noopener">Infos auf abatehate.art</a>
@@ -208,6 +212,9 @@ async function zeigen(): Promise<void> {
   }
   // Hat die Seite nichts gezeichnet, soll „Einen Moment …“ nicht stehen bleiben.
   if (huelle.firstElementChild?.classList.contains('laedt-gerade')) huelle.innerHTML = '';
+  // Barrierearm: Vorleseprogramme sagen nach jedem Seitenwechsel, wo man jetzt ist (unsichtbar)
+  const ansage = document.querySelector('[data-seiten-ansage]');
+  if (ansage) ansage.textContent = huelle.querySelector('h1')?.textContent?.trim() ?? '';
   datenquelleZeigen();
   zaehlerAktualisieren().finally(datenquelleZeigen);
   // Einstiegstour erst nach der Anmeldung: Sie erklärt die Reiter, die Gäste noch nicht sehen.
