@@ -105,11 +105,14 @@ function karteBilder(k: FeedKarte, extern: boolean): string {
       </div>`;
 }
 
-/** Eine Feed-Karte. Auch für Discover › Verbunden (gleiches Aussehen, ein Knopf). */
+/**
+ * Eine Feed-Karte. Auch für Discover › Verbunden (gleiches Aussehen, ein Knopf).
+ * Aufbau wie der Spark des Tages (Andy 11.12.2026): Bild und Text oben, der Knopf unten links im Rahmen.
+ */
 export function feedKarteHtml(k: FeedKarte): string {
   const extern = k.knopf.ziel.startsWith('http');
   return `
-    <article class="karte">
+    <article class="karte feed-karte">
       ${k.bilder && k.bilder.length > 1 ? karteBilder(k, extern) : `<a class="karte-bild-link" href="${esc(k.knopf.ziel)}" tabindex="-1" aria-hidden="true" ${extern ? 'target="_blank" rel="noopener"' : ''}>${k.bild
         ? `<img class="karte-bild" src="${esc(k.bild)}" alt="" loading="lazy">`
         : `<span class="karte-bild karte-zeichen">${WZ_SYMBOL[ZEICHEN[k.art]]}</span>`}</a>`}
@@ -117,6 +120,8 @@ export function feedKarteHtml(k: FeedKarte): string {
         <p class="karte-marke">${MARKE[k.art]} · <time datetime="${esc(k.zeit)}">${wann(k.zeit)}</time></p>
         <h2>${esc(k.titel)}</h2>
         <p>${esc(k.text)}</p>
+      </div>
+      <div class="karte-fuss">
         <a class="knopf${mitmachKnopf(k.knopf) ? '' : ' knopf-zweit'}" href="${esc(k.knopf.ziel)}" ${extern ? 'target="_blank" rel="noopener"' : ''}>${esc(k.knopf.text)}</a>
       </div>
     </article>`;

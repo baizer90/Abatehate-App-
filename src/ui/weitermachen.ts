@@ -14,14 +14,14 @@ export function weitermachenHtml(w: Weitermachen): string {
     ? `<img class="karte-bild" src="${esc(w.bild)}" alt="" loading="lazy">`
     : `<span class="karte-bild karte-zeichen">${WZ_SYMBOL[w.zeichen] ?? WZ_SYMBOL.atelier}</span>`;
   return `
-    <article class="karte weitermachen" aria-label="Weitermachen">
+    <article class="karte feed-karte weitermachen" aria-label="Weitermachen">
       <a class="karte-bild-link" href="${esc(w.knopf.ziel)}" tabindex="-1" aria-hidden="true">${bild}</a>
       <div class="karte-text">
         <p class="karte-marke"><span class="weitermachen-marke">Weitermachen</span> · <time datetime="${esc(w.zeit)}">${wann(w.zeit)}</time></p>
         <h2>${esc(w.titel)}</h2>
         <p>${esc(w.text)}</p>
-        <a class="knopf" href="${esc(w.knopf.ziel)}">${esc(w.knopf.text)}</a>
       </div>
+      <div class="karte-fuss"><a class="knopf" href="${esc(w.knopf.ziel)}">${esc(w.knopf.text)}</a></div>
     </article>`;
 }
 

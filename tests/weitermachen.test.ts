@@ -71,5 +71,7 @@ describe('Weitermachen', () => {
     expect(html).not.toContain('knopf-zweit');
     expect(html).toContain('Dein Werk aus Swap');
     expect(html).toContain('karte-zeichen');
+    // wie der Spark des Tages: Knopf unten links im Rahmen, nicht im Text neben dem Bild (Andy 11.12.)
+    expect(html).toMatch(/<\/div>\s*<div class="karte-fuss"><a class="knopf"/);
   });
 });
