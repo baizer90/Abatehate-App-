@@ -350,7 +350,6 @@ function eintragHtml(e: ModerationsEintrag): string {
         <label class="feld"><span class="nur-vorlesen">Begründung</span>
           <textarea rows="2" maxlength="300" data-begruendung placeholder="Kurz und freundlich. Bei „Ablehnen“ bekommt die Person diese Nachricht."></textarea></label>
       </details>
-      <div class="knopf-reihe">${knoepfe}</div>
       <details class="mod-begruendung mod-notizen"${notizen.length ? ' open' : ''}>
         <summary>Notiz fürs Team (sieht nur das Team)</summary>
         ${notizen.length ? `<ul class="mod-notiz-liste">${notizen.map((n) => `<li>${esc(n.text)}<br><span class="klein">${n.von ? `${esc(n.von)} · ` : ''}${wann(n.zeit)}</span></li>`).join('')}</ul>` : ''}
@@ -360,6 +359,7 @@ function eintragHtml(e: ModerationsEintrag): string {
           <button class="knopf knopf-zweit" type="submit">Notiz speichern</button>
         </form>
       </details>
+      <div class="karte-fuss mod-entscheiden">${knoepfe}</div>
     </article>`;
 }
 
