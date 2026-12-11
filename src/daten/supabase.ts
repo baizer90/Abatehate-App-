@@ -29,8 +29,9 @@ import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
   Einladung, Kontakt, Runde, RundeArt, RundeStart, RundeStatus, RundeZug, VerbindungsAnfrage, VerbindungStatus,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, ZettelStatus,
-  WerkKurz,
+  WerkKurz, Workshop, WorkshopStart,
 } from './typen';
+import { codeAufraeumen, startPruefen } from './workshop';
 import { werkNameAufraeumen } from './werk-name';
 import { kurzAus, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
 
@@ -89,6 +90,25 @@ const ohneClues = (felder: string) => felder.replace(', clues', '');
 const KEINE_VERBINDUNG = 'Das hat gerade nicht geklappt: Die Datenbank antwortet nicht. Warte kurz und versuch es noch einmal.';
 export const TEIL_21_FEHLT = 'Den Zusammenhang (was davor war, frühere Fälle) gibt es erst, wenn Teil 21 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
 export const TEIL_18_FEHLT = 'Match und Ping-Pong mit Verbundenen gehen erst, wenn Teil 18 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
+export const TEIL_23_FEHLT = 'Workshops gehen erst, wenn Teil 23 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
+
+/** Ein Workshop, wie ihn die Datenbank-Funktionen (Teil 23) liefern. */
+interface WorkshopJson {
+  id: string; code: string; titel: string; aufgabe: string; spalten: number; zeilen: number; fertig: boolean;
+  erstellt: string; geaendert: string; leitung: string | null; ich_leite: boolean;
+  felder: { nr: number; status: Workshop['felder'][number]['status']; meins: boolean; von: string | null; bild: string | null }[];
+}
+
+export function zuWorkshop(j: WorkshopJson): Workshop {
+  return {
+    id: j.id, code: j.code, titel: j.titel, aufgabe: j.aufgabe ?? '', spalten: j.spalten, zeilen: j.zeilen, fertig: !!j.fertig,
+    erstellt: j.erstellt, geaendert: j.geaendert, leitung: j.leitung ?? 'Gelöscht', ichLeite: !!j.ich_leite,
+    felder: (j.felder ?? []).map((f) => ({
+      nr: f.nr, status: f.status, meins: !!f.meins, ...(f.von ? { von: f.von } : {}), ...(f.bild ? { bild: f.bild } : {}),
+    })),
+  };
+}
+
 const TEIL_16_FEHLT = 'Teilen geht erst, wenn Teil 16 der Datenbank eingerichtet ist (SQL Editor in Supabase, einrichten.sql).';
 
 function pruef<T>(antwort: { data: T; error: { code?: string; message: string } | null }): T {
@@ -1426,7 +1446,12 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       try {
         zettel = (pruef(await db.rpc('moderation_zettel_liste')) ?? []) as ModerationJson[];
       } catch { /* Teil 16 noch nicht eingerichtet */ }
-      const alle = [...liste, ...widersprueche, ...zettel];
+      // Felder aus Workshops (Teil 23). Fehlt der noch, geht es ohne.
+      let felder: ModerationJson[] = [];
+      try {
+        felder = (pruef(await db.rpc('moderation_workshop_liste')) ?? []) as ModerationJson[];
+      } catch { /* Teil 23 noch nicht eingerichtet */ }
+      const alle = [...liste, ...widersprueche, ...zettel, ...felder];
       const fotos = await this.fotoUrls(db, alle.map((e) => e.pfad));
       const rang = (e: ModerationsEintrag) => (e.ampel === 'rot' ? 0 : e.ampel === 'gelb' ? 1 : 2);
       return notizenZuordnen(alle.map((e) => zuModerationsEintrag(e, (p) => fotos.get(p) ?? '')), notizen)
@@ -1439,6 +1464,10 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (art === 'widerspruch') {
         if (entscheidung === 'wieder-oeffnen') pruef(await db.rpc('moderation_widerspruch_oeffnen', { p_id: id }));
         else pruef(await db.rpc('moderation_widerspruch_entscheiden', { p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));
+        return;
+      }
+      if (art === 'feld') {
+        pruef(await db.rpc('moderation_workshop_entscheiden', { p_id: id, p_entscheidung: entscheidung, p_begruendung: begruendung?.trim() || null }));
         return;
       }
       if (art === 'zettel') {
@@ -1786,6 +1815,81 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async rundeBeenden(id: string): Promise<void> {
     if (this.istBeispielRunde(id)) return super.rundeBeenden(id);
     await this.rundeRpc('runde_beenden', { p_id: id }, async () => null);
+  }
+
+  // ---------- Workshop-Modus für Partnerorte (Teil 23) ----------
+  // Angemeldet NIE still auf Beispieldaten ausweichen (sonst landet das Feld nur auf diesem Gerät).
+
+  /** Eine Workshop-Funktion aufrufen. Ohne Anmeldung: Beispiel auf dem Gerät. */
+  private async workshopRpc<T>(name: string, args: Record<string, unknown>, lokal: () => Promise<T>, umwandeln: (d: unknown) => T): Promise<T> {
+    if (this.offline()) return lokal();
+    const db = await this.db().catch(() => null);
+    if (!db || !(await this.uid(db))) return lokal();
+    const antwort = await db.rpc(name, args);
+    if (antwort.error) {
+      if (istSchemaFehler(antwort.error)) throw new Error(TEIL_23_FEHLT);
+      throw new Error(fehlerText(antwort.error));
+    }
+    return umwandeln(antwort.data);
+  }
+
+  private istBeispielWorkshop(id: string): boolean {
+    return !/^[0-9a-f-]{36}$/i.test(id);
+  }
+
+  private einWorkshop(d: unknown): Workshop {
+    if (!d) throw new Error('Diesen Workshop gibt es nicht mehr.');
+    return zuWorkshop(d as WorkshopJson);
+  }
+
+  override workshops(): Promise<Workshop[]> {
+    return this.gemerkt('workshops', () => this.workshopRpc('meine_workshops', {}, () => super.workshops(),
+      (d) => ((d ?? []) as WorkshopJson[]).map(zuWorkshop)));
+  }
+
+  override async workshop(id: string): Promise<Workshop | null> {
+    if (this.istBeispielWorkshop(id)) return super.workshop(id);
+    return this.workshopRpc('workshop', { p_id: id }, () => super.workshop(id), (d) => (d ? zuWorkshop(d as WorkshopJson) : null));
+  }
+
+  override async workshopAnlegen(start: WorkshopStart): Promise<Workshop> {
+    const problem = startPruefen(start);
+    if (problem) throw new Error(problem);
+    return this.workshopRpc('workshop_anlegen', {
+      p_titel: start.titel.trim(), p_aufgabe: start.aufgabe.trim(), p_spalten: start.spalten, p_zeilen: start.zeilen,
+    }, () => super.workshopAnlegen(start), (d) => this.einWorkshop(d));
+  }
+
+  override async workshopBeitreten(code: string): Promise<Workshop> {
+    const c = codeAufraeumen(code);
+    if (c.length < 4) throw new Error('Der Code hat mindestens 4 Zeichen. Frag die Workshop-Leitung.');
+    return this.workshopRpc('workshop_beitreten', { p_code: c }, () => super.workshopBeitreten(c), (d) => this.einWorkshop(d));
+  }
+
+  override async workshopFeldNehmen(id: string, nr: number): Promise<Workshop> {
+    if (this.istBeispielWorkshop(id)) return super.workshopFeldNehmen(id, nr);
+    return this.workshopRpc('workshop_feld_nehmen', { p_id: id, p_nr: nr }, () => super.workshopFeldNehmen(id, nr), (d) => this.einWorkshop(d));
+  }
+
+  override async workshopFeldAbgeben(id: string, nr: number, bild: string, werkId?: string): Promise<Workshop> {
+    if (this.istBeispielWorkshop(id)) return super.workshopFeldAbgeben(id, nr, bild, werkId);
+    return this.workshopRpc('workshop_feld_abgeben', { p_id: id, p_nr: nr, p_bild: bild, p_werk: werkId ?? null },
+      () => super.workshopFeldAbgeben(id, nr, bild, werkId), (d) => this.einWorkshop(d));
+  }
+
+  override async workshopFeldLoesen(id: string, nr: number): Promise<Workshop> {
+    if (this.istBeispielWorkshop(id)) return super.workshopFeldLoesen(id, nr);
+    return this.workshopRpc('workshop_feld_loesen', { p_id: id, p_nr: nr }, () => super.workshopFeldLoesen(id, nr), (d) => this.einWorkshop(d));
+  }
+
+  override async workshopFertig(id: string, fertig: boolean): Promise<Workshop> {
+    if (this.istBeispielWorkshop(id)) return super.workshopFertig(id, fertig);
+    return this.workshopRpc('workshop_fertig', { p_id: id, p_fertig: fertig }, () => super.workshopFertig(id, fertig), (d) => this.einWorkshop(d));
+  }
+
+  override async workshopBeenden(id: string): Promise<void> {
+    if (this.istBeispielWorkshop(id)) return super.workshopBeenden(id);
+    await this.workshopRpc('workshop_beenden', { p_id: id }, () => super.workshopBeenden(id), () => undefined);
   }
 
   override async nachrichtSenden(pseudonym: string, text: string, art: 'text' | 'match' = 'text'): Promise<void> {

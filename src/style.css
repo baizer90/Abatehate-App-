@@ -2070,6 +2070,43 @@ body.gast main + .fuss { margin-top: 0; }
   .speicher-leiste .knopf { flex: 1; }
 }
 
+/* ---------- Workshop-Modus (Andy 11.12.2026): ein Gemeinschaftsbild aus Feldern ---------- */
+.ws-beitreten { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.ws-beitreten .feld { flex: 1 1 220px; margin: 0; }
+.ws-code-feld { text-transform: uppercase; letter-spacing: 0.15em; font-weight: 700; }
+.ws-aufgabe { border-left: var(--akzent-linie) solid var(--rot); padding: 2px 0 2px 12px; margin: 8px 0 12px; font-size: 1.1rem; }
+.ws-aufgabe .klein { display: block; color: var(--rot); font-weight: 700; }
+.ws-code-zeile strong { letter-spacing: 0.12em; }
+/* Das Raster sieht aus wie EIN Bild: schwarzer Rahmen außen, feine graue Linien zwischen den Feldern */
+.ws-raster {
+  display: grid; grid-template-columns: repeat(var(--ws-spalten, 4), 1fr); gap: 1px;
+  background: var(--linie); border: var(--rahmen) solid var(--schwarz);
+  max-width: min(720px, calc(68vh * var(--ws-spalten, 4) / var(--ws-zeilen, 3)));
+}
+.ws-feld {
+  position: relative; aspect-ratio: 1; padding: 0; margin: 0; border: 0; border-radius: var(--ecke);
+  background: var(--weiss); color: var(--grau); cursor: pointer; overflow: hidden; font-size: 0.8rem; text-align: left;
+}
+.ws-feld img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ws-feld-text { position: absolute; left: 6px; right: 6px; top: 6px; display: flex; flex-direction: column; line-height: 1.25; }
+.ws-feld-text b { color: var(--schwarz); }
+.ws-feld img + .ws-feld-text { top: auto; bottom: 0; left: 0; right: 0; padding: 4px 6px; background: rgba(255, 255, 255, 0.88); }
+.ws-leer .ws-feld-text { color: var(--grau); }
+.ws-feld:hover, .ws-feld:focus-visible { outline: var(--rahmen) solid var(--schwarz); outline-offset: -2px; z-index: 1; }
+.ws-leer:hover { background: var(--rot); }
+.ws-leer:hover .ws-feld-text, .ws-leer:hover .ws-feld-text b { color: var(--weiss); }
+.ws-meins { box-shadow: inset 0 0 0 4px var(--rot); }
+.ws-meins img { padding: 4px; }
+.ws-in-pruefung img { opacity: 0.75; }
+.ws-legende { margin-top: 8px; }
+.ws-mini { vertical-align: -2px; margin-right: 4px; }
+.ws-raster-wahl .chip { display: inline-flex; align-items: center; }
+.ws-feld-gross { display: block; width: 100%; max-width: 420px; border: var(--rahmen) solid var(--schwarz); }
+/* Code groß, z. B. am Beamer */
+.ws-code-gross { text-align: center; }
+.ws-code { font-size: clamp(2.6rem, 12vw, 5rem); font-weight: 700; letter-spacing: 0.12em; margin: 8px 0; color: var(--schwarz); }
+.ws-qr { width: min(260px, 70vw); margin: 0 auto; border: var(--rahmen) solid var(--schwarz); }
+.ws-qr svg { display: block; width: 100%; height: auto; }
 /* ---------- Barrierearm (Andy 11.12., src/ui/barrierearm.ts) ----------
    Klassen am <html>: gross-bedienen, kontrast, leichte-sprache. Gelten nur auf diesem Gerät.
    Farben bleiben Rot/Schwarz/Weiß, Ecken bleiben eckig. */

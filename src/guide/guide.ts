@@ -267,6 +267,17 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       ZOOM,
     ],
   },
+  workshop: {
+    titel: 'Workshop',
+    text: [
+      'Im Workshop gestaltet eine Gruppe vor Ort zusammen ein großes Bild, zum Beispiel im Jugendzentrum, in der Schule oder im Verein. Jede Person gestaltet ein Feld.',
+      'Leitung: Tipp auf „Workshop leiten“, gib einen Namen und eine Aufgabe ein und wähl, wie viele Felder es gibt. Du bekommst einen Code. „Code zeigen“ zeigt ihn groß, mit QR-Code zum Scannen.',
+      'Gruppe: Gib den Code unter „Mit Code beitreten“ ein. Tipp dann auf ein freies Feld und gestalte es mit Skizzle oder CutUp. Im Fertig-Fenster steht oben „Ins Gemeinschaftsbild geben“.',
+      'Jedes Feld wird erst von der Moderation geprüft. Danach sieht es die ganze Gruppe. Die Leitung sieht abgegebene Felder sofort, weil sie vor Ort ist.',
+      'Nicht alle haben ein Handy oder eine Anmeldung? Die Leitung kann mehrere Felder nehmen. Dann geht ihr Tablet in der Gruppe herum: Ein Gerät für alle.',
+      'Am Ende: „Groß drucken“ verteilt das Bild auf A4-Blätter (A3 bis A0, mit Klebekante). Freie Felder bleiben weiß, die könnt ihr von Hand ausmalen. Nichts davon ist öffentlich.',
+    ],
+  },
   gast: {
     titel: 'Willkommen bei abate!',
     text: [

@@ -50,6 +50,8 @@ export const WERKZEUGE: Werkzeug[] = [
   { id: 'rastara', name: 'Rastara', auchGenannt: 'Raster', kurz: 'Ein Bild mit Raster Kästchen für Kästchen auf die Wand bringen.', ergebnis: 'Vorlage zum Abzeichnen von Hand', analog: 'an die Wand', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/rastara', phase: 'ab 2028', symbol: WZ_SYMBOL['rastara'] },
   // Collaborate: gemeinsam
   { id: 'match', name: 'Match', auchGenannt: 'Kunst-Tandem', kurz: 'Zu zweit an einem Werk arbeiten.', ergebnis: 'gemeinsames Werk zu zweit', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/match', phase: 'Ausbau', symbol: WZ_SYMBOL['match'] },
+  // Workshop (Andy 11.12.2026): Gruppe vor Ort, ein Gemeinschaftsbild mit Code, am Ende als Großdruck.
+  { id: 'workshop', name: 'Workshop', auchGenannt: 'Gemeinschaftsbild', kurz: 'Mit einem Code gestaltet eure Gruppe vor Ort ein großes Bild zusammen. Jede Person ein Feld.', ergebnis: 'Gemeinschaftsbild als Großdruck', analog: 'auf Papier', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/workshop', phase: 'neue Idee', symbol: WZ_SYMBOL['workshop'] },
   { id: 'ping-pong', name: 'Ping-Pong', auchGenannt: 'Linie zur Linie', kurz: 'Abwechselnd eine Linie zeichnen.', ergebnis: 'gemeinsame Zeichnung', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/ping-pong', phase: 'Ausbau', symbol: WZ_SYMBOL['ping-pong'] },
   // Collect: sammeln
   { id: 'shoutout', name: 'ShoutOut', auchGenannt: '30 Sekunden Stimme', kurz: 'Eine kurze Sprachnachricht zu deinem Werk.', ergebnis: 'Sprachnachricht am Werk', bereich: 'collect', status: 'aktiv', beta: true, ziel: '#/werkzeug/shoutout', phase: 'Pilot 2027', symbol: WZ_SYMBOL['shoutout'] },

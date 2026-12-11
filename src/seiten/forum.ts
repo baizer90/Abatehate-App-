@@ -209,6 +209,7 @@ export async function unterforumSeite(el: HTMLElement, p: Params): Promise<void>
           <button class="knopf">Raum öffnen</button>
           <p class="klein">Im Prototyp lautet der Beispielcode: WORKSHOP</p>
         </form>
+        ${u.geschlossen ? '<p class="forum-ziel klein">Ihr wollt zusammen ein großes Bild gestalten? <a href="#/werkzeug/workshop">Zum Workshop (Gemeinschaftsbild)</a></p>' : ''}
       </div>`;
     el.querySelector<HTMLFormElement>('[data-code-form]')!.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -229,6 +230,7 @@ export async function unterforumSeite(el: HTMLElement, p: Params): Promise<void>
         ${suchfeld()}
       </div>
       <p class="einleitung">${esc(u.beschreibung)}</p>
+      ${u.geschlossen ? '<p class="forum-ziel klein">Ihr wollt zusammen ein großes Bild gestalten? <a href="#/werkzeug/workshop">Zum Workshop (Gemeinschaftsbild)</a></p>' : ''}
       ${u.zumBild ? '<div class="forum-bild-platz">Hier erscheint das Bild zum Projekt „Schubladendenken“.</div>' : ''}
       ${archiviert ? '<p class="hinweis">Dieses Projekt ist abgeschlossen. Du kannst alles lesen, aber nicht mehr antworten.</p>' : ''}
       <div class="forum-tabelle">

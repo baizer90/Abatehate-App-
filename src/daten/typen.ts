@@ -420,7 +420,7 @@ export type FragebogenAntworten = Record<string, string | string[]>;
 export type AmpelStufe = 'gruen' | 'gelb' | 'rot';
 
 /** Was in der Warteschlange liegt. */
-export type ModerationsArt = 'beitrag' | 'thema' | 'satz' | 'werk' | 'sticker' | 'profil-satz' | 'profil-foto' | 'titel-foto' | 'meldung' | 'widerspruch' | 'zettel';
+export type ModerationsArt = 'beitrag' | 'thema' | 'satz' | 'werk' | 'sticker' | 'profil-satz' | 'profil-foto' | 'titel-foto' | 'meldung' | 'widerspruch' | 'zettel' | 'feld';
 
 /** Freigeben/Ablehnen; bei Meldungen: erledigt (alles in Ordnung) oder zurückziehen (wieder unsichtbar). */
 export type Entscheidung = 'freigeben' | 'ablehnen' | 'wieder-oeffnen' | 'erledigt' | 'zurueckziehen';
@@ -583,3 +583,46 @@ export interface SkizzenSeite extends SkizzenKurz {
 
 /** Was man an einer Seite ändern kann (ohne die Zettel). */
 export type SkizzenAenderung = Partial<Pick<SkizzenKurz, 'titel' | 'werke' | 'forum'>>;
+
+// ---------- Workshop-Modus für Partnerorte (Andy 11.12.2026, DB Teil 23) ----------
+
+/** reserviert = jemand gestaltet gerade · in-pruefung = abgegeben, wartet auf Moderation · frei = für alle sichtbar. */
+export type FeldStatus = 'reserviert' | 'in-pruefung' | 'frei' | 'abgelehnt';
+
+/** Ein Feld im Gemeinschaftsbild. Leere Felder gibt es nicht als Eintrag (siehe felderAlle in workshop.ts). */
+export interface WorkshopFeld {
+  /** Platz im Raster, von links oben nach rechts unten, ab 0. */
+  nr: number;
+  status: FeldStatus;
+  /** Ist es mein Feld? */
+  meins: boolean;
+  /** Pseudonym der Person, die es gestaltet (nach außen nur Pseudonym). */
+  von?: string;
+  /** Bild (data-URL), nur wenn ich es sehen darf. */
+  bild?: string;
+}
+
+/** Ein Workshop aus MEINER Sicht. Keine Zähler nach außen. */
+export interface Workshop {
+  id: string;
+  /** Zugangscode für die Gruppe (z. B. „K7M2QX“). */
+  code: string;
+  titel: string;
+  aufgabe: string;
+  spalten: number;
+  zeilen: number;
+  /** Pseudonym der Leitung */
+  leitung: string;
+  ichLeite: boolean;
+  fertig: boolean;
+  erstellt: string;
+  geaendert: string;
+  felder: WorkshopFeld[];
+}
+
+export interface WorkshopStart {
+  titel: string;
+  aufgabe: string;
+  spalten: number;
+  zeilen: number;
+}

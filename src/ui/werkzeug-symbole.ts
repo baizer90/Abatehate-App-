@@ -24,6 +24,8 @@ export const WZ_SYMBOL: Record<string, string> = {
   rastara: s('<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>'),
   // Match: zwei Rahmen, die sich überschneiden (Tandem)
   match: s('<path d="M3 6h11v11H3z"/><path d="M10 7h11v11H10z"/>'),
+  // Workshop: vier Felder eines Gemeinschaftsbilds, eins ist schon gestaltet
+  workshop: s('<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>' + voll('M13 13h8v8h-8z')),
   // Ping-Pong: Linie hin und her
   'ping-pong': s('<path d="M3 17l4.5-10 4.5 10 4.5-10 4.5 10"/>'),
   // ShoutOut: eckiges Mikrofon

@@ -276,7 +276,7 @@ function listeHtml(liste: ModerationsEintrag[], filter: Filter): string {
 export const ART_TEXT: Record<string, string> = {
   beitrag: 'Forum-Antwort', thema: 'Neues Forum-Thema', satz: 'Satz-Vorschlag für Flip', werk: 'Geteiltes Werk', sticker: 'Sticker als Reaktion',
   'profil-satz': 'Satz im Profil', 'profil-foto': 'Profilfoto', 'titel-foto': 'Titelbild', zettel: 'Zettel in geteilten Notizen',
-  widerspruch: 'Widerspruch', meldung: 'Meldung',
+  feld: 'Feld im Workshop (Gemeinschaftsbild)', widerspruch: 'Widerspruch', meldung: 'Meldung',
 };
 /** Was gemeldet wurde (Spalte „was“ der Meldungen). */
 export const WAS_TEXT: Record<string, string> = {
@@ -404,7 +404,7 @@ export function fallHtml(f: ModerationsFall, e: Pick<ModerationsEintrag, 'art' |
 const WIDERSPRUCH_ART: Record<string, string> = {
   beitrag: 'Forum-Beitrag', thema: 'neues Forum-Thema', satz: 'Satz-Vorschlag für Flip', werk: 'geteiltes Werk', sticker: 'Sticker',
   'profil-satz': 'Satz im Profil', 'profil-foto': 'Profilfoto', 'titel-foto': 'Titelbild', meldung: 'nach einer Meldung zurückgezogen',
-  zettel: 'Zettel in geteilten Notizen',
+  zettel: 'Zettel in geteilten Notizen', feld: 'Feld im Workshop',
 };
 
 function verlaufHtml(v: VerlaufEintrag[]): string {
