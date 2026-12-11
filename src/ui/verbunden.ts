@@ -169,12 +169,12 @@ export function anfrageKarteHtml(a: VerbindungsAnfrage, link: string): string {
       <p class="karte-marke"><a class="leute-link" href="${link}"><strong>${esc(a.von)}</strong></a> möchte sich mit dir verbinden · ${wann(a.zeit)}</p>
       ${a.sticker ? `<img class="anfrage-sticker" src="${esc(a.sticker)}" alt="Sticker von ${esc(a.von)}">` : ''}
       ${a.text ? `<p>${esc(a.text)}</p>` : ''}
-      <div class="knopf-reihe">
+      <p class="klein">Lehnst du ab, erfährt ${esc(a.von)} davon nichts.
+        <button class="knopf-text" data-blockieren>Blockieren</button> · <button class="knopf-text" data-melden>Melden</button></p>
+      <div class="karte-fuss">
         <button class="knopf" data-annehmen>Annehmen</button>
         <button class="knopf knopf-zweit" data-ablehnen>Ablehnen</button>
       </div>
-      <p class="klein">Lehnst du ab, erfährt ${esc(a.von)} davon nichts.
-        <button class="knopf-text" data-blockieren>Blockieren</button> · <button class="knopf-text" data-melden>Melden</button></p>
     </div></article>`;
 }
 

@@ -218,6 +218,17 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .karte-text .knopf { margin-top: auto; }
 .karte-marke { color: var(--grau); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
 .karte-flach { margin: 12px 0; }
+/* ---------- Aktionen unten links im Rahmen (Andy 11.12.2026) ----------
+   Überall wie beim Spark des Tages: Inhalt oben, Knöpfe in der letzten Zeile des Rahmens, links bündig.
+   Bei zwei Knöpfen steht die Hauptaktion rot links, die zweite weiß direkt daneben.
+   Kleine Text-Links (Blockieren · Melden) dürfen rechts daneben in derselben Zeile stehen.
+   Nicht für Werkzeugleisten, Pfeile und die feste Speicherleiste. */
+.karte-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; }
+.karte-fuss > p, .karte-text .karte-fuss > p { margin: 0; }
+.karte-text > .karte-fuss { margin-top: auto; padding-top: 4px; }
+.karte-flach { padding: 18px 22px 20px; }
+.karte-flach > .karte-text { padding: 0; }
+@media (max-width: 600px) { .karte-flach { padding: 14px 16px 16px; } }
 .karte.ungelesen { border-left: var(--akzent-linie) solid var(--rot); }
 /* Weitermachen (Andy 11.12.2026): Feed-Karte oben unter dem Spark, kleine rote Marke, leer = kein Abstand */
 .weitermachen-platz:empty { display: none; }
@@ -744,7 +755,7 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .forum-schloss { color: var(--rot); }
 .forum-thema-leiste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .knopf.knopf-klein { min-height: 36px; padding: 4px 14px; font-size: 0.9rem; }
-.forum-antworten-zeile { margin: 14px 0 0 !important; }
+.forum-beitrag-fuss { padding: 0 16px 20px; }
 .forum-bezug { font-size: 0.85rem; margin-bottom: 8px !important; }
 .forum-bezug a { color: var(--grau); text-decoration: none; border-left: var(--akzent-linie) solid var(--rot); padding-left: 8px; }
 .forum-bezug a:hover { color: var(--rot); }
@@ -1202,11 +1213,13 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 }
 
 /* ---------- Web-App: Hinweis „als App“ (nur im Browser) und Update-Hinweis ---------- */
+/* Knopf unten links im Rahmen (Andy 11.12.2026), ✕ oben rechts. */
 .install-hinweis {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 12px 0 4px; padding: 12px 12px 12px 16px;
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 12px 0 4px; padding: 14px 56px 16px 18px;
   border: var(--rahmen) solid var(--schwarz); border-left: var(--akzent-linie) solid var(--rot); background: var(--weiss);
 }
-.install-text { flex: 1 1 220px; display: flex; flex-direction: column; }
+.install-text { flex: 1 1 100%; display: flex; flex-direction: column; }
+.install-hinweis [data-weg] { position: absolute; top: 6px; right: 6px; }
 .install-text span { color: var(--grau); font-size: 0.92rem; }
 .install-hinweis .knopf { min-height: 40px; padding: 6px 16px; }
 .install-schritte { flex-basis: 100%; margin: 4px 0 0; padding-left: 22px; }
@@ -1241,7 +1254,8 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .ampel-rot { background: var(--rot); color: var(--weiss); }
 .ampel-gelb { background: var(--schwarz); color: var(--weiss); }
 .ampel-gruen { background: var(--flaeche); color: var(--grau); }
-.mod-eintrag { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 14px 16px; margin: 16px 0; background: var(--weiss); }
+.mod-eintrag .mod-entscheiden { margin-top: 16px; }
+.mod-eintrag { border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); padding: 18px 22px 20px; margin: 16px 0; background: var(--weiss); }
 .mod-eintrag.ampel-rand-rot { border-left: var(--akzent-linie) solid var(--rot); }
 .mod-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .mod-grund { margin: 8px 0 0; font-weight: 700; }
@@ -1704,7 +1718,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 
 /* Forum: Antwort ins Skizzenbuch holen */
 .forum-skizze-hinweis { border-left: var(--akzent-linie) solid var(--rot); padding: 6px 12px; }
-.forum-ins-skizzenbuch { margin-left: 10px; }
+.forum-ins-skizzenbuch { margin-left: 0; }
 
 /* Gemeinsam denken: geteilte Skizzenbuch-Seiten (Andy, 06.12.2026) */
 .teilen-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 12px 0 16px; }
