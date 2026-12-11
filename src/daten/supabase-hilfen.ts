@@ -71,6 +71,20 @@ export function istNichtErreichbar(fehler: unknown): boolean {
 }
 
 /**
+ * true, wenn das Netz wirklich weg ist (kein WLAN, Server nicht erreichbar). Dann fragt die App eine
+ * Minute lang gar nicht mehr nach. NICHT bei „zu langsam“ (Zeit abgelaufen) oder Fehler 5xx einer
+ * einzelnen Abfrage: Die anderen Abfragen klappen dann meist trotzdem (Andy, 11.12.).
+ */
+export function istNetzWeg(fehler: unknown): boolean {
+  if (!fehler || typeof fehler !== 'object') return false;
+  const f = fehler as { name?: string; message?: string; status?: number };
+  if (f.name === 'AbortError' || f.name === 'TimeoutError') return false;
+  if (/abort|timeout|timed out/i.test(f.message ?? '')) return false;
+  if (f.name === 'TypeError' || f.status === 0) return true;
+  return /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(f.message ?? '');
+}
+
+/**
  * Meldungen, die „Netz weg oder zu langsam“ bedeuten. Supabase verpackt solche Fehler als Text,
  * z. B. „AbortError: Fetch is aborted“ (Safari, wenn die Wartezeit abgelaufen ist).
  */

@@ -4,6 +4,7 @@ import { finde, type Route } from './router';
 import { SYMBOL } from './ui/symbole';
 import { SCHRIFTZUG, ziffern } from './ui/schriftzuege';
 import { serviceWorkerStarten } from './ui/webapp';
+import { ausfallHinweisStarten } from './ui/verbindung';
 import { hilfeZeigen, tourNoetig, tourStarten } from './guide/guide';
 import { barrierearmAnwenden } from './ui/barrierearm';
 import { daten } from './daten';
@@ -243,6 +244,9 @@ async function zaehlerAktualisieren(): Promise<void> {
 
 window.addEventListener('hashchange', zeigen);
 zeigen();
+
+// Angemeldet, aber die Datenbank antwortet nicht: Hinweis statt still leerer Seiten (Andy, 11.12.).
+ausfallHinweisStarten(() => (daten as { neuVersuchen?: () => void }).neuVersuchen?.());
 
 // Offline-Modus und Update-Hinweis (nicht beim Entwickeln).
 if (!import.meta.env.DEV) serviceWorkerStarten();

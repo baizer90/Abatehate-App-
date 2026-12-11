@@ -1234,6 +1234,16 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 /* Auf der schwarzen Leiste: weißer Knopf, Hover rot (sonst wäre der Knopf beim Antippen schwarz auf schwarz) */
 .update-hinweis .knopf:hover { background: var(--rot); color: var(--weiss); border-color: var(--weiss); }
 .update-hinweis .knopf:disabled { background: var(--schwarz); color: var(--weiss); cursor: default; }
+/* Datenbank antwortet nicht (Andy, 11.12.): wie der Update-Hinweis, etwas höher, damit beide Platz haben */
+.ausfall-hinweis {
+  position: fixed; left: 12px; right: 12px; z-index: 81; bottom: calc(var(--reiter-hoehe) + env(safe-area-inset-bottom) + 12px);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px;
+  background: var(--schwarz); color: var(--weiss); font-weight: 500; border-left: 6px solid var(--rot);
+}
+.ausfall-hinweis .ausfall-grund { display: block; font-weight: 400; font-size: 0.8rem; opacity: 0.75; }
+.ausfall-hinweis .knopf { flex: none; min-height: 38px; padding: 4px 14px; white-space: nowrap; background: var(--weiss); color: var(--schwarz); border-color: var(--weiss); }
+.ausfall-hinweis .knopf:hover { background: var(--rot); color: var(--weiss); border-color: var(--weiss); }
+@media (min-width: 800px) { .ausfall-hinweis { bottom: 20px; left: 50%; right: auto; transform: translateX(-50%); width: min(720px, calc(100% - 40px)); } }
 @media (min-width: 800px) { .update-hinweis { bottom: 20px; left: 50%; right: auto; transform: translateX(-50%); width: max-content; } }
 
 /* Mittlere Breite (z. B. iPad hochkant): alles etwas kleiner, damit Logo, „?“ und Menü Platz haben */
