@@ -15,6 +15,7 @@ import { esc, meldung, sheet } from '../ui/hilfen';
 import { ziffern } from '../ui/schriftzuege';
 import { paletteTitel, streuwert, zeichenAvatar, zeichenTitel } from '../ui/zeichen';
 import { flashbackQuelle, flashbackSpieler, hatFlashback } from '../werkzeuge/flashback';
+import { zweigAdresse } from '../werkzeuge/zweig-regeln';
 import { werkzeug } from '../werkzeuge/register';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
@@ -375,7 +376,8 @@ function werkFenster(w: WandWerk, eigen: boolean): void {
     const werk = await daten.werkAnsehen(w.id).catch(() => null);
     const q = werk && hatFlashback(werk) ? await flashbackQuelle(werk).catch(() => null) : null;
     const ort = s.querySelector<HTMLElement>('[data-fb]');
-    if (q && ort && document.body.contains(ort)) flashbackSpieler(ort, q, w.titel);
+    // Eigenes Werk: zurückspulen und von dort neu weitermachen (Andy 11.12.)
+    if (q && ort && document.body.contains(ort)) flashbackSpieler(ort, q, w.titel, eigen && werk ? (i) => zweigAdresse(werk, i) : undefined);
   });
 }
 

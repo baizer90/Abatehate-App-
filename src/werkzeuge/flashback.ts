@@ -11,7 +11,8 @@ import type { Collage } from './cutup/modell';
 import { ladeBilder, zeichneCollage } from './cutup/zeichnen';
 import { herunterladen, szeneMalen, type StrichSzene } from './gemeinsam';
 import { werkzeugKopf } from './output';
-import { strichKopien, type Symmetrie } from './sticker/symmetrie';
+import { strichKopien } from './sticker/symmetrie';
+import { istCollage, strichSchritte, zweigAdresse, type StrichDaten } from './zweig-regeln';
 import { leer } from '../ui/leer';
 import { entstehungAdresse } from './roots/entstehung-plan';
 import { gemerktesTempo, schrittDauer, tempoAnbinden, tempoKnoepfeHtml } from './flashback-tempo';
@@ -23,33 +24,12 @@ export interface FlashbackQuelle {
   malen: (ctx: CanvasRenderingContext2D, i: number) => void;
 }
 
-/** Daten, die Strich-Werkzeuge (Remix, Sticker, Ping-Pong) speichern. */
-interface StrichDaten {
-  striche?: Strich[];
-  breite?: number;
-  hoehe?: number;
-  basis?: { x: number; y: number; b: number; h: number; deckkraft: number };
-  symmetrie?: Symmetrie;
-  rand?: boolean;
-}
-
-const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
-
 /** Hat dieses Werk einen Zeitraffer? */
 export function hatFlashback(w: Werk): boolean {
   // Klänge (ShoutOut, Soundmixer) haben keinen Zeitraffer (Andy, 03.12.)
   if ((w.daten as { audio?: unknown } | null)?.audio) return false;
   if (istCollage(w)) return w.verlauf.length > 1;
   return ((w.daten as StrichDaten | null)?.striche?.length ?? 0) > 1;
-}
-
-/** Jeder Strich in drei Teilschritten, damit man das Zeichnen sieht. */
-function teilschritte(striche: Strich[]): { strich: number; punkte: number }[] {
-  const aus: { strich: number; punkte: number }[] = [];
-  striche.forEach((s, i) => {
-    for (const anteil of [1 / 3, 2 / 3, 1]) aus.push({ strich: i + 1, punkte: Math.max(1, Math.round(s.punkte.length * anteil)) });
-  });
-  return aus;
 }
 
 export async function flashbackQuelle(w: Werk): Promise<FlashbackQuelle | null> {
@@ -76,15 +56,19 @@ export async function flashbackQuelle(w: Werk): Promise<FlashbackQuelle | null> 
   const mitte = { x: breite / 2, y: hoehe / 2 };
   // Skizzle: jeder Strich mit seiner eigenen Symmetrie (ältere Sticker: die des ganzen Stickers)
   const kopien = d.symmetrie ? (s: Strich) => strichKopien(s, d.symmetrie!, mitte) : undefined;
-  const schritte = [{ strich: 0, punkte: 0 }, ...teilschritte(d.striche)];
+  const schritte = strichSchritte(d.striche);
   return {
     breite, hoehe, schritte: schritte.length,
     malen: (ctx, i) => szeneMalen(ctx, szene, schritte[i].strich, schritte[i].punkte, kopien),
   };
 }
 
-/** Der Abspieler: Leinwand, Regler, Abspielen/Anhalten, Tempo, Video. Gibt eine Aufräum-Funktion zurück. */
-export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: string): () => void {
+/**
+ * Der Abspieler: Leinwand, Regler, Abspielen/Anhalten, Tempo, Video. Gibt eine Aufräum-Funktion zurück.
+ * weitermachen (Andy 11.12.): Adresse zum Weitermachen ab Schritt i (oder null). Dann gibt es den roten
+ * Knopf „⑂ Von hier weitermachen“: zurückspulen, dort weitermachen, gespeichert wächst ein neuer Zweig in Roots.
+ */
+export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: string, weitermachen?: (i: number) => string | null): () => void {
   const kannVideo = typeof MediaRecorder !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
   let tempo = gemerktesTempo();
   el.innerHTML = `
@@ -94,6 +78,7 @@ export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: str
       <button class="knopf" type="button" data-play>⏸ Anhalten</button>
       ${tempoKnoepfeHtml(tempo)}
       ${kannVideo ? '<button class="knopf knopf-zweit" type="button" data-video>Als Video speichern</button>' : ''}
+      ${weitermachen ? '<a class="knopf" data-zweig hidden title="Halte an der Stelle an, von der aus du neu weitermachen willst">⑂ Von hier weitermachen</a>' : ''}
     </div>`;
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
@@ -103,7 +88,16 @@ export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: str
   let i = 0;
   let laeuft = false;
   let amEnde: (() => void) | undefined;
-  const malen = (n: number) => { i = n; q.malen(ctx, n); regler.value = String(n); };
+  const zweig = el.querySelector<HTMLAnchorElement>('[data-zweig]');
+  const malen = (n: number) => {
+    i = n;
+    q.malen(ctx, n);
+    regler.value = String(n);
+    if (!zweig || !weitermachen) return;
+    const ziel = weitermachen(n);
+    zweig.hidden = !ziel;
+    if (ziel) zweig.href = ziel;
+  };
   const knopfZeigen = () => { play.textContent = laeuft ? '⏸ Anhalten' : '⏵ Abspielen'; };
   const anhalten = () => { clearTimeout(timer); laeuft = false; knopfZeigen(); };
   // Ein Schritt nach dem anderen. Jeder Schritt fragt das Tempo neu ab,
@@ -123,6 +117,7 @@ export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: str
   };
   regler.addEventListener('input', () => { anhalten(); malen(Number(regler.value)); });
   play.addEventListener('click', () => (laeuft ? anhalten() : abspielen()));
+  zweig?.addEventListener('click', () => anhalten());
   tempoAnbinden(el, (wert) => {
     tempo = wert;
     if (laeuft) { clearTimeout(timer); weiter(); }
@@ -160,11 +155,12 @@ export async function flashbackSeite(el: HTMLElement, p: Params): Promise<() => 
     <div class="seite schmal">
       <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">Flashback</h1>
-      <p class="einleitung">So ist „${esc(w.titel)}“ entstanden.</p>
+      <p class="einleitung">So ist „${esc(w.titel)}“ entstanden. Halte an einer Stelle an und mach von dort neu weiter: Dein Werk bleibt, wie es ist, das neue wächst als Zweig in Roots.</p>
       <div data-spieler></div>
       ${w.elternId ? `<p><a class="knopf knopf-zweit" href="${entstehungAdresse(w.id)}">⑂ Mit allen Vorgängern ansehen</a></p>` : ''}
     </div>`;
-  return flashbackSpieler(el.querySelector('[data-spieler]')!, q, w.titel);
+  // Eigenes Werk: zurückspulen und von dort neu weitermachen (neuer Zweig in Roots, Andy 11.12.)
+  return flashbackSpieler(el.querySelector('[data-spieler]')!, q, w.titel, (i) => zweigAdresse(w, i));
 }
 
 /** #/werkzeug/flashback: Übersicht aller eigenen Zeitraffer. */

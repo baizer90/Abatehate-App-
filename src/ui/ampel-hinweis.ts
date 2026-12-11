@@ -6,6 +6,11 @@ import { esc, sheet } from './hilfen';
 
 const ECHO_SATZ = 'abate.echo-satz';
 
+/** Für Echo: einen Satz mitgeben, mit dem Echo startet (z. B. aus „Wo anfangen?“). */
+export function echoSatzMerken(text: string): void {
+  try { sessionStorage.setItem(ECHO_SATZ, text); } catch { /* egal */ }
+}
+
 /** Für Echo: der Satz, mit dem Echo starten soll (einmal abholen). */
 export function echoSatzHolen(): string | null {
   try {

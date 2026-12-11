@@ -11,6 +11,7 @@ import { fehlerText } from './daten/supabase-hilfen';
 import { esc } from './ui/hilfen';
 import { startSeite } from './seiten/start';
 import { startArtSeite } from './seiten/st-art';
+import { woAnfangenSeite } from './seiten/wo-anfangen';
 import { discoverSeite, leuteFindenSeite, remixSeite, werkSeite } from './seiten/discover';
 import { verbundenSeite } from './seiten/verbunden';
 import { forumSeite, themaSeite, unterforumSeite } from './seiten/forum';
@@ -48,6 +49,7 @@ import { workshopAnsichtSeite, workshopSeite } from './werkzeuge/workshop/worksh
 const ROUTEN: Route[] = [
   { muster: '/', seite: startSeite, hilfe: 'start' },
   { muster: '/st-art', seite: startArtSeite, reiter: 'st-art', hilfe: 'st-art' },
+  { muster: '/st-art/vorschlag', seite: woAnfangenSeite, reiter: 'st-art', hilfe: 'vorschlag' },
   { muster: '/discover', seite: forumSeite, reiter: 'discover', hilfe: 'forum' },
   { muster: '/discover/galerie', seite: discoverSeite, reiter: 'discover', hilfe: 'discover' },
   { muster: '/discover/remix', seite: remixSeite, reiter: 'discover', hilfe: 'discover' },

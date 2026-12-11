@@ -7,6 +7,7 @@
 // allen Werkzeugen, mit der Frage „Wer darf es sehen?“. Öffnet man das Werk später im Atelier,
 // schickt die App den Stand zurück an Stencla, und man macht dort weiter, wo man war.
 // Wie die beiden miteinander reden, steht in templenator/src/app-bruecke.ts.
+import { aufgabeZeileHtml } from './aufgabeziel';
 import { daten } from '../daten';
 import type { Params } from '../router';
 import { meldung } from '../ui/hilfen';
@@ -57,7 +58,7 @@ export async function stenclaSeite(el: HTMLElement, p: Params = {}): Promise<() 
         <button type="button" class="knopf" data-speichern>Speichern</button>
         <a class="knopf knopf-zweit" href="${STENCLA_URL}" target="_blank" rel="noopener" aria-label="In eigenem Fenster öffnen"><span class="stencla-breit">In eigenem Fenster </span>↗</a>
         ${zurueckKnopfHtml('knopf knopf-zweit stencla-zurueck')}
-      </div>
+      </div>${aufgabeZeileHtml()}
       <iframe class="wz-einbettung" src="${STENCLA_URL}" title="Stencla: Sprühschablonen aus Fotos"
         allow="clipboard-write; fullscreen" loading="eager"></iframe>
     </div>`;
