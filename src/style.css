@@ -2224,9 +2224,10 @@ html.gross-bedienen { font-size: 19px; hyphens: auto; -webkit-hyphens: auto; }
 }
 /* „Wo anfangen?“ (Andy 11.12.2026): Werkzeug vorschlagen lassen. Einstieg auf St-art, Seite #/st-art/vorschlag,
    Aufgaben-Zeile im Werkzeug. Rote Umrandung = Information (wie Spark), klickbar nur die Knöpfe. */
+/* Andy 11.12. abends: ganzer schwarzer 2-px-Rahmen (wie die Spark-Karte aufgebaut), Knopf unten links. */
 .wo-anfangen-einstieg {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  margin: 16px 0 4px; padding: 12px 16px; border-left: var(--akzent-linie) solid var(--rot);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  margin: 20px 0 8px; padding: 18px 22px; border: var(--rahmen) solid var(--schwarz); background: var(--weiss);
 }
 .wo-anfangen-einstieg p { margin: 0; max-width: 40em; }
 .vorschlag-chips { margin: 4px 0; }
