@@ -91,7 +91,8 @@ export function installHinweisEinbauen(ziel: HTMLElement): void {
   box.querySelector('[data-anleitung]')!.addEventListener('click', () => {
     const offen = box.querySelector('.install-schritte');
     if (offen) { offen.remove(); return; }
-    box.insertAdjacentHTML('beforeend', anleitungHtml());
+    // Anleitung über den Knöpfen, damit die Knöpfe unten links im Rahmen bleiben (Andy 11.12.2026)
+    box.querySelector('.install-text')!.insertAdjacentHTML('afterend', anleitungHtml());
   });
   ziel.prepend(box);
 }

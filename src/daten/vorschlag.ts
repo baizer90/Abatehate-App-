@@ -20,54 +20,56 @@ export const GEFUEHLE = [
 export type Gefuehl = (typeof GEFUEHLE)[number];
 
 /** Zu jedem Gefühl ein paar Werkzeuge, jeweils mit einer kleinen Aufgabe. Reihenfolge = so kommen sie. */
+// Andy 11.12.: Jede Aufgabe ist mit genau diesem Werkzeug machbar, konkret (was genau tun?) und in
+// Leichter Sprache (höchstens 15 Wörter pro Satz). Niemand muss Schlimmes von sich erzählen.
 export const VORSCHLAEGE: Record<Gefuehl, Vorschlag[]> = {
   wut: [
-    { werkzeug: 'sticker', aufgabe: 'Zeichne deine Wut als Zeichen. Nur Linien und Formen, keine Wörter.' },
+    { werkzeug: 'sticker', aufgabe: 'Zeichne deine Wut als Zeichen. Nur spitze Linien und Formen, keine Wörter.' },
     { werkzeug: 'shoutout', aufgabe: 'Sag in 30 Sekunden, was dich wütend macht. Deine Stimme wird verfremdet.' },
-    { werkzeug: 'echo', aufgabe: 'Nimm einen Satz, der dich wütend gemacht hat, und gib ihn entschärft zurück.' },
-    { werkzeug: 'cutup', aufgabe: 'Zerschneide deine Wut: eine Collage nur aus spitzen, kantigen Formen.' },
+    { werkzeug: 'echo', aufgabe: 'Schreib den Satz auf, der dich wütend gemacht hat. Lass ihn entschärfen.' },
+    { werkzeug: 'cutup', aufgabe: 'Schneide aus einem Foto nur spitze Stücke. Ordne sie danach zu etwas Ruhigem.' },
   ],
   angst: [
-    { werkzeug: 'sticker', aufgabe: 'Zeichne, wovor du Angst hast. Und dann zeichne es ganz klein.' },
-    { werkzeug: 'soundmixer', aufgabe: 'Wie klingt Angst? Mische ein Geräusch, das unruhig macht, mit einem, das dich beruhigt.' },
-    { werkzeug: 'swap', aufgabe: 'Schau auf eine Angst mit den Augen einer anderen Person.' },
-    { werkzeug: 'colorado', aufgabe: 'Fotografiere etwas, das dir Sicherheit gibt, und mach daraus deine Farben.' },
+    { werkzeug: 'sticker', aufgabe: 'Zeichne, wovor du Angst hast. Zeichne es dann noch einmal, ganz klein.' },
+    { werkzeug: 'soundmixer', aufgabe: 'Wie klingt Angst? Misch ein unruhiges Geräusch mit einem, das dich beruhigt.' },
+    { werkzeug: 'swap', aufgabe: 'Wähle eine Situation. Was hatte die andere Person vielleicht für Angst?' },
+    { werkzeug: 'colorado', aufgabe: 'Fotografiere etwas, das dir Sicherheit gibt. Mach daraus deine Farben.' },
   ],
   mut: [
-    { werkzeug: 'cutup', aufgabe: 'Wie sieht Mut aus? Bau eine Collage aus Fotos, Formen und einem Wort.' },
-    { werkzeug: 'shoutout', aufgabe: 'Erzähl in 30 Sekunden, wann du zuletzt mutig warst.' },
-    { werkzeug: 'stencla', aufgabe: 'Fotografiere etwas, das dir Mut macht, und mach daraus eine Schablone.' },
-    { werkzeug: 'rastara', aufgabe: 'Bring ein mutiges Bild Kästchen für Kästchen an eine Wand.' },
+    { werkzeug: 'cutup', aufgabe: 'Wie sieht Mut aus? Bau eine Collage aus einem Foto, Formen und einem Wort.' },
+    { werkzeug: 'shoutout', aufgabe: 'Erzähl in 30 Sekunden, wann du zuletzt mutig warst. Auch kleine Dinge zählen.' },
+    { werkzeug: 'stencla', aufgabe: 'Fotografiere etwas, das dir Mut macht. Mach daraus eine Schablone zum Sprühen.' },
+    { werkzeug: 'rastara', aufgabe: 'Nimm ein Bild, das dir Mut macht. Zeichne es mit dem Raster groß auf Papier.' },
   ],
   hoffnung: [
-    { werkzeug: 'colorado', aufgabe: 'Welche Farben hat Hoffnung? Hol sie dir aus einem Foto.' },
-    { werkzeug: 'sticker', aufgabe: 'Zeichne ein Zeichen für Hoffnung, das du anderen als Sticker schicken kannst.' },
-    { werkzeug: 'remix', aufgabe: 'Mal ein freies Werk von jemand anderem weiter, bis es nach Hoffnung aussieht.' },
+    { werkzeug: 'colorado', aufgabe: 'Welche Farben hat Hoffnung? Fotografiere etwas Helles und hol dir seine Farben.' },
+    { werkzeug: 'sticker', aufgabe: 'Zeichne ein Zeichen für Hoffnung. Du kannst es anderen als Sticker schicken.' },
+    { werkzeug: 'remix', aufgabe: 'Such dir ein freies Werk aus. Mal etwas dazu, das Hoffnung macht.' },
   ],
   vorurteil: [
-    { werkzeug: 'flip', aufgabe: 'Such dir ein Klischee aus und antworte mit einem Gegenbild.' },
-    { werkzeug: 'echo', aufgabe: 'Gib ein Vorurteil, das du gehört hast, entschärft zurück.' },
-    { werkzeug: 'swap', aufgabe: 'Erzähl dieselbe Situation einmal aus der anderen Sicht.' },
+    { werkzeug: 'flip', aufgabe: 'Such dir einen Satz aus. Zeig einen Menschen, für den er nicht stimmt.' },
+    { werkzeug: 'echo', aufgabe: 'Schreib ein Vorurteil auf, das du gehört hast. Gib es entschärft zurück.' },
+    { werkzeug: 'swap', aufgabe: 'Wähle eine Situation. Erzähl sie einmal aus deiner Sicht und einmal aus der anderen.' },
   ],
   schubladendenken: [
-    { werkzeug: 'flip', aufgabe: 'In welche Schublade wirst du gesteckt? Antworte mit einem Gegenbild.' },
-    { werkzeug: 'cutup', aufgabe: 'Bau eine Schublade aus Formen und zeig, was wirklich drin ist.' },
-    { werkzeug: 'swap', aufgabe: 'Steck dich mal in eine fremde Schublade: Wie fühlt sich das an?' },
+    { werkzeug: 'flip', aufgabe: 'Welcher Satz steckt Menschen in eine Schublade? Antworte mit einem Gegenbild.' },
+    { werkzeug: 'cutup', aufgabe: 'Bau eine Schublade aus Rechtecken. Zeig mit Fotos und Text, was wirklich drin ist.' },
+    { werkzeug: 'swap', aufgabe: 'Denk an einen Moment, in dem du jemanden schnell eingeordnet hast. Erzähl ihn aus beiden Sichten.' },
   ],
   zuhause: [
-    { werkzeug: 'colorado', aufgabe: 'Fotografiere dein Zuhause und hol dir seine Farben.' },
-    { werkzeug: 'cutup', aufgabe: 'Was heißt Zuhause für dich? Eine Collage aus drei Dingen, die dazugehören.' },
-    { werkzeug: 'soundmixer', aufgabe: 'Nimm Geräusche von zu Hause auf und mische daraus ein Hörstück.' },
+    { werkzeug: 'colorado', aufgabe: 'Fotografiere eine Ecke in deinem Zuhause. Hol dir ihre Farben.' },
+    { werkzeug: 'cutup', aufgabe: 'Was heißt Zuhause für dich? Mach eine Collage aus drei Dingen, die dazugehören.' },
+    { werkzeug: 'soundmixer', aufgabe: 'Nimm drei Geräusche von zu Hause auf. Misch daraus ein kurzes Hörstück.' },
   ],
   nachbarschaft: [
-    { werkzeug: 'shoutout', aufgabe: 'Erzähl in 30 Sekunden von einer Begegnung in deinem Viertel.' },
-    { werkzeug: 'rastara', aufgabe: 'Welches Bild fehlt in deiner Straße? Bring es mit dem Raster an die Wand.' },
-    { werkzeug: 'stencla', aufgabe: 'Fotografiere eine Ecke deines Viertels und mach daraus eine Schablone.' },
+    { werkzeug: 'shoutout', aufgabe: 'Erzähl in 30 Sekunden von einer guten Begegnung in deinem Viertel.' },
+    { werkzeug: 'rastara', aufgabe: 'Welches Bild fehlt in deiner Straße? Zeichne es mit dem Raster groß auf Papier.' },
+    { werkzeug: 'stencla', aufgabe: 'Fotografiere eine Ecke in deinem Viertel. Mach daraus eine Schablone.' },
   ],
   zusammen: [
-    { werkzeug: 'ping-pong', aufgabe: 'Zeichnet zu zweit, immer abwechselnd eine Linie.' },
-    { werkzeug: 'match', aufgabe: 'Gestaltet zu zweit zur selben Aufgabe und schaut euch dann eure Werke an.' },
-    { werkzeug: 'remix', aufgabe: 'Mach mit einem freien Werk von jemand anderem weiter.' },
+    { werkzeug: 'ping-pong', aufgabe: 'Zeichnet zu zweit, immer abwechselnd einen Strich. Sprecht vorher nichts ab.' },
+    { werkzeug: 'match', aufgabe: 'Lade jemanden ein. Ihr gestaltet beide zur selben Aufgabe und vergleicht dann.' },
+    { werkzeug: 'remix', aufgabe: 'Such dir ein freies Werk aus. Mach so weiter, als hättet ihr es zusammen angefangen.' },
   ],
 };
 
@@ -109,15 +111,15 @@ export function vorschlaegeZumSatz(satz: string): Vorschlag[] {
   if (satzIstScharf(s)) {
     aus.push(
       { werkzeug: 'echo', aufgabe: `Gib diesen Satz entschärft zurück: „${s}“` },
-      { werkzeug: 'cutup', aufgabe: `Antworte mit einem Gegenbild auf: „${s}“` },
-      { werkzeug: 'swap', aufgabe: `Schau auf diesen Satz aus der Sicht der Menschen, um die es geht: „${s}“` },
+      { werkzeug: 'cutup', aufgabe: `Zerschneide diesen Satz und bau ein Gegenbild daraus: „${s}“` },
+      { werkzeug: 'swap', aufgabe: `Wie hört sich der Satz für die Menschen an, um die es geht? „${s}“` },
     );
   }
   for (const g of gefuehleIn(s)) aus.push(...VORSCHLAEGE[g]);
   aus.push(
-    { werkzeug: 'cutup', aufgabe: `Mach aus deinem Satz eine Collage: „${s}“` },
-    { werkzeug: 'shoutout', aufgabe: `Sprich deinen Satz ein und erzähl, was dahintersteckt: „${s}“` },
-    { werkzeug: 'sticker', aufgabe: `Zeichne ein Zeichen zu deinem Satz: „${s}“` },
+    { werkzeug: 'cutup', aufgabe: `Mach aus deinem Satz eine Collage mit einem Foto: „${s}“` },
+    { werkzeug: 'shoutout', aufgabe: `Sprich deinen Satz ein. Erzähl, was dahintersteckt: „${s}“` },
+    { werkzeug: 'sticker', aufgabe: `Zeichne ein Zeichen zu deinem Satz, ohne Wörter: „${s}“` },
   );
   return ohneDoppelte(aus);
 }

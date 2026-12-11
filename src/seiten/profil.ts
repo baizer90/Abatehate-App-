@@ -245,8 +245,6 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
           <article class="karte karte-flach ${x.neu ? 'ungelesen' : ''}"><div class="karte-text">
             <p class="karte-marke">${esc(x.von)} · ${wann(x.zeit)}${x.neu ? ' · neu' : ''}</p>
             <p>${esc(x.text)}</p>
-            ${x.antworten ? `<p><button class="knopf" data-antworten="${esc(x.von)}">Antworten</button></p>` : ''}
-            ${x.von !== 'Moderation' ? `<p class="klein"><button class="knopf-text" data-blockieren="${esc(x.von)}">Blockieren</button> · <button class="knopf-text" data-melden="${esc(x.id)}">Melden</button></p>` : ''}
             ${x.widerspruch === 'moeglich' ? `
               <details class="widerspruch">
                 <summary>Widersprechen</summary>
@@ -258,6 +256,10 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
                 </form>
               </details>` : ''}
             ${x.widerspruch === 'gesendet' ? '<p class="klein">Du hast widersprochen. Eine andere Person aus dem Team schaut es sich an.</p>' : ''}
+            ${x.antworten || x.von !== 'Moderation' ? `<div class="karte-fuss">
+              ${x.antworten ? `<button class="knopf" data-antworten="${esc(x.von)}">Antworten</button>` : ''}
+              ${x.von !== 'Moderation' ? `<p class="klein"><button class="knopf-text" data-blockieren="${esc(x.von)}">Blockieren</button> · <button class="knopf-text" data-melden="${esc(x.id)}">Melden</button></p>` : ''}
+            </div>` : ''}
           </div></article>`).join('')}`;
       break;
     }
@@ -276,7 +278,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
       const andereHtml = andere.map((x) => `
         <article class="karte karte-flach"><div class="karte-text">
           <p><strong>${esc(x.von)}</strong> ${esc(x.text)}</p>
-          <div class="knopf-reihe"><button class="knopf" data-antwort="ja" data-art="${esc(x.art)}">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>
+          <div class="karte-fuss"><button class="knopf" data-antwort="ja" data-art="${esc(x.art)}">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>
         </div></article>`).join('');
       const tabelle = (z: typeof nachStand.offen) => tabelleHtml('Runde', 'Stand', z.map(rundenZeileHtml));
       const BEREICHE = [

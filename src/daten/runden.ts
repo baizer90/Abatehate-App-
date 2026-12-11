@@ -16,19 +16,26 @@ export const ZUEGE_JE_PERSON = 30; // Andy 07.12.: mehr als 10 (DB Teil 20, muss
 export const MATCH_STUNDEN = 48;
 export const SATZ_MAX = 200;
 
+// Andy 11.12.: Aufgaben, die zu zweit Sinn ergeben. Beide gestalten für sich (CutUp, Skizzle oder Atelier),
+// erst danach geht die Schublade auf. Gute Match-Aufgaben machen den Vergleich spannend: gleiche Regel,
+// zwei Blicke. Kurz, konkret, in Leichter Sprache (höchstens 15 Wörter pro Satz, Test in aufgaben.test.ts).
 export const AUFGABEN = [
-  'Gestalte deine Lieblings-Schublade.',
-  'Zeig, was dich mit deinem Viertel verbindet.',
-  'Mach ein Bild zu dem Wort „fremd“.',
-  'Gestalte einen Ort, an dem sich alle willkommen fühlen.',
-  'Was steckt in der Schublade, in die man dich steckt?',
-  'Zeichne ein Geräusch, das du magst.',
-  'Mach aus einem bösen Wort ein freundliches Bild.',
-  'Gestalte eine Brücke zwischen zwei Welten.',
-  'Was gibst du weiter, was behältst du?',
-  'Zeig deinen Lieblingsweg durch die Stadt.',
-  'Mach ein Bild zu dem Wort „zusammen“.',
-  'Gestalte ein Zeichen gegen Hass, ohne Worte.',
+  'Gestalte die Schublade, in die man dich oft steckt. Und daneben, was wirklich drin ist.',
+  'Zeichne dein Viertel als Zeichen. Nur drei Formen und eine Farbe.',
+  'Mach ein Bild zum Wort „fremd“. Ohne Menschen, nur mit Dingen oder Formen.',
+  'Gestalte einen Ort, an dem du dich willkommen fühlst. Was gibt es dort?',
+  'Zeichne die andere Person, nur nach dem Pseudonym. Ihr habt euch nie gesehen.',
+  'Gestalte ein Zeichen gegen Hass. Keine Wörter, nur Linien und Formen.',
+  'Fotografiere etwas auf deinem Weg heute. Mach daraus eine Collage über Begegnung.',
+  'Gestalte eine Brücke. Auf der einen Seite du, auf der anderen jemand Fremdes.',
+  'Mach ein Bild davon, wie Streit aussieht. Und daneben, wie Versöhnung aussieht.',
+  'Gestalte ein Bild nur in Rot, Schwarz und Weiß: Was macht dich stark?',
+  'Schreib einen Satz, der Menschen verletzt. Zerschneide ihn und bau etwas Neues daraus.',
+  'Zeichne ein Geräusch, das dich ruhig macht.',
+  'Gestalte ein Plakat für ein Fest, zu dem alle kommen dürfen.',
+  'Zeig, was du einem fremden Menschen schenken würdest. Ohne Geld.',
+  'Mach ein Bild davon, wie es sich anfühlt, falsch eingeschätzt zu werden.',
+  'Gestalte eine Tür mit einem Schild. Was steht darauf, damit alle reinkommen?',
 ];
 
 /** Drei verschiedene Aufgaben zur Wahl (Würfeln = noch einmal ziehen). */

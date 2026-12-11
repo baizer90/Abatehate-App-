@@ -307,10 +307,10 @@ function beitragHtml(b: ForumBeitrag, alle: ForumBeitrag[], archiviert: boolean,
             ${sticker.map((x) => `<span class="forum-sticker-eins ${x.inPruefung ? 'in-pruefung' : ''}" title="Sticker von ${esc(x.pseudonym)}${x.inPruefung ? ' (wartet auf Moderation)' : ''}">
               <img src="${esc(x.werk!.bild)}" alt="Sticker von ${esc(x.pseudonym)}"><small>${esc(x.pseudonym)}</small></span>`).join('')}
           </div>` : ''}
-          ${b.inPruefung || archiviert ? '' : `<p class="forum-antworten-zeile"><button class="knopf knopf-klein" data-antworten="${esc(b.id)}">Antworten</button>${skizze && b.id !== alle[0]?.id
-            ? (skizze.geholt.has(b.id) ? '<span class="klein forum-ins-skizzenbuch">✓ in den Notizen</span>' : `<button class="knopf knopf-zweit knopf-klein forum-ins-skizzenbuch" data-ins-skizzenbuch="${esc(b.id)}">✎ In die Notizen</button>`) : ''}</p>`}
         </div>
       </div>
+      ${b.inPruefung || archiviert ? '' : `<div class="karte-fuss forum-beitrag-fuss"><button class="knopf knopf-klein" data-antworten="${esc(b.id)}">Antworten</button>${skizze && b.id !== alle[0]?.id
+            ? (skizze.geholt.has(b.id) ? '<span class="klein forum-ins-skizzenbuch">✓ in den Notizen</span>' : `<button class="knopf knopf-zweit knopf-klein forum-ins-skizzenbuch" data-ins-skizzenbuch="${esc(b.id)}">✎ In die Notizen</button>`) : ''}</div>`}
     </article>`;
 }
 

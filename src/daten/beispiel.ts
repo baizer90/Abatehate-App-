@@ -18,6 +18,7 @@ import {
 } from './workshop';
 import { cluesAufraeumen, cluesNeuPruefen } from './clues';
 import { werkNameAufraeumen } from './werk-name';
+import { sparkFuerTag } from './sparks';
 import { feedMischen, klangKarte, regionKarte } from './region';
 import { nurBeispieldaten } from './konfig';
 import { pseudonymPruefen } from './pseudonym';
@@ -76,15 +77,6 @@ function vor(stunden: number, jetzt = Date.now()): string {
   return new Date(jetzt - stunden * 3600_000).toISOString();
 }
 
-// Stichwort fürs Plakat: nur Buchstaben, die es in Andys Handschrift gibt
-// (S t A R T D ! C O V E L F P und Ziffern), „!“ steht auch für „i“.
-const SPARKS: { aufgabe: string; stichwort: string }[] = [
-  { aufgabe: 'Schneide ein Wort aus, mit dem du schon mal in eine Schublade gesteckt wurdest, und kleb es neu zusammen.', stichwort: 'LOS!' },
-  { aufgabe: 'Mach aus einer Schlagzeile ein Bild, das das Gegenteil erzählt.', stichwort: 'STOP!' },
-  { aufgabe: 'Zeig mit drei Formen und einer Farbe, wie sich Zusammenhalt anfühlt.', stichwort: 'ALLE!' },
-  { aufgabe: 'Nimm ein Foto von deinem Weg heute und füge etwas hinzu, das dort fehlt.', stichwort: 'FOTO!' },
-  { aufgabe: 'Antworte mit einem Gegenbild auf einen Satz aus der Flip-Sammlung.', stichwort: 'FL!P' },
-];
 
 export const SAETZE: Satz[] = [
   { id: 's1', text: 'Die wollen sich doch gar nicht integrieren.', kategorie: 'Herkunft' },
@@ -150,8 +142,7 @@ export class BeispielDatenquelle implements Datenquelle {
     return {
       id: `spark-${tag}`,
       datum: heute.toISOString().slice(0, 10),
-      ...SPARKS[tag % SPARKS.length],
-      werkzeug: 'cutup',
+      ...sparkFuerTag(tag), // Aufgabe + passendes Werkzeug (src/daten/sparks.ts)
     };
   }
 
