@@ -5,18 +5,24 @@ import { esc, meldung } from '../ui/hilfen';
 import { stimmWerkzeug, type StimmWerkzeug } from './audio/stimme';
 import { outputZeigen, textKarte, werkzeugKopf } from './output';
 
-/** Beispiel-Situationen. Im Betrieb pflegt die Redaktion 20 bis 30 davon. */
+/** Beispiel-Situationen. Im Betrieb pflegt die Redaktion 20 bis 30 davon.
+ * Andy 11.12.: Alltagsnah und in beide Richtungen: mal passiert dir etwas, mal bist du es, der oder die
+ * schnell urteilt. So passt jede Situation zu „1 Ich · 2 Andere Person · 3 Jetzt“. Kurze Sätze (Leichte Sprache). */
 export const SITUATIONEN: string[] = [
-  'Im Bus setzt sich jemand neben dich und rückt dann weg.',
-  'An der Kasse wirst du auf Englisch angesprochen, obwohl du Deutsch sprichst.',
+  'Im Bus setzt sich jemand neben dich. Dann rückt die Person weg.',
+  'An der Kasse wirst du auf Englisch angesprochen. Dabei sprichst du Deutsch.',
   'Jemand wechselt die Straßenseite, als du entgegenkommst.',
-  'In der Schule wirst du immer als Letzte oder Letzter ins Team gewählt.',
-  'Deine Nachbarin grüßt dich nie zurück.',
-  'Bei der Wohnungsbesichtigung heißt es plötzlich, die Wohnung sei schon weg.',
-  'Ein älterer Mann schimpft im Supermarkt über „die Jugend“.',
-  'Im Laden folgt dir ein Mitarbeiter durch die Gänge.',
-  'In der Gruppe wird ein Witz über deine Herkunft gemacht und alle lachen.',
+  'In der Gruppe wird ein Witz über deine Herkunft gemacht. Alle lachen.',
   'Jemand fragt dich: „Und wo kommst du wirklich her?“',
+  'Im Laden folgt dir ein Mitarbeiter durch die Gänge.',
+  'Ein älterer Mann schimpft im Supermarkt laut über „die Jugend“.',
+  'Du hörst eine fremde Sprache in der Bahn und denkst: Die reden über mich.',
+  'Eine Gruppe Jugendlicher steht laut vor deinem Haus. Du rufst: „Geht woanders hin!“',
+  'Du siehst jemanden mit Kopftuch und denkst, die Person spricht kein Deutsch.',
+  'Ein neues Kind kommt in die Klasse. Niemand will neben ihm sitzen.',
+  'Deine Nachbarin grüßt dich nie zurück. Heute hilft sie dir mit den Einkäufen.',
+  'Jemand im Rollstuhl wartet an der Treppe. Du gehst vorbei, ohne zu fragen.',
+  'Im Chat teilt jemand ein Meme über „die aus dem Viertel“. Du lachst mit.',
 ];
 
 const HILFSFRAGEN = [

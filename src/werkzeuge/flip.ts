@@ -14,7 +14,7 @@ export async function flipSeite(el: HTMLElement): Promise<void> {
       <p class="zurueck"><a href="#/st-art">← ${reiterWort('start')}</a></p>
       <h1 class="seiten-titel">Flip</h1>
       ${aufgabeZeileHtml()}
-      <p class="einleitung">Ein Satz steckt Menschen in eine Schublade. Du antwortest mit einem Gegenbild.</p>
+      <p class="einleitung">Ein Satz steckt Menschen in eine Schublade. Du antwortest mit einem Gegenbild: Zeig, was der Satz übersieht.</p>
       <ul class="satz-liste">
         ${saetze.map((s) => `
           <li><a href="#/werkzeug/flip/${esc(s.id)}">
