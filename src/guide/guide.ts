@@ -25,9 +25,20 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'St-art',
     text: [
       'Hier fängst du etwas Neues an. Am schnellsten geht es mit dem Spark des Tages oben.',
+      'Du weißt nicht, wo anfangen? Tipp auf „Vorschlag holen“. Dann wählst du ein Gefühl wie //wut oder schreibst einen Satz und bekommst ein passendes Werkzeug mit einer kleinen Aufgabe.',
       'Create: allein gestalten. Collaborate: zu zweit oder in der Gruppe. Collect: sammeln.',
       'Flashback und Roots musst du nicht starten: Sie sind an jedem Werk in deinem Atelier dabei.',
       'Alle Werkzeuge sind erste Testfassungen (Beta). Sag uns im Forum unter Treffpunkt, was dir auffällt.',
+    ],
+  },
+  vorschlag: {
+    titel: 'Wo anfangen?',
+    text: [
+      'Tipp ein Gefühl oder Thema an, z. B. //wut oder //hoffnung. Du bekommst ein Werkzeug und eine kleine Aufgabe dazu.',
+      'Oder schreib einen Satz, der dir nicht aus dem Kopf geht. Klingt er verletzend oder steckt er Menschen in eine Schublade, schlagen wir Echo, ein Gegenbild oder Swap vor. Dein Satz bleibt auf deinem Gerät.',
+      '„Überrasch mich“ zieht einen Vorschlag aus allen Werkzeugen. „Anderer Vorschlag“ zeigt das nächste Werkzeug.',
+      '„Los geht\'s“ öffnet das Werkzeug. Deine Aufgabe steht dort oben unter dem Kopf. Mit × blendest du sie aus.',
+      'Es gibt kein Richtig oder Falsch. Die Aufgabe ist nur ein Anstoß.',
     ],
   },
   discover: {
