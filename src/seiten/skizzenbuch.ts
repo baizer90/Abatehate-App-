@@ -21,7 +21,7 @@ import { LOESCHEN_SYMBOL, WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { werkzeug } from '../werkzeuge/register';
 import { bildVerkleinern } from '../werkzeuge/gemeinsam';
 import { stimmWerkzeug, type StimmWerkzeug } from '../werkzeuge/audio/stimme';
-import { meinePaletten } from '../ui/meine-paletten';
+import { meinePaletten, type Palette } from '../ui/meine-paletten';
 import { ideeZielLoeschen, ideeZielSetzen } from '../werkzeuge/ideeziel';
 import { vorPruefen } from '../ui/ampel-hinweis';
 
@@ -623,7 +623,7 @@ function kritzelFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeor
       }));
     };
     farbenZeigen(['#111111', '#ff3333']);
-    void meinePaletten().then((p) => { if (p[0]?.length) farbenZeigen(['#111111', '#ff3333', ...p[0].filter((f) => !['#111111', '#ff3333'].includes(f.toLowerCase())).slice(0, 6)]); }).catch(() => undefined);
+    void meinePaletten().then((p) => { if (p[0]?.farben.length) farbenZeigen(['#111111', '#ff3333', ...p[0].farben.filter((f) => !['#111111', '#ff3333'].includes(f.toLowerCase())).slice(0, 6)]); }).catch(() => undefined);
     s.querySelectorAll<HTMLButtonElement>('[data-dicke]').forEach((b) => b.addEventListener('click', () => {
       dicke = Number(b.dataset.dicke);
       s.querySelectorAll('[data-dicke]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -719,10 +719,10 @@ function stimmFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort)
 
 /** Farben: eine eigene Palette aus Colorado übernehmen oder Farben einzeln wählen. */
 async function farbenFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort): Promise<void> {
-  const paletten = await meinePaletten().catch(() => [] as string[][]);
+  const paletten = await meinePaletten().catch(() => [] as Palette[]);
   sheet('Farben', `
     ${paletten.length ? `<p class="feld-titel">Aus meinen Paletten</p>
-      <div class="farb-wahl">${paletten.map((p, i) => `<button class="farb-eins" data-palette="${i}" aria-pressed="false"><span class="farb-streifen">${p.map((f) => `<i style="background:${esc(f)}"></i>`).join('')}</span><small>Palette ${i + 1}</small></button>`).join('')}</div>` : ''}
+      <div class="farb-wahl">${paletten.map((p, i) => `<button class="farb-eins" data-palette="${i}" aria-pressed="false"><span class="farb-streifen">${p.farben.map((f) => `<i style="background:${esc(f)}"></i>`).join('')}</span><small>${esc(p.name)}</small></button>`).join('')}</div>` : ''}
     <p class="feld-titel">Farben</p>
     <div class="zettel-farbstreifen gross" data-gewaehlt></div>
     <div class="knopf-reihe"><label class="knopf knopf-zweit farbe-dazu">＋ Farbe<input type="color" value="#ff3333" data-farbwahl></label>
@@ -737,7 +737,7 @@ async function farbenFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfu
     };
     zeigen();
     s.querySelectorAll<HTMLButtonElement>('[data-palette]').forEach((b) => b.addEventListener('click', () => {
-      farben = paletten[Number(b.dataset.palette)].slice(0, 8);
+      farben = paletten[Number(b.dataset.palette)].farben.slice(0, 8);
       s.querySelectorAll('[data-palette]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       zeigen();
     }));

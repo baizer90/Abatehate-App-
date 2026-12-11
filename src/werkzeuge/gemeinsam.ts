@@ -1,7 +1,7 @@
 // Gemeinsame Bausteine für die neuen Werkzeuge (Remix, Sticker, Rastara, Backstage).
 import type { Punkt, Strich } from './collab/striche';
 import { sprayKoerner } from './sticker/formen';
-import { palettenLeisteHtml } from '../ui/meine-paletten';
+import { palettenLeisteHtml, type Palette } from '../ui/meine-paletten';
 import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
 import { ZOOM_GESTE } from './zoom';
 
@@ -136,7 +136,7 @@ export const MALFARBEN = ['#111111', '#ff3333', '#8a8a8a', '#ffffff'];
  * die Grundfarben und daneben „Meine Paletten“ aus Colorado. Sitzt direkt über der Werkzeugleiste.
  * Für Skizzle, Remix und Ping-Pong.
  */
-export function farbZeileHtml(farbe: string, paletten: string[][], farben = MALFARBEN): string {
+export function farbZeileHtml(farbe: string, paletten: Palette[], farben = MALFARBEN): string {
   return `<div class="wz-farbzeile" role="toolbar" aria-label="Farben">
       ${farben.map((f) => `<button class="farbe" data-farbe="${f}" style="background:${f}" aria-label="Farbe ${f}" aria-pressed="${f === farbe}"></button>`).join('')}
       ${palettenLeisteHtml(paletten, farbe)}

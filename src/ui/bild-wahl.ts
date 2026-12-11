@@ -3,6 +3,7 @@
 import { alsBildWaehlbar } from '../daten/profil-regeln';
 import type { ProfilGestaltung, Werk } from '../daten/typen';
 import { esc, sheet } from './hilfen';
+import type { Palette } from './meine-paletten';
 
 /** Welche Farben hat das Zeichen gerade? (leer = abate!-Farben Rot/Schwarz/Weiß) */
 export function zeichenFarben(b: ProfilGestaltung['avatar'] | ProfilGestaltung['titel']): string[] | undefined {
@@ -13,14 +14,14 @@ export function zeichenFarben(b: ProfilGestaltung['avatar'] | ProfilGestaltung['
  * Farben fürs Zeichen/Plakat (Andy, 03.12.): die abate!-Farben oder eine Palette aus Colorado.
  * Die Zeichen oben werden sofort in den gewählten Farben gezeigt.
  */
-export function farbWahl(ziel: 'avatar' | 'titel', aktiv: string[] | undefined, paletten: string[][]): string {
+export function farbWahl(ziel: 'avatar' | 'titel', aktiv: string[] | undefined, paletten: Palette[]): string {
   const streifen = (f: string[]) => `<span class="farb-streifen" aria-hidden="true">${f.map((x) => `<i style="background:${esc(x)}"></i>`).join('')}</span>`;
   const gleich = (f: string[]) => !!aktiv && aktiv.join(',') === f.join(',');
   return `
     <div class="farb-wahl" role="group" aria-label="Farben">
       <span class="feld-titel">Farben</span>
       <button class="farb-eins" data-${ziel}-farben="" aria-pressed="${!aktiv?.length}">${streifen(['#ff3333', '#111111', '#ffffff'])}<small>abate!</small></button>
-      ${paletten.map((f, i) => `<button class="farb-eins" data-${ziel}-farben="${esc(f.join(','))}" aria-pressed="${gleich(f)}">${streifen(f)}<small>Palette ${i + 1}</small></button>`).join('')}
+      ${paletten.map((p) => `<button class="farb-eins" data-${ziel}-farben="${esc(p.farben.join(','))}" aria-pressed="${gleich(p.farben)}">${streifen(p.farben)}<small>${esc(p.name)}</small></button>`).join('')}
       ${paletten.length ? '' : '<a class="klein" href="#/werkzeug/colorado">Eigene Farben mit Colorado aus einem Foto holen</a>'}
     </div>`;
 }

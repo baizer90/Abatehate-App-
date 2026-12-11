@@ -225,7 +225,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     text: [
       'Sammle die Farben aus deinem Alltag: Hauswand, Himmel, Jacke. Wähle ein Foto oder nimm eins auf. Colorado findet die 5 bis 8 wichtigsten Farben.',
       'Tippe ins Foto, um eine Farbe direkt aufzunehmen. Ist ein Farbfeld ausgewählt, wird es ersetzt.',
-      'Unten in der Leiste: „Zurück“ und „Vor“, „Weniger“ und „Mehr“ Farben, „Neues Foto“. Mit „Fertig“ oben speicherst du die Palette.',
+      'Unten in der Leiste: „Zurück“ und „Vor“, „Weniger“ und „Mehr“ Farben, „Neues Foto“. Mit „Fertig“ oben gibst du der Palette einen Namen und speicherst sie. Der Name steht dann überall, wo du Paletten wählst.',
       'Bildschirmfarben weichen von echten Farben ab. Passende Sprüh- und Acrylfarben mit Herstellercode kommen in einer späteren Version.',
       'Gespeicherte Paletten findest du im Atelier unter „Material“ und beim Malen unter „Meine Paletten“: in Skizzle, Remix, Ping-Pong, CutUp (auch für Match und Flip) und Rastara (Flächen).',
     ],

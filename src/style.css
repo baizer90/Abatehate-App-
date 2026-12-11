@@ -1126,6 +1126,9 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .zeichen-mehr:hover small { color: var(--weiss); }
 .titel-wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .titel-eins { aspect-ratio: 3 / 1; }
+/* Name der Palette unter dem Streifen, außerhalb des Rahmens (Andy 11.12.) */
+.titel-eins-halter { display: grid; gap: 6px; min-width: 0; }
+.titel-eins-halter small { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .werk-wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .werk-wahl-eins {
   display: flex; flex-direction: column; gap: 4px; padding: 6px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke);
@@ -1352,10 +1355,10 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .farb-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
 .farb-wahl .feld-titel { margin: 0 4px 0 0; }
 .farb-eins {
-  display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px; width: 92px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px; min-width: 92px; max-width: 150px;
   border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); color: var(--schwarz); font: inherit; cursor: pointer;
 }
-.farb-eins small { font-size: 0.75rem; }
+.farb-eins small { font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .farb-eins[aria-pressed='true'] { box-shadow: 4px 4px 0 var(--rot); }
 .farb-eins:hover { background: var(--rot); color: var(--weiss); }
 .farb-streifen { display: flex; height: 18px; border: 1px solid var(--linie); }
@@ -1510,6 +1513,7 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .meine-paletten-fenster { margin-top: 12px; display: grid; gap: 10px; }
 .meine-paletten-fenster .feld-titel { margin: 0; }
 .meine-paletten-fenster .klein { margin: 0; }
+.meine-paletten-fenster .palette-name { margin: 0 0 -6px; font-size: 0.8rem; }
 /* Rastara: „＋ Neue“ sieht aus wie eine Palette, ist aber der Weg zu Colorado */
 .farb-eins.farb-neu { text-decoration: none; }
 .farb-eins.farb-neu .farb-streifen { border-style: dashed; }
