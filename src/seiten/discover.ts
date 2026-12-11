@@ -10,6 +10,7 @@ import type { WerkVorschau } from '../daten/typen';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
 import { flashbackQuelle, flashbackSpieler, hatFlashback } from '../werkzeuge/flashback';
+import { zweigAdresse } from '../werkzeuge/zweig-regeln';
 import { gemerktesTempo, tempoAnbinden, tempoKnoepfeHtml } from '../werkzeuge/flashback-tempo';
 import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { zeichenAvatar } from '../ui/zeichen';
@@ -288,7 +289,8 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
     const figur = el.querySelector<HTMLElement>('#werk-bild')!;
     if (beispielSvg) { void svgFlashback(figur, w.bild); return; }
     const q = werk ? await flashbackQuelle(werk).catch(() => null) : null;
-    if (q) flashbackSpieler(figur, q, w.titel);
+    // Eigenes oder freies Werk: zurückspulen und von dort neu weitermachen (neuer Zweig in Roots, Andy 11.12.)
+    if (q) flashbackSpieler(figur, q, w.titel, werk && (meins || w.remixFrei) ? (i) => zweigAdresse(werk, i) : undefined);
     else meldung('Zu diesem Werk gibt es keinen Zeitraffer.');
   });
   el.querySelector('[data-melden]')?.addEventListener('click', () => meldenFenster('werk', w.id));

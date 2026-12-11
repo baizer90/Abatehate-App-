@@ -19,6 +19,8 @@ import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { zoomAnbinden } from '../zoom';
 import type { Params } from '../../router';
 import { remixVorlageLaden } from '../remix-ziel';
+import { zweigAlsVorlage, zweigEigen, zweigLaden } from '../zweig';
+import { zweigHinweis, zweigTitel } from '../zweig-regeln';
 
 const GROESSE = 512;
 const DECKKRAFT = [1, 0.5, 0.2];
@@ -44,13 +46,30 @@ const SYMMETRIEN: { wert: Symmetrie; text: string }[] = [
 export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() => void> {
   // Remix mit Skizzle (Andy 09.12.): Ein Sticker aus Skizzle wird mit allen Skizzle-Funktionen
   // weitergemalt. Das Original liegt fest darunter (wie im Remix), der Radierer nimmt nur Neues weg.
-  const vorlage = p.remix || p.remixeigen ? await remixVorlageLaden(p, 'remix', 'remixeigen') : null;
+  // Zurückspulen und neuen Zweig starten (Andy 11.12.): Stand aus dem Flashback eines Skizzle-Werks.
+  // Eigenes Werk: alle Striche bleiben bearbeitbar. Fremdes Werk: der Stand wird zum festen Bild darunter (wie Remix).
+  const ladeZweig = p.zweig ? await zweigLaden(p) : null;
+  if (p.zweig && ladeZweig?.stand.art !== 'striche') { location.replace('#/werkzeug/sticker'); return () => {}; }
+  const zweig = zweigEigen(ladeZweig) ? ladeZweig : null;
+  const vorlage = ladeZweig && !zweig ? await zweigAlsVorlage(ladeZweig)
+    : p.remix || p.remixeigen ? await remixVorlageLaden(p, 'remix', 'remixeigen') : null;
   if ((p.remix || p.remixeigen) && !vorlage) { location.replace('#/werkzeug/remix'); return () => {}; }
-  const basis = vorlage ? await bildVerkleinern(vorlage.bild, GROESSE, 'image/png') : null;
+  const zd = zweig?.stand.art === 'striche' ? zweig.stand.daten : null;
+  const zweigBasis = zd?.basis && zweig?.werk.bilder.basis ? zweig.werk.bilder.basis : null;
+  const basisQuelle = vorlage?.bild ?? zweigBasis;
+  const basis = basisQuelle ? await bildVerkleinern(basisQuelle, GROESSE, 'image/png') : null;
   const sz: StrichSzene = {
     breite: GROESSE, hoehe: GROESSE, striche: [], symmetrie: vorlage ? 1 : 4, rand: true,
     basis: basis ? { bild: basis.bild, ...mittig(basis.breite, basis.hoehe), deckkraft: 1 } : undefined,
   };
+  if (zd) {
+    // Ältere Sticker hatten eine Symmetrie für alles: dann bekommt jeder Strich sie mit
+    sz.striche = zd.striche.map((st) => ({ ...st, symmetrie: st.symmetrie ?? zd.symmetrie ?? 1 }));
+    sz.symmetrie = zd.symmetrie ?? 1;
+    sz.rand = zd.rand ?? true;
+    if (sz.basis && zd.basis) Object.assign(sz.basis, { x: zd.basis.x, y: zd.basis.y, b: zd.basis.b, h: zd.basis.h });
+  }
+  const eltern = zweig ? { elternId: zweig.werk.id, titel: zweig.werk.titel } : vorlage?.elternId ? { elternId: vorlage.elternId, titel: vorlage.titel } : null;
   let deckIndex = 0;
   let farbe = '#ff3333';
   let dicke = 28;
@@ -65,7 +84,7 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
   el.innerHTML = `
     <div class="werkzeug skizzle">
       ${werkzeugKopf('Skizzle', '<button class="knopf" data-fertig>Fertig</button>')}
-      <h1 class="nur-vorlesen">${vorlage ? `Skizzle: „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weitermalen` : 'Skizzle'}</h1>
+      <h1 class="nur-vorlesen">${zweig ? `Skizzle: neuer Zweig von „${esc(zweig.werk.titel)}“` : vorlage ? `Skizzle: „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weitermalen` : 'Skizzle'}</h1>
       ${meine.length && ausForum ? `<div class="sticker-reihe" aria-label="Deine Sticker">
         <span class="klein">Schon fertig:</span>
         ${meine.slice(0, 8).map((w) => `<button class="sticker-mini" data-nimm="${esc(w.id)}" aria-label="${esc(w.titel)} nehmen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}
@@ -85,7 +104,7 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
         <div class="wz-unterzeile">
           ${dickenHtml(dicke)}
           <button class="wz-knopf" data-rand aria-pressed="true" aria-label="Weißer Rand"><span>${LEISTE_SYMBOL.rand}</span>Rand</button>
-          ${vorlage ? `<button class="wz-knopf" data-original><span>${LEISTE_SYMBOL.original}</span>Original</button>` : ''}
+          ${basis ? `<button class="wz-knopf" data-original><span>${LEISTE_SYMBOL.original}</span>Original</button>` : ''}
           <div class="wz-auswahl" data-auswahl="formen" role="group" aria-label="Form" hidden>
             ${FORMEN.map((f) => `<button class="wz-knopf" data-form="${f.wert}" aria-pressed="${f.wert === form}"><span>${LEISTE_SYMBOL[f.wert]}</span>${f.text}</button>`).join('')}
           </div>
@@ -170,7 +189,7 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     zeichnen();
   });
   // Zurück und Vor (Andy, 03.12.): Zurückgenommene Striche kommen mit „Vor“ wieder.
-  const verlauf = verlaufAnbinden(el, (stand) => { sz.striche = JSON.parse(stand) as Strich[]; zeichnen(); }, '[]');
+  const verlauf = verlaufAnbinden(el, (stand) => { sz.striche = JSON.parse(stand) as Strich[]; zeichnen(); }, JSON.stringify(sz.striche));
   el.querySelectorAll<HTMLButtonElement>('[data-nimm]').forEach((b) => b.addEventListener('click', () => forumAbgeben(b.dataset.nimm!)));
   // Original durchscheinen lassen (wie im Remix): ganz, halb, schwach
   el.querySelector('[data-original]')?.addEventListener('click', () => {
@@ -180,7 +199,7 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     zeichnen();
   });
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
-    if (!sz.striche.some((s) => s.art !== 'radierer')) { meldung(vorlage ? 'Mal zuerst etwas dazu.' : 'Zeichne zuerst etwas.'); return; }
+    if (!sz.striche.some((s) => s.art !== 'radierer')) { meldung(vorlage || zweig ? 'Mal zuerst etwas dazu.' : 'Zeichne zuerst etwas.'); return; }
     if (sz.basis) sz.basis.deckkraft = 1;
     zeichnen(undefined, false);
     const bild = cv.toDataURL('image/png');
@@ -188,17 +207,17 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     if (sz.basis) { sz.basis.deckkraft = DECKKRAFT[deckIndex]; zeichnen(); }
     const b = sz.basis;
     outputZeigen({
-      titel: vorlage ? `Remix von „${vorlage.titel}“` : 'Mein Sticker',
+      titel: ladeZweig ? zweigTitel(ladeZweig.werk.titel) : vorlage ? `Remix von „${vorlage.titel}“` : 'Mein Sticker',
       werkzeug: 'sticker',
       vorschau: bild,
-      elternId: vorlage?.elternId,
+      elternId: eltern?.elternId,
       inhalt: { striche: sz.striche, breite: GROESSE, hoehe: GROESSE, symmetrie: sz.symmetrie, rand: sz.rand, ...(b ? { basis: { x: b.x, y: b.y, b: b.b, h: b.h, deckkraft: 1 } } : {}) },
       ...(basis ? { bilder: { basis: basis.daten } } : {}),
       download: { url: bild, name: 'sticker.png', text: 'Als Bild herunterladen' },
       teilen: [],
       stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
       vorschauHtml: `<img class="output-vorschau sticker-vorschau" src="${bild}" alt="Dein Sticker">`,
-      hinweis: vorlage?.elternId ? `Dein Remix wächst im Stammbaum (Roots) von „${vorlage.titel}“.` : 'Deine Sticker aus Skizzle liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
+      hinweis: ladeZweig ? zweigHinweis(ladeZweig.werk.titel) : eltern ? `Dein Remix wächst im Stammbaum (Roots) von „${eltern.titel}“.` : 'Deine Sticker aus Skizzle liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
     });
   });
   zeichnen();
