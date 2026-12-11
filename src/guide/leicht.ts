@@ -19,6 +19,14 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Tippe auf ein Werkzeug. Dann geht es los.',
     'Die Werkzeuge sind noch neu. Vielleicht klappt nicht alles. Schreib uns im Forum, was dir auffällt.',
   ],
+  vorschlag: [
+    'Du weißt nicht, wo du anfangen sollst? Hier bekommst du Hilfe.',
+    'Tippe auf ein Gefühl. Zum Beispiel Wut oder Hoffnung.',
+    'Dann bekommst du ein Werkzeug und eine kleine Aufgabe.',
+    'Du kannst auch einen Satz schreiben. Der Satz bleibt auf deinem Gerät.',
+    'Tippe auf „Los geht’s“. Dann öffnet sich das Werkzeug.',
+    'Es gibt kein Richtig. Es gibt kein Falsch.',
+  ],
   discover: [
     'Hier siehst du, was andere gemacht haben.',
     'Oben sind 4 Bereiche: Forum, Galerie, Verbunden und Leute.',

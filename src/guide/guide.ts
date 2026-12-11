@@ -15,6 +15,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Startseite',
     text: [
       'Oben steht der Spark des Tages: eine kleine Aufgabe zum Mitmachen.',
+      'Darunter zeigt dir „Weitermachen“, wo du zuletzt warst: eine Runde, in der du dran bist, dein letztes Werk oder deine letzte Notiz. Ein Tipp, und es geht weiter.',
       'Darunter siehst du, was Neues passiert ist, die neuesten Sachen zuerst.',
       'Jede Karte hat genau einen Knopf. Mit den Filtern siehst du nur Menschen, mit denen du verbunden bist, Gruppen oder deine Region.',
       'Rote Knöpfe heißen: selbst mitmachen und etwas gestalten. Weiße Knöpfe heißen: ansehen, anhören oder mehr erfahren.',
@@ -27,9 +28,20 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'St-art',
     text: [
       'Hier fängst du etwas Neues an. Am schnellsten geht es mit dem Spark des Tages oben.',
+      'Du weißt nicht, wo anfangen? Tipp auf „Vorschlag holen“. Dann wählst du ein Gefühl wie //wut oder schreibst einen Satz und bekommst ein passendes Werkzeug mit einer kleinen Aufgabe.',
       'Create: allein gestalten. Collaborate: zu zweit oder in der Gruppe. Collect: sammeln.',
       'Flashback und Roots musst du nicht starten: Sie sind an jedem Werk in deinem Atelier dabei.',
       'Alle Werkzeuge sind erste Testfassungen (Beta). Sag uns im Forum unter Treffpunkt, was dir auffällt.',
+    ],
+  },
+  vorschlag: {
+    titel: 'Wo anfangen?',
+    text: [
+      'Tipp ein Gefühl oder Thema an, z. B. //wut oder //hoffnung. Du bekommst ein Werkzeug und eine kleine Aufgabe dazu.',
+      'Oder schreib einen Satz, der dir nicht aus dem Kopf geht. Klingt er verletzend oder steckt er Menschen in eine Schublade, schlagen wir Echo, ein Gegenbild oder Swap vor. Dein Satz bleibt auf deinem Gerät.',
+      '„Überrasch mich“ zieht einen Vorschlag aus allen Werkzeugen. „Anderer Vorschlag“ zeigt das nächste Werkzeug.',
+      '„Los geht\'s“ öffnet das Werkzeug. Deine Aufgabe steht dort oben unter dem Kopf. Mit × blendest du sie aus.',
+      'Es gibt kein Richtig oder Falsch. Die Aufgabe ist nur ein Anstoß.',
     ],
   },
   discover: {
@@ -274,6 +286,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Mit dem Regler springst du an jede Stelle. „⏸ Anhalten“ hält das Bild an, „⏵ Abspielen“ läuft weiter.',
       'Tempo: 0,25× und 0,5× sind Zeitlupe, 2× und 4× sind schneller. Das Tempo wechselt sofort, auch mitten im Abspielen.',
       '„Als Video speichern“ macht daraus einen kurzen Film im gewählten Tempo, zum Beispiel für eine Präsentation.',
+      'Zurückspulen und neu weitermachen: Halte an einer Stelle an und tippe „⑂ Von hier weitermachen“. Das Werkzeug öffnet sich mit genau diesem Stand. Dein Werk bleibt, wie es war. Was du jetzt speicherst, ist ein neues Werk und wächst in Roots als neuer Zweig.',
+      'Das geht bei eigenen Werken und bei Werken, die zum Weitermachen frei sind. Bei fremden Werken wird der Stand zu einem Bild, auf dem du weitermalst.',
     ],
   },
   remix: {
@@ -309,7 +323,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Das passiert von selbst, wenn jemand ein Werk mit Remix weitermalt. Den Knopf ⑂ findest du an jedem Werk.',
       'Es gibt keine Zahlen und keine Rangliste, nur die Wege, die ein Werk gegangen ist.',
       '„Flashback der Roots“ spielt die ganze Entstehung als Zeitraffer ab: zuerst den Ursprung, dann jedes Weitermalen. „Bis zu diesem Werk“ zeigt den Weg vom Ursprung bis hierher, „Alle Zweige“ den ganzen Stammbaum.',
-      'Oben siehst du kleine Bilder aller Werke. Rot umrandet ist das Werk, das gerade entsteht. Tippe ein Bild an, um dorthin zu springen. Tempo und „Als Video speichern“ funktionieren wie beim normalen Flashback.',
+      'Oben siehst du kleine Bilder aller Werke. Rot umrandet ist das Werk, das gerade entsteht. Tippe ein Bild an, um dorthin zu springen. Tempo und „Als Video speichern“ funktionieren wie beim normalen Flashback. Mit „⑂ Von hier weitermachen“ startest du an der angehaltenen Stelle einen neuen Zweig.',
     ],
   },
   moderation: {

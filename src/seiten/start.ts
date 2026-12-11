@@ -7,6 +7,7 @@ import { blaetternAnbinden, pfeil } from '../ui/diashow';
 import { installHinweisEinbauen } from '../ui/webapp';
 import { sparkKarte } from '../ui/spark';
 import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
+import { weitermachenEinbauen } from '../ui/weitermachen';
 
 // Rot nur für Mitmach-Aktionen (ein Werkzeug öffnen). Ansehen, Anhören, Abspielen, Mehr erfahren: weißer Knopf.
 function mitmachKnopf(k: { text: string; ziel: string }): boolean {
@@ -25,6 +26,7 @@ export async function startSeite(el: HTMLElement): Promise<void> {
   el.innerHTML = `
     <div class="seite">
       ${sparkKarte(spark, 'h1', 'spark-titel')}
+      <div class="weitermachen-platz"></div>
 
       <div class="filter" role="group" aria-label="Was möchtest du sehen?">
         ${FILTER.map((f, i) => `<button class="chip" data-filter="${f.wert}" aria-pressed="${i === 0}">${f.text}</button>`).join('')}
@@ -37,6 +39,9 @@ export async function startSeite(el: HTMLElement): Promise<void> {
   const platz = document.createElement('div');
   filterEl.before(platz);
   installHinweisEinbauen(platz);
+
+  // „Weiter, wo du warst“ (Andy 11.12.2026): lädt nebenher, der Feed wartet nicht darauf
+  void weitermachenEinbauen(el.querySelector<HTMLElement>('.weitermachen-platz')!);
 
   const feedEl = el.querySelector<HTMLElement>('.feed')!;
   const laden = async (bereich: Bereich) => {
