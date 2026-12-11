@@ -305,6 +305,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Roots zeigt den Stammbaum eines Werks: woraus es entstanden ist und was andere daraus gemacht haben.',
       'Das passiert von selbst, wenn jemand ein Werk mit Remix weitermalt. Den Knopf ⑂ findest du an jedem Werk.',
       'Es gibt keine Zahlen und keine Rangliste, nur die Wege, die ein Werk gegangen ist.',
+      '„Flashback der Roots“ spielt die ganze Entstehung als Zeitraffer ab: zuerst den Ursprung, dann jedes Weitermalen. „Bis zu diesem Werk“ zeigt den Weg vom Ursprung bis hierher, „Alle Zweige“ den ganzen Stammbaum.',
+      'Oben siehst du kleine Bilder aller Werke. Rot umrandet ist das Werk, das gerade entsteht. Tippe ein Bild an, um dorthin zu springen. Tempo und „Als Video speichern“ funktionieren wie beim normalen Flashback.',
     ],
   },
   moderation: {

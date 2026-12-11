@@ -37,6 +37,7 @@ import { pingpongSeite } from './werkzeuge/collab/pingpong';
 import { remixSeite as remixWerkzeug } from './werkzeuge/remix';
 import { rastaraSeite } from './werkzeuge/rastara/rastara';
 import { rootsSeite } from './werkzeuge/roots/roots';
+import { entstehungSeite } from './werkzeuge/roots/entstehung';
 import { flashbackSeite, flashbackWerkzeugSeite } from './werkzeuge/flashback';
 import { backstageAnsicht, backstageSeite } from './werkzeuge/backstage';
 import { echoSeite } from './werkzeuge/echo/echo';
@@ -81,6 +82,7 @@ const ROUTEN: Route[] = [
   { muster: '/werkzeug/remix', seite: remixWerkzeug, reiter: 'st-art', hilfe: 'remix', vollbild: true },
   { muster: '/werkzeug/rastara', seite: rastaraSeite, reiter: 'st-art', hilfe: 'rastara' },
   { muster: '/werkzeug/roots', seite: rootsSeite, reiter: 'st-art', hilfe: 'roots' },
+  { muster: '/werkzeug/roots/flashback/:id', seite: entstehungSeite, reiter: 'st-art', hilfe: 'roots' },
   { muster: '/werkzeug/flashback', seite: flashbackWerkzeugSeite, reiter: 'st-art', hilfe: 'flashback' },
   { muster: '/werkzeug/backstage', seite: backstageSeite, reiter: 'st-art', hilfe: 'backstage' },
   { muster: '/werkzeug/echo', seite: echoSeite, reiter: 'st-art', hilfe: 'echo' },

@@ -13,6 +13,7 @@ import { herunterladen, szeneMalen, type StrichSzene } from './gemeinsam';
 import { werkzeugKopf } from './output';
 import { strichKopien, type Symmetrie } from './sticker/symmetrie';
 import { leer } from '../ui/leer';
+import { entstehungAdresse } from './roots/entstehung-plan';
 import { gemerktesTempo, schrittDauer, tempoAnbinden, tempoKnoepfeHtml } from './flashback-tempo';
 
 export interface FlashbackQuelle {
@@ -161,6 +162,7 @@ export async function flashbackSeite(el: HTMLElement, p: Params): Promise<() => 
       <h1 class="seiten-titel">Flashback</h1>
       <p class="einleitung">So ist „${esc(w.titel)}“ entstanden.</p>
       <div data-spieler></div>
+      ${w.elternId ? `<p><a class="knopf knopf-zweit" href="${entstehungAdresse(w.id)}">⑂ Mit allen Vorgängern ansehen</a></p>` : ''}
     </div>`;
   return flashbackSpieler(el.querySelector('[data-spieler]')!, q, w.titel);
 }
