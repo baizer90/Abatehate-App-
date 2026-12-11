@@ -31,6 +31,7 @@ Hinweise für Claude (und alle, die mitarbeiten).
 - Zähler „neu“: Andys Handschrift-Ziffern (`ziffern()` in `src/ui/schriftzuege.ts`), hochgestellt ohne Kasten, ab 10 „9+“.
 
 ## Interface (fest, Andy-Entscheidungen)
+- **Weitermachen** (Andy 11.12.): Unter dem Spark eine Feed-Karte „Weitermachen“ mit einem roten Knopf: zuerst eine Runde, in der man dran ist, sonst das neueste eigene Werk oder die neueste eigene Notiz (höchstens 30 Tage alt; Paletten, Klänge, Sticker zählen nicht). Nichts da = keine Karte. Regeln `src/daten/weitermachen.ts`, Karte `src/ui/weitermachen.ts`.
 - Kein Home-Reiter. Logo → Startseite mit Newsfeed: Spark des Tages oben, Karten mit **genau einem Knopf**, chronologisch, **kein Endlos-Scroll** (max. ~20 Karten, dann „Du bist auf dem Laufenden“).
 - Reiter als Symbole: St-art · Discover · Atelier · Profil (Profil immer ganz rechts; Handy unten, Computer oben rechts). **Keine Glocke.**
 - „?“ auf jeder Seite (`src/guide/guide.ts`) + Einstiegstour beim ersten Besuch. Zurück/Vor (↶ Zurück · ↷ Vor) einheitlich ganz vorne in der Werkzeugleiste mit Text, über `verlaufKnoepfeHtml`/`verlaufAnbinden` in src/werkzeuge/gemeinsam.ts (Skizzle, CutUp/Flip/Match, Remix, Ping-Pong nur eigener Strich, Colorado; Andy 03.12.). In Werkzeugen sitzt ein kleines „?“ rechts im Werkzeugkopf direkt LINKS neben „Fertig“, „Fertig“ schließt rechts ab (`werkzeugKopf`/`hilfeKnopfHtml` in src/werkzeuge/output.ts; Andy 07.12.), das große oben ist dort ausgeblendet (Andy 03.12.).
