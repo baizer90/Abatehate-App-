@@ -2070,6 +2070,46 @@ body.gast main + .fuss { margin-top: 0; }
   .speicher-leiste .knopf { flex: 1; }
 }
 
+/* ---------- Barrierearm (Andy 11.12., src/ui/barrierearm.ts) ----------
+   Klassen am <html>: gross-bedienen, kontrast, leichte-sprache. Gelten nur auf diesem Gerät.
+   Farben bleiben Rot/Schwarz/Weiß, Ecken bleiben eckig. */
+
+/* Hilfe-Fenster: oben „Vorlesen“ und „Leichte Sprache“ */
+.hilfe-werkzeuge { margin: 4px 0 8px; }
+.hilfe-werkzeuge .knopf { min-height: 40px; padding: 6px 14px; }
+.vorlesen-knopf[aria-pressed='true'] { background: var(--rot); color: var(--weiss); }
+.hilfe-text.leicht p { font-size: 1.12rem; line-height: 1.6; margin: 0 0 0.9em; }
+.tour-vorlesen { margin: 12px 0 0; }
+.tour-vorlesen .knopf { min-height: 40px; padding: 6px 14px; }
+
+/* Stärkerer Kontrast: Rot etwas dunkler (5:1 statt 3,6:1 auf Weiß), Grau = Schwarz, Linien kräftiger */
+html.kontrast { --rot: #d91f1f; --grau: #111; --linie: #8a8a8a; }
+
+/* Große Bedienflächen: alles mindestens 52 px hoch, Schrift etwas größer */
+html.gross-bedienen { font-size: 19px; hyphens: auto; -webkit-hyphens: auto; }
+.gross-bedienen .knopf, .gross-bedienen .chip { min-height: 52px; padding-left: 18px; padding-right: 18px; }
+.gross-bedienen .knopf-reihe.klein .knopf { min-height: 48px; }
+.gross-bedienen .knopf-icon { width: 52px; height: 52px; }
+.gross-bedienen .knopf-text { min-height: 48px; padding: 12px 0; }
+.gross-bedienen .menue a, .gross-bedienen .menue button { padding: 20px 6px; min-height: 60px; }
+.gross-bedienen .feld input, .gross-bedienen .feld textarea, .gross-bedienen .feld-zeile input, .gross-bedienen .sheet select { min-height: 52px; padding: 12px 14px; }
+.gross-bedienen .hilfe-knopf { width: 52px; height: 52px; }
+.gross-bedienen .wz-hilfe { width: 40px; height: 40px; font-size: 1.1rem; }
+.gross-bedienen .hilfe-werkzeuge .knopf, .gross-bedienen .tour-vorlesen .knopf { min-height: 52px; }
+.gross-bedienen .wz-leiste { --knopf-h: 68px; }
+@media (max-width: 599px) { .gross-bedienen .wz-leiste { --knopf-h: 56px; } }
+.gross-bedienen input[type='range'] { height: 44px; }
+.gross-bedienen input[type='range']::-webkit-slider-thumb { width: 26px; height: 38px; margin-top: -18px; }
+.gross-bedienen input[type='range']::-moz-range-thumb { width: 26px; height: 38px; }
+.gross-bedienen .option input { width: 28px; height: 28px; }
+.gross-bedienen .tour-knoepfe .knopf, .gross-bedienen .tour-knoepfe .knopf-text { min-height: 52px; }
+/* Fokus deutlicher, wenn man mit der Tastatur unterwegs ist */
+.gross-bedienen :focus-visible { outline-width: 4px; outline-offset: 3px; }
+
+/* Grundlage für alle: Wer am Gerät „Bewegung reduzieren“ eingestellt hat, bekommt keine Animationen */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 /* „Wo anfangen?“ (Andy 11.12.2026): Werkzeug vorschlagen lassen. Einstieg auf St-art, Seite #/st-art/vorschlag,
    Aufgaben-Zeile im Werkzeug. Rote Umrandung = Information (wie Spark), klickbar nur die Knöpfe. */
 .wo-anfangen-einstieg {

@@ -2,6 +2,7 @@
 // darunter „Nur für dich“: Nachrichten, Einladungen, Verbunden (früher Kontakte), Gruppen, Einstellungen.
 // Nach außen nur Pseudonym. Keine Glocke: Neues zeigt der Zähler am Reiter.
 import { daten } from '../daten';
+import { barrierearmEinstellungenAnbinden, barrierearmEinstellungenHtml } from '../ui/barrierearm';
 import type { Params } from '../router';
 import { esc, meldung, wann } from '../ui/hilfen';
 import { ziffern, reiterWort } from '../ui/schriftzuege';
@@ -349,6 +350,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
           <p class="klein">${erlaubt ? 'Alle Angemeldeten können dich fragen, ob ihr euch verbindet. Du entscheidest, ob du annimmst.' : 'Niemand kann dich gerade fragen. Bestehende Verbindungen bleiben.'}</p>
           ${blockierte.length ? `<h3>Blockiert</h3><ul class="liste">${blockierte.map((b) => `<li><strong>${esc(b)}</strong> <button class="knopf-text" data-aufheben="${esc(b)}">Blockierung aufheben</button></li>`).join('')}</ul>` : ''}
         </section>
+        ${barrierearmEinstellungenHtml()}
         <nav class="menue">
           ${daten.echteAnmeldung ? '<a href="#/profil/neues-passwort">Passwort ändern</a>' : ''}
           <button data-tour>Einstiegstour noch einmal ansehen</button>
@@ -418,6 +420,7 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
     }
   });
   el.querySelector('[data-tour]')?.addEventListener('click', tourStarten);
+  barrierearmEinstellungenAnbinden(el);
   el.querySelector('[data-abmelden]')?.addEventListener('click', async () => {
     await daten.abmelden();
     location.hash = '#/profil';
