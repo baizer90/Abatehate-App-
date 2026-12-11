@@ -13,6 +13,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
     titel: 'Startseite',
     text: [
       'Oben steht der Spark des Tages: eine kleine Aufgabe zum Mitmachen.',
+      'Darunter zeigt dir „Weitermachen“, wo du zuletzt warst: eine Runde, in der du dran bist, dein letztes Werk oder deine letzte Notiz. Ein Tipp, und es geht weiter.',
       'Darunter siehst du, was Neues passiert ist, die neuesten Sachen zuerst.',
       'Jede Karte hat genau einen Knopf. Mit den Filtern siehst du nur Menschen, mit denen du verbunden bist, Gruppen oder deine Region.',
       'Rote Knöpfe heißen: selbst mitmachen und etwas gestalten. Weiße Knöpfe heißen: ansehen, anhören oder mehr erfahren.',
