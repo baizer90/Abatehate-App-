@@ -5,6 +5,8 @@ import type { Params } from '../../router';
 import { esc, sheet } from '../../ui/hilfen';
 import { werkzeugKopf } from '../output';
 import { baum, familie, type BaumKnoten, type RootsEintrag } from './baum';
+import { entstehungAdresse, entstehungArten } from './entstehung-plan';
+import { WZ_SYMBOL } from '../../ui/werkzeug-symbole';
 
 export interface RootsWerk extends RootsEintrag {
   titel: string;
@@ -40,6 +42,15 @@ function werkKnoten(w: RootsWerk): string {
   return `<a href="${esc(w.link)}"><img src="${esc(w.bild)}" alt=""><span><strong>${esc(w.titel)}</strong><small>${esc(w.pseudonym)}</small></span></a>`;
 }
 
+/**
+ * Knopf „Flashback der Roots“ (Andy 11.12.): spielt die ganze Entstehung ab, über alle Vorgänger
+ * bzw. den ganzen Stammbaum (src/werkzeuge/roots/entstehung.ts). Nur, wenn es mehr als ein Werk gibt.
+ */
+function flashbackKnopf(alle: RootsWerk[], werkId: string): string {
+  if (!entstehungArten(alle, werkId).length) return '';
+  return `<a class="knopf knopf-zweit" href="${entstehungAdresse(werkId)}">${WZ_SYMBOL.flashback ?? ''} Flashback der Roots</a>`;
+}
+
 /** Roots als Fenster (Knopf an jedem Werk). */
 export async function rootsZeigen(werkId: string): Promise<void> {
   const alle = await rootsWerke();
@@ -49,7 +60,10 @@ export async function rootsZeigen(werkId: string): Promise<void> {
     ? '<p>Dieses Werk ist ein Ursprung. Wenn jemand es weitermalt, wächst hier der Stammbaum.</p>'
     : `<p class="klein">So ist dieses Werk gewachsen. Rot umrandet: das Werk, das du gerade ansiehst.</p>
        <div class="baum-huelle">${baumHtml(f!, werkKnoten, werkId)}</div>
-       <p><a class="knopf knopf-zweit" href="#/werkzeug/roots?werk=${encodeURIComponent(werkId)}">Groß ansehen</a></p>`);
+       <div class="knopf-reihe">
+         ${flashbackKnopf(alle, werkId)}
+         <a class="knopf knopf-zweit" href="#/werkzeug/roots?werk=${encodeURIComponent(werkId)}">Groß ansehen</a>
+       </div>`);
 }
 
 export async function rootsSeite(el: HTMLElement, p: Params): Promise<void> {
@@ -62,7 +76,10 @@ export async function rootsSeite(el: HTMLElement, p: Params): Promise<void> {
         <h1 class="seiten-titel">Roots</h1>
         ${f ? `<p class="einleitung">Der Stammbaum von „${esc(f.wert.titel)}“. Tippe ein Werk an, um es zu öffnen.</p>
           <div class="baum-huelle gross">${baumHtml(f, werkKnoten, p.werk)}</div>` : '<p>Dieses Werk gibt es nicht.</p>'}
-        <p><a class="knopf knopf-zweit" href="#/werkzeug/roots">Alle Stammbäume</a></p>
+        <div class="knopf-reihe">
+          ${f ? flashbackKnopf(alle, p.werk) : ''}
+          <a class="knopf knopf-zweit" href="#/werkzeug/roots">Alle Stammbäume</a>
+        </div>
       </div>`;
     return;
   }
@@ -80,6 +97,7 @@ export async function rootsSeite(el: HTMLElement, p: Params): Promise<void> {
         <section class="roots-abschnitt">
           <h2>${esc(b.wert.titel)} <small>von ${esc(b.wert.pseudonym)}</small></h2>
           <div class="baum-huelle">${baumHtml(b, werkKnoten)}</div>
+          <div class="knopf-reihe">${flashbackKnopf(alle, b.wert.id)}</div>
         </section>`).join('') : '<p>Noch ist nichts weitergewachsen.</p>'}
       <p><a class="knopf" href="#/werkzeug/remix">Selbst etwas weitermalen</a></p>
     </div>`;

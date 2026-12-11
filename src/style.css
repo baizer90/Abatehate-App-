@@ -773,6 +773,17 @@ body:has(.wz-hilfe) .kopf .hilfe-knopf { visibility: hidden; }
 .baum-huelle.gross .baum-knoten img { width: 80px; height: 100px; }
 .roots-abschnitt h2 small { color: var(--grau); font-weight: 400; font-size: 0.9rem; }
 
+/* ---------- Flashback der Roots (Andy 11.12.): Bildchen aller Werke, das gerade laufende rot ---------- */
+.entstehung-leiste { display: flex; gap: 10px; overflow-x: auto; padding: 6px 4px 10px; margin: 8px 0 4px; }
+.entstehung-bild { flex: none; width: 56px; height: 68px; padding: 0; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); background: var(--weiss); cursor: pointer; }
+.entstehung-bild img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.entstehung-bild:hover { box-shadow: 4px 4px 0 var(--rot); }
+.entstehung-bild.jetzt { box-shadow: 0 0 0 3px var(--rot); }
+/* Bild nie höher als gut die Hälfte des Fensters: Regler und Knöpfe bleiben ohne Scrollen sichtbar */
+.entstehung .flashback { display: block; max-height: 52vh; object-fit: contain; background: var(--weiss); }
+.entstehung-jetzt { min-height: 1.5em; margin: 4px 0 10px; }
+.entstehung-jetzt .klein { color: var(--grau); }
+
 /* ---------- Flashback-Spieler ---------- */
 .tempo { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .tempo-name { color: var(--grau); font-size: 0.9rem; margin-right: 4px; }
