@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { FILTER, druckfarben, filterAnwenden, type Pixelbild } from '../src/werkzeuge/bildfilter/filter';
+import { HILFE } from '../src/guide/guide';
+
+/** Ein kleines Testbild: Verlauf von schwarz nach weiß, dazu ein rotes Quadrat */
+function testbild(b = 60, h = 40): Pixelbild {
+  const d = new Uint8ClampedArray(b * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < b; x++) {
+      const i = (y * b + x) * 4;
+      const v = Math.round((x / (b - 1)) * 255);
+      const rot = x > 20 && x < 35 && y > 10 && y < 25;
+      d[i] = rot ? 230 : v; d[i + 1] = rot ? 40 : v; d[i + 2] = rot ? 40 : v; d[i + 3] = 255;
+    }
+  }
+  return { d, b, h };
+}
+
+describe('Bildfilter', () => {
+  it('hat Original zuerst und elf Filter mit Namen und Erklärung', () => {
+    expect(FILTER[0].id).toBe('original');
+    expect(FILTER.length).toBe(12);
+    for (const f of FILTER.slice(1)) {
+      expect(f.name.length).toBeGreaterThan(2);
+      expect(f.text.length).toBeGreaterThan(10);
+      expect(f.stark.length).toBeGreaterThan(3);
+    }
+  });
+
+  it('jeder Filter liefert ein volles, deckendes Bild und lässt das Original unverändert', () => {
+    const q = testbild();
+    const kopie = new Uint8ClampedArray(q.d);
+    for (const f of FILTER) {
+      for (const s of [0, 0.5, 1]) {
+        const r = filterAnwenden(q, f.id, s);
+        expect(r.d.length).toBe(r.b * r.h * 4);
+        for (let i = 3; i < r.d.length; i += 4) expect(r.d[i]).toBe(255);
+        expect(r.d.every((v) => Number.isFinite(v))).toBe(true);
+      }
+    }
+    expect(q.d).toEqual(kopie);
+  });
+
+  it('Original gibt das Bild unverändert zurück', () => {
+    const q = testbild();
+    expect(filterAnwenden(q, 'original', 1).d).toEqual(q.d);
+  });
+
+  it('ist immer gleich (Vorschau = fertiges Bild), auch mit Körnung', () => {
+    const q = testbild();
+    expect(filterAnwenden(q, 'riso', 0.8).d).toEqual(filterAnwenden(q, 'riso', 0.8).d);
+    expect(filterAnwenden(q, 'kopierer', 0.8).d).toEqual(filterAnwenden(q, 'kopierer', 0.8).d);
+  });
+
+  it('die Stärke verändert das Ergebnis', () => {
+    const q = testbild(300, 200);
+    for (const f of FILTER.slice(1)) {
+      expect(filterAnwenden(q, f.id, 0).d, f.id).not.toEqual(filterAnwenden(q, f.id, 1).d);
+    }
+  });
+
+  it('Polaroid bekommt einen Rahmen mit breitem Rand unten', () => {
+    const q = testbild();
+    const r = filterAnwenden(q, 'polaroid', 0.5);
+    expect(r.b).toBeGreaterThan(q.b);
+    const rand = (r.b - q.b) / 2;
+    expect(r.h - q.h - rand).toBeGreaterThan(rand * 2);
+  });
+
+  it('Schablone, Raster und Linolschnitt sind nur Schwarz und Weiß', () => {
+    const q = testbild();
+    for (const id of ['schablone', 'raster', 'linol'] as const) {
+      const r = filterAnwenden(q, id, 0.6);
+      for (let i = 0; i < r.d.length; i += 4) expect([17, 255]).toContain(r.d[i]);
+    }
+  });
+
+  it('Druckfarben: Rot/Schwarz als Vorgabe, sonst hellste und dunkelste Farbe der Palette (ohne fast Weiß)', () => {
+    expect(druckfarben()).toEqual([[255, 51, 51], [17, 17, 17]]);
+    expect(druckfarben(['#ffffff', '#2244aa', '#ffcc00', '#000000'])).toEqual([[255, 204, 0], [0, 0, 0]]);
+    expect(druckfarben(['#ffffff', '#fefefe'])).toEqual([[255, 51, 51], [17, 17, 17]]);
+  });
+
+  it('Siebdruck druckt in den gewählten Farben', () => {
+    const r = filterAnwenden(testbild(), 'siebdruck', 0.3, { farben: ['#ffcc00', '#000000'] });
+    let gelb = false;
+    for (let i = 0; i < r.d.length; i += 4) if (r.d[i] === 255 && r.d[i + 1] === 204 && r.d[i + 2] === 0) gelb = true;
+    expect(gelb).toBe(true);
+  });
+
+  it('die Hilfe von CutUp erklärt den Filter', () => {
+    expect(HILFE.cutup.text.join(' ')).toContain('Filter');
+  });
+});

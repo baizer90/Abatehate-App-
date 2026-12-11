@@ -10,6 +10,7 @@
 // Speichern (Andy 10.12. nachmittags): Alles auf der Bühne ist erst ein Entwurf. Gespeichert wird nur mit
 // dem roten Knopf „Speichern“ (unten immer sichtbar), „Verwerfen“ holt das gespeicherte Bild zurück.
 // Wer mit ungespeicherten Änderungen weggeht, wird gefragt.
+import { bildfilterFenster } from '../ui/bildfilter';
 import { daten } from '../daten';
 import { AUSSCHNITT_MITTE, ausschnittPruefen, ausschnittStil, ausschnittVerschieben, ZOOM_MAX } from '../daten/ausschnitt';
 import type { Ausschnitt, GestaltungAenderung, ProfilBild, ProfilGestaltung, TitelBild, Werk } from '../daten/typen';
@@ -238,8 +239,10 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
       if (!datei) return;
       try {
         // Auf dem Gerät verkleinern: dabei fallen Standort- und Kameradaten weg.
-        const bild = (await bildVerkleinern(datei, ziel === 'avatar' ? 640 : 1600)).daten;
-        vormerken({ bild: { art: 'foto', bild } });
+        const klein = (await bildVerkleinern(datei, ziel === 'avatar' ? 640 : 1600)).daten;
+        // Gleich danach: Filter wählen (Andy 11.12.). Schließen ohne Übernehmen = Foto ohne Filter.
+        const gefiltert = await bildfilterFenster(klein);
+        vormerken({ bild: { art: 'foto', bild: gefiltert?.daten ?? klein } });
       } catch {
         meldung('Dieses Bild konnte nicht gelesen werden.');
       }
@@ -388,5 +391,5 @@ function wegHtml(weg: Weg, ziel: Ziel, g: ProfilGestaltung, werke: Werk[], p: st
     <p class="klein">Nimm ein Werk aus deinem Atelier oder ein Foto. Oben auf der Bühne schiebst du danach den Ausschnitt zurecht.</p>
     ${werkWahlZeile(ziel, werke, b.art === 'werk' ? b.werkId : null)}
     <label class="knopf knopf-zweit datei-knopf">Foto wählen<input type="file" accept="image/*" data-foto></label>
-    <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen weg. Andere sehen es erst nach der Moderation.${ziel === 'avatar' ? ' Tipp: Zeig lieber nicht dein Gesicht.' : ''}</p>`;
+    <p class="klein">Danach kannst du einen Filter wählen (z. B. Comic oder Schablone). Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen weg. Andere sehen es erst nach der Moderation.${ziel === 'avatar' ? ' Tipp: Zeig lieber nicht dein Gesicht.' : ''}</p>`;
 }

@@ -6,6 +6,7 @@
 // - Unten drei Knöpfe: Werk daraus machen · Teilen · Im Forum zeigen.
 // Technisch bleibt jede Seite eine Liste von Zetteln (Teil 15/16): ein Textabschnitt ist ein Zettel.
 // Alles ist privat, bis man die Seite teilt oder im Forum zeigt. Keine Zahlen.
+import { bildfilterFenster, type FilterWahl } from '../ui/bildfilter';
 import { daten } from '../daten';
 import type { Params } from '../router';
 import type { SkizzenKurz, SkizzenSeite, Werk, Zettel, ZettelArt } from '../daten/typen';
@@ -671,15 +672,21 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
     <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen dabei weg.</p>
     <p><label class="knopf" data-foto-knopf>Foto aufnehmen oder wählen<input type="file" accept="image/*" hidden data-foto></label></p>
     <figure class="zettel-foto-vorschau" hidden data-vorschau><img alt="Vorschau"></figure>
+    <p hidden data-filter-zeile><button class="knopf knopf-zweit" data-filter>Filter wählen</button></p>
     ${beschriftungsFeld()}
     <p><button class="knopf" data-ok disabled>Einfügen</button></p>`, (s, zu) => {
     let foto = '';
+    let original = '';
+    let filterWahl: FilterWahl | undefined;
     const ok = s.querySelector<HTMLButtonElement>('[data-ok]')!;
     s.querySelector<HTMLInputElement>('[data-foto]')!.addEventListener('change', async (e) => {
       const datei = (e.target as HTMLInputElement).files?.[0];
       if (!datei) return;
       try {
         foto = (await bildVerkleinern(datei, 1200)).daten;
+        original = foto;
+        filterWahl = undefined;
+        s.querySelector<HTMLElement>('[data-filter-zeile]')!.hidden = false;
         const fig = s.querySelector<HTMLElement>('[data-vorschau]')!;
         fig.querySelector('img')!.src = foto;
         fig.hidden = false;
@@ -688,6 +695,14 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
       } catch {
         meldung('Das Foto konnte nicht geladen werden.');
       }
+    });
+    // Filter (Andy 11.12.): rechnet immer vom Original aus
+    s.querySelector('[data-filter]')!.addEventListener('click', async () => {
+      const neu = await bildfilterFenster(original, filterWahl);
+      if (!neu) return;
+      foto = neu.daten;
+      filterWahl = { filter: neu.filter, staerke: neu.staerke, farben: neu.farben };
+      s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
     });
     ok.addEventListener('click', () => void ablegen(seite, { art: 'foto', bild: foto, text: s.querySelector<HTMLInputElement>('[data-beschriftung]')!.value }, ort, zu, fertig, ok));
   });
