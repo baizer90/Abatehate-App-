@@ -12,6 +12,7 @@ import { stufeVon } from '../daten/stufen';
 import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from './ideeziel';
+import { aufgabeZeileHtml } from './aufgabeziel';
 import { rundenKnopfHtml, rundenZielAbgeben } from './collab/rundenziel';
 import { bildZielKnopfHtml, bildZielNehmen } from './bildziel';
 import { TON_DAZU_KNOPF, tonDazuFenster, tonZielHinweisHtml, tonZielVerknuepfen } from './tonziel';
@@ -207,5 +208,5 @@ export function werkzeugKopf(name: string, rechts = '', beta = true): string {
       <span class="wz-name"><strong>${esc(name)}</strong>${beta ? ' <span class="marke">Beta</span>' : ''}</span>
       ${hilfeKnopfHtml()}
       ${rechts}
-    </div>`;
+    </div>${aufgabeZeileHtml()}`;
 }

@@ -6,6 +6,7 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
+import { aufgabeZeileHtml } from '../aufgabeziel';
 import { remixVorlageLaden } from '../remix-ziel';
 import { TON_DAZU_KNOPF, tonDazuFenster } from '../tonziel';
 import { LEISTE_SYMBOL, LOESCHEN_SYMBOL } from '../../ui/werkzeug-symbole';
@@ -123,7 +124,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         ${hilfeKnopfHtml()}
         <button class="knopf" data-aktion="fertig">Fertig</button>
       </div>
-      ${meta.aufgabe ? `<p class="wz-aufgabe">${esc(meta.aufgabe)}</p>` : ''}
+      ${meta.aufgabe ? `<p class="wz-aufgabe">${esc(meta.aufgabe)}</p>` : aufgabeZeileHtml()}
       <!-- Hüllen um Fläche und Leiste (zeigen nichts; Leiste steht überall unter der Fläche, Andy 06.12.) -->
       <div class="wz-arbeit">
       <div class="wz-flaeche cutup-tisch"><canvas aria-label="Zeichenfläche der Collage"></canvas></div>

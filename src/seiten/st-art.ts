@@ -17,6 +17,10 @@ export async function startArtSeite(el: HTMLElement): Promise<void> {
     <div class="seite">
       <h1 class="nur-vorlesen">St-art</h1>
       ${sparkKarte(spark, 'h2', 'st-art-spark')}
+      <div class="wo-anfangen-einstieg">
+        <p><strong>Weißt du nicht, wo anfangen?</strong> Wähl ein Gefühl oder schreib einen Satz, wir schlagen dir ein Werkzeug vor.</p>
+        <a class="knopf knopf-zweit" href="#/st-art/vorschlag">Vorschlag holen</a>
+      </div>
       <p class="einleitung">Oder such dir selbst ein Werkzeug aus.</p>
       <p class="beta-hinweis"><span class="marke marke-beta">Beta</span> Alle Werkzeuge sind Testfassungen. Sag uns im Forum unter Treffpunkt, was dir auffällt.</p>
       ${GRUPPEN.map((g) => `
