@@ -65,6 +65,12 @@ export interface Datenquelle {
    */
   werkCluesSetzen(id: string, clues: string[]): Promise<void>;
   /**
+   * Nur den Namen (Titel) eines eigenen Werks ändern (Atelier, Andy 10.12.).
+   * Bilder, Clues und Zeit bleiben. Ist das Werk schon zu sehen, schaut das Team den neuen Namen an
+   * (die Datenbank macht das seit Teil 11 bei jedem neuen Titel), Forum-Beiträge bleiben.
+   */
+  werkUmbenennen(id: string, titel: string): Promise<void>;
+  /**
    * Bild und Ton verknüpfen (Andy 06.12., Teil 19): Der Link steht am Bild. null löst ihn.
    * Ein Ton hängt an höchstens einem Bild: ein alter Link zu diesem Ton wird gelöst.
    * Ändert nichts an der Freigabe.

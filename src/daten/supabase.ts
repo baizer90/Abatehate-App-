@@ -31,6 +31,7 @@ import type {
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, ZettelStatus,
   WerkKurz,
 } from './typen';
+import { werkNameAufraeumen } from './werk-name';
 import { kurzAus, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen } from './skizzenbuch';
 
 /** Erzeugt den Supabase-Client. In Tests wird hier ein Ersatz übergeben. */
@@ -770,6 +771,20 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       const zeilen = pruef(antwort) as { id: string }[];
       if (!zeilen.length) return super.werkCluesSetzen(id, clues); // liegt noch nur auf dem Gerät
     }, () => super.werkCluesSetzen(id, clues));
+  }
+
+  /**
+   * Nur die Spalte „titel“ ändern (Atelier, Andy 10.12.). Die großen Bilder bleiben unberührt.
+   * Kein neues SQL nötig: Die Datenbank prüft ein schon gezeigtes Werk mit neuem Titel von selbst neu.
+   */
+  override async werkUmbenennen(id: string, titel: string): Promise<void> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.werkUmbenennen(id, titel);
+      const zeilen = pruef(await db.from('werke').update({ titel: werkNameAufraeumen(titel) })
+        .eq('id', id).eq('eigentuemer', uid).select('id')) as { id: string }[];
+      if (!zeilen.length) return super.werkUmbenennen(id, titel); // liegt noch nur auf dem Gerät
+    }, () => super.werkUmbenennen(id, titel));
   }
 
   // ---------- Skizzenbuch (Teil 15) ----------

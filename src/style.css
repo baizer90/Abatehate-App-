@@ -1390,6 +1390,10 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .clues-knopf:hover .stift { color: var(--weiss); }
 .werk-clues { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .werk-clues .clues-zeile { margin: 0; }
+/* „Namen ändern“ (Andy, 10.12.2026): rechts neben dem Werktitel, unten bündig; am Handy darunter. */
+.werk-titel-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 16px; }
+.werk-titel-zeile .seiten-titel { margin-right: auto; overflow-wrap: anywhere; }
+.werk-titel-zeile .name-knopf { margin: 0 0 0.3em; }
 .knopf-symbol { display: inline-flex; align-items: center; justify-content: center; padding-left: 10px; padding-right: 10px; }
 .knopf-symbol .wz-symbol { width: 20px; height: 20px; }
 
