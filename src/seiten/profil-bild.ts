@@ -368,7 +368,7 @@ function wegHtml(weg: Weg, ziel: Ziel, g: ProfilGestaltung, werke: Werk[], p: st
       ${ziel === 'titel' && g.avatar.art === 'zeichen' ? `<div class="knopf-reihe"><button type="button" class="knopf knopf-zweit" data-wie-profilbild>
         <span class="passend-mini" aria-hidden="true">${avatarHtml(g.avatar, p)}</span> Gleich wie mein Profilbild</button></div>` : ''}
       ${ziel === 'titel' && paletten.length ? `<h3>Oder nur die Farbpalette als Streifen</h3>
-        <div class="titel-wahl">${paletten.map((f) => `<button class="titel-eins" data-titel-palette="${esc(f.join(','))}" aria-pressed="${g.titel.art === 'palette' && g.titel.farben.join(',') === f.join(',')}" aria-label="Palette ${esc(f.join(' '))}">${paletteTitel(f)}</button>`).join('')}</div>` : ''}`;
+        <div class="titel-wahl">${paletten.map((p) => `<span class="titel-eins-halter"><button class="titel-eins" data-titel-palette="${esc(p.farben.join(','))}" aria-pressed="${g.titel.art === 'palette' && g.titel.farben.join(',') === p.farben.join(',')}" aria-label="Palette ${esc(p.name)}">${paletteTitel(p.farben)}</button><small aria-hidden="true">${esc(p.name)}</small></span>`).join('')}</div>` : ''}`;
   }
   if (weg === 'zeichnen' || weg === 'collage') {
     const skizzle = weg === 'zeichnen';

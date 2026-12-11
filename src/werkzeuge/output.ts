@@ -20,6 +20,8 @@ import { TON_ARTEN } from '../ui/bild-ton';
 export interface OutputDaten {
   werkId?: string;
   titel: string;
+  /** Eigene Beschriftung fürs Titel-Feld, z. B. Colorado: „Name der Palette“ (Andy 11.12.). */
+  titelFeld?: { name: string; beispiel: string; ersatz: string };
   werkzeug: string;
   vorschau: string; // Bild (data-URL)
   inhalt: unknown; // werkzeugeigene Daten
@@ -52,7 +54,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   sheet('Fertig!', `
     ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
     ${o.hinweis ? `<p class="klein">${esc(o.hinweis)}</p>` : ''}
-    <label class="feld"><span>Titel</span><input type="text" value="${esc(o.titel)}" maxlength="60" data-titel></label>
+    <label class="feld"><span>${esc(o.titelFeld?.name ?? 'Titel')}</span><input type="text" value="${esc(o.titel)}" maxlength="60" ${o.titelFeld ? `placeholder="${esc(o.titelFeld.beispiel)}"` : ''} data-titel></label>
     ${cluesWahlHtml()}
     ${ideeHinweisHtml()}
     ${tonZielHinweisHtml(o.werkzeug)}
@@ -82,7 +84,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       const alt = werkId ? await daten.werk(werkId) : null;
       const w = await daten.werkSpeichern({
         id: werkId ?? neueId('werk'),
-        titel: titelEl.value.trim() || 'Ohne Titel',
+        titel: titelEl.value.trim() || o.titelFeld?.ersatz || 'Ohne Titel',
         werkzeug: o.werkzeug,
         erstellt: alt?.erstellt ?? jetzt,
         geaendert: jetzt,

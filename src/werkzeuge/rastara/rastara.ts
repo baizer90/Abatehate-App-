@@ -11,7 +11,7 @@ import { outputZeigen, werkzeugKopf } from '../output';
 import { grossDrucken } from './grossdruck';
 import { ZURUECK_NAME, zurueckbringen } from '../zurueck';
 import { detailSchwelle, flaechen, flaechenFarbig, nachHelligkeit, rasterMasse, schwarzWeiss, umriss, zellName } from './raster';
-import { meinePaletten, palettenWahlAnbinden, palettenWahlHtml } from '../../ui/meine-paletten';
+import { meinePaletten, palettenWahlAnbinden, palettenWahlHtml, type Palette } from '../../ui/meine-paletten';
 
 type Ansicht = 'foto' | 'sw' | 'flaechen' | 'umriss';
 
@@ -65,7 +65,7 @@ export async function rastaraSeite(el: HTMLElement, p: Params): Promise<void> {
 
 async function editor(el: HTMLElement, quelle: string, titel: string, alt?: Zustand, werkId?: string): Promise<void> {
   let bild: Awaited<ReturnType<typeof bildVerkleinern>>;
-  let paletten: string[][];
+  let paletten: Palette[];
   try { [bild, paletten] = await Promise.all([bildVerkleinern(quelle, 1200), meinePaletten()]); } catch { meldung('Dieses Bild konnte nicht geladen werden.'); return; }
   const z: Zustand = alt ?? { spalten: 6, breiteCm: 200, ansicht: 'foto', erledigt: [] };
 

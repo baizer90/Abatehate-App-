@@ -28,7 +28,7 @@ import {
 } from './modell';
 import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from './zeichnen';
 import { Verlauf, ausduennen } from './verlauf';
-import { meinePaletten, palettenFelderHtml } from '../../ui/meine-paletten';
+import { meinePaletten, palettenFelderHtml, type Palette } from '../../ui/meine-paletten';
 import { rundenKnopfHtml, rundenZiel, rundenZielAbgeben } from '../collab/rundenziel';
 import { ZOOM_GESTE, zoomAnbinden } from '../zoom';
 import { dickeAnbinden, dickenHtml } from '../gemeinsam';
@@ -38,7 +38,7 @@ import { radierSpurFuer, radierTrifft } from './radierer';
 const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
 
 /** Meine Paletten aus Colorado (Andy, 05.12.: alle, nicht nur die letzte; gilt auch für Match und Flip). */
-let paletten: string[][] = [];
+let paletten: Palette[] = [];
 
 const ENTWURF = 'abate.cutup.entwurf';
 

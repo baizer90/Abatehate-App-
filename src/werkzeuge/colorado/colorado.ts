@@ -106,7 +106,9 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
     const hexe = farben.map(hex);
     const bild = paletteBild(hexe);
     outputZeigen({
-      titel: 'Meine Palette',
+      // Der Name steht später überall, wo man Paletten wählt (Andy 11.12.)
+      titel: '',
+      titelFeld: { name: 'Name der Palette', beispiel: 'z. B. Hauswand, Herbst, Jacke', ersatz: 'Meine Palette' },
       werkzeug: 'colorado',
       vorschau: bild,
       inhalt: { farben: hexe },
