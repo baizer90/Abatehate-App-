@@ -1395,6 +1395,25 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .bildfilter-wahl[aria-pressed='true'] span { font-weight: 700; color: var(--rot); }
 .bildfilter-farben { display: inline-flex; vertical-align: middle; }
 .bildfilter-farben i { display: block; width: 10px; height: 14px; }
+/* Gesichter verdecken (Andy 11.12., src/ui/gesichter.ts): Bild oben, darunter Art, Stärke, Knöpfe unten links */
+.gesichter-buehne { display: grid; place-items: center; padding: 12px; background: var(--flaeche); border: var(--rahmen) solid var(--schwarz); }
+.gesichter-buehne canvas { display: block; max-width: 100%; max-height: 42vh; width: auto; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15); }
+.gesichter-wahl { margin: 4px 0 12px; }
+.gesichter-wahl .auswahl-reihe { margin: 8px 0 4px; }
+.gesichter-wahl .staerke-regler { max-width: none; }
+.gesichter [data-status] { margin: 8px 0 0; font-weight: 700; }
+.gesichter > .karte-fuss {
+  position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); z-index: 1; background: var(--weiss);
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie);
+}
+@media (min-width: 800px) {
+  .sheet.gesichter-fenster { max-width: 980px; }
+  .gesichter { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .gesichter > .klein, .gesichter > .feld-titel, .gesichter > .karte-fuss { grid-column: 1 / -1; }
+  .gesichter-buehne canvas { max-height: 60vh; }
+  .gesichter-wahl { margin-top: 0; }
+  .gesichter-wahl .auswahl-reihe { margin-top: 0; }
+}
 .rastara-wz .rastara-masse { margin: 6px 0; }
 /* Andy 07.12.: Rastara wie die anderen Werkzeuge. Die Schritte stehen auch am Computer UNTER dem Bild
    (nicht rechts daneben), Kopf, Bild und Schritte sind so breit wie die Skizzle-Leiste (7 Kacheln). */
