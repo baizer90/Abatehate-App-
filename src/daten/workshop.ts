@@ -14,6 +14,20 @@ export const CODE_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_LAENGE = 6;
 export const TITEL_MAX = 60;
 export const AUFGABE_MAX = 200;
+
+/** Ideen für die Aufgabe (Andy 11.12.). Jede Person gestaltet EIN Feld, zusammen wird es ein großes Bild.
+ * Darum: eine einfache gemeinsame Regel, damit die Felder zusammenpassen, aber jedes Feld anders wird.
+ * Leichte Sprache, höchstens 15 Wörter pro Satz. Die Leitung kann jede Idee noch ändern. */
+export const WORKSHOP_AUFGABEN = [
+  'Jedes Feld ist eine Schublade. Zeig, was in deiner steckt und man von außen nicht sieht.',
+  'Gestalte ein Zeichen gegen Hass. Nur Rot, Schwarz und Weiß, keine Wörter.',
+  'Zeichne eine Linie, die links reinkommt und rechts rausgeht. So wird alles ein Weg.',
+  'Was macht unser Viertel gut? Ein Ding, ein Ort oder ein Mensch pro Feld.',
+  'Gestalte eine Tür. Was steht auf dem Schild, damit alle reinkommen?',
+  'Schreib ein freundliches Wort in deiner Sprache. Gestalte es groß, wie ein Graffiti.',
+  'Zeichne deine Hand. Mach daraus etwas, das hilft, hält oder gibt.',
+  'Jedes Feld ist ein Fenster in unserer Straße. Wer wohnt dahinter?',
+];
 /** Höchstens 6 × 6 Felder. */
 export const RASTER_MAX = 6;
 /** So groß wird ein Feld gespeichert (Pixel, quadratisch). Reicht für einen Großdruck bis A0. */

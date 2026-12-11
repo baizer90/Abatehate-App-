@@ -9,7 +9,7 @@ import qrcode from 'qrcode-generator';
 import { daten } from '../../daten';
 import type { Workshop, WorkshopFeld } from '../../daten/typen';
 import {
-  AUFGABE_MAX, RASTER_WAHL, TITEL_MAX, allesAbgegeben, anzahlFelder, codeAufraeumen, codeZeigen, darfNehmen, druckFelder, feldAn, feldName,
+  AUFGABE_MAX, RASTER_WAHL, WORKSHOP_AUFGABEN, TITEL_MAX, allesAbgegeben, anzahlFelder, codeAufraeumen, codeZeigen, darfNehmen, druckFelder, feldAn, feldName,
   feldSichtbar, feldText, meinOffenesFeld, standText, startPruefen, workshopLink,
 } from '../../daten/workshop';
 import { abschnittHtml, kopfzeileHtml, pfadHtml, tabelleHtml, zeichenHtml, zeileHtml } from '../../ui/forum-format';
@@ -86,6 +86,7 @@ function anlegenFenster(): void {
     <p class="klein">Du bekommst einen Code für deine Gruppe. Wer ihn eingibt, kann ein Feld gestalten.</p>
     <label class="feld"><span>Name des Workshops</span><input maxlength="${TITEL_MAX}" placeholder="z. B. Jugendzentrum Nord, 12. Dezember" data-titel></label>
     <label class="feld"><span>Aufgabe für alle (optional)</span><textarea maxlength="${AUFGABE_MAX}" rows="2" placeholder="z. B. Welche Schublade möchtest du aufmachen?" data-aufgabe></textarea></label>
+    <div class="knopf-reihe"><button type="button" class="knopf knopf-zweit" data-idee>⚄ Idee für die Aufgabe</button></div>
     <span class="feld-titel">Wie viele Felder? (Spalten × Reihen)</span>
     <div class="filter ws-raster-wahl" role="group" aria-label="Raster">
       ${RASTER_WAHL.map((r, i) => `<button type="button" class="chip" data-raster="${i}" aria-pressed="${r === wahl}">${rasterMini(r.spalten, r.zeilen)} ${r.spalten} × ${r.zeilen}</button>`).join('')}
@@ -97,6 +98,11 @@ function anlegenFenster(): void {
       wahl = RASTER_WAHL[Number(b.dataset.raster)];
       s.querySelectorAll('[data-raster]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     }));
+    // Ideen der Reihe nach ins Feld schreiben (Andy 11.12.), die Leitung kann sie danach noch ändern
+    let idee = Math.floor(Math.random() * WORKSHOP_AUFGABEN.length);
+    s.querySelector('[data-idee]')!.addEventListener('click', () => {
+      s.querySelector<HTMLTextAreaElement>('[data-aufgabe]')!.value = WORKSHOP_AUFGABEN[idee++ % WORKSHOP_AUFGABEN.length];
+    });
     s.querySelector<HTMLInputElement>('[data-titel]')!.focus();
     s.querySelector('[data-anlegen]')!.addEventListener('click', async () => {
       const start = {

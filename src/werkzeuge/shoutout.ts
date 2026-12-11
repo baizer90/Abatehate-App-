@@ -4,7 +4,11 @@ import { esc, meldung } from '../ui/hilfen';
 import { stimmWerkzeug, wellenBild } from './audio/stimme';
 import { outputZeigen, werkzeugKopf } from './output';
 
-const THEMEN = ['Was mich stark macht', 'Mein Viertel', 'Eine Schublade, in die ich nicht passe', 'Was ich mir wünsche'];
+// Stichwort-Ideen (Andy 11.12.: Themen, zu denen man in 30 Sekunden wirklich etwas sagen kann)
+const THEMEN = [
+  'Was mich stark macht', 'Eine Schublade, in die ich nicht passe', 'Eine gute Begegnung', 'Was ich mir wünsche',
+  'Ein Satz, der mir gutgetan hat', 'Mein Viertel in drei Geräuschen', 'Was ich gern früher gewusst hätte',
+];
 
 export function shoutoutSeite(el: HTMLElement, p: Params): () => void {
   el.innerHTML = `
