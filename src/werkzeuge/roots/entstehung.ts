@@ -8,6 +8,8 @@ import type { Params } from '../../router';
 import { esc } from '../../ui/hilfen';
 import { flashbackQuelle, flashbackSpieler, hatFlashback, type FlashbackQuelle } from '../flashback';
 import { rootsWerke, type RootsWerk } from './roots';
+import type { Werk } from '../../daten/typen';
+import { zweigAdresse } from '../zweig-regeln';
 import { anfaenge, entstehungAdresse, entstehungArten, entstehungReihe, haltSchritte, zeitplan, type EntstehungArt } from './entstehung-plan';
 
 const ART_TEXT: Record<EntstehungArt, string> = {
@@ -71,11 +73,12 @@ async function svgQuelle(url: string): Promise<FlashbackQuelle | null> {
 }
 
 /** Der Zeitraffer eines Werks in der Reihe – oder, wenn es keinen gibt, sein Bild. */
-async function teilQuelle(rw: RootsWerk): Promise<FlashbackQuelle> {
+async function teilQuelle(rw: RootsWerk): Promise<FlashbackQuelle & { werk?: Werk }> {
   const w = await daten.werkAnsehen(rw.id).catch(() => null);
   if (w && hatFlashback(w)) {
     const q = await flashbackQuelle(w).catch(() => null);
-    if (q) return q;
+    // Mit Werk: Hier kann man zurückspulen und neu weitermachen (Andy 11.12.)
+    if (q) return { ...q, werk: w };
   }
   if (rw.bild.endsWith('.svg')) {
     const q = await svgQuelle(rw.bild).catch(() => null);
@@ -85,7 +88,7 @@ async function teilQuelle(rw: RootsWerk): Promise<FlashbackQuelle> {
 }
 
 /** Alle Werke der Reihe zu EINEM Zeitraffer verbinden. Jedes Werk wird mittig in dieselbe Fläche eingepasst. */
-export async function entstehungQuelle(reihe: RootsWerk[], beiTeil: (teil: number) => void): Promise<{ quelle: FlashbackQuelle; start: number[] }> {
+export async function entstehungQuelle(reihe: RootsWerk[], beiTeil: (teil: number) => void): Promise<{ quelle: FlashbackQuelle; start: number[]; weitermachen: (i: number) => string | null }> {
   const teile = await Promise.all(reihe.map((rw) => teilQuelle(rw).catch(() => null)));
   const da = teile.map((t) => t ?? { breite: 900, hoehe: 900, schritte: 1, malen: () => {} });
   const plan = zeitplan(da.map((t) => t.schritte), haltSchritte(da.map((t) => t.schritte)));
@@ -101,6 +104,14 @@ export async function entstehungQuelle(reihe: RootsWerk[], beiTeil: (teil: numbe
   let letzterTeil = -1;
   return {
     start: anfaenge(plan),
+    // Zurückspulen und neuen Zweig starten (Andy 11.12.): nur eigene oder freie Werke mit echtem Zeitraffer
+    weitermachen: (i) => {
+      const z = plan[i];
+      const t = z ? (da[z.teil] as { werk?: Werk }) : undefined;
+      const rw = z && reihe[z.teil];
+      if (!t?.werk || !rw || !(rw.pseudonym === 'du' || rw.remixFrei)) return null;
+      return zweigAdresse(t.werk, z.schritt);
+    },
     quelle: {
       breite, hoehe, schritte: plan.length,
       malen: (ctx, i) => {
@@ -167,9 +178,9 @@ export async function entstehungSeite(el: HTMLElement, p: Params): Promise<() =>
     // Eigene Werke heißen in Roots „du“: hier „von dir“
     jetzt.innerHTML = `<strong>„${esc(w.titel)}“</strong> von ${w.pseudonym === 'du' ? 'dir' : esc(w.pseudonym)}${aus ? ` <span class="klein">· weitergemacht aus „${esc(aus)}“</span>` : ' <span class="klein">· Ursprung</span>'}`;
   };
-  const { quelle, start } = await entstehungQuelle(reihe, beiTeil);
+  const { quelle, start, weitermachen } = await entstehungQuelle(reihe, beiTeil);
   const spielerEl = el.querySelector<HTMLElement>('[data-spieler]')!;
-  const aufraeumen = flashbackSpieler(spielerEl, quelle, `Roots von ${hier.titel}`);
+  const aufraeumen = flashbackSpieler(spielerEl, quelle, `Roots von ${hier.titel}`, weitermachen);
   // Bildchen antippen = an den Anfang dieses Werks springen (wie mit dem Regler)
   const regler = spielerEl.querySelector<HTMLInputElement>('.flashback-regler')!;
   bilder.forEach((b, i) => b.addEventListener('click', () => {

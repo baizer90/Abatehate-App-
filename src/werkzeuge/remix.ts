@@ -13,6 +13,8 @@ import { zoomAnbinden } from './zoom';
 import { outputZeigen, werkzeugKopf } from './output';
 import { LEISTE_SYMBOL } from '../ui/werkzeug-symbole';
 import { meinePaletten, palettenLeisteAnbinden } from '../ui/meine-paletten';
+import { zweigAlsVorlage, zweigEigen, zweigLaden } from './zweig';
+import { zweigHinweis, zweigTitel } from './zweig-regeln';
 
 const DECKKRAFT = [1, 0.5, 0.2];
 const MAX_ERWEITERUNG = 2; // je Seite
@@ -31,7 +33,17 @@ async function vorlageFinden(p: Params): Promise<RemixVorlage | null | 'weiter'>
 }
 
 export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void> {
-  const vorlage = await vorlageFinden(p);
+  // Zurückspulen und neuen Zweig starten (Andy 11.12.): Stand aus dem Flashback eines Remix- oder Ping-Pong-Werks.
+  // Eigenes Werk: alle Striche bleiben bearbeitbar. Fremdes Werk: der Stand wird zum festen Bild darunter.
+  const ladeZweig = p.zweig ? await zweigLaden(p) : null;
+  if (p.zweig && ladeZweig?.stand.art !== 'striche') { location.replace('#/werkzeug/remix'); return () => {}; }
+  const zweig = zweigEigen(ladeZweig) ? ladeZweig : null;
+  const zd = zweig?.stand.art === 'striche' ? zweig.stand.daten : null;
+  const vorlage = ladeZweig && !zweig ? await zweigAlsVorlage(ladeZweig) : zweig && zd ? {
+    // Ohne Original darunter (z. B. Ping-Pong) wird ein weißes Blatt in der Größe des Werks zum Untergrund
+    bild: zd.basis && zweig.werk.bilder.basis ? zweig.werk.bilder.basis : weissesBlatt(zd.breite ?? 900, zd.hoehe ?? 900),
+    titel: zweig.werk.titel, pseudonym: zweig.pseudonym, elternId: zweig.werk.id, werkzeug: zweig.werk.werkzeug,
+  } : await vorlageFinden(p);
   if (vorlage === 'weiter') return () => {};
   if (!vorlage) { await auswahl(el); return () => {}; }
 
@@ -41,6 +53,13 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
     basis: { bild: basis.bild, x: 0, y: 0, b: basis.breite, h: basis.hoehe, deckkraft: 1 },
     striche: [],
   };
+  if (zd) {
+    sz.breite = zd.breite ?? basis.breite;
+    sz.hoehe = zd.hoehe ?? basis.hoehe;
+    sz.striche = zd.striche;
+    if (zd.basis) Object.assign(sz.basis!, { x: zd.basis.x, y: zd.basis.y, b: zd.basis.b, h: zd.basis.h });
+    else Object.assign(sz.basis!, { b: sz.breite, h: sz.hoehe });
+  }
   const erweitert = { links: 0, rechts: 0, oben: 0, unten: 0 };
   let farbe = '#ff3333';
   let dicke = 12;
@@ -81,7 +100,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
     cv.height = sz.hoehe;
     szeneMalen(ctx, entwurf ? { ...sz, striche: [...sz.striche, entwurf] } : sz);
     // Rand des Originals zeigen, wenn erweitert wurde
-    if (sz.breite !== basis.breite || sz.hoehe !== basis.hoehe) {
+    if (sz.breite !== sz.basis!.b || sz.hoehe !== sz.basis!.h) {
       ctx.save();
       ctx.setLineDash([10, 8]);
       ctx.strokeStyle = '#8a8a8a';
@@ -133,8 +152,8 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
         const seite = b.dataset.seite as keyof typeof erweitert;
         if (erweitert[seite] >= MAX_ERWEITERUNG) { meldung('Weiter geht es auf dieser Seite nicht.'); return; }
         erweitert[seite]++;
-        const dx = Math.round(basis.breite / 4);
-        const dy = Math.round(basis.hoehe / 4);
+        const dx = Math.round(sz.basis!.b / 4);
+        const dy = Math.round(sz.basis!.h / 4);
         const schiebe = (x: number, y: number) => {
           sz.basis!.x += x; sz.basis!.y += y;
           sz.striche.forEach((st) => st.punkte.forEach((pt) => { pt.x += x; pt.y += y; }));
@@ -155,7 +174,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
     zeichnen();
     const bild = cv.toDataURL('image/jpeg', 0.85);
     outputZeigen({
-      titel: `Remix von „${vorlage.titel}“`,
+      titel: ladeZweig ? zweigTitel(vorlage.titel) : `Remix von „${vorlage.titel}“`,
       werkzeug: 'remix',
       vorschau: bild,
       elternId: vorlage.elternId,
@@ -164,11 +183,22 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       download: { url: bild, name: 'remix.jpg', text: 'Als Bild herunterladen' },
       teilen: [],
       stufen: true,
-      hinweis: vorlage.elternId ? `Dein Remix wächst im Stammbaum (Roots) von „${vorlage.titel}“.` : undefined,
+      hinweis: ladeZweig ? zweigHinweis(vorlage.titel) : vorlage.elternId ? `Dein Remix wächst im Stammbaum (Roots) von „${vorlage.titel}“.` : undefined,
     });
   });
   zeichnen();
   return () => {};
+}
+
+/** Ein weißes Blatt als Bild (Untergrund für einen neuen Zweig ohne Original, z. B. Ping-Pong). */
+function weissesBlatt(breite: number, hoehe: number): string {
+  const c = document.createElement('canvas');
+  c.width = breite;
+  c.height = hoehe;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, breite, hoehe);
+  return c.toDataURL('image/png');
 }
 
 /** Ohne Vorlage: aussuchen, was weitergemalt werden soll. */

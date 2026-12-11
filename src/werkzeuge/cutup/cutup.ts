@@ -8,6 +8,8 @@
 //   5. Output: speichern, herunterladen, teilen
 import { aufgabeZeileHtml } from '../aufgabeziel';
 import { remixVorlageLaden } from '../remix-ziel';
+import { zweigAlsVorlage, zweigEigen, zweigLaden } from '../zweig';
+import { zweigHinweis, zweigTitel } from '../zweig-regeln';
 import { TON_DAZU_KNOPF, tonDazuFenster } from '../tonziel';
 import { LEISTE_SYMBOL, LOESCHEN_SYMBOL } from '../../ui/werkzeug-symbole';
 import { forumAbgeben, forumKnopfHtml } from '../forumziel';
@@ -49,6 +51,7 @@ interface Meta {
   satzId?: string; // Flip: auf welchen Satz antwortet das Werk?
   elternId?: string; // Remix: aus welchem Werk ist es entstanden? (für Roots)
   aufgabe?: string; // Spark oder Flip-Satz, wird oben angezeigt
+  zweigVon?: string; // Neuer Zweig aus dem Flashback (Andy 11.12.): Titel des alten Werks
   werkzeug: 'cutup' | 'flip';
 }
 
@@ -82,6 +85,26 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       altesProtokoll = w.verlauf;
       meta = { werkId: w.id, titel: w.titel, satzId: w.satzId, elternId: w.elternId, werkzeug: w.werkzeug === 'flip' ? 'flip' : 'cutup' };
       if (w.satzId) meta.aufgabe = (await daten.flipSaetze()).find((s) => s.id === w.satzId)?.text;
+    }
+  } else if (p.zweig) {
+    // Zurückspulen und neuen Zweig starten (Andy 11.12.): Stand aus dem Flashback einer Collage.
+    // Eigenes Werk: alle Teile bleiben bearbeitbar, der Flashback bis zu dieser Stelle kommt mit.
+    // Fremdes Werk: der Stand kommt als ein Bild aufs Papier (wie beim Remix), das Original bleibt unverändert.
+    const z = await zweigLaden(p);
+    if (!z || z.stand.art !== 'collage') { location.replace('#/werkzeug/cutup'); return () => {}; }
+    const werkzeugArt = z.werk.werkzeug === 'flip' ? 'flip' : 'cutup';
+    meta = { titel: zweigTitel(z.werk.titel), werkzeug: werkzeugArt, elternId: z.werk.id, satzId: z.werk.satzId, zweigVon: z.werk.titel };
+    if (zweigEigen(z)) {
+      collage = z.stand.collage;
+      bilder = { ...z.werk.bilder };
+      // Der Flashback des neuen Zweigs beginnt wie der alte, bis zu dieser Stelle
+      altesProtokoll = z.werk.verlauf.slice(0, Math.max(0, Number(p.schritt ?? 0)));
+    } else {
+      const vorlage = await zweigAlsVorlage(z);
+      const url = await rastern(vorlage.bild, 1080);
+      const id = neueId('bild');
+      bilder[id] = url.daten;
+      collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
     }
   } else if (p.satz) {
     const satz = (await daten.flipSaetze()).find((s) => s.id === p.satz);
@@ -675,6 +698,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     sheet('Fertig!', `
       <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
+      ${meta.zweigVon ? `<p class="klein">${esc(zweigHinweis(meta.zweigVon))}</p>` : ''}
       ${cluesWahlHtml()}
       ${ideeHinweisHtml()}
       ${bildZielKnopfHtml(meta.werkzeug)}

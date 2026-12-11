@@ -283,6 +283,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Mit dem Regler springst du an jede Stelle. „⏸ Anhalten“ hält das Bild an, „⏵ Abspielen“ läuft weiter.',
       'Tempo: 0,25× und 0,5× sind Zeitlupe, 2× und 4× sind schneller. Das Tempo wechselt sofort, auch mitten im Abspielen.',
       '„Als Video speichern“ macht daraus einen kurzen Film im gewählten Tempo, zum Beispiel für eine Präsentation.',
+      'Zurückspulen und neu weitermachen: Halte an einer Stelle an und tippe „⑂ Von hier weitermachen“. Das Werkzeug öffnet sich mit genau diesem Stand. Dein Werk bleibt, wie es war. Was du jetzt speicherst, ist ein neues Werk und wächst in Roots als neuer Zweig.',
+      'Das geht bei eigenen Werken und bei Werken, die zum Weitermachen frei sind. Bei fremden Werken wird der Stand zu einem Bild, auf dem du weitermalst.',
     ],
   },
   remix: {
@@ -318,7 +320,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Das passiert von selbst, wenn jemand ein Werk mit Remix weitermalt. Den Knopf ⑂ findest du an jedem Werk.',
       'Es gibt keine Zahlen und keine Rangliste, nur die Wege, die ein Werk gegangen ist.',
       '„Flashback der Roots“ spielt die ganze Entstehung als Zeitraffer ab: zuerst den Ursprung, dann jedes Weitermalen. „Bis zu diesem Werk“ zeigt den Weg vom Ursprung bis hierher, „Alle Zweige“ den ganzen Stammbaum.',
-      'Oben siehst du kleine Bilder aller Werke. Rot umrandet ist das Werk, das gerade entsteht. Tippe ein Bild an, um dorthin zu springen. Tempo und „Als Video speichern“ funktionieren wie beim normalen Flashback.',
+      'Oben siehst du kleine Bilder aller Werke. Rot umrandet ist das Werk, das gerade entsteht. Tippe ein Bild an, um dorthin zu springen. Tempo und „Als Video speichern“ funktionieren wie beim normalen Flashback. Mit „⑂ Von hier weitermachen“ startest du an der angehaltenen Stelle einen neuen Zweig.',
     ],
   },
   moderation: {
