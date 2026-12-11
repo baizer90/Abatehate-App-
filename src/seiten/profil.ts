@@ -9,7 +9,10 @@ import { tourStarten } from '../guide/guide';
 import { meldenFenster } from '../ui/melden';
 import { fuerBetrachter } from '../daten/profil-regeln';
 import { profilAktivieren, profilHtml, leuteLink, type Beziehung, type ProfilOptionen } from './profil-ansicht';
-import { ART_NAME, rundenZeilen } from '../daten/runden';
+import { einladungenNachStand, rundenZeilen } from '../daten/runden';
+import type { Runde } from '../daten/typen';
+import { rundenZeileHtml } from '../ui/runde';
+import { abschnittHtml, tabelleHtml } from '../ui/forum-format';
 import { anfrageKarteHtml, anfragenAktivieren, matchEinladen, nachrichtFenster, verbindenAktivieren, verbindenFussHtml, verbindenLeisteHtml } from '../ui/verbunden';
 import { leer } from '../ui/leer';
 import { kachelnAktivieren, kachelnHtml } from '../ui/verbundene-kacheln';
@@ -258,18 +261,42 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
       break;
     }
     case 'einladungen': {
-      const [einladungen, runden] = await Promise.all([daten.einladungen(), daten.runden().catch(() => [])]);
+      // Andy 11.12.2026: Jede Einladung bleibt auffindbar, auch nach dem Annehmen.
+      // Aufbau wie Discover › Verbunden: Sprung-Chips, nummerierte Abschnitte 1 Offen · 2 Läuft · 3 Fertig, Forum-Zeilen.
+      let rundenFehler = '';
+      const [einladungen, runden] = await Promise.all([
+        daten.einladungen(),
+        daten.runden().catch((e: Error) => { rundenFehler = e.message; return [] as Runde[]; }),
+      ]);
       void daten.einladungenGelesen().catch(() => undefined);
-      // Dazu Neues aus Match und Ping-Pong (du bist dran, zusammen fertig), mit Link zur Runde
-      const neuesAusRunden = rundenZeilen(runden).filter((z) => z.neu && !einladungen.some((x) => x.id === z.id))
-        .map((z) => ({ id: z.id, art: z.art, von: z.mit, text: `${ART_NAME[z.art]}: ${z.stand === 'fertig' ? 'Ihr seid zusammen fertig.' : z.text}`, neu: true, ziel: z.ziel }));
-      const e = [...einladungen, ...neuesAusRunden];
-      inhalt = kopf('Einladungen') + (e.length ? '' : leer('forum', 'Gerade keine Einladungen. Lade selbst jemanden zu Match ein, mit dem du verbunden bist.')) + e.map((x) => `
+      const nachStand = einladungenNachStand(runden);
+      // Andere Einladungen ohne Runde (z. B. Remix, Gruppe) stehen bei „Offen“ als Karte mit Annehmen/Ablehnen.
+      const andere = einladungen.filter((x) => !x.ziel && !runden.some((r) => r.id === x.id));
+      const andereHtml = andere.map((x) => `
         <article class="karte karte-flach"><div class="karte-text">
           <p><strong>${esc(x.von)}</strong> ${esc(x.text)}</p>
-          ${x.ziel ? `<div class="knopf-reihe"><a class="knopf" href="${esc(x.ziel)}">Ansehen</a></div>`
-            : `<div class="knopf-reihe"><button class="knopf" data-antwort="ja" data-art="${esc(x.art)}">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>`}
+          <div class="knopf-reihe"><button class="knopf" data-antwort="ja" data-art="${esc(x.art)}">Annehmen</button><button class="knopf knopf-zweit" data-antwort="nein">Ablehnen</button></div>
         </div></article>`).join('');
+      const tabelle = (z: typeof nachStand.offen) => tabelleHtml('Runde', 'Stand', z.map(rundenZeileHtml));
+      const BEREICHE = [
+        { id: 'offen', titel: 'Offen', text: 'Noch nicht angenommen. Ein Tipp öffnet die Einladung: Annehmen oder still „Nicht jetzt“. Was du selbst verschickt hast, steht hier, bis die andere Person antwortet.',
+          inhalt: nachStand.offen.length || andere.length ? (nachStand.offen.length ? tabelle(nachStand.offen) : '') + andereHtml : '<p class="klein">Gerade ist nichts offen.</p>' },
+        { id: 'laeuft', titel: 'Läuft', text: 'Angenommen, aber noch nicht fertig. Hier machst du weiter, auch Tage später.',
+          inhalt: nachStand.laeuft.length ? tabelle(nachStand.laeuft) : '<p class="klein">Gerade läuft nichts.</p>' },
+        { id: 'fertig', titel: 'Fertig', text: 'Zusammen fertig. Hier seht ihr eure Werke, klebt Sticker und entscheidet, ob ihr sie zeigt.',
+          inhalt: nachStand.fertig.length ? tabelle(nachStand.fertig) : '<p class="klein">Noch nichts zusammen fertig.</p>' },
+      ];
+      const nichts = !runden.length && !andere.length;
+      breit = true;
+      inhalt = kopf('Einladungen') + `
+        <p class="einleitung">Alle Einladungen zu Match und Ping-Pong, von dir und an dich. Ein Tipp öffnet die Runde, dort geht es weiter.</p>
+        ${rundenFehler ? `<p class="hinweis">${esc(rundenFehler)}</p>` : ''}
+        ${nichts ? leer('forum', 'Noch keine Einladungen. Lade jemanden zu Match oder Ping-Pong ein, mit dem du verbunden bist.', { text: 'Zu Verbunden', ziel: '#/discover/verbunden' }) : `
+        <nav class="unter-nav forum-ebenen" aria-label="Abschnitte">
+          ${BEREICHE.map((x) => `<button class="chip" data-springe="${x.id}">${esc(x.titel)}</button>`).join('')}
+        </nav>
+        ${BEREICHE.map((x, i) => abschnittHtml(x.id, i + 1, x.titel, esc(x.text), x.inhalt)).join('')}
+        <p class="klein"><a href="#/discover/verbunden">Neues Match oder Ping-Pong starten</a></p>`}`;
       break;
     }
     case 'kontakte': // alte Adresse
@@ -367,6 +394,9 @@ export async function profilBereichSeite(el: HTMLElement, p: Params): Promise<vo
       knopf.disabled = false;
       meldung((fehler as Error).message);
     }
+  }));
+  el.querySelectorAll<HTMLButtonElement>('[data-springe]').forEach((b) => b.addEventListener('click', () => {
+    el.querySelector(`#ebene-${b.dataset.springe}`)?.scrollIntoView({ behavior: 'smooth' });
   }));
   el.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((b) => b.addEventListener('click', () => {
     meldung(b.dataset.antwort === 'ja' ? 'Angenommen. (Im Prototyp passiert noch nichts weiter.)' : 'Abgelehnt. Niemand erfährt davon.');

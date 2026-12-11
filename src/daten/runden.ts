@@ -113,6 +113,27 @@ export function rundenZeilen(runden: Runde[], fertigMax = 6): RundenZeile[] {
   return sortiert.filter((z) => z.stand !== 'fertig' || fertige++ < fertigMax);
 }
 
+/**
+ * Alle Einladungen auf einen Blick (Andy 11.12.2026: „Nach dem Annehmen komme ich nicht mehr zurück“).
+ * Profil › Einladungen zeigt jede Runde in genau einem von drei Bereichen, auch Tage später:
+ *   Offen  = noch nicht angenommen (an dich oder von dir)
+ *   Läuft  = angenommen, ihr seid mitten drin (hier geht es weiter)
+ *   Fertig = zusammen fertig (Werke, gemeinsames Bild, Zeigen, Sticker)
+ * Beendete und still abgelehnte Runden fehlen. Innen: Du bist dran zuerst, dann das Neueste. Keine Zahlen.
+ */
+export type EinladungsBereich = 'offen' | 'laeuft' | 'fertig';
+export function einladungenNachStand(runden: Runde[]): Record<EinladungsBereich, RundenZeile[]> {
+  const status = new Map(runden.map((r) => [r.id, r.status]));
+  const aus: Record<EinladungsBereich, RundenZeile[]> = { offen: [], laeuft: [], fertig: [] };
+  for (const z of rundenZeilen(runden, Infinity)) {
+    const s = status.get(z.id);
+    if (s === 'fertig') aus.fertig.push(z);
+    else if (s === 'laeuft') aus.laeuft.push(z);
+    else aus.offen.push(z); // eingeladen (oder von dir eingeladen und still abgelehnt: sieht aus wie offen)
+  }
+  return aus;
+}
+
 /** Einladungen fürs Profil („Nur für dich › Einladungen“): Runden, bei denen ich eingeladen bin. */
 export function rundenEinladungen(runden: Runde[]): { id: string; art: RundeArt; von: string; text: string; neu: boolean; ziel: string }[] {
   return runden.filter((r) => !r.ichLade && (r.status === 'eingeladen' || (r.art === 'ping-pong' && r.status === 'laeuft' && r.amZug === 'ich' && r.neu)))

@@ -171,7 +171,7 @@ function inhalt(r: Runde, ersterBlick: boolean): string {
       </div>`);
   return `<p class="einleitung">${EINLEITUNG}</p>
     ${abschnittHtml('aufgabe', 1, 'Eure Aufgabe', '', aufgabeTabelle(r))}
-    ${abschnittHtml('stand', 2, 'Stand', 'Die Schublade geht auf, wenn ihr beide fertig seid. Du siehst es auch unter Verbunden.', tabelleHtml('Wer', 'Stand', [ichStand, duStand]))}
+    ${abschnittHtml('stand', 2, 'Stand', 'Die Schublade geht auf, wenn ihr beide fertig seid. Du findest das Match jederzeit wieder unter Profil › Einladungen.', tabelleHtml('Wer', 'Stand', [ichStand, duStand]))}
     ${womit}
     ${beenden}`;
 }
