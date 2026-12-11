@@ -26,6 +26,15 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (11.12.2026): Workshop-Modus für Partnerorte (Teil 23)
+
+Eine Gruppe vor Ort gestaltet mit einem Code zusammen ein Gemeinschaftsbild (St-art › Collaborate › Workshop). Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu: drei Tabellen `workshops`, `workshop_mitglieder`, `workshop_felder` (niemand liest sie direkt, alles läuft über Funktionen wie `workshop_beitreten`) und zwei Funktionen für die Moderation (`moderation_workshop_liste`, `moderation_workshop_entscheiden`). Abgegebene Felder erscheinen in der Moderation als „Feld im Workshop“.
+
+Ohne Teil 23 sagt die Workshop-Seite: „Workshops gehen erst, wenn Teil 23 der Datenbank eingerichtet ist.“ Alles andere geht trotzdem.
+
 ## Neu (10.12.2026): Ausschnitt für Profil- und Titelbild (Teil 22)
 
 In der Bild-Werkstatt (Profil › Titelbild oder Profilbild antippen) kannst du bei einem Foto oder Werk den Ausschnitt mit dem Finger verschieben und hineinzoomen. Damit andere denselben Ausschnitt sehen, einmal die Datenbank ergänzen:

@@ -12,6 +12,7 @@ import { LEISTE_SYMBOL, LOESCHEN_SYMBOL } from '../../ui/werkzeug-symbole';
 import { forumAbgeben, forumKnopfHtml } from '../forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from '../ideeziel';
 import { bildZielKnopfHtml, bildZielNehmen } from '../bildziel';
+import { workshopKnopfHtml, workshopZielAbgeben } from '../workshop/workshopziel';
 import { hilfeKnopfHtml } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
 import { daten } from '../../daten';
@@ -676,6 +677,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
       ${cluesWahlHtml()}
       ${ideeHinweisHtml()}
+      ${workshopKnopfHtml(meta.werkzeug)}
       ${bildZielKnopfHtml(meta.werkzeug)}
       ${rundenKnopfHtml('cutup')}
       ${forumKnopfHtml()}
@@ -701,6 +703,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
       s.querySelector<HTMLButtonElement>('[data-runden-ziel]')?.setAttribute('data-out', 'match');
       s.querySelector<HTMLButtonElement>('[data-bild-ziel]')?.setAttribute('data-out', 'bild-ziel');
+      s.querySelector<HTMLButtonElement>('[data-workshop-ziel]')?.setAttribute('data-out', 'workshop');
       s.querySelector<HTMLButtonElement>('[data-ton-dazu]')?.setAttribute('data-out', 'ton-dazu');
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
         const was = b.dataset.out!;
@@ -726,6 +729,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
           }
           if (was === 'bild-ziel') {
             await bildZielNehmen(werk.id);
+            return;
+          }
+          if (was === 'workshop') {
+            await workshopZielAbgeben({ id: werk.id, vorschau: png });
             return;
           }
           if (was === 'match') {

@@ -9,10 +9,13 @@ import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, Spur, WandWerk, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Notiz, Profil, Satz, Spark, TeilZiel, Werk, WerkVorschau, WortEintrag,
   SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
-  WerkKurz,
+  WerkKurz, Workshop, WorkshopStart,
 } from './typen';
 import { fuerAndereSichtbar, kurzAus, mitgliederAufraeumen, ordnen, sortieren, titelAufraeumen, ZETTEL_MAX, zettelPruefen, zettelStatus } from './skizzenbuch';
 import { ampel, WORTLISTE } from './ampel';
+import {
+  ausMeinerSicht, beispielFeldBild, codeAufraeumen, codeErzeugen, darfNehmen, feldName, startPruefen,
+} from './workshop';
 import { cluesAufraeumen, cluesNeuPruefen } from './clues';
 import { werkNameAufraeumen } from './werk-name';
 import { feedMischen, klangKarte, regionKarte } from './region';
@@ -47,6 +50,7 @@ const SCHLUESSEL = {
   skizzenbuch: 'abate.skizzenbuch', // Skizzenbuch-Seiten mit Zetteln (nur auf diesem Gerät)
   skizzenGeteilt: 'abate.skizzenbuch-beispiel', // Beispiel-Seite „mit mir geteilt“ schon angelegt?
   runden: 'abate.runden', // Match und Ping-Pong (nur auf diesem Gerät, Gegenüber simuliert)
+  workshops: 'abate.workshops', // Workshop-Modus (nur auf diesem Gerät, Beispiel-Gruppe mit Code WORKSHOP)
 };
 
 /** Was die Beispiel-Moderation auf dem Gerät speichert. */
@@ -781,6 +785,121 @@ export class BeispielDatenquelle implements Datenquelle {
     if (statusAus(v, pseudonym) !== 'verbunden') throw new Error('Nachrichten gehen nur an Menschen, mit denen du verbunden bist.');
     this.schreib(SCHLUESSEL.verbunden, { ...v, geschrieben: [...v.geschrieben, { an: pseudonym, text: t, art, zeit: new Date(this.uhr()).toISOString() }].slice(-50) });
   }
+  // ---------- Workshop-Modus (Beispiel: nur auf diesem Gerät) ----------
+  // Der Code WORKSHOP öffnet einen Beispiel-Workshop, in dem schon ein paar Leute Felder gestaltet haben.
+  private workshopsLesen(): Workshop[] {
+    return this.lies<Workshop[]>(SCHLUESSEL.workshops, []);
+  }
+  private workshopAendern(id: string, aendern: (w: Workshop) => Workshop | string): Workshop {
+    const alle = this.workshopsLesen();
+    const i = alle.findIndex((w) => w.id === id);
+    if (i < 0) throw new Error('Diesen Workshop gibt es nicht mehr.');
+    const neu = aendern(alle[i]);
+    if (typeof neu === 'string') throw new Error(neu);
+    alle[i] = { ...neu, geaendert: new Date(this.uhr()).toISOString() };
+    this.schreib(SCHLUESSEL.workshops, alle);
+    return ausMeinerSicht(alle[i]);
+  }
+  private async workshopIch(): Promise<string> {
+    const p = await this.profil();
+    if (!p) throw new Error('Bitte melde dich an.');
+    return p.pseudonym;
+  }
+  private beispielWorkshop(): Workshop {
+    const jetzt = this.uhr();
+    return {
+      id: 'workshop-beispiel', code: BEISPIEL_RAUMCODE, titel: 'Schubladendenken Bonn (Beispiel)',
+      aufgabe: 'Gestalte ein Feld: Welche Schublade möchtest du aufmachen?', spalten: 4, zeilen: 3,
+      leitung: 'Jugendzentrum_Nord', ichLeite: false, fertig: false, erstellt: vor(3, jetzt), geaendert: vor(1, jetzt),
+      felder: [
+        { nr: 0, status: 'frei', meins: false, von: 'Kranich42', bild: beispielFeldBild(0) },
+        { nr: 2, status: 'frei', meins: false, von: 'Funkenflug', bild: beispielFeldBild(1) },
+        { nr: 3, status: 'frei', meins: false, von: 'Mondschaf', bild: beispielFeldBild(2) },
+        { nr: 5, status: 'reserviert', meins: false, von: 'Leisetreter' },
+        { nr: 6, status: 'frei', meins: false, von: 'Kranich42', bild: beispielFeldBild(3) },
+        { nr: 9, status: 'in-pruefung', meins: false, von: 'Funkenflug', bild: beispielFeldBild(4) },
+        { nr: 11, status: 'frei', meins: false, von: 'Mondschaf', bild: beispielFeldBild(5) },
+      ],
+    };
+  }
+  async workshops(): Promise<Workshop[]> {
+    if (!(await this.profil())) return [];
+    return this.workshopsLesen().map((w) => ({ ...ausMeinerSicht(w), felder: w.felder.map(({ bild: _b, ...f }) => f) }))
+      .sort((a, b) => b.geaendert.localeCompare(a.geaendert));
+  }
+  async workshop(id: string): Promise<Workshop | null> {
+    const w = this.workshopsLesen().find((x) => x.id === id);
+    return w ? ausMeinerSicht(w) : null;
+  }
+  async workshopAnlegen(start: WorkshopStart): Promise<Workshop> {
+    const ich = await this.workshopIch();
+    const problem = startPruefen(start);
+    if (problem) throw new Error(problem);
+    const jetzt = new Date(this.uhr()).toISOString();
+    const w: Workshop = {
+      id: `workshop-${this.uhr().toString(36)}${Math.random().toString(36).slice(2, 6)}`, code: codeErzeugen(),
+      titel: start.titel.trim(), aufgabe: start.aufgabe.trim(), spalten: start.spalten, zeilen: start.zeilen,
+      leitung: ich, ichLeite: true, fertig: false, erstellt: jetzt, geaendert: jetzt, felder: [],
+    };
+    this.schreib(SCHLUESSEL.workshops, [w, ...this.workshopsLesen()]);
+    return w;
+  }
+  async workshopBeitreten(code: string): Promise<Workshop> {
+    await this.workshopIch();
+    const c = codeAufraeumen(code);
+    const alle = this.workshopsLesen();
+    const da = alle.find((w) => w.code === c);
+    if (da) return ausMeinerSicht(da);
+    if (c !== BEISPIEL_RAUMCODE) throw new Error('Diesen Code gibt es nicht. Frag die Workshop-Leitung. (Im Prototyp: WORKSHOP)');
+    const w = this.beispielWorkshop();
+    this.schreib(SCHLUESSEL.workshops, [w, ...alle]);
+    return ausMeinerSicht(w);
+  }
+  async workshopFeldNehmen(id: string, nr: number): Promise<Workshop> {
+    const ich = await this.workshopIch();
+    return this.workshopAendern(id, (w) => {
+      const problem = darfNehmen(w, nr);
+      if (problem) return problem;
+      if (w.felder.some((f) => f.nr === nr)) return w;
+      return { ...w, felder: [...w.felder, { nr, status: 'reserviert' as const, meins: true, von: ich }].sort((a, b) => a.nr - b.nr) };
+    });
+  }
+  async workshopFeldAbgeben(id: string, nr: number, bild: string, werkId?: string): Promise<Workshop> {
+    void werkId;
+    return this.workshopAendern(id, (w) => {
+      if (w.fertig) return 'Der Workshop ist schon fertig.';
+      const f = w.felder.find((x) => x.nr === nr && x.meins);
+      if (!f) return 'Nimm dir erst dieses Feld.';
+      return { ...w, felder: w.felder.map((x) => (x === f ? { ...x, status: 'in-pruefung' as const, bild } : x)) };
+    });
+  }
+  async workshopFeldLoesen(id: string, nr: number): Promise<Workshop> {
+    return this.workshopAendern(id, (w) => {
+      if (w.fertig) return 'Der Workshop ist schon fertig.';
+      return { ...w, felder: w.felder.filter((f) => !(f.nr === nr && (f.meins || w.ichLeite))) };
+    });
+  }
+  async workshopFertig(id: string, fertig: boolean): Promise<Workshop> {
+    return this.workshopAendern(id, (w) => (w.ichLeite ? { ...w, fertig } : 'Das darf nur die Workshop-Leitung.'));
+  }
+  async workshopBeenden(id: string): Promise<void> {
+    this.schreib(SCHLUESSEL.workshops, this.workshopsLesen().filter((w) => w.id !== id));
+  }
+  /** Beispiel-Moderation: abgegebene eigene Felder warten auf Prüfung. */
+  private workshopWarteschlange(ich: string | undefined): ModerationsEintrag[] {
+    return this.workshopsLesen().flatMap((w) => w.felder.filter((f) => f.meins && f.status === 'in-pruefung').map((f): ModerationsEintrag => ({
+      art: 'feld', id: `${w.id}:${f.nr}`, text: feldName(f.nr), bild: f.bild, pseudonym: ich, zeit: w.geaendert,
+      ampel: 'gruen', gruende: [], ort: `Workshop · ${w.titel}`,
+    })));
+  }
+  private workshopFeldEntscheiden(id: string, entscheidung: Entscheidung): void {
+    const [wid, nr] = [id.slice(0, id.lastIndexOf(':')), Number(id.slice(id.lastIndexOf(':') + 1))];
+    const status = entscheidung === 'freigeben' ? 'frei' : entscheidung === 'ablehnen' ? 'abgelehnt' : 'in-pruefung';
+    const alle = this.workshopsLesen().map((w) => (w.id !== wid ? w
+      : { ...w, felder: w.felder.map((f) => (f.nr === nr && f.bild ? { ...f, status: status as Workshop['felder'][number]['status'] } : f)) }));
+    this.schreib(SCHLUESSEL.workshops, alle);
+  }
+
   async gruppen(): Promise<Gruppe[]> {
     return [
       { id: 'g1', name: 'Jugendzentrum Nord', art: 'geschlossen', beschreibung: 'Partnerort, Zugang per Code.' },
@@ -884,7 +1003,7 @@ export class BeispielDatenquelle implements Datenquelle {
       // Auf einem Gerät gibt es nur eine Person: Im Beispiel darf man trotzdem entscheiden (zum Ausprobieren).
       widerspruch: { text: w.text, zielArt: w.art, zielId: w.zielId, selbstEntschieden: false },
     }))];
-    return [...beispielWarteschlange(jetzt), ...eigene, ...meldungen, ...widersprueche]
+    return [...beispielWarteschlange(jetzt), ...eigene, ...this.workshopWarteschlange(ich), ...meldungen, ...widersprueche]
       .filter((e) => !m.entschieden[`${e.art}:${e.id}`])
       .map((e) => (m.notizen[`${e.art}:${e.id}`] ? { ...e, notizen: m.notizen[`${e.art}:${e.id}`] } : e))
       .sort((a, b) => rang(a) - rang(b) || a.zeit.localeCompare(b.zeit))
@@ -925,6 +1044,7 @@ export class BeispielDatenquelle implements Datenquelle {
       if (entscheidung === 'freigeben') this.eigenesFreigeben(art, id);
     }
     this.schreib(SCHLUESSEL.moderation, m);
+    if (art === 'feld') this.workshopFeldEntscheiden(id, entscheidung);
   }
   /** Beispieldaten: eigenen Inhalt als freigegeben markieren. */
   private eigenesFreigeben(art: ModerationsArt, id: string): void {

@@ -8,7 +8,7 @@
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, VerlaufEintrag, Einladung, GestaltungAenderung, ProfilAnsicht, ProfilGestaltung, FeedKarte, ForumBeitrag, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Gruppe, Kontakt,
   Nachricht, Runde, RundeStart, RundeZug, VerbindungsAnfrage, VerbindungStatus, Profil, Satz, Spark, TeilZiel, Werk, WerkKurz, WerkVorschau, WortEintrag,
-  SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel,
+  SkizzenAenderung, SkizzenKurz, SkizzenSeite, Zettel, Workshop, WorkshopStart,
 } from './typen';
 import type { Stufe } from './stufen';
 
@@ -177,6 +177,26 @@ export interface Datenquelle {
   rundeGesehen(id: string): Promise<void>;
   /** Einladung zurücknehmen oder Runde verlassen (nur, solange sie nicht fertig ist). */
   rundeBeenden(id: string): Promise<void>;
+  // Workshop-Modus für Partnerorte (Andy 11.12.2026, DB Teil 23): ein Gemeinschaftsbild mit Code.
+  /** Workshops, die ich leite oder in denen ich bin (ohne Bilder), neueste zuerst. */
+  workshops(): Promise<Workshop[]>;
+  /** Ein Workshop mit allen Feldern, die ich sehen darf. */
+  workshop(id: string): Promise<Workshop | null>;
+  /** Neuen Workshop anlegen. Ich bin die Leitung und bekomme einen Code für die Gruppe. */
+  workshopAnlegen(start: WorkshopStart): Promise<Workshop>;
+  /** Mit dem Code der Leitung beitreten. Falscher Code: Fehler mit einem klaren Satz. */
+  workshopBeitreten(code: string): Promise<Workshop>;
+  /** Ein freies Feld nehmen (Gruppe: eins zur Zeit, Leitung: mehrere für „Ein Gerät für alle“). */
+  workshopFeldNehmen(id: string, nr: number): Promise<Workshop>;
+  /** Gestaltetes Feld abgeben (Bild als data-URL, quadratisch). Geht zur Moderation. */
+  workshopFeldAbgeben(id: string, nr: number, bild: string, werkId?: string): Promise<Workshop>;
+  /** Eigenes Feld zurückgeben, oder als Leitung ein Feld wieder frei machen. */
+  workshopFeldLoesen(id: string, nr: number): Promise<Workshop>;
+  /** Leitung: fertig (keine Änderungen mehr) oder wieder öffnen. */
+  workshopFertig(id: string, fertig: boolean): Promise<Workshop>;
+  /** Leitung: Workshop löschen. Gruppe: verlassen (eigene Felder bleiben im Bild). */
+  workshopBeenden(id: string): Promise<void>;
+
   gruppen(): Promise<Gruppe[]>;
   /** Melden geht ohne Anmeldung. Wer meldet, wird nicht gespeichert. */
   melden(was: string, id: string, grund?: MeldeGrund, anmerkung?: string): Promise<void>;

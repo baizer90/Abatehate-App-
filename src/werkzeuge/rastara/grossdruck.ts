@@ -34,14 +34,25 @@ const cm = (mm: number) => (mm / 10).toFixed(1).replace('.', ',').replace(',0', 
  * @param quelle  Originalbild (für eine schärfere Druckfassung), darf fehlen
  * @param bild    das Bild aus dem Editor (Ersatz, wenn das Original nicht mehr da ist)
  */
-export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: string, vorlageId?: string): void {
+export interface GrossdruckOptionen {
+  /** Was zuerst gewählt ist (Rastara: Umrisse, Workshop: ganzes Bild als Plakat). */
+  druck?: Wahl['druck'];
+  /** Name im PDF und im Dateinamen, z. B. „Workshop“ (Standard: Rastara). */
+  werkzeug?: string;
+  /** Titel und erster Satz im Fenster. */
+  ueberschrift?: string;
+  einleitung?: string;
+}
+
+export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: string, vorlageId?: string, opt: GrossdruckOptionen = {}): void {
   // Standard: nur Umrisse. So wird der Druck eine Vorlage zum Abpausen und Ausmalen.
-  const w: Wahl = { format: 'A1', eigenBreiteCm: 100, klebekante: true, schnittmarken: true, druck: 'umriss' };
+  const w: Wahl = { format: 'A1', eigenBreiteCm: 100, klebekante: true, schnittmarken: true, druck: opt.druck ?? 'umriss' };
+  const wzName = opt.werkzeug ?? 'Rastara';
   const bb = bild.naturalWidth;
   const bh = bild.naturalHeight;
 
-  sheet('Als Vorlage groß drucken', `
-    <p class="klein">Dein Bild wird groß und auf A4-Blätter verteilt. Am besten nur die Umrisse: Dann paust du sie auf Wand oder Leinwand und malst selbst aus. Mit „Ganzes Bild“ wird ein Plakat zum Kleben (Paste-up).</p>
+  sheet(opt.ueberschrift ?? 'Als Vorlage groß drucken', `
+    <p class="klein">${opt.einleitung ?? 'Dein Bild wird groß und auf A4-Blätter verteilt. Am besten nur die Umrisse: Dann paust du sie auf Wand oder Leinwand und malst selbst aus. Mit „Ganzes Bild“ wird ein Plakat zum Kleben (Paste-up).'}</p>
     <span class="feld-titel">1. Wie groß soll es werden?</span>
     <div class="filter format-wahl" role="group" aria-label="Zielgröße">
       ${FORMATE.map((f) => `<button class="chip" data-format="${f}" aria-pressed="${w.format === f}">DIN ${f}</button>`).join('')}
@@ -152,9 +163,9 @@ export function grossDrucken(quelle: string, bild: HTMLImageElement, titel: stri
       pdfKnopf.disabled = true;
       pdfKnopf.textContent = 'PDF wird erstellt …';
       try {
-        const bytes = await pdfBauen(quelle, bild, titel, plan(), w);
+        const bytes = await pdfBauen(quelle, bild, titel, plan(), w, wzName);
         const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
-        herunterladen(url, `rastara-${plan().blaetter}-blaetter.pdf`);
+        herunterladen(url, `${wzName.toLowerCase()}-${plan().blaetter}-blaetter.pdf`);
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         meldung('PDF ist fertig. Mit 100 % drucken!');
       } catch (e) {
@@ -217,7 +228,7 @@ async function druckBild(quelle: string, bild: HTMLImageElement, druck: Wahl['dr
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-async function pdfBauen(quelle: string, bild: HTMLImageElement, titel: string, plan: KachelPlan, w: Wahl): Promise<Uint8Array> {
+async function pdfBauen(quelle: string, bild: HTMLImageElement, titel: string, plan: KachelPlan, w: Wahl, wzName: string): Promise<Uint8Array> {
   // pdf-lib erst laden, wenn es gebraucht wird: Die App bleibt beim Start schnell.
   const [{ kachelPdf, grundAnleitung }, jpg] = await Promise.all([import('../kacheldruck/pdf'), druckBild(quelle, bild, w.druck)]);
   const [fb, fh] = plan.gesamtMm;
@@ -225,7 +236,7 @@ async function pdfBauen(quelle: string, bild: HTMLImageElement, titel: string, p
   let bildImPdf: Awaited<ReturnType<import('pdf-lib').PDFDocument['embedJpg']>> | undefined;
   return kachelPdf({
     plan,
-    werkzeug: 'Rastara',
+    werkzeug: wzName,
     titel,
     schnittmarken: w.schnittmarken,
     anleitung: [

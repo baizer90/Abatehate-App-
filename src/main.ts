@@ -42,6 +42,7 @@ import { flashbackSeite, flashbackWerkzeugSeite } from './werkzeuge/flashback';
 import { backstageAnsicht, backstageSeite } from './werkzeuge/backstage';
 import { echoSeite } from './werkzeuge/echo/echo';
 import { stickerSeite } from './werkzeuge/sticker/sticker';
+import { workshopAnsichtSeite, workshopSeite } from './werkzeuge/workshop/workshop';
 
 // ---------- Alle Adressen der App ----------
 const ROUTEN: Route[] = [
@@ -77,6 +78,8 @@ const ROUTEN: Route[] = [
   { muster: '/werkzeug/colorado', seite: coloradoSeite, reiter: 'st-art', hilfe: 'colorado', vollbild: true },
   { muster: '/werkzeug/match', seite: matchSeite, reiter: 'st-art', hilfe: 'match' },
   { muster: '/werkzeug/ping-pong', seite: pingpongSeite, reiter: 'st-art', hilfe: 'ping-pong', vollbild: true },
+  { muster: '/werkzeug/workshop', seite: workshopSeite, reiter: 'st-art', hilfe: 'workshop' },
+  { muster: '/werkzeug/workshop/:id', seite: workshopAnsichtSeite, reiter: 'st-art', hilfe: 'workshop' },
   { muster: '/werkzeug/flip', seite: flipSeite, reiter: 'st-art', hilfe: 'flip' },
   { muster: '/werkzeug/flip/:satz', seite: flipSatzSeite, reiter: 'st-art', hilfe: 'flip' },
   { muster: '/werkzeug/remix', seite: remixWerkzeug, reiter: 'st-art', hilfe: 'remix', vollbild: true },
