@@ -21,7 +21,7 @@ import { fotoAufnehmen, kameraInputHtml } from '../kamera';
 import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, type FilterErgebnis, type FilterWahl } from '../../ui/bildfilter';
 import { STAERKE_VORGABE, type FilterId } from '../bildfilter/filter';
 import { lookVon, lookZeileHtml, lookZeileVerbinden } from '../look';
-import { gesichterFenster, gezeigtesWerkPruefen, werkVorDemTeilen } from '../../ui/gesichter';
+import { gezeigtesWerkPruefen, werkVorDemTeilen } from '../../ui/gesichter';
 import { daten } from '../../daten';
 import type { TeilZiel, Werk } from '../../daten/typen';
 import type { Params } from '../../router';
@@ -269,8 +269,6 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         t.art === 'bild' ? k('zuschnitt', LEISTE_SYMBOL.zuschnitt, 'Zuschnitt') : '',
         // Bildfilter (Andy 11.12.): Graffiti, Comic, Polaroid … mit Stärke-Regler
         t.art === 'bild' ? k('bildfilter', LEISTE_SYMBOL.bildfilter, 'Filter') : '',
-        // Gesichter verdecken von Hand (Andy 11.12.); beim Teilen passiert es automatisch
-        t.art === 'bild' ? k('gesichter', LEISTE_SYMBOL.gesicht, 'Gesichter') : '',
         t.art === 'text' ? k('text-aendern', LEISTE_SYMBOL.text, 'Ändern') : '',
         t.art !== 'bild' ? k('farbe', LEISTE_SYMBOL.farbe, 'Farbe') : '',
         k('radieren', LEISTE_SYMBOL.radierer, 'Radierer'),
@@ -500,7 +498,6 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         break;
       case 'zuschnitt': if (t) zuschnittWaehlen(t); break;
       case 'bildfilter': if (t?.bildId) void filterWaehlen(t); break;
-      case 'gesichter': if (t?.bildId) void gesichterWaehlen(t); break;
       case 'vorne':
       case 'hinten':
         if (t) {
@@ -605,22 +602,6 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     streifenFuer = null;
     streifen.hidden = true;
     streifen.replaceChildren();
-  }
-
-  /**
-   * Gesichter verdecken (Andy 11.12.): von Hand im privaten Bereich. Das verdeckte Foto ist ein
-   * neues Bild (wie beim Filter), Zurück holt das alte wieder.
-   */
-  async function gesichterWaehlen(t: Teil) {
-    const quelle = bilder[t.bildId!];
-    if (!quelle) return;
-    const neu = await gesichterFenster(quelle);
-    if (!neu?.geaendert) return;
-    const id = neueId('bild');
-    bilder[id] = neu.daten;
-    await ladeBilder({ [id]: neu.daten }, bilderGeladen);
-    t.bildId = id;
-    geaendert();
   }
 
   /** Nach dem Teilen: die verdeckten Fotos auch hier übernehmen, damit das nächste Speichern sie behält. */

@@ -1,6 +1,6 @@
 // Gesichter verdecken (Andy 11.12.): zeichnet die gewählte Art über jeden Bereich.
 // Alles eckig wie das Logo. Läuft auf einer Leinwand im Browser, nichts geht ins Netz.
-import { erweitern, klemmen, saat, zufall, type Bereich, type Verdecken } from './bereiche';
+import { erweitern, klemmen, type Bereich, type Verdecken } from './bereiche';
 
 const ROT = '#ff3333';
 const SCHWARZ = '#111111';
@@ -16,10 +16,8 @@ export function verdecken(ctx: CanvasRenderingContext2D, bereiche: Bereich[], wa
     const w = Math.max(2, Math.ceil(r.b * B)), h = Math.max(2, Math.ceil(r.h * H));
     switch (wahl.art) {
       case 'balken': balken(ctx, x, y, w, h, s, SCHWARZ); break;
-      case 'rot': balken(ctx, x, y, w, h, s, ROT); break;
       case 'pixel': pixel(ctx, x, y, w, h, Math.round(12 - 8 * s)); break;
       case 'unschaerfe': unschaerfe(ctx, x, y, w, h, s); break;
-      case 'kritzel': kritzel(ctx, x, y, w, h, s, saat(roh)); break;
       case 'sticker': sticker(ctx, x, y, w, h, s); break;
     }
   }
@@ -78,36 +76,6 @@ function unschaerfe(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(mittel, 0, 0, mittel.width, mittel.height, x, y, w, h);
-  ctx.restore();
-}
-
-/** Kritzel: darunter Pixel (damit nichts durchschaut), darüber dichte Zickzack-Striche. */
-function kritzel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, s: number, start: number): void {
-  pixel(ctx, x, y, w, h, 6);
-  const z = zufall(start);
-  const dicke = Math.max(2, w * (0.05 + 0.03 * s));
-  const zuege = Math.round(10 + 14 * s);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  ctx.clip();
-  ctx.lineCap = 'square';
-  ctx.lineJoin = 'miter';
-  for (const [farbe, anteil] of [[SCHWARZ, 1], [ROT, 0.45]] as const) {
-    ctx.strokeStyle = farbe;
-    ctx.lineWidth = farbe === ROT ? dicke * 0.7 : dicke;
-    ctx.beginPath();
-    let px = x + z() * w, py = y + z() * h * 0.2;
-    ctx.moveTo(px, py);
-    const n = Math.round(zuege * anteil);
-    for (let i = 0; i < n; i++) {
-      // hin und her, langsam nach unten
-      px = x + (i % 2 ? 0.85 + z() * 0.2 : -0.05 + z() * 0.2) * w;
-      py = y + ((i + z()) / n) * h;
-      ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-  }
   ctx.restore();
 }
 

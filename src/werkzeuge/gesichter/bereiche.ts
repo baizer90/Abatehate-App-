@@ -11,7 +11,7 @@ export interface Bereich {
   vonHand?: boolean;
 }
 
-export type ArtId = 'balken' | 'rot' | 'pixel' | 'unschaerfe' | 'kritzel' | 'sticker';
+export type ArtId = 'pixel' | 'balken' | 'unschaerfe' | 'sticker';
 
 export interface Verdecken {
   art: ArtId;
@@ -19,14 +19,13 @@ export interface Verdecken {
   staerke: number;
 }
 
+// Andy 12.12.: vier Arten zur Wahl (Roter Balken und Kritzel gestrichen)
 export const ARTEN: { id: ArtId; name: string; text: string }[] = [
-  { id: 'balken', name: 'Balken', text: 'Ein schwarzer Balken. Sanft über den Augen, stark über dem ganzen Gesicht.' },
-  { id: 'rot', name: 'Roter Balken', text: 'Ein roter Balken wie im Logo. Sanft über den Augen, stark über dem ganzen Gesicht.' },
   { id: 'pixel', name: 'Pixel', text: 'Grobe Pixel. Je stärker, desto größer die Pixel.' },
+  { id: 'balken', name: 'Balken', text: 'Ein schwarzer Balken. Sanft über den Augen, stark über dem ganzen Gesicht.' },
   { id: 'unschaerfe', name: 'Unschärfe', text: 'Das Gesicht verschwimmt. Je stärker, desto unschärfer.' },
-  { id: 'kritzel', name: 'Kritzel', text: 'Wilde Striche über dem Gesicht, darunter Pixel. Je stärker, desto dichter.' },
   { id: 'sticker', name: 'Sticker a!', text: 'Ein roter Sticker mit „a!“ klebt auf dem Gesicht. Je stärker, desto größer.' },
-];
+]
 
 export const VERDECKEN_VORGABE: Verdecken = { art: 'pixel', staerke: 0.6 };
 
@@ -123,17 +122,4 @@ export function bereichAn(bereiche: Bereich[], p: { x: number; y: number }, stae
     }
   });
   return best;
-}
-
-/** Zahl aus einem Text, für Zufall mit festem Startwert (Kritzel sehen jedes Mal gleich aus) */
-export function saat(r: Bereich): number {
-  return Math.floor((r.x * 7919 + r.y * 104729 + r.b * 1299709) * 1000) >>> 0;
-}
-
-export function zufall(start: number): () => number {
-  let s = start || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
 }

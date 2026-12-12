@@ -98,8 +98,6 @@ export const LEISTE_SYMBOL = {
   deckkraft: s('<path d="M3 3h18v18H3z"/>' + voll('M3 21L21 3v18z')),
   // Bildfilter (Andy 11.12.): Rahmen mit Rasterpunkten, klein → groß
   bildfilter: s('<path d="M3 3h18v18H3z"/>' + voll('M6 6h2v2H6zM11 6h3v3h-3zM6 11h3v3H6zM11 11h4v4h-4zM16 6h2v2h-2zM6 16h2v2H6zM16 15h3v4h-3zM11 16h4v3h-4z')),
-  // Gesichter verdecken (Andy 11.12.): eckiger Kopf mit Balken über den Augen
-  gesicht: s('<path d="M5 2h14v20H5zM9 17h6"/>' + voll('M2 8h20v4H2z')),
   doppeln: s('<path d="M3 3h12v12H3z"/><path d="M9 9h12v12H9z"/>'),
   fertig: s('<path d="M3 12l6 6L21 6"/>'),
   // Ping-Pong: Strich schicken (eckiger Pfeil nach rechts)

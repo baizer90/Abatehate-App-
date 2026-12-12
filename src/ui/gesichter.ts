@@ -2,8 +2,8 @@
 // - Automatisch, sobald etwas andere sehen (Zeigen, Forum, Match, Workshop, Profilbild,
 //   Foto vom fertigen Werk). Die App sucht Gesichter, verdeckt sie und zeigt das Ergebnis.
 //   Man kann die Art (Balken, Pixel …) und die Stärke wählen und Bereiche dazu- oder wegnehmen.
-// - Im privaten Bereich (Atelier, Notizen) bleibt das Foto, wie es ist. Dort geht es von Hand
-//   (Knopf „Gesichter“ in CutUp, im Foto-Fenster der Notizen).
+// - Im privaten Bereich (Atelier, Notizen) bleibt das Foto, wie es ist. Einen Knopf zum Verdecken
+//   von Hand gibt es dort nicht (Andy 12.12.): in CutUp legt man selbst einen Balken oder Sticker drüber.
 // - Ausnahmen: Stencla und Rastara (dort entsteht eine Vorlage für die echte Welt).
 // Alles passiert auf dem Gerät, kein Bild geht zur Erkennung an einen Server.
 import { daten } from '../daten';
@@ -370,14 +370,6 @@ export async function werkVorDemTeilen(werkOderId: Werk | string): Promise<(Werk
   const neu = await daten.werkSpeichern({ ...w, vorschau, bilder, geaendert: jetzt });
   meldung(kopie ? 'Gesichter verdeckt. Dein Original liegt als private Kopie im Atelier.' : 'Gesichter verdeckt.');
   return { ...neu, gesichterVerdeckt: true };
-}
-
-/**
- * Von Hand im privaten Bereich (CutUp, Notizen): Fenster öffnen, die App sucht selbst.
- * Gibt das neue Bild zurück, oder null, wenn nichts übernommen wurde.
- */
-export async function gesichterVonHand(quelle: string): Promise<GesichterErgebnis | null> {
-  return gesichterFenster(quelle);
 }
 
 /**

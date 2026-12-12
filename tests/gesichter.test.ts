@@ -7,8 +7,8 @@ import { HILFE } from '../src/guide/guide';
 import { HILFE_LEICHT } from '../src/guide/leicht';
 
 describe('Gesichter verdecken (Andy 11.12.)', () => {
-  it('hat sechs Arten, Vorgabe Pixel mit mittlerer Stärke', () => {
-    expect(ARTEN.map((a) => a.id)).toEqual(['balken', 'rot', 'pixel', 'unschaerfe', 'kritzel', 'sticker']);
+  it('hat vier Arten (Andy 12.12.), Vorgabe Pixel mit mittlerer Stärke', () => {
+    expect(ARTEN.map((a) => a.id)).toEqual(['pixel', 'balken', 'unschaerfe', 'sticker']);
     expect(ARTEN.every((a) => a.name && a.text)).toBe(true);
     expect(VERDECKEN_VORGABE.art).toBe('pixel');
   });
@@ -80,6 +80,11 @@ describe('Gesichter verdecken (Andy 11.12.)', () => {
       ['src/seiten/skizzenbuch.ts', /bildVorDemTeilen/],
     ];
     for (const [datei, muster] of stellen) expect(readFileSync(datei, 'utf8'), datei).toMatch(muster);
+  });
+
+  it('hat keinen Knopf zum Verdecken von Hand in CutUp und Notizen (Andy 12.12.)', () => {
+    expect(readFileSync('src/werkzeuge/cutup/cutup.ts', 'utf8')).not.toMatch(/gesichterFenster|'gesichter'/);
+    expect(readFileSync('src/seiten/skizzenbuch.ts', 'utf8')).not.toMatch(/gesichterFenster|data-gesichter/);
   });
 
   it('lädt die Erkennung aus der App selbst, nicht aus dem Netz', () => {
