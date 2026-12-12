@@ -92,6 +92,8 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Du klebst Fotos, Text und Formen zusammen.',
     'Tippe auf ein Teil. Dann kannst du es verschieben.',
     'Mit „Schneiden“ schneidest du ein Teil aus.',
+    'Dein Text kann einen Schatten haben. Das sieht aus wie Graffiti.',
+    'Die Farbe vom Schatten suchst du selbst aus.',
     'Tippe auf ein Foto. Dann tippe auf „Filter“. Dann sieht das Foto zum Beispiel aus wie ein Comic.',
     'Mit „Stärke“ machst du den Filter stärker oder schwächer.',
     'Mit „Farbe“ wird das Bild grau oder bunt.',

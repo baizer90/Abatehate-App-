@@ -2,6 +2,7 @@
 // Jedes Teil hat Position, Drehung, Größe und optional eine Schnittmaske.
 // Das Original (z. B. das Foto) bleibt immer erhalten – geschnitten wird nur über die Maske.
 import type { FilterWahl } from '../bildfilter/filter';
+import type { TextSchatten } from './schatten';
 
 export interface Punkt { x: number; y: number }
 
@@ -23,6 +24,8 @@ export interface Teil {
   text?: string;
   schrift?: string;
   farbe?: string;
+  /** Schatten am Text (Andy 12.12., Graffiti-Look): Art, Farbe, Richtung, Abstand. Fehlt = ohne Schatten. */
+  schatten?: TextSchatten;
   form?: FormArt;
   /** Radierer (Andy, 06.12.): weggenommene Spuren in Teil-Koordinaten. Das Original bleibt wie beim Schneiden erhalten. */
   radiert?: RadierSpur[];
