@@ -26,6 +26,13 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (12.12.2026): Mehr Zeit beim Speichern (Teil 26)
+
+Beim Speichern großer Werke kam „57014 … statement timeout“: Supabase wartet bei angemeldeten Personen nur 8 Sekunden. Teil 26 stellt 30 Sekunden ein.
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Kontrolle (optional, eigene Abfrage): `select rolname, rolconfig from pg_roles where rolname = 'authenticated';` zeigt `statement_timeout=30s`.
+
 ## Neu (12.12.2026): Atelier schnell laden (Teil 25)
 
 Bei vielen Werken kam „Die Datenbank antwortet gerade nicht (57014 … statement timeout)“. Die Datenbank las für die Liste jedes Werk ganz. Neu gibt es eine kleine Merkspalte `liste`. Dafür einmal:
