@@ -26,6 +26,12 @@ export interface Teil {
   form?: FormArt;
   /** Radierer (Andy, 06.12.): weggenommene Spuren in Teil-Koordinaten. Das Original bleibt wie beim Schneiden erhalten. */
   radiert?: RadierSpur[];
+  /**
+   * Filter am Foto (Andy 12.12.): von welchem Original-Foto das gefilterte Bild kommt und mit welcher Wahl.
+   * Bleibt im Werk gespeichert, damit „Ohne Filter“ auch nach dem Wiederöffnen zum Original zurückführt
+   * und ein neuer Filter immer vom Original rechnet.
+   */
+  filterVon?: { bildId: string; wahl: FilterWahl };
 }
 
 export interface RadierSpur { dicke: number; punkte: Punkt[] }

@@ -333,13 +333,22 @@ function comic(q: Pixelbild, s: number): Pixelbild {
   return aus;
 }
 
+/**
+ * Wo liegt das Foto im Ergebnis eines Filters? Fast alle Filter lassen die Größe gleich,
+ * nur Polaroid legt einen Rahmen herum (unten breiter). CutUp braucht das, damit das Foto
+ * an seinem Platz bleibt und Radierer-Spuren und Schnitte mitwandern (Andy 12.12.).
+ */
+export function fotoLage(id: FilterId | string, b: number, h: number): { breite: number; hoehe: number; x: number; y: number } {
+  if (id !== 'polaroid') return { breite: b, hoehe: h, x: 0, y: 0 };
+  const rand = Math.round(Math.min(b, h) * 0.06) + 1;
+  const unten = Math.round(Math.min(b, h) * 0.22) + 1;
+  return { breite: b + 2 * rand, hoehe: h + rand + unten, x: rand, y: rand };
+}
+
 /** Polaroid: warm, verblasst, dunkle Ecken, weißer Rahmen mit breitem Rand unten */
 function polaroid(q: Pixelbild, s: number): Pixelbild {
   const { b, h } = q;
-  const rand = Math.round(Math.min(b, h) * 0.06) + 1;
-  const unten = Math.round(Math.min(b, h) * 0.22) + 1;
-  const B = b + 2 * rand;
-  const H = h + rand + unten;
+  const { x: rand, breite: B, hoehe: H } = fotoLage('polaroid', b, h);
   const aus = neu(B, H);
   // Papier: fast weiß, ganz leicht warm
   for (let i = 0; i < B * H; i++) setzen(aus.d, i, 250, 249, 245);

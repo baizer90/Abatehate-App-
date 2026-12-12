@@ -18,8 +18,8 @@ import { bildZielKnopfHtml, bildZielNehmen } from '../bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from '../workshop/workshopziel';
 import { hilfeKnopfHtml } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
-import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, type FilterErgebnis, type FilterWahl } from '../../ui/bildfilter';
-import { STAERKE_VORGABE, type FilterId } from '../bildfilter/filter';
+import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, wahlWirkt, type FilterErgebnis, type FilterWahl } from '../../ui/bildfilter';
+import { STAERKE_VORGABE, fotoLage, type FilterId } from '../bildfilter/filter';
 import { lookVon, lookZeileHtml, lookZeileVerbinden } from '../look';
 import { gezeigtesWerkPruefen, werkVorDemTeilen } from '../../ui/gesichter';
 import { daten } from '../../daten';
@@ -41,6 +41,7 @@ import { rundenKnopfHtml, rundenZiel, rundenZielAbgeben } from '../collab/runden
 import { ZOOM_GESTE, zoomAnbinden } from '../zoom';
 import { dickeAnbinden, dickenHtml } from '../gemeinsam';
 import { radierSpurFuer, radierTrifft } from './radierer';
+import { teilAnFilterAnpassen } from './filter-teil';
 
 /** Eckiges Kamera-Zeichen (wie die anderen Symbole) */
 const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
@@ -527,33 +528,41 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
 
   /**
    * Filter für ein Bild (Andy 11.12.). Der Filter rechnet immer vom Original aus, nicht vom schon
-   * gefilterten Bild: darum merken wir uns, woher ein gefiltertes Bild kommt (nur solange CutUp offen ist).
+   * gefilterten Bild. Woher ein gefiltertes Bild kommt, steht am Teil (`filterVon`) und wird mit
+   * dem Werk gespeichert: so führt „Ohne Filter“ auch nach dem Wiederöffnen zum Original zurück.
    */
-  const filterHerkunft = new Map<string, { original: string; wahl: FilterWahl }>();
+  function filterQuelle(t: Teil): { id: string; wahl: FilterWahl | null } {
+    return t.filterVon && bilder[t.filterVon.bildId] ? { id: t.filterVon.bildId, wahl: t.filterVon.wahl } : { id: t.bildId!, wahl: null };
+  }
   async function filterWaehlen(t: Teil) {
-    const herkunft = filterHerkunft.get(t.bildId!);
-    const quelle = bilder[herkunft?.original ?? t.bildId!];
+    const q = filterQuelle(t);
+    const quelle = bilder[q.id];
     if (!quelle) return;
-    const neu = await bildfilterFenster(quelle, herkunft?.wahl);
+    const neu = await bildfilterFenster(quelle, q.wahl ?? undefined);
     if (!neu) return;
     await filterSetzen(t, neu);
     streifenMarkieren(t);
   }
 
   async function filterSetzen(t: Teil, neu: FilterErgebnis) {
-    const herkunft = filterHerkunft.get(t.bildId!);
-    const originalId = herkunft?.original ?? t.bildId!;
-    // Gleicher Maßstab wie vorher: Polaroid bekommt einen Rahmen dazu, das Foto darin bleibt so groß
-    const vorher = bilderGeladen.get(t.bildId!);
-    const proPixel = vorher?.naturalWidth ? t.w / vorher.naturalWidth : 0;
-    if (proPixel) { t.w = neu.breite * proPixel; t.h = neu.hoehe * proPixel; }
-    if (neu.filter === 'original') {
-      t.bildId = originalId;
+    const q = filterQuelle(t);
+    const original = bilderGeladen.get(q.id);
+    const ob = original?.naturalWidth ?? 0, oh = original?.naturalHeight ?? 0;
+    if (ob && oh) {
+      // Gleicher Maßstab wie vorher: Polaroid bekommt einen Rahmen dazu, das Foto darin bleibt so groß
+      // und an seinem Platz; Radierer-Spuren und Schnitte wandern mit (filter-teil.ts)
+      const alterFilter = q.wahl?.filter ?? 'original';
+      const proPixel = t.w / fotoLage(alterFilter, ob, oh).breite;
+      teilAnFilterAnpassen(t, ob, oh, proPixel, alterFilter, neu.filter);
+    }
+    if (!wahlWirkt(neu)) {
+      t.bildId = q.id;
+      delete t.filterVon;
     } else {
       const id = neueId('bild');
       bilder[id] = neu.daten;
       await ladeBilder({ [id]: neu.daten }, bilderGeladen);
-      filterHerkunft.set(id, { original: originalId, wahl: wahlVon(neu) });
+      t.filterVon = { bildId: q.id, wahl: wahlVon(neu) };
       t.bildId = id;
     }
     geaendert();
@@ -571,10 +580,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     const kacheln = await filterKacheln(quelle, 'original', async (id: FilterId) => {
       const teil = collage.teile.find((x) => x.id === streifenFuer);
       if (!teil?.bildId) return;
-      const herkunft = filterHerkunft.get(teil.bildId);
-      const original = bilder[herkunft?.original ?? teil.bildId];
+      const q = filterQuelle(teil);
+      const original = bilder[q.id];
       if (!original) return;
-      const wahl: FilterWahl = { ...(herkunft?.wahl ?? { staerke: STAERKE_VORGABE }), filter: id };
+      const wahl: FilterWahl = { ...(q.wahl ?? { staerke: STAERKE_VORGABE }), filter: id };
       await filterSetzen(teil, await filterAufBild(original, wahl));
       streifenMarkieren(teil);
     });
@@ -595,7 +604,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   }
   function streifenMarkieren(t: Teil) {
     if (streifen.hidden) return;
-    const aktiv = filterHerkunft.get(t.bildId!)?.wahl.filter ?? 'original';
+    const aktiv = t.filterVon?.wahl.filter ?? 'original';
     streifen.querySelectorAll<HTMLElement>('[data-filter-kachel]').forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.filterKachel === aktiv)));
   }
   function streifenZu() {
@@ -765,7 +774,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       </div>`,
     (s, schliessen) => s.querySelectorAll<HTMLButtonElement>('[data-zs]').forEach((b) => b.addEventListener('click', () => {
       const art = b.dataset.zs!;
-      t.maske = art === 'original' ? undefined : zuschnitt(art as 'kreis' | 'riss' | 'rechteck', t.w, t.h, Math.random() * 1000);
+      // „Original wiederherstellen“ nimmt Schnitt UND Radierer-Spuren weg (Andy 12.12.: Foto war wegradiert)
+      if (art === 'original') { delete t.maske; delete t.radiert; } else t.maske = zuschnitt(art as 'kreis' | 'riss' | 'rechteck', t.w, t.h, Math.random() * 1000);
       schliessen();
       geaendert();
     })));
