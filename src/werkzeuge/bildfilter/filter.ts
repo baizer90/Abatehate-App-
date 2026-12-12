@@ -24,13 +24,19 @@ export interface FilterInfo {
   stark: string;
   /** Nutzt zwei Druckfarben (Rot/Schwarz oder eine eigene Palette) */
   farbig?: boolean;
+  /**
+   * Bringt einen eigenen Untergrund mit (Wand, zerknittertes Papier, Polaroid-Rahmen).
+   * Bei Skizzle-Stickern (durchsichtig) bleibt der Untergrund dann sichtbar, sonst wäre
+   * vom Filter nur auf den Strichen etwas zu sehen (Andy 12.12.).
+   */
+  untergrund?: boolean;
 }
 
 export const FILTER: FilterInfo[] = [
   { id: 'original', name: 'Ohne Filter', text: 'Das Bild, wie es ist. Farbe, Helligkeit und Kontrast kannst du trotzdem einstellen.', stark: '' },
   { id: 'graffiti', name: 'Graffiti', text: 'Knallige Flächen, dicke schwarze Kontur und Sprühnebel am Rand.', stark: 'mehr Farbe, dickere Kontur' },
   { id: 'comic', name: 'Comic', text: 'Wenige Farben, Tusche-Linien und Punkte im Schatten wie im Heft.', stark: 'mehr Linien, größere Punkte' },
-  { id: 'polaroid', name: 'Polaroid', text: 'Warm, leicht verblasst, dunkle Ecken und der weiße Rahmen mit breitem Rand unten.', stark: 'älter, wärmer' },
+  { id: 'polaroid', name: 'Polaroid', text: 'Warm, leicht verblasst, dunkle Ecken und der weiße Rahmen mit breitem Rand unten.', stark: 'älter, wärmer', untergrund: true },
   { id: 'schablone', name: 'Schablone', text: 'Nur Schwarz und Weiß wie eine Sprühschablone (Stencil). Gut für Stencla.', stark: 'mehr Schwarz' },
   { id: 'siebdruck', name: 'Siebdruck', text: 'Zwei Druckfarben auf Papier, leicht verrutscht wie beim Pop-Art-Druck.', stark: 'mehr verrutscht', farbig: true },
   { id: 'riso', name: 'Riso', text: 'Körniger Zwei-Farben-Druck wie aus der Risograph-Maschine.', stark: 'mehr Körnung', farbig: true },
@@ -41,8 +47,8 @@ export const FILTER: FilterInfo[] = [
   { id: 'linol', name: 'Linolschnitt', text: 'Geschwungene schwarze Linien, dick im Dunkeln, wie ein Druck vom Linol.', stark: 'breitere Linien' },
   { id: 'duoton', name: 'Duoton', text: 'Nur zwei Farben: Schatten in der dunklen, Licht in der hellen. Wie das Logo in Rot und Schwarz.', stark: 'härter', farbig: true },
   { id: 'plakat', name: 'Plakat', text: 'Wenige harte Farbflächen wie auf einem Konzertplakat.', stark: 'weniger Farben, größere Flächen' },
-  { id: 'knitter', name: 'Zerknittert', text: 'Wie eine Fotokopie, die zerknittert an der Wand hing: Knicke und Grauschleier.', stark: 'mehr Knicke' },
-  { id: 'kreide', name: 'Kreidewand', text: 'Wie mit Kreide auf eine raue Wand gemalt. Der Putz schaut durch.', stark: 'rauere Wand' },
+  { id: 'knitter', name: 'Zerknittert', text: 'Wie eine Fotokopie, die zerknittert an der Wand hing: Knicke und Grauschleier.', stark: 'mehr Knicke', untergrund: true },
+  { id: 'kreide', name: 'Kreidewand', text: 'Wie mit Kreide auf eine raue Wand gemalt. Der Putz schaut durch.', stark: 'rauere Wand', untergrund: true },
   { id: 'glitch', name: 'Glitch', text: 'Verrutschte Farben und Streifen wie ein kaputter Bildschirm.', stark: 'mehr verrutscht' },
 ];
 
@@ -432,7 +438,9 @@ function siebdruck(q: Pixelbild, s: number, [fa, fb]: [Rgb, Rgb]): Pixelbild {
   const u = einheit(b, h);
   const g = strecken(weich(grau(q.d, n), b, h, 1.5 * u));
   const m = mittelwert(g);
-  const t1 = m * 0.62, t2 = m * 1.12;
+  // Schwellen nach der mittleren Helligkeit, aber gedeckelt: Bei einer Zeichnung auf weißem
+  // Papier ist der Mittelwert fast Weiß, sonst würde das Papier selbst zur Druckfarbe (Andy 12.12.)
+  const t1 = Math.min(m * 0.62, 110), t2 = Math.min(m * 1.12, 215);
   const versatz = Math.round((1 + 7 * s) * u);
   const aus = neu(b, h);
   for (let y = 0; y < h; y++) {
@@ -616,7 +624,9 @@ function duoton(q: Pixelbild, s: number, [fa, fb]: [Rgb, Rgb]): Pixelbild {
   const { b, h } = q;
   const n = b * h;
   const g = grau(q.d, n);
-  const m = mittelwert(g) / 255;
+  // Mitte gedeckelt: Bei Zeichnungen auf Weiß (Mittelwert fast Weiß) würden sonst alle Striche
+  // gleich dunkel, auch Gelb und Rot (Andy 12.12.)
+  const m = Math.min(mittelwert(g) / 255, 0.6);
   const steil = 1 + 5 * s;
   const aus = neu(b, h);
   for (let i = 0; i < n; i++) {

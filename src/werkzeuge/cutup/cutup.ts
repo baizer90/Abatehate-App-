@@ -858,7 +858,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         if (l) collage.look = l; else delete collage.look;
         entwurfSpeichern();
         s.querySelector<HTMLImageElement>('.output-vorschau')!.src = bild;
-      });
+      }, meta.werkzeug);
       titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
       s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
       s.querySelector<HTMLButtonElement>('[data-runden-ziel]')?.setAttribute('data-out', 'match');

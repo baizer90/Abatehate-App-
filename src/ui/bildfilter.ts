@@ -6,7 +6,7 @@
 // Andy 12.12.: drei Regler Farbe (grau–knallig), Helligkeit, Kontrast zu jedem Filter; direkt nach
 // dem Hochladen eine Vorschau-Leiste (`filterStreifen`, „Ohne Filter“ vorne); und derselbe Filter
 // als „Look“ fürs ganze fertige Werk (src/werkzeuge/look.ts).
-import { DRUCKFARBEN_VORGABE, FILTER, REGLER, STAERKE_VORGABE, filterAnwenden, filterInfo, nachgeregelt, wahlWirkt, type FilterId, type FilterWahl, type Nachregeln, type Pixelbild } from '../werkzeuge/bildfilter/filter';
+import { DRUCKFARBEN_VORGABE, FILTER, REGLER, STAERKE_VORGABE, filterAnwenden, filterInfo, nachgeregelt, wahlWirkt, type FilterId, type FilterInfo, type FilterWahl, type Nachregeln, type Pixelbild } from '../werkzeuge/bildfilter/filter';
 import { esc, meldung, sheet } from './hilfen';
 import { meinePaletten, type Palette } from './meine-paletten';
 
@@ -36,6 +36,19 @@ export interface FensterOptionen {
   hinweis?: string;
   /** Durchsichtige Stellen durchsichtig lassen (Sticker) */
   durchsichtig?: boolean;
+  /**
+   * Nur diese Filter zeigen, in dieser Reihenfolge („Ohne Filter“ steht immer vorne).
+   * Ohne Angabe alle. Skizzle zeigt nur die Filter, die zu Zeichnungen passen (Andy 12.12.).
+   */
+  filter?: FilterId[];
+}
+
+/** Die Filter fürs Fenster: „Ohne Filter“ + die Auswahl; ein schon gewählter Filter bleibt immer dabei */
+export function filterListe(auswahl?: FilterId[], gewaehlt?: string): FilterInfo[] {
+  if (!auswahl) return FILTER;
+  const ids: string[] = ['original', ...auswahl.filter((id) => id !== 'original')];
+  if (gewaehlt && !ids.includes(gewaehlt)) ids.push(gewaehlt);
+  return ids.map((id) => FILTER.find((f) => f.id === id)).filter((f): f is FilterInfo => !!f);
 }
 
 export interface FilterErgebnis extends FilterWahl {
@@ -73,6 +86,10 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
   const optionen = (w: FilterWahl) => ({ farben: w.farben, saettigung: w.saettigung, helligkeit: w.helligkeit, kontrast: w.kontrast });
   const klein = pixelVon(img, VORSCHAU);
   const mini = quadratMitte(pixelVon(img, MINI * 1.6), MINI);
+  // Sticker: die Vorschau zeigt, was wirklich gespeichert wird (Durchsichtiges bleibt Weiß)
+  const kleinDurch = opt.durchsichtig ? pixelVon(img, VORSCHAU, false) : null;
+  const miniDurch = opt.durchsichtig ? quadratMitte(pixelVon(img, MINI * 1.6, false), MINI) : null;
+  const liste = filterListe(opt.filter, wahl.filter);
 
   return new Promise((fertig) => {
     let ergebnis: FilterErgebnis | null = null;
@@ -81,7 +98,7 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
         <div class="bildfilter-buehne"><canvas data-vorschau aria-label="Vorschau mit Filter"></canvas></div>
         <div class="bildfilter-wahlen">
           <div class="bildfilter-reihe" role="group" aria-label="Filter">
-            ${FILTER.map((f) => `<button class="bildfilter-wahl" data-filter="${f.id}" aria-pressed="${f.id === wahl.filter}">
+            ${liste.map((f) => `<button class="bildfilter-wahl" data-filter="${f.id}" aria-pressed="${f.id === wahl.filter}">
               <canvas width="${MINI}" height="${MINI}" aria-hidden="true"></canvas><span>${esc(f.name)}</span></button>`).join('')}
           </div>
           <p class="klein" data-filter-text></p>
@@ -123,7 +140,7 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
       const regler = s.querySelector<HTMLInputElement>('[data-staerke]')!;
 
       const zeichnen = () => {
-        const bild = filterAnwenden(klein, wahl.filter, wahl.staerke, optionen(wahl));
+        const bild = durchsichtigAufWeiss(filterAnwenden(klein, wahl.filter, wahl.staerke, optionen(wahl)), kleinDurch, wahl.filter);
         cv.width = bild.b;
         cv.height = bild.h;
         cv.style.aspectRatio = `${bild.b} / ${bild.h}`;
@@ -132,7 +149,8 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
       const minis = () => {
         s.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((k) => {
           // Polaroid hat einen Rahmen: miniZeichnen passt ihn ins Feld ein
-          miniZeichnen(k.querySelector('canvas')!, filterAnwenden(mini, k.dataset.filter as FilterId, wahl.staerke, optionen(wahl)));
+          const id = k.dataset.filter as FilterId;
+          miniZeichnen(k.querySelector('canvas')!, durchsichtigAufWeiss(filterAnwenden(mini, id, wahl.staerke, optionen(wahl)), miniDurch, id));
         });
       };
       const bedienung = () => {
@@ -199,6 +217,22 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
   });
 }
 
+/**
+ * Vorschau für Sticker: wo das Original durchsichtig ist, wird der Filter weiß (so sieht der
+ * gespeicherte Sticker auf weißem Grund aus). Filter mit eigenem Untergrund bleiben ganz.
+ */
+export function durchsichtigAufWeiss(bild: Pixelbild, durch: Pixelbild | null, id: FilterId): Pixelbild {
+  if (!durch || durch.b !== bild.b || durch.h !== bild.h || filterInfo(id).untergrund) return bild;
+  const d = new Uint8ClampedArray(bild.d);
+  for (let i = 0; i < d.length; i += 4) {
+    const a = durch.d[i + 3] / 255;
+    d[i] = d[i] * a + 255 * (1 - a);
+    d[i + 1] = d[i + 1] * a + 255 * (1 - a);
+    d[i + 2] = d[i + 2] * a + 255 * (1 - a);
+  }
+  return { d, b: bild.b, h: bild.h };
+}
+
 /** Ein Bild laden (data-URL oder Adresse) */
 export async function bildLaden(quelle: string): Promise<HTMLImageElement> {
   const img = new Image();
@@ -212,8 +246,9 @@ function mitWahl(img: HTMLImageElement, quelle: string, wahl: FilterWahl, durchs
   if (!wahlWirkt(wahl)) return { daten: quelle, breite: img.naturalWidth, hoehe: img.naturalHeight };
   const vorher = durchsichtig ? pixelVon(img, Infinity, false) : null;
   const gross = filterAnwenden(pixelVon(img, Infinity), wahl.filter, wahl.staerke, wahl);
-  // Sticker: Durchsichtiges bleibt durchsichtig (nur wenn der Filter die Größe nicht ändert)
-  if (vorher && vorher.b === gross.b && vorher.h === gross.h) {
+  // Sticker: Durchsichtiges bleibt durchsichtig (nur wenn der Filter die Größe nicht ändert und
+  // keinen eigenen Untergrund wie Wand oder Papier mitbringt, Andy 12.12.)
+  if (vorher && vorher.b === gross.b && vorher.h === gross.h && !filterInfo(wahl.filter).untergrund) {
     for (let i = 3; i < gross.d.length; i += 4) gross.d[i] = vorher.d[i];
     return alsBild(gross, 'image/png');
   }
