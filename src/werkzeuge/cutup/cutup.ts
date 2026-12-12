@@ -6,6 +6,7 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
+import { ablegen, holen } from '../../daten/geraet-ablage';
 import { aufgabeZeileHtml } from '../aufgabeziel';
 import { remixVorlageLaden } from '../remix-ziel';
 import { zweigAlsVorlage, zweigEigen, zweigLaden } from '../zweig';
@@ -131,7 +132,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     // Match: neues Werk zur gemeinsamen Aufgabe
     meta = { titel: 'Mein Match-Werk', werkzeug: 'cutup', aufgabe: rundenZiel()?.aufgabe };
   } else {
-    const e = entwurfLaden();
+    const e = await entwurfLaden();
     if (e) {
       ({ collage, bilder, meta } = e);
       altesProtokoll = e.protokoll;
@@ -295,12 +296,26 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     neuZeichnen();
   }
 
+  // Entwurf (Andy 12.12.: „Speicher voll“): nicht mehr im kleinen localStorage (am iPhone ca. 5 MB),
+  // sondern in IndexedDB. Nur Fotos, die noch vorkommen, und nur einmal pro kurzer Pause.
+  let entwurfUhr: ReturnType<typeof setTimeout> | undefined;
+  let entwurfGemeldet = false;
   function entwurfSpeichern() {
-    const e: Entwurf = { collage, bilder, meta, protokoll: ausduennen([...altesProtokoll, ...verlauf.protokoll], 80) };
+    clearTimeout(entwurfUhr);
+    entwurfUhr = setTimeout(() => { entwurfUhr = undefined; void entwurfJetzt(); }, 400);
+  }
+  async function entwurfJetzt() {
+    const e: Entwurf = { collage, bilder: benutzteBilder(), meta, protokoll: ausduennen([...altesProtokoll, ...verlauf.protokoll], 80) };
+    if (await ablegen(ENTWURF, e)) {
+      try { localStorage.removeItem(ENTWURF); } catch { /* egal */ } // alter Platz wird frei
+      return;
+    }
     try {
       localStorage.setItem(ENTWURF, JSON.stringify(e));
     } catch {
-      meldung('Zwischenspeichern nicht möglich: Speicher voll.');
+      // Nur einmal sagen, und klar: Das Werk selbst ist davon nicht betroffen.
+      if (!entwurfGemeldet) meldung('Der Entwurf passt nicht in den Gerätespeicher. Speichere dein Werk im Atelier, dann geht nichts verloren.');
+      entwurfGemeldet = true;
     }
   }
 
@@ -1059,6 +1074,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   window.addEventListener('resize', beiGroesse);
 
   return () => {
+    // Beim Weggehen den letzten Stand gleich ablegen (nicht erst nach der kurzen Pause)
+    if (entwurfUhr) { clearTimeout(entwurfUhr); entwurfUhr = undefined; void entwurfJetzt(); }
     document.removeEventListener('keydown', taste);
     window.removeEventListener('resize', beiGroesse);
   };
@@ -1113,8 +1130,11 @@ async function rastern(url: string, max: number, typ = 'image/png'): Promise<{ d
   return { daten: cv.toDataURL(typ, 0.85), breite: cv.width, hoehe: cv.height };
 }
 
-function entwurfLaden(): Entwurf | null {
+async function entwurfLaden(): Promise<Entwurf | null> {
+  const neu = await holen<Entwurf>(ENTWURF);
+  if (neu) return neu;
   try {
+    // Älterer Entwurf aus der Zeit vor IndexedDB
     const roh = localStorage.getItem(ENTWURF);
     return roh ? (JSON.parse(roh) as Entwurf) : null;
   } catch {

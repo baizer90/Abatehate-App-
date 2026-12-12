@@ -26,6 +26,15 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (12.12.2026): Atelier schnell laden (Teil 25)
+
+Bei vielen Werken kam „Die Datenbank antwortet gerade nicht (57014 … statement timeout)“. Die Datenbank las für die Liste jedes Werk ganz. Neu gibt es eine kleine Merkspalte `liste`. Dafür einmal:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen (kann beim ersten Mal ein paar Sekunden dauern).
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu: Spalte `werke.liste` (rechnet die Datenbank selbst aus) und ein Index. An den Werken ändert sich nichts.
+
+Ohne Teil 25 lädt die App die Liste trotzdem schlank, nur der Filter „Flashbacks“ im Atelier bleibt dann leer.
+
 ## Neu (12.12.2026): Verbundene sehen das Original (Teil 24)
 
 Beim Teilen verdeckt die App Gesichter. Neu gibt es im Fenster „Gesichter verdecken“ den Haken **„Verbundene sehen das Original“** (Voreinstellung aus). Dafür einmal die Datenbank ergänzen:

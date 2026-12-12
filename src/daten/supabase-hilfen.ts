@@ -212,6 +212,31 @@ export interface WerkZeile {
   clues?: string[] | null;
   /** Verknüpfter Ton (Teil 19), nur an Bildern. */
   ton_id?: string | null;
+  /** Nur in der schlanken Werk-Liste (Teil 25): das Wenige, was die Liste vom Inhalt braucht. */
+  liste?: ListenInfo | null;
+}
+
+/** Merkspalte „liste“ (Teil 25): Farben, Look, ob es Striche und einen Zeitraffer gibt. */
+export interface ListenInfo { farben?: unknown; look?: unknown; striche?: boolean; verlauf?: boolean }
+
+/**
+ * Inhalte aus der schlanken Liste sind nur ein Auszug. Wer so ein Werk speichert, darf damit
+ * NICHT den echten Inhalt, die Bilder und den Zeitraffer überschreiben (siehe werkSpeichern).
+ */
+const LISTEN_AUSZUG = new WeakSet<object>();
+export function istListenAuszug(inhalt: unknown): boolean {
+  return !!inhalt && typeof inhalt === 'object' && LISTEN_AUSZUG.has(inhalt);
+}
+
+/** Aus der Merkspalte einen kleinen Inhalt bauen, mit dem Atelier, Paletten und Flashback-Filter arbeiten. */
+export function listenInhalt(info: ListenInfo | null | undefined, daten?: unknown): { daten: Record<string, unknown>; verlauf: string[] } {
+  const d: Record<string, unknown> = daten && typeof daten === 'object' ? { ...(daten as Record<string, unknown>) } : {};
+  if (info?.farben !== undefined) d.farben = info.farben;
+  if (info?.look !== undefined) d.look = info.look;
+  // Nur die Anzahl zählt für „hat einen Zeitraffer“ (mehr als ein Strich)
+  if (info?.striche) d.striche = [null, null];
+  LISTEN_AUSZUG.add(d);
+  return { daten: d, verlauf: info?.verlauf ? ['', ''] : [] };
 }
 
 export function zuWerk(z: WerkZeile): Werk {
