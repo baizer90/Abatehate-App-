@@ -39,7 +39,7 @@ export async function zweigLaden(p: Params): Promise<ZweigVorlage | null> {
  */
 export async function zweigAlsVorlage(z: ZweigVorlage): Promise<RemixVorlage> {
   const w: Werk = { ...z.werk, verlauf: [], daten: z.stand.art === 'collage' ? z.stand.collage : z.stand.daten };
-  const q = await flashbackQuelle(w);
+  const q = await flashbackQuelle(w, { look: false }); // Vorlage ohne Look: der Filter liegt nur obendrauf
   const cv = document.createElement('canvas');
   cv.width = q?.breite ?? 900;
   cv.height = q?.hoehe ?? 900;

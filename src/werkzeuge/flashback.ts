@@ -16,6 +16,8 @@ import { istCollage, strichSchritte, zweigAdresse, type StrichDaten } from './zw
 import { leer } from '../ui/leer';
 import { entstehungAdresse } from './roots/entstehung-plan';
 import { gemerktesTempo, schrittDauer, tempoAnbinden, tempoKnoepfeHtml } from './flashback-tempo';
+import { canvasMitFilter } from './bildfilter/canvas';
+import { wahlWirkt, type FilterWahl } from './bildfilter/filter';
 
 export interface FlashbackQuelle {
   breite: number;
@@ -32,7 +34,71 @@ export function hatFlashback(w: Werk): boolean {
   return ((w.daten as StrichDaten | null)?.striche?.length ?? 0) > 1;
 }
 
-export async function flashbackQuelle(w: Werk): Promise<FlashbackQuelle | null> {
+/** Der Look im Inhalt (wie lookVon in look.ts, ohne die Fenster mitzuladen) */
+function lookImWerk(w: Werk): FilterWahl | null {
+  const l = (w.daten as { look?: FilterWahl } | null)?.look;
+  return wahlWirkt(l) ? l : null;
+}
+
+/** So viele Schritte blendet der Look am Ende ein */
+export const LOOK_SCHRITTE = 6;
+
+/**
+ * Look fürs ganze Werk am Ende (Andy 12.12.): Der Zeitraffer zeigt erst die echten Striche bzw. Teile.
+ * Danach blendet der Filter in ein paar Schritten ein, so endet der Flashback mit dem Bild, wie es
+ * gespeichert und gezeigt wird. Der Filter wird einmal auf das fertige Bild gerechnet (erst bei Bedarf).
+ */
+export function mitLookAmEnde(q: FlashbackQuelle, look: FilterWahl | null): FlashbackQuelle {
+  if (!look) return q;
+  const letzter = q.schritte - 1;
+  let gefiltert: HTMLCanvasElement | null = null;
+  const lookBild = () => {
+    if (gefiltert) return gefiltert;
+    const cv = document.createElement('canvas');
+    cv.width = q.breite;
+    cv.height = q.hoehe;
+    const c = cv.getContext('2d')!;
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, q.breite, q.hoehe);
+    q.malen(c, letzter);
+    gefiltert = canvasMitFilter(cv, look);
+    return gefiltert;
+  };
+  return {
+    ...q,
+    schritte: q.schritte + LOOK_SCHRITTE,
+    malen: (ctx, i) => {
+      if (i <= letzter) { q.malen(ctx, i); return; }
+      const f = lookBild();
+      // Der fertige Stand ohne Filter, darüber der Look. Ändert der Filter die Größe
+      // (Polaroid-Rahmen), wird er unverzerrt eingepasst.
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, q.breite, q.hoehe);
+      q.malen(ctx, letzter);
+      const m = Math.min(q.breite / f.width, q.hoehe / f.height);
+      const b = f.width * m;
+      const h = f.height * m;
+      ctx.globalAlpha = Math.min(1, (i - letzter) / LOOK_SCHRITTE);
+      if (b < q.breite || h < q.hoehe) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, q.breite, q.hoehe);
+      }
+      ctx.drawImage(f, (q.breite - b) / 2, (q.hoehe - h) / 2, b, h);
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/**
+ * Der Zeitraffer eines Werks. Hat das Werk einen Look fürs ganze Werk, blendet er am Ende ein.
+ * `look: false` = nur die echten Striche/Teile (z. B. als Vorlage für einen neuen Zweig).
+ */
+export async function flashbackQuelle(w: Werk, opt: { look?: boolean } = {}): Promise<FlashbackQuelle | null> {
+  const q = await flashbackOhneLook(w);
+  return q && opt.look !== false ? mitLookAmEnde(q, lookImWerk(w)) : q;
+}
+
+async function flashbackOhneLook(w: Werk): Promise<FlashbackQuelle | null> {
   if (istCollage(w)) {
     const staende = (w.verlauf.length ? w.verlauf : [JSON.stringify(w.daten)]).map((s) => JSON.parse(s) as Collage);
     const bilder = await ladeBilder(w.bilder);
