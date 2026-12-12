@@ -373,6 +373,8 @@ function werkFenster(w: WandWerk, eigen: boolean): void {
     </div>`, async (s, schliessen) => {
     s.querySelector('[data-roots]')!.addEventListener('click', () => { schliessen(); rootsZeigen(w.id); });
     // Flashback: läuft beim Öffnen von selbst, wenn das Werk einen Zeitraffer hat
+    // Mit Original für Verbundene kein Flashback (der zeigt die verdeckten Fotos).
+    if (w.original) return;
     const werk = await daten.werkAnsehen(w.id).catch(() => null);
     const q = werk && hatFlashback(werk) ? await flashbackQuelle(werk).catch(() => null) : null;
     const ort = s.querySelector<HTMLElement>('[data-fb]');

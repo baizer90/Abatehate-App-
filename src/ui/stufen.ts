@@ -91,6 +91,8 @@ export async function stufeAnwenden(werk: Werk, neu: Stufe): Promise<boolean> {
     return false;
   }
   await daten.werkStufeSetzen(werk.id, neu);
+  // Nur für mich: ein Original für Verbundene (Teil 24) gibt es dann nicht mehr.
+  if (neu === 'privat') await daten.werkOriginalSetzen(werk.id, null).catch(() => undefined);
   meldung(neu === 'privat'
     ? 'Jetzt nur noch für dich. Fertige Remixe anderer bleiben bestehen.'
     : 'Danke! Sobald die Prüfung durch ist, sehen es andere. Unbedenkliches geht automatisch durch.');

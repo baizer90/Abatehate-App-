@@ -796,6 +796,56 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, () => super.werkTonSetzen(bildId, tonId));
   }
 
+  override async werkOriginalSetzen(werkId: string, bild: string | null): Promise<void> {
+    const fehlt = '„Verbundene sehen das Original“ geht erst, wenn Teil 24 der Datenbank eingerichtet ist.';
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.werkOriginalSetzen(werkId, bild);
+      const antwort = bild
+        ? await db.from('werk_originale').upsert({ werk_id: werkId, eigentuemer: uid, bild }, { onConflict: 'werk_id' })
+        : await db.from('werk_originale').delete().eq('werk_id', werkId).eq('eigentuemer', uid);
+      if (antwort.error) {
+        if (istSchemaFehler(antwort.error)) {
+          if (bild) throw new Error(fehlt);
+          return; // Löschen ohne Tabelle: Es gibt nichts zu löschen.
+        }
+        // Werk liegt noch nur auf dem Gerät (Fremdschlüssel/Regel): dort merken.
+        if (antwort.error.code === '23503' || antwort.error.code === '42501') return super.werkOriginalSetzen(werkId, bild);
+        throw new Error(fehlerText(antwort.error));
+      }
+    }, () => super.werkOriginalSetzen(werkId, bild));
+  }
+
+  override async werkOriginale(ids: string[]): Promise<Record<string, string>> {
+    const echte = ids.filter(Boolean);
+    if (!echte.length) return {};
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return super.werkOriginale(echte);
+      // Die Lese-Regel gibt nur eigene Originale und die von Verbundenen (freigegebene Werke) heraus.
+      const antwort = await db.from('werk_originale').select('werk_id, bild').in('werk_id', echte.slice(0, 60));
+      if (antwort.error) {
+        if (istSchemaFehler(antwort.error)) return super.werkOriginale(echte);
+        throw new Error(fehlerText(antwort.error));
+      }
+      const erg = await super.werkOriginale(echte);
+      for (const z of (antwort.data ?? []) as { werk_id: string; bild: string }[]) erg[z.werk_id] = z.bild;
+      return erg;
+    }, () => super.werkOriginale(echte));
+  }
+
+  override async rundeOriginal(rundeId: string): Promise<string | null> {
+    if (this.istBeispielRunde(rundeId)) return super.rundeOriginal(rundeId);
+    return this.mit(async (db) => {
+      if (!(await this.uid(db))) return null;
+      const antwort = await db.rpc('runde_original', { p_id: rundeId });
+      if (antwort.error) {
+        if (istSchemaFehler(antwort.error)) return null; // Teil 24 fehlt: dann eben verdeckt
+        throw new Error(fehlerText(antwort.error));
+      }
+      return typeof antwort.data === 'string' && antwort.data ? antwort.data : null;
+    }, () => super.rundeOriginal(rundeId));
+  }
+
   override async bildZuTon(tonId: string): Promise<WerkKurz | null> {
     return this.mit(async (db) => {
       // Die Lese-Regel liefert fremde Bilder nur, wenn sie freigegeben sind.

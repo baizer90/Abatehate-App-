@@ -345,6 +345,8 @@ export interface WandWerk {
   groesse: WandPlatz['groesse'];
   /** Nur für die Person selbst: wartet noch auf die Moderation. */
   inPruefung?: boolean;
+  /** Verbundene sehen das Original (Teil 24): bild ist das Foto ohne verdeckte Gesichter. */
+  original?: boolean;
   /** Roots: woraus es entstanden ist und wer es weitergemalt hat (nur Pseudonyme, keine Zahl). */
   aus?: { titel: string; pseudonym: string; werkId: string };
   weiter?: string[];

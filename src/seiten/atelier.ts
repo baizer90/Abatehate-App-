@@ -203,7 +203,7 @@ function naechsteSchritte(el: HTMLElement, w: Werk): void {
           meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an.');
           return;
         }
-        if (!(await werkVorDemTeilen(w.id))) { meldung('Nicht geteilt.'); return; }
+        if (!(await werkVorDemTeilen(w.id, { verbundene: b.dataset.ziel !== 'forum' }))) { meldung('Nicht geteilt.'); return; }
         await daten.werkTeilen(w.id, b.dataset.ziel as TeilZiel);
         zu();
         meldung('Danke! Die Moderation prüft dein Werk, dann wird es sichtbar.');

@@ -173,7 +173,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
           meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
           return;
         }
-        if (!(await werkVorDemTeilen(w.id))) { meldung('Nicht geteilt.'); return; }
+        if (!(await werkVorDemTeilen(w.id, { verbundene: b.dataset.teilen !== 'forum' }))) { meldung('Nicht geteilt.'); return; }
         await daten.werkTeilen(w.id, b.dataset.teilen as TeilZiel);
         meldung('Danke! Die Moderation prüft deinen Beitrag, dann wird er sichtbar.');
       } catch (e) {
