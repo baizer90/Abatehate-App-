@@ -175,3 +175,63 @@ describe('Siebdruck auf flauem, grauem Foto (Andy 12.12.)', () => {
     expect(farben.size).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('Filter fürs ganze Werk in Skizzle (Andy 12.12.)', async () => {
+  const { LOOK_FILTER, lookFilter } = await import('../src/werkzeuge/look');
+  const { filterListe, durchsichtigAufWeiss } = await import('../src/ui/bildfilter');
+
+  it('Skizzle zeigt nur die passenden Filter, andere Werkzeuge alle', () => {
+    const ids = filterListe(lookFilter('sticker')).map((f) => f.id);
+    expect(ids[0]).toBe('original');
+    expect(ids).toEqual(['original', 'riso', 'siebdruck', 'duoton', 'linol', 'kreide', 'knitter', 'kopierer', 'raster', 'glitch', 'polaroid', 'pixel']);
+    for (const weg of ['comic', 'bleistift', 'schablone', 'plakat', 'graffiti']) expect(ids).not.toContain(weg);
+    expect(lookFilter('cutup')).toBeUndefined();
+    expect(filterListe(lookFilter('remix'))).toHaveLength(FILTER.length);
+    for (const id of LOOK_FILTER.sticker) expect(FILTER.some((f) => f.id === id)).toBe(true);
+  });
+
+  it('ein früher gewählter Filter bleibt im Fenster sichtbar', () => {
+    const ids = filterListe(lookFilter('sticker'), 'comic').map((f) => f.id);
+    expect(ids).toContain('comic');
+  });
+
+  // Zeichnung: fast alles weißes Papier, ein schwarzer und ein gelber Strich
+  const zeichnung = (): Pixelbild => {
+    const b = 60, h = 60;
+    const d = new Uint8ClampedArray(b * h * 4).fill(255);
+    for (let y = 0; y < h; y++) {
+      for (let x = 14; x < 46; x++) {
+        if (x > 26 && x < 34) continue;
+        const c = x < 30 ? [17, 17, 17] : [255, 212, 0];
+        const i = (y * b + x) * 4;
+        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+      }
+    }
+    return { d, b, h };
+  };
+
+  it('Siebdruck lässt das Papier einer Zeichnung hell', () => {
+    const o = filterAnwenden(zeichnung(), 'siebdruck', 0.6);
+    const i = (5 * 60 + 5) * 4; // Papier oben links
+    expect(o.d[i]).toBeGreaterThan(240);
+    expect(o.d[i + 1]).toBeGreaterThan(240);
+    const s = (30 * 60 + 20) * 4; // schwarzer Strich bleibt dunkel
+    expect(o.d[s] + o.d[s + 1] + o.d[s + 2]).toBeLessThan(200);
+  });
+
+  it('Duoton macht helle Striche nicht so dunkel wie schwarze', () => {
+    const o = filterAnwenden(zeichnung(), 'duoton', 0.6);
+    const schwarz = (30 * 60 + 20) * 4, gelb = (30 * 60 + 40) * 4;
+    const hell = (i: number) => o.d[i] + o.d[i + 1] + o.d[i + 2];
+    expect(hell(gelb)).toBeGreaterThan(hell(schwarz) + 100);
+  });
+
+  it('Vorschau für Sticker: Durchsichtiges wird weiß, Wand/Papier bleiben', () => {
+    const bild: Pixelbild = { d: new Uint8ClampedArray([200, 0, 0, 255, 200, 0, 0, 255]), b: 2, h: 1 };
+    const durch: Pixelbild = { d: new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 255]), b: 2, h: 1 };
+    const o = durchsichtigAufWeiss(bild, durch, 'duoton');
+    expect([...o.d.slice(0, 3)]).toEqual([255, 255, 255]);
+    expect([...o.d.slice(4, 7)]).toEqual([200, 0, 0]);
+    expect(durchsichtigAufWeiss(bild, durch, 'kreide')).toBe(bild);
+  });
+});
