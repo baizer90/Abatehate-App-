@@ -8,7 +8,7 @@
 // Alles ist privat, bis man die Seite teilt oder im Forum zeigt. Keine Zahlen.
 import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, type FilterWahl } from '../ui/bildfilter';
 import { STAERKE_VORGABE } from '../werkzeuge/bildfilter/filter';
-import { bildVorDemTeilen, gesichterFenster } from '../ui/gesichter';
+import { bildVorDemTeilen } from '../ui/gesichter';
 import { daten } from '../daten';
 import type { Params } from '../router';
 import type { SkizzenKurz, SkizzenSeite, Werk, Zettel, ZettelArt } from '../daten/typen';
@@ -676,7 +676,7 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
     <p><label class="knopf" data-foto-knopf>Foto aufnehmen oder wählen<input type="file" accept="image/*" hidden data-foto></label></p>
     <figure class="zettel-foto-vorschau" hidden data-vorschau><img alt="Vorschau"></figure>
     <div class="filter-streifen" hidden data-streifen role="group" aria-label="Filter"></div>
-    <p class="knopf-reihe" hidden data-filter-zeile><button class="knopf knopf-zweit" data-gesichter>Gesichter verdecken</button><button class="knopf knopf-zweit" data-filter>Filter feiner einstellen</button></p>
+    <p class="knopf-reihe" hidden data-filter-zeile><button class="knopf knopf-zweit" data-filter>Filter feiner einstellen</button></p>
     ${seite.geteiltMit.length ? '<p class="klein">Diese Seite ist geteilt: Gesichter verdeckt die App beim Einfügen automatisch.</p>' : ''}
     ${beschriftungsFeld()}
     <p><button class="knopf" data-ok disabled>Einfügen</button></p>`, (s, zu) => {
@@ -726,16 +726,6 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
       filterWahl = wahlVon(neu);
       s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
       markieren();
-    });
-    // Gesichter verdecken (Andy 11.12.): von Hand; danach rechnet der Filter vom verdeckten Foto
-    s.querySelector('[data-gesichter]')!.addEventListener('click', async () => {
-      const neu = await gesichterFenster(original);
-      if (!neu?.geaendert) return;
-      original = neu.daten;
-      foto = original;
-      filterWahl = undefined;
-      s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
-      void streifenZeigen();
     });
     ok.addEventListener('click', async () => {
       // Geteilte Seite: andere sehen das Foto, darum Gesichter automatisch verdecken
