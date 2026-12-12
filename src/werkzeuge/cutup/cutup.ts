@@ -34,7 +34,8 @@ import {
   FARBEN, FORMATE, SCHRIFTEN, neueCollage,
   type Collage, type FormArt, type Format, type Punkt, type RadierSpur, type Teil,
 } from './modell';
-import { ladeBilder, textMass, vorschauBild, zeichneCollage, type Bilder } from './zeichnen';
+import { ladeBilder, textMass, vorschauBild, zeichneCollage, zeichneTeil, type Bilder } from './zeichnen';
+import { ABSTAND_MAX, ABSTAND_MIN, RICHTUNGEN, SCHATTEN_ARTEN, neuerSchatten, schattenFarbeVorgabe, type SchattenArt, type TextSchatten } from './schatten';
 import { Verlauf, ausduennen } from './verlauf';
 import { meinePaletten, palettenFelderHtml, type Palette } from '../../ui/meine-paletten';
 import { rundenKnopfHtml, rundenZiel, rundenZielAbgeben } from '../collab/rundenziel';
@@ -699,27 +700,116 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   function textBearbeiten(vorhanden?: Teil) {
     let schrift = vorhanden?.schrift ?? SCHRIFTEN[0].name;
     let farbe = vorhanden?.farbe ?? '#111111';
+    // Schatten (Andy 12.12., Graffiti-Look): Art, Farbe, Richtung, Abstand. Einstellungen bleiben beim Umschalten auf „Ohne“ erhalten.
+    let schatten: TextSchatten = vorhanden?.schatten ? { ...vorhanden.schatten } : neuerSchatten('block', farbe);
+    let schattenAn = !!vorhanden?.schatten;
+    let schattenFarbeSelbst = !!vorhanden?.schatten;
+    const pfeile = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+    // Raster 3 × 3 wie auf einer Windrose, Mitte leer
+    const rose = [7, 0, 1, 6, -1, 2, 5, 4, 3];
     sheet(vorhanden ? 'Text ändern' : 'Text hinzufügen', `
       <label class="feld"><span>Dein Text</span><textarea rows="3" data-eingabe>${esc(vorhanden?.text ?? '')}</textarea></label>
+      <canvas class="text-vorschau" data-vorschau aria-label="Vorschau deines Texts"></canvas>
       <p class="feld-titel">Schrift</p>
       <div class="auswahl-reihe">${SCHRIFTEN.map((s) => `<button class="chip" data-schrift="${s.name}" aria-pressed="${s.name === schrift}" style="font:${s.wert.replace('{g}', '16')}">${s.name}</button>`).join('')}</div>
       <p class="feld-titel">Farbe</p>
-      ${farbFelder(farbe)}
-      <p><button class="knopf" data-ok>Übernehmen</button></p>`,
+      <div data-text-farben>${farbFelder(farbe)}</div>
+      <p class="feld-titel">Schatten</p>
+      <div class="auswahl-reihe">${SCHATTEN_ARTEN.map((a) => `<button class="chip" data-schatten-art="${a.art}" aria-pressed="${schattenAn ? a.art === schatten.art : a.art === 'ohne'}">${a.name}</button>`).join('')}</div>
+      <div class="schatten-einstellungen" data-schatten-mehr ${schattenAn ? '' : 'hidden'}>
+        <p class="feld-titel">Farbe des Schattens</p>
+        <div data-schatten-farben>${farbFelder(schatten.farbe)}</div>
+        <div class="schatten-reihe">
+          <div>
+            <p class="feld-titel">Richtung</p>
+            <div class="schatten-rose" role="group" aria-label="Richtung des Schattens">${rose.map((r) => r < 0
+              ? '<span></span>'
+              : `<button class="chip" data-richtung="${r}" aria-pressed="${r === schatten.richtung}" aria-label="nach ${RICHTUNGEN[r].name}">${pfeile[r]}</button>`).join('')}</div>
+          </div>
+          <div class="schatten-abstand">
+            <p class="feld-titel">Abstand</p>
+            <div class="staerke-regler">
+              <span>Wenig</span>
+              <input type="range" min="${ABSTAND_MIN}" max="${ABSTAND_MAX}" step="2" value="${schatten.abstand}" data-abstand aria-label="Abstand des Schattens, von wenig bis viel">
+              <span>Viel</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="karte-fuss text-fenster-fuss"><button class="knopf" data-ok>Übernehmen</button></div>`,
     (s, schliessen) => {
       const ta = s.querySelector<HTMLTextAreaElement>('[data-eingabe]')!;
+      const vorschau = s.querySelector<HTMLCanvasElement>('[data-vorschau]')!;
+      // Die Vorschau wandert in den Fensterkopf: der bleibt oben stehen, so sieht man jede Änderung auch am Handy
+      const kopf = s.closest('.sheet')?.querySelector<HTMLElement>('.sheet-kopf');
+      if (kopf) { kopf.classList.add('mit-vorschau'); kopf.append(vorschau); }
+      const mehr = s.querySelector<HTMLElement>('[data-schatten-mehr]')!;
+      const schattenFarben = s.querySelector<HTMLElement>('[data-schatten-farben]')!;
       setTimeout(() => ta.focus(), 50);
+      const zeigen = () => {
+        const text = ta.value.trim() || 'Dein Text';
+        const probe: Teil = { id: 'probe', art: 'text', text, schrift, farbe, schatten: schattenAn ? schatten : undefined, x: 0, y: 0, w: 0, h: 0, drehung: 0, skala: 1, deckkraft: 1 };
+        Object.assign(probe, textMass(ctx, probe));
+        const breite = Math.max(1, vorschau.clientWidth || 300);
+        const hoehe = 120;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        vorschau.width = Math.round(breite * dpr);
+        vorschau.height = Math.round(hoehe * dpr);
+        const v = vorschau.getContext('2d')!;
+        v.setTransform(dpr, 0, 0, dpr, 0, 0);
+        v.fillStyle = collage.hintergrund;
+        v.fillRect(0, 0, breite, hoehe);
+        probe.skala = Math.min((breite - 16) / probe.w, (hoehe - 16) / probe.h);
+        probe.x = breite / 2;
+        probe.y = hoehe / 2;
+        zeichneTeil(v, probe, bilderGeladen);
+      };
+      requestAnimationFrame(zeigen);
+      ta.addEventListener('input', zeigen);
       s.querySelectorAll<HTMLButtonElement>('[data-schrift]').forEach((b) => b.addEventListener('click', () => {
         schrift = b.dataset.schrift!;
         s.querySelectorAll('[data-schrift]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        zeigen();
       }));
-      farbFelderAktivieren(s, (f) => (farbe = f));
+      farbFelderAktivieren(s.querySelector<HTMLElement>('[data-text-farben]')!, (f) => {
+        farbe = f;
+        // Hat man die Schattenfarbe noch nicht selbst gewählt, passt sie sich an (Schwarz bei roter Schrift, sonst Rot)
+        if (!schattenFarbeSelbst) {
+          schatten.farbe = schattenFarbeVorgabe(f);
+          schattenFarben.querySelectorAll('[data-farbe]').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.farbe === schatten.farbe)));
+        }
+        zeigen();
+      });
+      s.querySelectorAll<HTMLButtonElement>('[data-schatten-art]').forEach((b) => b.addEventListener('click', () => {
+        const art = b.dataset.schattenArt as SchattenArt | 'ohne';
+        schattenAn = art !== 'ohne';
+        if (schattenAn) schatten.art = art as SchattenArt;
+        s.querySelectorAll('[data-schatten-art]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        mehr.hidden = !schattenAn;
+        zeigen();
+      }));
+      farbFelderAktivieren(schattenFarben, (f) => {
+        schatten.farbe = f;
+        schattenFarbeSelbst = true;
+        zeigen();
+      });
+      s.querySelectorAll<HTMLButtonElement>('[data-richtung]').forEach((b) => b.addEventListener('click', () => {
+        schatten.richtung = Number(b.dataset.richtung);
+        s.querySelectorAll('[data-richtung]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        zeigen();
+      }));
+      s.querySelector<HTMLInputElement>('[data-abstand]')!.addEventListener('input', (e) => {
+        schatten.abstand = Number((e.target as HTMLInputElement).value);
+        zeigen();
+      });
       s.querySelector('[data-ok]')!.addEventListener('click', () => {
         const text = ta.value.trim();
         schliessen();
         if (!text) return;
         const t: Teil = vorhanden ?? { id: neueId('teil'), art: 'text', x: collage.breite / 2, y: collage.hoehe / 2, w: 0, h: 0, drehung: 0, skala: 1, deckkraft: 1 };
-        Object.assign(t, { text, schrift, farbe }, textMass(ctx, { ...t, text, schrift }));
+        const neuerSchattenWert = schattenAn ? { ...schatten } : undefined;
+        Object.assign(t, { text, schrift, farbe, schatten: neuerSchattenWert }, textMass(ctx, { ...t, text, schrift, schatten: neuerSchattenWert }));
+        if (!neuerSchattenWert) delete t.schatten;
         if (!vorhanden) {
           t.skala = Math.min(1, (collage.breite * 0.8) / t.w);
           collage.teile.push(t);

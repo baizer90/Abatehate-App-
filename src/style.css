@@ -464,6 +464,15 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .farbe { width: 40px; height: 40px; border-radius: var(--ecke); border: var(--rahmen) solid var(--linie); cursor: pointer; }
 .farbe[aria-pressed='true'] { outline: 3px solid var(--rot); outline-offset: 2px; }
 .auswahl-reihe, .form-raster { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Text in CutUp: Vorschau + Schatten (Andy 12.12., Graffiti-Look) */
+.text-vorschau { display: block; width: 100%; height: 120px; margin: 4px 0 8px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); }
+.sheet-kopf.mit-vorschau { flex-wrap: wrap; z-index: 1; }
+.text-fenster-fuss { margin-top: 20px; }
+.schatten-reihe { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; }
+.schatten-abstand { flex: 1 1 150px; }
+.schatten-abstand .staerke-regler { max-width: none; }
+.schatten-rose { display: grid; grid-template-columns: repeat(3, 40px); grid-auto-rows: 40px; gap: 4px; }
+.schatten-rose .chip { width: 40px; height: 40px; min-height: 0; padding: 0; justify-content: center; font-size: 1.2rem; }
 .output-vorschau { display: block; max-height: 40vh; margin: 0 auto; border-radius: var(--ecke); border: 1px solid var(--linie); }
 
 /* ---------- Werkzeug (CutUp) ---------- */

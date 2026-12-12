@@ -2,6 +2,7 @@
 // Wird von CutUp, von der Vorschau im Atelier und von Flashback benutzt.
 import { canvasMitFilter } from '../bildfilter/canvas';
 import { SCHRIFTEN, TEXT_GROESSE, type Collage, type Teil } from './modell';
+import { schattenPlatz, schattenZeichnen } from './schatten';
 
 export type Bilder = Map<string, HTMLImageElement>;
 
@@ -29,7 +30,8 @@ export function textMass(ctx: CanvasRenderingContext2D, t: Teil): { w: number; h
   ctx.font = schrift(t);
   const zeilen = (t.text ?? '').split('\n');
   const breite = Math.max(...zeilen.map((z) => ctx.measureText(z || ' ').width));
-  return { w: breite + 40, h: zeilen.length * TEXT_GROESSE * 1.15 + 24 };
+  const p = schattenPlatz(t.schatten); // Platz für den Schatten (Andy 12.12.)
+  return { w: breite + 40 + p.breite, h: zeilen.length * TEXT_GROESSE * 1.15 + 24 + p.hoehe };
 }
 
 export function zeichneCollage(ctx: CanvasRenderingContext2D, c: Collage, bilder: Bilder): void {
@@ -117,7 +119,11 @@ function inhaltZeichnen(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bilder):
     ctx.textBaseline = 'middle';
     const zeilen = (t.text ?? '').split('\n');
     const zh = TEXT_GROESSE * 1.15;
-    zeilen.forEach((z, i) => ctx.fillText(z, 0, (i - (zeilen.length - 1) / 2) * zh));
+    // Mit Schatten rückt der Text zur Gegenseite, damit beides zusammen mittig im Kasten sitzt
+    const p = schattenPlatz(t.schatten);
+    const zy = (i: number) => p.verschiebenY + (i - (zeilen.length - 1) / 2) * zh;
+    if (t.schatten) zeilen.forEach((z, i) => schattenZeichnen(ctx, t.schatten, z, p.verschiebenX, zy(i)));
+    zeilen.forEach((z, i) => ctx.fillText(z, p.verschiebenX, zy(i)));
   } else {
     zeichneForm(ctx, t);
   }
