@@ -11,6 +11,7 @@
 import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
 import { bildfilterFenster, filterAufBild, wahlName, wahlVon, wahlWirkt, type FilterWahl } from '../ui/bildfilter';
+import type { FilterId } from './bildfilter/filter';
 import { esc, meldung } from '../ui/hilfen';
 import { gezeigtesWerkPruefen } from '../ui/gesichter';
 
@@ -18,6 +19,21 @@ import { gezeigtesWerkPruefen } from '../ui/gesichter';
 export const LOOK_WERKZEUGE = ['sticker', 'remix', 'cutup', 'flip'];
 /** Schlüssel in `bilder`: das fertige Bild ohne Look */
 export const OHNE_LOOK = 'ohne-look';
+
+/**
+ * Skizzle (Andy 12.12.): Zeichnungen sind Striche auf hellem Grund. Darum nur Filter, die einen
+ * Druck- oder Material-Look geben. Comic, Bleistift, Schablone und Plakat fehlen: Die machen aus
+ * Fotos etwas Gezeichnetes, eine Zeichnung ist das schon. Polaroid und Pixel als Spielerei am Ende.
+ * Andere Werkzeuge zeigen alle Filter.
+ */
+export const LOOK_FILTER: Record<string, FilterId[]> = {
+  sticker: ['riso', 'siebdruck', 'duoton', 'linol', 'kreide', 'knitter', 'kopierer', 'raster', 'glitch', 'polaroid', 'pixel'],
+};
+
+/** Welche Filter das Werkzeug anbietet (undefined = alle) */
+export function lookFilter(werkzeug: string): FilterId[] | undefined {
+  return LOOK_FILTER[werkzeug];
+}
 
 export function lookMoeglich(werkzeug: string): boolean {
   return LOOK_WERKZEUGE.includes(werkzeug);
@@ -52,6 +68,7 @@ export function lookZeileHtml(look: FilterWahl | null): string {
 export function lookZeileVerbinden(
   s: HTMLElement, ohne: string, start: FilterWahl | null,
   beiNeu: (bild: string, look: FilterWahl | null) => void,
+  werkzeug: string,
   durchsichtig = false,
 ): void {
   let look = start;
@@ -61,6 +78,7 @@ export function lookZeileVerbinden(
       titel: 'Filter fürs ganze Werk',
       hinweis: 'Der Filter liegt über dem ganzen Bild. Deine Striche und Teile bleiben echt, du kannst den Filter jederzeit wieder abschalten.',
       durchsichtig,
+      filter: lookFilter(werkzeug),
     });
     if (!neu) return;
     look = wahlWirkt(neu) ? wahlVon(neu) : null;
@@ -92,6 +110,7 @@ export async function lookAendern(w0: Werk): Promise<Werk | null> {
     titel: 'Filter fürs ganze Werk',
     hinweis: 'Der Filter liegt über dem ganzen Bild. Deine Striche und Teile bleiben echt. „Ohne Filter“ schaltet ihn ab.',
     durchsichtig,
+    filter: lookFilter(w.werkzeug),
   });
   if (!neu) return null;
   const look = wahlWirkt(neu) ? wahlVon(neu) : null;

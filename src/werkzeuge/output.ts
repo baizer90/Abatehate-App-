@@ -98,7 +98,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       bild = neu;
       look = l;
       s.querySelector<HTMLImageElement>('img.output-vorschau')?.setAttribute('src', bild);
-    }, o.durchsichtig);
+    }, o.werkzeug, o.durchsichtig);
     s.querySelectorAll<HTMLButtonElement>('[data-extra]').forEach((b) => b.addEventListener('click', () => o.extra?.[Number(b.dataset.extra)]?.aktion(werkId)));
     const speichern = async (): Promise<Werk> => {
       const jetzt = new Date().toISOString();
