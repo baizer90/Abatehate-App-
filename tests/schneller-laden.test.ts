@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseDatenquelle } from '../src/daten/supabase';
-import { istSchreibAnfrage, spalteFehlt, zuWerk, zuWerkVorschau, type WerkZeile } from '../src/daten/supabase-hilfen';
+import { istListenAuszug, istSchreibAnfrage, listenInhalt, spalteFehlt, zuWerk, zuWerkVorschau, type WerkZeile } from '../src/daten/supabase-hilfen';
 import { istGrosseVorschau, VORSCHAU_GRENZE } from '../src/daten/vorschau-klein';
 
 function speicher(): Storage {
@@ -100,13 +100,24 @@ describe('Zwischenspeicher', () => {
 
 describe('Schlanke Werk-Liste (Atelier)', () => {
   it('Bilder und Klänge kommen getrennt, aber ohne doppelte Werke', async () => {
-    const z = { ...ZEILE, daten: { striche: [] }, verlauf_2: '{"teile":[]}', geaendert: '2026-12-04T10:00:00Z' };
+    // Teil 25: Die Liste liest nur die kleine Merkspalte „liste“, nie den ganzen Inhalt/Zeitraffer
+    const z = { ...ZEILE, liste: { verlauf: true, farben: ['#ff3333'] }, geaendert: '2026-12-04T10:00:00Z' };
     const { client } = zaehlenderClient(() => ({ data: [z], error: null }), { user: { id: 'u1' } });
     const d = new SupabaseDatenquelle('https://x', 'k', speicher(), async () => client);
     const werke = await d.meineWerke();
     expect(werke.filter((w) => w.id === 'werk-db')).toHaveLength(1);
     // Merker „hat einen Zeitraffer“: zwei Einträge
     expect(werke[0].verlauf).toHaveLength(2);
+    expect((werke[0].daten as { farben: string[] }).farben).toEqual(['#ff3333']);
+  });
+
+  it('ein Werk aus der Liste überschreibt beim Speichern nie Inhalt, Bilder und Zeitraffer', async () => {
+    const auszug = listenInhalt({ striche: true });
+    expect(istListenAuszug(auszug.daten)).toBe(true);
+    expect(istListenAuszug({ striche: [] })).toBe(false);
+    // Kopien ({ ...w }) behalten den Auszug, weil daten dasselbe Objekt bleibt
+    const w = { daten: auszug.daten };
+    expect(istListenAuszug({ ...w }.daten)).toBe(true);
   });
 
   it('ein einzelnes Werk bringt das große Bild mit', () => {

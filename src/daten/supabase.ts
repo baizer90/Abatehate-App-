@@ -24,7 +24,7 @@ import { notizenZuordnen, zuModerationsEintrag, zuModerationsFall, zuVerlauf, ty
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, ruecksprungLesen, kontaktAvatar, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
   type BeitragZeile, type ThemaZeile, type WerkZeile, type VorschauZeile,
-  istNetzWeg,
+  istNetzWeg, istListenAuszug, listenInhalt,
 } from './supabase-hilfen';
 import type {
   AnmeldeErgebnis, Bereich, Entscheidung, FeedKarte, MeldeGrund, ModerationsArt, ModerationsEintrag, ModerationsFall, ModerationsModus, Nachricht, VerlaufEintrag, ForumBeitrag, GestaltungAenderung, ProfilAnsicht, ProfilBereich, ProfilGestaltung, Sichtbarkeit, ForumBereich, ForumThema, ForumThemaAnsicht, FragebogenAntworten, Profil, Satz, TeilZiel, Werk, WerkVorschau, WortEintrag,
@@ -57,14 +57,15 @@ const WARTEZEIT_GROSS = 60_000;
 const WARTEZEIT_LISTE = 30_000;
 /** Ereignis an window: Angemeldet, aber die Datenbank antwortet gerade nicht (Hinweis in src/ui/verbindung.ts). */
 export const AUSFALL_EREIGNIS = 'abate:datenbank-ausfall';
-/**
- * Spalten für die Werk-LISTE: nur, was Atelier & Co. für die Kacheln brauchen.
- * Ohne die großen Fotos (bilder), ohne den langen Verlauf (nur den 2. Zwischenstand als Merker
- * „hat einen Zeitraffer“) und ohne großes Vorschaubild. Alles zusammen holt daten.werk(id).
- */
-const WERK_LISTE = 'id, titel, werkzeug, daten, verlauf_2:verlauf->>1, vorschau, satz_id, eltern_id, clues, erstellt, geaendert, freigaben(ziel, status)';
 /** Klänge: In „daten“ steckt die ganze Tonaufnahme (oft über 0,5 MB). Für die Liste ohne „daten“. */
 const KLANG_WERKZEUGE = ['shoutout', 'soundmixer'];
+/**
+ * Schlanke Werk-Liste (Teil 25, Andy 12.12.: „57014 statement timeout“): ohne Inhalt und ohne
+ * Zeitraffer. Was die Liste davon braucht, steht in der kleinen Merkspalte „liste“.
+ */
+const WERK_LISTE_SCHLANK = 'id, titel, werkzeug, liste, vorschau, satz_id, eltern_id, clues, erstellt, geaendert, freigaben(ziel, status)';
+/** Fehlt Teil 25 noch: ganz ohne Inhalt (die Paletten holt eine kleine Extra-Abfrage). */
+const WERK_LISTE_OHNE = 'id, titel, werkzeug, vorschau, satz_id, eltern_id, clues, erstellt, geaendert, freigaben(ziel, status)';
 const KLANG_LISTE = 'id, titel, werkzeug, vorschau, satz_id, eltern_id, clues, erstellt, geaendert, freigaben(ziel, status)';
 /**
  * Kurzer Zwischenspeicher: Wer zwischen den Reitern hin und her wechselt, bekommt Listen,
@@ -213,6 +214,8 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   private merker = new Map<string, { bis: number; wert: Promise<unknown> }>();
   /** Kennt die Datenbank die Spalte vorschau_gross schon (Teil 13)? Bis das SQL läuft: nein. */
   private ohneGrossSpalte = false;
+  /** Kennt die Datenbank die Merkspalte liste schon (Teil 25)? */
+  private ohneListenSpalte = false;
   /** Kennt die Datenbank die Spalte clues schon (Teil 14)? Bis das SQL läuft: nein. */
   private ohneCluesSpalte = false;
   /** Läuft das Verkleinern alter Vorschaubilder schon? (nur einmal gleichzeitig) */
@@ -636,19 +639,34 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         // Ohne die großen Fotos: sonst lädt das Atelier alle Fotos auf einmal und bricht nach
         // 10 Sekunden ab („AbortError: Fetch is aborted“, Andy 04.12.). Klänge ohne Tonaufnahme.
         // Beide Abfragen laufen gleichzeitig.
-        const [bilder, klaenge] = await Promise.all([
-          this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).not('werkzeug', 'in', `(${KLANG_WERKZEUGE.join(',')})`)
-            .abortSignal(AbortSignal.timeout(WARTEZEIT_LISTE)), WERK_LISTE),
+        // Nie mehr den ganzen Inhalt und Zeitraffer jedes Werks lesen (Andy 12.12.: 57014).
+        const bilderAbfrage = (felder: string) => this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid)
+          .not('werkzeug', 'in', `(${KLANG_WERKZEUGE.join(',')})`).abortSignal(AbortSignal.timeout(WARTEZEIT_LISTE)), felder);
+        const [bilderErst, klaenge] = await Promise.all([
+          bilderAbfrage(this.ohneListenSpalte ? WERK_LISTE_OHNE : WERK_LISTE_SCHLANK),
           this.mitClues((f) => db.from('werke').select(f).eq('eigentuemer', uid).in('werkzeug', KLANG_WERKZEUGE)
             .abortSignal(AbortSignal.timeout(WARTEZEIT_LISTE)), KLANG_LISTE),
         ]);
+        let bilder = bilderErst;
+        if (bilder.error && spalteFehlt(bilder.error, 'liste')) {
+          this.ohneListenSpalte = true; // Teil 25 noch nicht ausgeführt
+          bilder = await bilderAbfrage(WERK_LISTE_OHNE);
+        }
+        // Ohne Teil 25: Farben der Paletten (Colorado, klein) extra holen
+        const paletten = new Map<string, unknown>();
+        if (this.ohneListenSpalte) {
+          const p = await db.from('werke').select('id, daten').eq('eigentuemer', uid).eq('werkzeug', 'colorado')
+            .abortSignal(AbortSignal.timeout(WARTEZEIT_LISTE));
+          for (const z of (p.data ?? []) as { id: string; daten: unknown }[]) paletten.set(z.id, z.daten);
+        }
         const zeilen = [...(pruef(bilder) as unknown as WerkZeile[]), ...(pruef(klaenge) as unknown as WerkZeile[])];
         const online: Werk[] = [];
         const ids = new Set<string>();
         for (const z of zeilen) {
           if (ids.has(z.id)) continue;
           ids.add(z.id);
-          online.push(zuWerk({ ...z, daten: z.daten ?? null }));
+          const auszug = listenInhalt(z.liste, paletten.get(z.id));
+          online.push(zuWerk({ ...z, daten: auszug.daten, verlauf: auszug.verlauf }));
         }
         this.alteVorschauenVerkleinern(db, uid, zeilen);
         return [...online, ...lokal.filter((w) => !ids.has(w.id))].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
@@ -706,6 +724,9 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
         titel: werk.titel.slice(0, 120), werkzeug: werk.werkzeug, daten: werk.daten ?? null, bilder: werk.bilder ?? {},
         verlauf: werk.verlauf ?? [], vorschau: werk.vorschau || null, satz_id: werk.satzId ?? null, eltern_id: werk.elternId ?? null, geaendert,
       };
+      // Kommt das Werk aus der schlanken Liste, kennt es Inhalt, Bilder und Zeitraffer nicht:
+      // die alten in der Datenbank behalten, nie mit dem Auszug überschreiben.
+      if (istListenAuszug(werk.daten)) { delete felder.daten; delete felder.bilder; delete felder.verlauf; }
       // Clues (Teil 14) nur mitschicken, wenn das Werk welche kennt: sonst bleiben die alten.
       if (werk.clues && !this.ohneCluesSpalte) felder.clues = cluesAufraeumen(werk.clues);
       // Großes Bild? Für Listen ein kleines in „vorschau“, das große in „vorschau_gross“ (Teil 13).

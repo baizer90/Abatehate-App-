@@ -74,7 +74,9 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
     meldung('Dieses Bild konnte nicht geladen werden.');
     return null;
   }
-  const paletten = await meinePaletten();
+  // Eigene Paletten nur kurz abwarten: Antwortet die Datenbank langsam, geht das Fenster trotzdem
+  // gleich auf, dann eben nur mit Rot · Schwarz (Andy 12.12.: Filter ließ sich nicht ändern).
+  const paletten = await Promise.race([meinePaletten(), new Promise<Palette[]>((r) => setTimeout(() => r([]), 2500))]);
   const wahl: FilterWahl = {
     filter: start?.filter ?? 'original',
     staerke: start?.staerke ?? STAERKE_VORGABE,
