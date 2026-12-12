@@ -1,5 +1,7 @@
 // Bildfilter (Andy 11.12.): Fotos künstlerisch verwandeln, bevor sie in ein Werk kommen.
 // Graffiti, Comic, Polaroid, Schablone, Siebdruck, Riso, Raster, Kopierer, Pixel, Bleistift, Linolschnitt.
+// Dazu (Andy 12.12.): Duoton, Plakat, Zerknittert, Kreidewand, Glitch und drei Regler, die zu
+// jedem Filter passen: Farbe (grau bis knallig), Helligkeit, Kontrast (`nachregeln`).
 //
 // Alles passiert auf dem Gerät (Canvas-Pixel), kein Server, keine KI. Jeder Filter hat eine
 // „Stärke“ von 0 (sanft) bis 1 (stark). Was „stark“ heißt, sagt `FILTER[…].stark`.
@@ -10,7 +12,8 @@
 
 export type FilterId =
   | 'original' | 'graffiti' | 'comic' | 'polaroid' | 'schablone' | 'siebdruck'
-  | 'riso' | 'raster' | 'kopierer' | 'pixel' | 'bleistift' | 'linol';
+  | 'riso' | 'raster' | 'kopierer' | 'pixel' | 'bleistift' | 'linol'
+  | 'duoton' | 'plakat' | 'knitter' | 'kreide' | 'glitch';
 
 export interface FilterInfo {
   id: FilterId;
@@ -24,7 +27,7 @@ export interface FilterInfo {
 }
 
 export const FILTER: FilterInfo[] = [
-  { id: 'original', name: 'Original', text: 'Das Foto, wie es ist.', stark: '' },
+  { id: 'original', name: 'Ohne Filter', text: 'Das Bild, wie es ist. Farbe, Helligkeit und Kontrast kannst du trotzdem einstellen.', stark: '' },
   { id: 'graffiti', name: 'Graffiti', text: 'Knallige Flächen, dicke schwarze Kontur und Sprühnebel am Rand.', stark: 'mehr Farbe, dickere Kontur' },
   { id: 'comic', name: 'Comic', text: 'Wenige Farben, Tusche-Linien und Punkte im Schatten wie im Heft.', stark: 'mehr Linien, größere Punkte' },
   { id: 'polaroid', name: 'Polaroid', text: 'Warm, leicht verblasst, dunkle Ecken und der weiße Rahmen mit breitem Rand unten.', stark: 'älter, wärmer' },
@@ -36,6 +39,27 @@ export const FILTER: FilterInfo[] = [
   { id: 'pixel', name: 'Pixel', text: 'Große Pixel und wenige Farben wie ein altes Videospiel.', stark: 'größere Pixel' },
   { id: 'bleistift', name: 'Bleistift', text: 'Sieht aus wie mit Bleistift gezeichnet. Gut zum Abzeichnen.', stark: 'dunklere Striche' },
   { id: 'linol', name: 'Linolschnitt', text: 'Geschwungene schwarze Linien, dick im Dunkeln, wie ein Druck vom Linol.', stark: 'breitere Linien' },
+  { id: 'duoton', name: 'Duoton', text: 'Nur zwei Farben: Schatten in der dunklen, Licht in der hellen. Wie das Logo in Rot und Schwarz.', stark: 'härter', farbig: true },
+  { id: 'plakat', name: 'Plakat', text: 'Wenige harte Farbflächen wie auf einem Konzertplakat.', stark: 'weniger Farben, größere Flächen' },
+  { id: 'knitter', name: 'Zerknittert', text: 'Wie eine Fotokopie, die zerknittert an der Wand hing: Knicke und Grauschleier.', stark: 'mehr Knicke' },
+  { id: 'kreide', name: 'Kreidewand', text: 'Wie mit Kreide auf eine raue Wand gemalt. Der Putz schaut durch.', stark: 'rauere Wand' },
+  { id: 'glitch', name: 'Glitch', text: 'Verrutschte Farben und Streifen wie ein kaputter Bildschirm.', stark: 'mehr verrutscht' },
+];
+
+/** Drei Regler, die zu jedem Filter passen (Andy 12.12.). Jeweils −1 bis 1, 0 = unverändert. */
+export interface Nachregeln {
+  /** −1 = grau, 1 = knallig */
+  saettigung?: number;
+  /** −1 = dunkel, 1 = hell */
+  helligkeit?: number;
+  /** −1 = flach, 1 = hart */
+  kontrast?: number;
+}
+
+export const REGLER: { id: keyof Nachregeln; name: string; links: string; rechts: string }[] = [
+  { id: 'saettigung', name: 'Farbe', links: 'Grau', rechts: 'Knallig' },
+  { id: 'helligkeit', name: 'Helligkeit', links: 'Dunkel', rechts: 'Hell' },
+  { id: 'kontrast', name: 'Kontrast', links: 'Flach', rechts: 'Hart' },
 ];
 
 export const STAERKE_VORGABE = 0.6;
@@ -48,9 +72,20 @@ export interface Pixelbild {
   h: number;
 }
 
-export interface FilterOptionen {
-  /** Zwei Druckfarben für Siebdruck/Riso: [hell, dunkel] */
+export interface FilterOptionen extends Nachregeln {
+  /** Zwei Druckfarben für Siebdruck/Riso/Duoton: [hell, dunkel] */
   farben?: string[];
+}
+
+/** Was man im Filter-Fenster gewählt hat (auch der „Look“ eines ganzen Werks, src/werkzeuge/look.ts) */
+export interface FilterWahl extends FilterOptionen {
+  filter: FilterId;
+  staerke: number;
+}
+
+/** Hat die Wahl eine Wirkung? („Ohne Filter“ und alle Regler in der Mitte = nein) */
+export function wahlWirkt(w: FilterWahl | null | undefined): w is FilterWahl {
+  return !!w && (w.filter !== 'original' || nachgeregelt(w));
 }
 
 export function filterInfo(id: string): FilterInfo {
@@ -59,6 +94,10 @@ export function filterInfo(id: string): FilterInfo {
 
 /** Den Filter auf ein Bild anwenden. Das Eingangsbild bleibt unverändert. */
 export function filterAnwenden(bild: Pixelbild, id: FilterId, staerke: number, opt: FilterOptionen = {}): Pixelbild {
+  return nachregeln(nurFilter(bild, id, staerke, opt), opt);
+}
+
+function nurFilter(bild: Pixelbild, id: FilterId, staerke: number, opt: FilterOptionen): Pixelbild {
   const s = klemmen(staerke, 0, 1);
   switch (id) {
     case 'graffiti': return graffiti(bild, s);
@@ -72,8 +111,42 @@ export function filterAnwenden(bild: Pixelbild, id: FilterId, staerke: number, o
     case 'pixel': return pixel(bild, s);
     case 'bleistift': return bleistift(bild, s);
     case 'linol': return linol(bild, s);
+    case 'duoton': return duoton(bild, s, druckfarben(opt.farben));
+    case 'plakat': return plakat(bild, s);
+    case 'knitter': return knitter(bild, s);
+    case 'kreide': return kreide(bild, s);
+    case 'glitch': return glitch(bild, s);
     default: return { d: new Uint8ClampedArray(bild.d), b: bild.b, h: bild.h };
   }
+}
+
+/** Ist an den Reglern etwas verstellt? */
+export function nachgeregelt(r: Nachregeln): boolean {
+  return !!(r.saettigung || r.helligkeit || r.kontrast);
+}
+
+/**
+ * Farbe, Helligkeit und Kontrast (nach dem Filter, damit man z. B. Comic mit wenig Farbe nimmt).
+ * Ohne Verstellung kommt dasselbe Bild zurück (keine Rechnung).
+ */
+export function nachregeln(bild: Pixelbild, r: Nachregeln): Pixelbild {
+  if (!nachgeregelt(r)) return bild;
+  const sa = klemmen(r.saettigung ?? 0, -1, 1);
+  const he = klemmen(r.helligkeit ?? 0, -1, 1);
+  const ko = klemmen(r.kontrast ?? 0, -1, 1);
+  // Grau (0) … unverändert (1) … knallig (2,5)
+  const satt = sa < 0 ? 1 + sa : 1 + 1.5 * sa;
+  const kontrast = ko < 0 ? 1 + 0.7 * ko : 1 + 1.5 * ko;
+  const heller = 90 * he;
+  const d = new Uint8ClampedArray(bild.d);
+  for (let i = 0; i < d.length; i += 4) {
+    const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    for (let k = 0; k < 3; k++) {
+      const v = l + (d[i + k] - l) * satt;
+      d[i + k] = (v - 128) * kontrast + 128 + heller;
+    }
+  }
+  return { d, b: bild.b, h: bild.h };
 }
 
 /**
@@ -499,6 +572,168 @@ function linol(q: Pixelbild, s: number): Pixelbild {
       const dicke = klemmen((1 - l) * 1.15, 0, 1);
       const v = l < 0.12 || anteil < dicke ? 17 : 255;
       setzen(aus.d, i, v, v, v);
+    }
+  }
+  return aus;
+}
+
+
+/** Duoton: Schatten in der dunklen Farbe, Licht in der hellen, dazwischen gemischt */
+function duoton(q: Pixelbild, s: number, [fa, fb]: [Rgb, Rgb]): Pixelbild {
+  const { b, h } = q;
+  const n = b * h;
+  const g = grau(q.d, n);
+  const m = mittelwert(g) / 255;
+  const steil = 1 + 5 * s;
+  const aus = neu(b, h);
+  for (let i = 0; i < n; i++) {
+    // um die mittlere Helligkeit herum steiler machen: stark = fast nur noch zwei Flächen
+    const t = klemmen((g[i] / 255 - m) * steil + 0.5, 0, 1);
+    setzen(aus.d, i, fb[0] + (fa[0] - fb[0]) * t, fb[1] + (fa[1] - fb[1]) * t, fb[2] + (fa[2] - fb[2]) * t);
+  }
+  return aus;
+}
+
+/** Plakat: wenige Farben (k-Mittel auf einer Stichprobe), weiche Flächen ohne Krümel */
+function plakat(q: Pixelbild, s: number): Pixelbild {
+  const { b, h } = q;
+  const n = b * h;
+  const u = einheit(b, h);
+  const r = (1.5 + 3 * s) * u;
+  const kanal = [0, 1, 2].map((k) => {
+    const f = new Float32Array(n);
+    for (let i = 0; i < n; i++) f[i] = q.d[i * 4 + k];
+    return weich(f, b, h, r);
+  });
+  const anzahl = Math.round(7 - 4 * s);
+  // Startfarben: gleichmäßig nach Helligkeit verteilt (immer gleich, kein Zufall)
+  const schritt = Math.max(1, Math.floor(n / 4000));
+  const probe: Rgb[] = [];
+  for (let i = 0; i < n; i += schritt) probe.push([kanal[0][i], kanal[1][i], kanal[2][i]]);
+  const sortiert = [...probe].sort((a, c) => hell(a) - hell(c));
+  let mitten: Rgb[] = Array.from({ length: anzahl }, (_, k) => sortiert[Math.floor(((k + 0.5) / anzahl) * sortiert.length)] ?? [128, 128, 128]);
+  const naechste = (c: Rgb) => {
+    let best = 0, bestD = Infinity;
+    for (let k = 0; k < mitten.length; k++) {
+      const m = mitten[k];
+      const dd = (c[0] - m[0]) ** 2 + (c[1] - m[1]) ** 2 + (c[2] - m[2]) ** 2;
+      if (dd < bestD) { bestD = dd; best = k; }
+    }
+    return best;
+  };
+  for (let runde = 0; runde < 6; runde++) {
+    const summe = mitten.map(() => [0, 0, 0, 0]);
+    for (const c of probe) {
+      const k = naechste(c);
+      summe[k][0] += c[0]; summe[k][1] += c[1]; summe[k][2] += c[2]; summe[k][3]++;
+    }
+    mitten = mitten.map((m, k) => (summe[k][3] ? [summe[k][0] / summe[k][3], summe[k][1] / summe[k][3], summe[k][2] / summe[k][3]] : m));
+  }
+  // Plakatfarben etwas kräftiger
+  const farben = mitten.map((m) => kraeftiger(m[0], m[1], m[2], 1.35, 1.1));
+  const aus = neu(b, h);
+  for (let i = 0; i < n; i++) {
+    const c = farben[naechste([kanal[0][i], kanal[1][i], kanal[2][i]])];
+    setzen(aus.d, i, c[0], c[1], c[2]);
+  }
+  return aus;
+}
+
+/** Zerknittert: Fotokopie mit Grauschleier, Knicklinien (eine Seite heller, eine dunkler) und Knautsch */
+function knitter(q: Pixelbild, s: number): Pixelbild {
+  const { b, h } = q;
+  const n = b * h;
+  const u = einheit(b, h);
+  const g = weich(grau(q.d, n), b, h, 0.7 * u);
+  const m = mittelwert(g);
+  const r = zufall(31);
+  // Knicke: Linien quer übers Blatt
+  const knicke = Array.from({ length: Math.round(2 + 6 * s) }, () => {
+    const winkel = r() * Math.PI;
+    return { x: r() * b, y: r() * h, nx: Math.cos(winkel), ny: Math.sin(winkel), tiefe: 0.5 + r() * 0.5 };
+  });
+  // Knautsch: ein paar weiche Wellen
+  const wellen = Array.from({ length: 5 }, () => ({ fx: (r() * 6 + 2) / Math.max(b, h), fy: (r() * 6 + 2) / Math.max(b, h), ph: r() * 6.28 }));
+  const breite = 14 * u;
+  const aus = neu(b, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < b; x++) {
+      const i = y * b + x;
+      // Kopie: hart, aber mit Grauschleier (Weiß wird nie ganz weiß)
+      let v = klemmen((g[i] - m) * (2.2 + 1.5 * s) + 150, 0, 255);
+      v = 30 + v * (0.78 - 0.08 * s);
+      let schatten = 0;
+      for (const k of knicke) {
+        const d = (x - k.x) * k.nx + (y - k.y) * k.ny;
+        const a = Math.abs(d);
+        if (a < breite * 3) schatten += Math.sign(d) * Math.exp(-a / breite) * 34 * k.tiefe * (0.5 + s);
+        if (a < 0.6 * u + 0.4) schatten -= 50 * k.tiefe;
+      }
+      let knautsch = 0;
+      for (const w of wellen) knautsch += Math.sin(x * w.fx * 6.28 + y * w.fy * 6.28 + w.ph);
+      v += schatten + knautsch * 6 * s + (r() - 0.5) * 16;
+      v = klemmen(v, 0, 255);
+      setzen(aus.d, i, v, v, v * 0.97);
+    }
+  }
+  return aus;
+}
+
+/** Kreidewand: Farbe deckt nur, wo der raue Putz hervorsteht; dazwischen schaut die Wand durch */
+function kreide(q: Pixelbild, s: number): Pixelbild {
+  const { b, h } = q;
+  const n = b * h;
+  const u = einheit(b, h);
+  const r = zufall(17);
+  // Putz: Rauschen in drei Größen
+  const rauschen = new Float32Array(n);
+  for (const [rad, gewicht] of [[0, 0.45], [1.5 * u, 0.35], [5 * u, 0.2]] as const) {
+    const f = new Float32Array(n);
+    for (let i = 0; i < n; i++) f[i] = r();
+    const w = rad ? weich(f, b, h, rad) : f;
+    // weichgezeichnetes Rauschen wieder auf 0–1 spreizen
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i < n; i++) { if (w[i] < min) min = w[i]; if (w[i] > max) max = w[i]; }
+    for (let i = 0; i < n; i++) rauschen[i] += ((w[i] - min) / Math.max(1e-6, max - min)) * gewicht;
+  }
+  const wand: Rgb = [214, 208, 198];
+  const aus = neu(b, h);
+  for (let i = 0; i < n; i++) {
+    const [cr, cg, cb] = kraeftiger(q.d[i * 4], q.d[i * 4 + 1], q.d[i * 4 + 2], 0.85, 1.05);
+    // Kreide: etwas heller und pudrig
+    const kr = cr * 0.8 + 50, kg = cg * 0.8 + 50, kb = cb * 0.8 + 50;
+    // Wie viel Kreide hält: hohe Stellen ja, Löcher im Putz nein
+    const halt = klemmen((rauschen[i] - (0.28 + 0.3 * s)) * (5 + 4 * s), 0, 1);
+    const relief = (rauschen[i] - 0.5) * 30 * (0.4 + s);
+    setzen(aus.d, i,
+      klemmen(wand[0] * (1 - halt) + kr * halt + relief, 0, 255),
+      klemmen(wand[1] * (1 - halt) + kg * halt + relief, 0, 255),
+      klemmen(wand[2] * (1 - halt) + kb * halt + relief, 0, 255));
+  }
+  return aus;
+}
+
+/** Glitch: Rot und Blau verrutschen, einzelne Streifen springen zur Seite */
+function glitch(q: Pixelbild, s: number): Pixelbild {
+  const { b, h } = q;
+  const u = einheit(b, h);
+  const r = zufall(13);
+  const versatz = Math.round((2 + 12 * s) * u);
+  // Streifen, die zur Seite springen
+  const sprung = new Int32Array(h);
+  const anzahl = Math.round(3 + 12 * s);
+  for (let k = 0; k < anzahl; k++) {
+    const y0 = Math.floor(r() * h), hoehe = Math.max(1, Math.round((2 + r() * 18) * u));
+    const dx = Math.round((r() - 0.5) * (20 + 80 * s) * u);
+    for (let y = y0; y < Math.min(h, y0 + hoehe); y++) sprung[y] = dx;
+  }
+  const aus = neu(b, h);
+  const hol = (x: number, y: number, k: number) => q.d[(y * b + klemmen(x, 0, b - 1)) * 4 + k];
+  for (let y = 0; y < h; y++) {
+    const dx = sprung[y];
+    for (let x = 0; x < b; x++) {
+      const i = y * b + x;
+      setzen(aus.d, i, hol(x - dx - versatz, y, 0), hol(x - dx, y, 1), hol(x - dx + versatz, y, 2));
     }
   }
   return aus;

@@ -1403,6 +1403,21 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
 .bildfilter-wahl canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border: var(--rahmen) solid var(--schwarz); }
 .bildfilter-wahl[aria-pressed='true'] canvas, .bildfilter-wahl:hover canvas { box-shadow: 4px 4px 0 var(--rot); }
 .bildfilter-wahl[aria-pressed='true'] span { font-weight: 700; color: var(--rot); }
+/* Farbe · Helligkeit · Kontrast zu jedem Filter (Andy 12.12.) */
+.bildfilter-regler { margin: 6px 0 8px; }
+.bildfilter-regler .feld-titel { margin: 8px 0 0; }
+.bildfilter-regler .staerke-regler { max-width: none; }
+.bildfilter-regler .chip { margin-top: 6px; }
+.bildfilter-regler [hidden] { display: none; }
+/* Vorschau-Leiste direkt nach dem Hochladen (Andy 12.12.): eine Reihe kleiner Bilder zum Wischen */
+.filter-streifen { display: flex; align-items: flex-end; gap: 8px; overflow-x: auto; padding: 6px 2px 8px; scrollbar-width: thin; }
+.filter-streifen[hidden] { display: none; }
+.filter-streifen .bildfilter-wahl { flex: 0 0 64px; width: 64px; font-size: 0.68rem; }
+.filter-streifen .streifen-titel { flex: 0 0 auto; align-self: center; font-size: 0.75rem; font-weight: 700; color: var(--rot); writing-mode: vertical-rl; transform: rotate(180deg); }
+.filter-streifen .chip { flex: 0 0 auto; align-self: center; }
+/* Look fürs ganze Werk im Fertig-Fenster (Andy 12.12., src/werkzeuge/look.ts) */
+.look-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 4px; }
+.look-zeile .klein { margin: 0; }
 .bildfilter-farben { display: inline-flex; vertical-align: middle; }
 .bildfilter-farben i { display: block; width: 10px; height: 14px; }
 /* Gesichter verdecken (Andy 11.12., src/ui/gesichter.ts): Bild oben, darunter Art, Stärke, Knöpfe unten links */

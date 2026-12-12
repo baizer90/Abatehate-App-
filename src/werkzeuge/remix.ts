@@ -183,6 +183,7 @@ export async function remixSeite(el: HTMLElement, p: Params): Promise<() => void
       download: { url: bild, name: 'remix.jpg', text: 'Als Bild herunterladen' },
       teilen: [],
       stufen: true,
+      look: true, // Filter fürs ganze Werk (Andy 12.12.)
       hinweis: ladeZweig ? zweigHinweis(vorlage.titel) : vorlage.elternId ? `Dein Remix wächst im Stammbaum (Roots) von „${vorlage.titel}“.` : undefined,
     });
   });

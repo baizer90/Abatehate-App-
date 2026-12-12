@@ -8,6 +8,8 @@ import { HILFE_LEICHT, TOUR_LEICHT } from './leicht';
 
 /** Zoom in den Zeichenflächen (Andy 06.12.): steht in der Kurzanleitung jedes Werkzeugs mit Zoom. */
 const ZOOM = 'Zoom: Mit − und + unten rechts an der Fläche vergrößerst du sie, ein Tipp auf die Prozentzahl zeigt wieder alles. Am Computer geht es auch mit Strg (Mac: ⌘) und Mausrad, am Handy und iPad mit zwei Fingern: auseinanderziehen vergrößert, ziehen verschiebt. Mit einem Finger malst du ganz normal weiter.';
+/** Filter fürs ganze Werk (Andy 12.12., src/werkzeuge/look.ts) */
+const FILTER_WERK = 'Filter fürs ganze Werk: Im Fertig-Fenster legt „Filter fürs ganze Werk“ einen Look über dein fertiges Bild, z. B. Siebdruck oder Riso. Vorgabe ist „Ohne Filter“. Deine Striche und Teile bleiben echt, Flashback, Roots und Weitermachen arbeiten mit dem Original. Im Atelier änderst du den Filter oder schaltest ihn ab.';
 const ZOOM_CUTUP = `${ZOOM} Ist ein Teil ausgewählt, drehen und vergrößern zwei Finger das Teil, nicht die Ansicht.`;
 
 export const HILFE: Record<string, { titel: string; text: string[] }> = {
@@ -152,7 +154,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Papier“ (das Kästchen zeigt die Papierfarbe) färbt nur das Papier deiner Collage, nicht die App. Der graue Rand drumherum ist dein Tisch.',
       'Tippe ein Teil an, um es auszuwählen. Ziehen verschiebt es, das rote Quadrat an der Ecke dreht und vergrößert. Mit zwei Fingern geht beides auch.',
       'Ausschneiden: Teil auswählen, dann „Schneiden“ und mit dem Finger eine Linie ziehen. Das Original bleibt erhalten, du kannst jederzeit neu schneiden.',
-      'Filter: Foto antippen, dann „Filter“. Zur Wahl: Graffiti, Comic, Polaroid, Schablone, Siebdruck, Riso, Raster, Kopierer, Pixel, Bleistift, Linolschnitt. Mit „Stärke“ stellst du ein, wie sanft oder stark. Siebdruck und Riso drucken in Rot/Schwarz oder in einer eigenen Palette. Der Filter rechnet immer vom Original, „Original“ holt es zurück. Alles bleibt auf deinem Gerät.',
+      'Filter: Gleich nach dem Hochladen zeigt eine Leiste dein Foto mit jedem Filter, „Ohne Filter“ ist vorne gewählt. Ein Tipp probiert ihn aus, „Feiner einstellen“ öffnet das Fenster. Später: Foto antippen, dann „Filter“. Zur Wahl: Graffiti, Comic, Polaroid, Schablone, Siebdruck, Riso, Raster, Kopierer, Pixel, Bleistift, Linolschnitt, Duoton, Plakat, Zerknittert, Kreidewand, Glitch. Mit „Stärke“ stellst du ein, wie sanft oder stark. Dazu passen zu jedem Filter die Regler Farbe (grau bis knallig), Helligkeit und Kontrast. Siebdruck, Riso und Duoton drucken in Rot/Schwarz oder in einer eigenen Palette. Der Filter rechnet immer vom Original, „Ohne Filter“ holt es zurück. Alles bleibt auf deinem Gerät.',
+      FILTER_WERK,
       'Gesichter: Foto antippen, dann „Gesichter“. Die App sucht Gesichter und verdeckt sie: Balken, Roter Balken, Pixel, Unschärfe, Kritzel oder Sticker a!, dazu die Stärke. Fehlt ein Gesicht, ziehst du ein Rechteck darüber. Ist ein Bereich zu viel, tippst du darauf. Sobald andere dein Werk sehen (Zeigen, Forum, Match, Workshop, Profilbild), passiert das automatisch. Im Atelier bleibt dein Foto, wie es ist. Alles bleibt auf deinem Gerät.',
       'Radierer: Tipp auf „Radierer“ und wisch über Fotos, Texte oder Formen. Dort verschwindet etwas, das Papier bleibt. Die Breite stellst du mit „Dicke“ ein, „Fertig radiert“ bringt dich zurück. Das Wegradierte wandert mit, wenn du das Teil verschiebst oder drehst. „Zurück“ holt es wieder.',
       'Deine Arbeit wird auf dem Gerät zwischengespeichert. Am Ende tippst du auf „Fertig“ zum Speichern oder Teilen.',
@@ -312,6 +315,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Rahmen“ macht die Fläche größer: Du kannst über den Rand des Bildes hinaus weitermalen.',
       'Du bekommst das Werkzeug, mit dem das Original entstanden ist: Ein Sticker aus Skizzle geht in Skizzle weiter (Formen, Sprühen, Symmetrie), eine Collage aus CutUp oder Flip in CutUp (Schneiden, Papier, Text). Alles andere malst du hier mit Stift und Radierer weiter.',
       'Dein Remix erscheint im Stammbaum (Roots) des Originals. Beim Speichern entscheidest du, wer ihn sehen darf, und ob andere selbst daran weitermachen dürfen: alle Angemeldeten oder nur Menschen, mit denen du verbunden bist.',
+      FILTER_WERK,
       '„♪ Ton dazu“ im Fertig-Fenster gibt deinem Remix eine Stimme (ShoutOut) oder einen Klang (Soundmixer). Nimm neu auf oder wähle einen Ton aus deinem Atelier: Er hängt danach von selbst an deinem Bild.',
       ZOOM,
     ],
@@ -382,6 +386,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Mit dem Regler „Dicke“ stellst du ein, wie dick der nächste Strich, die nächste Form, die Sprühfarbe oder der Radierer wird.',
       'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop. Du kannst jederzeit wechseln und am selben Sticker weiterzeichnen: Was schon da ist, bleibt, wie es ist.',
       '„Rand“ gibt deinem Sticker einen weißen Rand wie bei einem echten Aufkleber.',
+      FILTER_WERK,
       'Remix: Machst du einen Sticker weiter („Weitermachen“ in der Galerie oder im Atelier), liegt das Original fest darunter. „Original“ macht es durchsichtiger, der Radierer nimmt nur deine neuen Striche weg. Dein Remix hängt in Roots am Original.',
       ZOOM,
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',

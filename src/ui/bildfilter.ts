@@ -3,15 +3,39 @@
 // darunter der Regler Sanft–Stark und bei Siebdruck/Riso die Druckfarben (Rot/Schwarz oder eine
 // eigene Palette aus Colorado). „Übernehmen“ rechnet das Bild in voller Größe.
 // Alles passiert auf dem Gerät. Genutzt in CutUp (auch Flip/Match), Bild-Werkstatt und Notizen.
-import { DRUCKFARBEN_VORGABE, FILTER, STAERKE_VORGABE, filterAnwenden, filterInfo, type FilterId, type Pixelbild } from '../werkzeuge/bildfilter/filter';
+// Andy 12.12.: drei Regler Farbe (grau–knallig), Helligkeit, Kontrast zu jedem Filter; direkt nach
+// dem Hochladen eine Vorschau-Leiste (`filterStreifen`, „Ohne Filter“ vorne); und derselbe Filter
+// als „Look“ fürs ganze fertige Werk (src/werkzeuge/look.ts).
+import { DRUCKFARBEN_VORGABE, FILTER, REGLER, STAERKE_VORGABE, filterAnwenden, filterInfo, nachgeregelt, wahlWirkt, type FilterId, type FilterWahl, type Nachregeln, type Pixelbild } from '../werkzeuge/bildfilter/filter';
 import { esc, meldung, sheet } from './hilfen';
 import { meinePaletten, type Palette } from './meine-paletten';
 
-export interface FilterWahl {
-  filter: FilterId;
-  staerke: number;
-  /** Druckfarben für Siebdruck/Riso (leer = Rot/Schwarz) */
-  farben?: string[];
+export type { FilterWahl };
+
+/** Nur die Wahl (ohne das fertige Bild), z. B. um sie sich zu merken */
+export function wahlVon(e: FilterWahl): FilterWahl {
+  const w: FilterWahl = { filter: e.filter, staerke: e.staerke };
+  if (e.farben?.length) w.farben = e.farben;
+  for (const r of REGLER) if (e[r.id]) w[r.id] = e[r.id];
+  return w;
+}
+
+export { wahlWirkt };
+
+/** Kurzer Name für eine Wahl, z. B. „Comic“ oder „Ohne Filter, nachgeregelt“ */
+export function wahlName(w: FilterWahl | null | undefined): string {
+  if (!w) return 'Ohne Filter';
+  const name = filterInfo(w.filter).name;
+  return nachgeregelt(w) ? `${name}, nachgeregelt` : name;
+}
+
+export interface FensterOptionen {
+  /** Überschrift des Fensters (Vorgabe „Filter“) */
+  titel?: string;
+  /** Satz unter den Filtern (Vorgabe: Original bleibt) */
+  hinweis?: string;
+  /** Durchsichtige Stellen durchsichtig lassen (Sticker) */
+  durchsichtig?: boolean;
 }
 
 export interface FilterErgebnis extends FilterWahl {
@@ -29,12 +53,10 @@ const MINI = 120;
  * Öffnet das Filter-Fenster für ein Bild (data-URL oder Adresse).
  * Gibt das neue Bild zurück, oder null, wenn man das Fenster ohne „Übernehmen“ schließt.
  */
-export async function bildfilterFenster(quelle: string, start?: Partial<FilterWahl>): Promise<FilterErgebnis | null> {
+export async function bildfilterFenster(quelle: string, start?: Partial<FilterWahl>, opt: FensterOptionen = {}): Promise<FilterErgebnis | null> {
   let img: HTMLImageElement;
   try {
-    img = new Image();
-    img.src = quelle;
-    await img.decode();
+    img = await bildLaden(quelle);
   } catch {
     meldung('Dieses Bild konnte nicht geladen werden.');
     return null;
@@ -44,13 +66,17 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
     filter: start?.filter ?? 'original',
     staerke: start?.staerke ?? STAERKE_VORGABE,
     farben: start?.farben,
+    saettigung: start?.saettigung ?? 0,
+    helligkeit: start?.helligkeit ?? 0,
+    kontrast: start?.kontrast ?? 0,
   };
+  const optionen = (w: FilterWahl) => ({ farben: w.farben, saettigung: w.saettigung, helligkeit: w.helligkeit, kontrast: w.kontrast });
   const klein = pixelVon(img, VORSCHAU);
   const mini = quadratMitte(pixelVon(img, MINI * 1.6), MINI);
 
   return new Promise((fertig) => {
     let ergebnis: FilterErgebnis | null = null;
-    sheet('Filter', `
+    sheet(opt.titel ?? 'Filter', `
       <div class="bildfilter">
         <div class="bildfilter-buehne"><canvas data-vorschau aria-label="Vorschau mit Filter"></canvas></div>
         <div class="bildfilter-wahlen">
@@ -60,13 +86,23 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
           </div>
           <p class="klein" data-filter-text></p>
           <div data-farben-teil>
-            <p class="feld-titel">Druckfarben</p>
+            <p class="feld-titel">Farben</p>
             <div class="auswahl-reihe">
               <button class="chip" data-druckfarben="">${farbProbe(DRUCKFARBEN_VORGABE)} Rot · Schwarz</button>
               ${paletten.map((p: Palette) => `<button class="chip" data-druckfarben="${esc(p.farben.join(','))}">${farbProbe(p.farben)} ${esc(p.name)}</button>`).join('')}
             </div>
           </div>
-          <p class="klein">Alles passiert auf deinem Gerät. Das Original bleibt in deinem Werk, du kannst den Filter später ändern.</p>
+          <div class="bildfilter-regler">
+            ${REGLER.map((r) => `
+              <p class="feld-titel">${esc(r.name)}</p>
+              <div class="staerke-regler">
+                <span>${esc(r.links)}</span>
+                <input type="range" min="-100" max="100" step="5" value="${Math.round((wahl[r.id] ?? 0) * 100)}" data-regler="${r.id}" aria-label="${esc(r.name)}, von ${esc(r.links)} bis ${esc(r.rechts)}">
+                <span>${esc(r.rechts)}</span>
+              </div>`).join('')}
+            <button class="chip" data-regler-mitte>Regler zurück auf die Mitte</button>
+          </div>
+          <p class="klein">${esc(opt.hinweis ?? 'Alles passiert auf deinem Gerät. Das Original bleibt in deinem Werk, du kannst den Filter später ändern.')}</p>
         </div>
         <div class="bildfilter-fuss">
           <div data-staerke-teil>
@@ -87,7 +123,7 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
       const regler = s.querySelector<HTMLInputElement>('[data-staerke]')!;
 
       const zeichnen = () => {
-        const bild = filterAnwenden(klein, wahl.filter, wahl.staerke, { farben: wahl.farben });
+        const bild = filterAnwenden(klein, wahl.filter, wahl.staerke, optionen(wahl));
         cv.width = bild.b;
         cv.height = bild.h;
         cv.style.aspectRatio = `${bild.b} / ${bild.h}`;
@@ -95,17 +131,8 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
       };
       const minis = () => {
         s.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((k) => {
-          const bild = filterAnwenden(mini, k.dataset.filter as FilterId, wahl.staerke, { farben: wahl.farben });
-          // Polaroid hat einen Rahmen: auf das Mini-Feld einpassen
-          const tmp = document.createElement('canvas');
-          tmp.width = bild.b;
-          tmp.height = bild.h;
-          tmp.getContext('2d')!.putImageData(new ImageData(bild.d, bild.b, bild.h), 0, 0);
-          const g = k.querySelector('canvas')!.getContext('2d')!;
-          g.fillStyle = '#ffffff';
-          g.fillRect(0, 0, MINI, MINI);
-          const f = Math.min(MINI / bild.b, MINI / bild.h);
-          g.drawImage(tmp, (MINI - bild.b * f) / 2, (MINI - bild.h * f) / 2, bild.b * f, bild.h * f);
+          // Polaroid hat einen Rahmen: miniZeichnen passt ihn ins Feld ein
+          miniZeichnen(k.querySelector('canvas')!, filterAnwenden(mini, k.dataset.filter as FilterId, wahl.staerke, optionen(wahl)));
         });
       };
       const bedienung = () => {
@@ -114,6 +141,7 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
         s.querySelector<HTMLElement>('[data-staerke-teil]')!.hidden = wahl.filter === 'original';
         s.querySelector('[data-stark-text]')!.textContent = info.stark ? `Stärke: stark = ${info.stark}` : '';
         s.querySelector<HTMLElement>('[data-farben-teil]')!.hidden = !info.farbig;
+        s.querySelector<HTMLElement>('[data-regler-mitte]')!.hidden = !nachgeregelt(wahl);
         s.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.filter === wahl.filter)));
         const aktiv = (wahl.farben ?? []).join(',');
         s.querySelectorAll<HTMLButtonElement>('[data-druckfarben]').forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.druckfarben === aktiv)));
@@ -134,18 +162,24 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
       regler.addEventListener('input', () => { wahl.staerke = Number(regler.value) / 100; bald(false); });
       // Die kleinen Bilder erst nach dem Loslassen neu, das spart Rechenzeit auf dem Handy
       regler.addEventListener('change', () => bald(true));
+      // Farbe, Helligkeit, Kontrast (Andy 12.12.)
+      const regler3 = s.querySelectorAll<HTMLInputElement>('[data-regler]');
+      regler3.forEach((r) => {
+        r.addEventListener('input', () => { wahl[r.dataset.regler as keyof Nachregeln] = Number(r.value) / 100; bedienung(); bald(false); });
+        r.addEventListener('change', () => bald(true));
+      });
+      s.querySelector('[data-regler-mitte]')!.addEventListener('click', () => {
+        regler3.forEach((r) => { r.value = '0'; wahl[r.dataset.regler as keyof Nachregeln] = 0; });
+        bedienung();
+        bald(true);
+      });
       s.querySelectorAll<HTMLButtonElement>('[data-druckfarben]').forEach((k) => k.addEventListener('click', () => {
         wahl.farben = k.dataset.druckfarben ? k.dataset.druckfarben.split(',') : undefined;
         bedienung();
         bald(true);
       }));
       s.querySelector('[data-uebernehmen]')!.addEventListener('click', () => {
-        if (wahl.filter === 'original') {
-          ergebnis = { ...wahl, daten: quelle, breite: img.naturalWidth, hoehe: img.naturalHeight };
-        } else {
-          const gross = filterAnwenden(pixelVon(img, Infinity), wahl.filter, wahl.staerke, { farben: wahl.farben });
-          ergebnis = { ...wahl, ...alsJpeg(gross) };
-        }
+        ergebnis = { ...wahlVon(wahl), ...mitWahl(img, quelle, wahl, opt.durchsichtig) };
         schliessen();
       });
 
@@ -165,8 +199,75 @@ export async function bildfilterFenster(quelle: string, start?: Partial<FilterWa
   });
 }
 
+/** Ein Bild laden (data-URL oder Adresse) */
+export async function bildLaden(quelle: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  img.src = quelle;
+  await img.decode();
+  return img;
+}
+
+/** Das Bild in voller Größe mit der Wahl rechnen. Ohne Wirkung kommt das Bild selbst zurück. */
+function mitWahl(img: HTMLImageElement, quelle: string, wahl: FilterWahl, durchsichtig = false): { daten: string; breite: number; hoehe: number } {
+  if (!wahlWirkt(wahl)) return { daten: quelle, breite: img.naturalWidth, hoehe: img.naturalHeight };
+  const vorher = durchsichtig ? pixelVon(img, Infinity, false) : null;
+  const gross = filterAnwenden(pixelVon(img, Infinity), wahl.filter, wahl.staerke, wahl);
+  // Sticker: Durchsichtiges bleibt durchsichtig (nur wenn der Filter die Größe nicht ändert)
+  if (vorher && vorher.b === gross.b && vorher.h === gross.h) {
+    for (let i = 3; i < gross.d.length; i += 4) gross.d[i] = vorher.d[i];
+    return alsBild(gross, 'image/png');
+  }
+  return alsBild(gross, 'image/jpeg');
+}
+
+/** Eine Wahl ohne Fenster auf ein Bild anwenden (z. B. die Vorschau-Leiste oder der Look eines Werks) */
+export async function filterAufBild(quelle: string, wahl: FilterWahl, durchsichtig = false): Promise<FilterErgebnis> {
+  const img = await bildLaden(quelle);
+  return { ...wahlVon(wahl), ...mitWahl(img, quelle, wahl, durchsichtig) };
+}
+
+/**
+ * Vorschau-Leiste direkt nach dem Hochladen (Andy 12.12.): kleine Bilder in einer Reihe, „Ohne Filter“
+ * vorne und gewählt. Ein Tipp nimmt den Filter mit der Vorgabe-Stärke. Feiner geht es im Fenster.
+ * Gibt die Kacheln als Knöpfe zurück (wie im Fenster), für eine Reihe `.filter-streifen`.
+ */
+export async function filterKacheln(quelle: string, aktiv: FilterId, beiWahl: (id: FilterId) => void): Promise<HTMLButtonElement[]> {
+  const img = await bildLaden(quelle);
+  const mini = quadratMitte(pixelVon(img, MINI * 1.6), MINI);
+  return FILTER.map((f) => {
+    const k = document.createElement('button');
+    k.type = 'button';
+    k.className = 'bildfilter-wahl';
+    k.dataset.filterKachel = f.id;
+    k.setAttribute('aria-pressed', String(f.id === aktiv));
+    const cv = document.createElement('canvas');
+    cv.width = MINI;
+    cv.height = MINI;
+    cv.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.textContent = f.name;
+    k.append(cv, name);
+    // Erst zeichnen, wenn der Knopf da ist: so steht die Leiste sofort
+    setTimeout(() => miniZeichnen(cv, filterAnwenden(mini, f.id, STAERKE_VORGABE)), 0);
+    k.addEventListener('click', () => beiWahl(f.id));
+    return k;
+  });
+}
+
+function miniZeichnen(cv: HTMLCanvasElement, bild: Pixelbild): void {
+  const tmp = document.createElement('canvas');
+  tmp.width = bild.b;
+  tmp.height = bild.h;
+  tmp.getContext('2d')!.putImageData(new ImageData(bild.d, bild.b, bild.h), 0, 0);
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, cv.width, cv.height);
+  const f = Math.min(cv.width / bild.b, cv.height / bild.h);
+  g.drawImage(tmp, (cv.width - bild.b * f) / 2, (cv.height - bild.h * f) / 2, bild.b * f, bild.h * f);
+}
+
 /** Ein Bild als Pixel holen, höchstens `max` Pixel an der längeren Seite. Weiß dahinter (Transparenz). */
-function pixelVon(img: HTMLImageElement, max: number): Pixelbild {
+function pixelVon(img: HTMLImageElement, max: number, weissDahinter = true): Pixelbild {
   const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
   const b = Math.max(1, Math.round(img.naturalWidth * f));
   const h = Math.max(1, Math.round(img.naturalHeight * f));
@@ -174,8 +275,10 @@ function pixelVon(img: HTMLImageElement, max: number): Pixelbild {
   cv.width = b;
   cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true })!;
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, b, h);
+  if (weissDahinter) {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, b, h);
+  }
   g.drawImage(img, 0, 0, b, h);
   return { d: g.getImageData(0, 0, b, h).data, b, h };
 }
@@ -194,12 +297,12 @@ function quadratMitte(p: Pixelbild, seite: number): Pixelbild {
   return { d, b: seite, h: seite };
 }
 
-function alsJpeg(p: Pixelbild): { daten: string; breite: number; hoehe: number } {
+function alsBild(p: Pixelbild, typ: 'image/jpeg' | 'image/png'): { daten: string; breite: number; hoehe: number } {
   const cv = document.createElement('canvas');
   cv.width = p.b;
   cv.height = p.h;
   cv.getContext('2d')!.putImageData(new ImageData(p.d, p.b, p.h), 0, 0);
-  return { daten: cv.toDataURL('image/jpeg', 0.88), breite: p.b, hoehe: p.h };
+  return { daten: cv.toDataURL(typ, 0.88), breite: p.b, hoehe: p.h };
 }
 
 function farbProbe(farben: string[]): string {

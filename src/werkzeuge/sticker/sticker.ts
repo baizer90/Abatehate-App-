@@ -216,6 +216,8 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
       download: { url: bild, name: 'sticker.png', text: 'Als Bild herunterladen' },
       teilen: [],
       stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
+      look: true, // Filter fürs ganze Werk (Andy 12.12.)
+      durchsichtig: true,
       vorschauHtml: `<img class="output-vorschau sticker-vorschau" src="${bild}" alt="Dein Sticker">`,
       hinweis: ladeZweig ? zweigHinweis(ladeZweig.werk.titel) : eltern ? `Dein Remix wächst im Stammbaum (Roots) von „${eltern.titel}“.` : 'Deine Sticker aus Skizzle liegen im Atelier unter „Material“. Im Forum kannst du sie als Reaktion auf einen Beitrag setzen.',
     });

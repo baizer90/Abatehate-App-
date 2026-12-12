@@ -6,7 +6,8 @@
 // - Unten drei Knöpfe: Werk daraus machen · Teilen · Im Forum zeigen.
 // Technisch bleibt jede Seite eine Liste von Zetteln (Teil 15/16): ein Textabschnitt ist ein Zettel.
 // Alles ist privat, bis man die Seite teilt oder im Forum zeigt. Keine Zahlen.
-import { bildfilterFenster, type FilterWahl } from '../ui/bildfilter';
+import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, type FilterWahl } from '../ui/bildfilter';
+import { STAERKE_VORGABE } from '../werkzeuge/bildfilter/filter';
 import { bildVorDemTeilen, gesichterFenster } from '../ui/gesichter';
 import { daten } from '../daten';
 import type { Params } from '../router';
@@ -674,7 +675,8 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
     <p class="klein">Das Foto wird auf deinem Gerät verkleinert, Standortdaten fallen dabei weg.</p>
     <p><label class="knopf" data-foto-knopf>Foto aufnehmen oder wählen<input type="file" accept="image/*" hidden data-foto></label></p>
     <figure class="zettel-foto-vorschau" hidden data-vorschau><img alt="Vorschau"></figure>
-    <p class="knopf-reihe" hidden data-filter-zeile><button class="knopf knopf-zweit" data-gesichter>Gesichter verdecken</button><button class="knopf knopf-zweit" data-filter>Filter wählen</button></p>
+    <div class="filter-streifen" hidden data-streifen role="group" aria-label="Filter"></div>
+    <p class="knopf-reihe" hidden data-filter-zeile><button class="knopf knopf-zweit" data-gesichter>Gesichter verdecken</button><button class="knopf knopf-zweit" data-filter>Filter feiner einstellen</button></p>
     ${seite.geteiltMit.length ? '<p class="klein">Diese Seite ist geteilt: Gesichter verdeckt die App beim Einfügen automatisch.</p>' : ''}
     ${beschriftungsFeld()}
     <p><button class="knopf" data-ok disabled>Einfügen</button></p>`, (s, zu) => {
@@ -682,6 +684,22 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
     let original = '';
     let filterWahl: FilterWahl | undefined;
     const ok = s.querySelector<HTMLButtonElement>('[data-ok]')!;
+    // Vorschau-Leiste der Filter gleich nach dem Wählen (Andy 12.12.), „Ohne Filter“ vorne
+    const streifen = s.querySelector<HTMLElement>('[data-streifen]')!;
+    const markieren = () => streifen.querySelectorAll<HTMLElement>('[data-filter-kachel]').forEach((k) =>
+      k.setAttribute('aria-pressed', String(k.dataset.filterKachel === (filterWahl?.filter ?? 'original'))));
+    const streifenZeigen = async () => {
+      const kacheln = await filterKacheln(original, 'original', async (id) => {
+        const neu = await filterAufBild(original, { ...(filterWahl ?? { staerke: STAERKE_VORGABE }), filter: id });
+        foto = neu.daten;
+        filterWahl = wahlVon(neu);
+        s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
+        markieren();
+      });
+      streifen.replaceChildren(...kacheln);
+      streifen.hidden = false;
+      markieren();
+    };
     s.querySelector<HTMLInputElement>('[data-foto]')!.addEventListener('change', async (e) => {
       const datei = (e.target as HTMLInputElement).files?.[0];
       if (!datei) return;
@@ -695,6 +713,7 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
         fig.hidden = false;
         s.querySelector('[data-foto-knopf]')!.classList.add('knopf-zweit');
         ok.disabled = false;
+        void streifenZeigen();
       } catch {
         meldung('Das Foto konnte nicht geladen werden.');
       }
@@ -704,8 +723,9 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
       const neu = await bildfilterFenster(original, filterWahl);
       if (!neu) return;
       foto = neu.daten;
-      filterWahl = { filter: neu.filter, staerke: neu.staerke, farben: neu.farben };
+      filterWahl = wahlVon(neu);
       s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
+      markieren();
     });
     // Gesichter verdecken (Andy 11.12.): von Hand; danach rechnet der Filter vom verdeckten Foto
     s.querySelector('[data-gesichter]')!.addEventListener('click', async () => {
@@ -715,6 +735,7 @@ function fotoFenster(seite: SkizzenSeite, fertig: () => void, ort: Einfuegeort):
       foto = original;
       filterWahl = undefined;
       s.querySelector<HTMLImageElement>('[data-vorschau] img')!.src = foto;
+      void streifenZeigen();
     });
     ok.addEventListener('click', async () => {
       // Geteilte Seite: andere sehen das Foto, darum Gesichter automatisch verdecken

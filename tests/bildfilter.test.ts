@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FILTER, druckfarben, filterAnwenden, type Pixelbild } from '../src/werkzeuge/bildfilter/filter';
+import { FILTER, REGLER, druckfarben, filterAnwenden, nachregeln, wahlWirkt, type Pixelbild } from '../src/werkzeuge/bildfilter/filter';
+import { mitLook, lookVon, lookMoeglich } from '../src/werkzeuge/look';
 import { HILFE } from '../src/guide/guide';
 
 /** Ein kleines Testbild: Verlauf von schwarz nach weiß, dazu ein rotes Quadrat */
@@ -17,9 +18,10 @@ function testbild(b = 60, h = 40): Pixelbild {
 }
 
 describe('Bildfilter', () => {
-  it('hat Original zuerst und elf Filter mit Namen und Erklärung', () => {
+  it('hat „Ohne Filter“ zuerst und 16 Filter mit Namen und Erklärung', () => {
     expect(FILTER[0].id).toBe('original');
-    expect(FILTER.length).toBe(12);
+    expect(FILTER[0].name).toBe('Ohne Filter');
+    expect(FILTER.length).toBe(17);
     for (const f of FILTER.slice(1)) {
       expect(f.name.length).toBeGreaterThan(2);
       expect(f.text.length).toBeGreaterThan(10);
@@ -90,5 +92,69 @@ describe('Bildfilter', () => {
 
   it('die Hilfe von CutUp erklärt den Filter', () => {
     expect(HILFE.cutup.text.join(' ')).toContain('Filter');
+  });
+
+  it('Regler Farbe: ganz links grau, rechts kräftiger; Mitte ändert nichts', () => {
+    const q = testbild();
+    expect(nachregeln(q, {})).toBe(q);
+    const grau = nachregeln(q, { saettigung: -1 });
+    for (let i = 0; i < grau.d.length; i += 4) {
+      expect(Math.abs(grau.d[i] - grau.d[i + 1])).toBeLessThanOrEqual(1);
+      expect(Math.abs(grau.d[i + 1] - grau.d[i + 2])).toBeLessThanOrEqual(1);
+    }
+    // rotes Quadrat (x 21–34, y 11–24): knallig = Rot weiter weg von Grün
+    const i = (15 * 60 + 25) * 4;
+    const knallig = nachregeln(q, { saettigung: 1 });
+    expect(knallig.d[i] - knallig.d[i + 1]).toBeGreaterThan(q.d[i] - q.d[i + 1]);
+    expect(REGLER.map((r) => r.name)).toEqual(['Farbe', 'Helligkeit', 'Kontrast']);
+  });
+
+  it('Helligkeit und Kontrast wirken in die richtige Richtung', () => {
+    const q = testbild();
+    const summe = (p: Pixelbild) => p.d.reduce((a, v, k) => (k % 4 === 3 ? a : a + v), 0);
+    expect(summe(nachregeln(q, { helligkeit: 0.5 }))).toBeGreaterThan(summe(q));
+    expect(summe(nachregeln(q, { helligkeit: -0.5 }))).toBeLessThan(summe(q));
+    const dunkel = (60 * 20 + 5) * 4; // links dunkel
+    expect(nachregeln(q, { kontrast: 1 }).d[dunkel]).toBeLessThan(q.d[dunkel]);
+    expect(nachregeln(q, { kontrast: -1 }).d[dunkel]).toBeGreaterThan(q.d[dunkel]);
+  });
+
+  it('Regler gehen mit jedem Filter zusammen (z. B. Comic mit wenig Farbe)', () => {
+    const q = testbild();
+    const bunt = filterAnwenden(q, 'comic', 0.5);
+    const blass = filterAnwenden(q, 'comic', 0.5, { saettigung: -0.8 });
+    expect(blass.d).not.toEqual(bunt.d);
+    expect(wahlWirkt({ filter: 'original', staerke: 0.6 })).toBe(false);
+    expect(wahlWirkt({ filter: 'original', staerke: 0.6, kontrast: 0.2 })).toBe(true);
+    expect(wahlWirkt({ filter: 'glitch', staerke: 0.6 })).toBe(true);
+  });
+
+  it('Duoton nutzt nur Farben zwischen den zwei Druckfarben', () => {
+    const r = filterAnwenden(testbild(), 'duoton', 1);
+    // Rot/Schwarz: Grün und Blau bleiben gleich (51 bzw. 17 … dazwischen), Rot ist am größten
+    for (let i = 0; i < r.d.length; i += 4) {
+      expect(r.d[i]).toBeGreaterThanOrEqual(r.d[i + 1]);
+      expect(Math.abs(r.d[i + 1] - r.d[i + 2])).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('Plakat hat nur wenige Farben', () => {
+    const r = filterAnwenden(testbild(120, 80), 'plakat', 1);
+    const farben = new Set<string>();
+    for (let i = 0; i < r.d.length; i += 4) farben.add(`${r.d[i]},${r.d[i + 1]},${r.d[i + 2]}`);
+    expect(farben.size).toBeLessThanOrEqual(3);
+  });
+
+  it('Look fürs ganze Werk: steht im Inhalt, lässt sich abschalten, nicht bei Stencla und Rastara', () => {
+    const inhalt = { striche: [1, 2] };
+    const mit = mitLook(inhalt, { filter: 'riso', staerke: 0.5 });
+    expect(lookVon(mit)?.filter).toBe('riso');
+    expect(mit.striche).toEqual([1, 2]);
+    expect(inhalt).toEqual({ striche: [1, 2] });
+    expect(lookVon(mitLook(mit, null))).toBeNull();
+    expect('look' in mitLook(mit, null)).toBe(false);
+    expect(lookVon({ look: { filter: 'original', staerke: 0.6 } })).toBeNull();
+    for (const w of ['sticker', 'remix', 'cutup', 'flip']) expect(lookMoeglich(w)).toBe(true);
+    for (const w of ['stencla', 'rastara', 'shoutout', 'colorado']) expect(lookMoeglich(w)).toBe(false);
   });
 });
