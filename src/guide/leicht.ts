@@ -97,6 +97,8 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Mit „Farbe“ wird das Bild grau oder bunt.',
     'Bist du fertig? Dann kannst du einen Filter über das ganze Bild legen.',
     'Zeigst du dein Bild anderen? Dann verdeckt die App Gesichter von selbst.',
+    'Deine Verbundenen dürfen das Original sehen. Dafür setzt du einen Haken.',
+    'Frag vorher die Menschen auf dem Foto.',
     'Du wählst: Pixel, Balken, Unschärfe oder Sticker.',
     'Mit „Zurück“ machst du den letzten Schritt rückgängig.',
     'Bist du fertig? Dann tippe oben auf „Fertig“.',

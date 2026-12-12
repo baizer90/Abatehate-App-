@@ -26,6 +26,15 @@ Darf mehrfach ausgeführt werden. Später kommen neue Dateien in `supabase/migra
 
 ---
 
+## Neu (12.12.2026): Verbundene sehen das Original (Teil 24)
+
+Beim Teilen verdeckt die App Gesichter. Neu gibt es im Fenster „Gesichter verdecken“ den Haken **„Verbundene sehen das Original“** (Voreinstellung aus). Dafür einmal die Datenbank ergänzen:
+1. **`supabase/einrichten.sql`** wieder ganz kopieren und im [SQL Editor](https://supabase.com/dashboard/project/whxhzxzptqkhcbiwoxzk/sql/new) mit **„Run“** ausführen.
+2. Erwartet: **„Success. No rows returned“**.
+3. Neu: Tabelle `werk_originale` (RLS an: lesen nur die Person selbst und ihre Verbundenen, nur bei freigegebenen Werken, nie bei Blockierung) und Funktion `runde_original` (Match: das Original der anderen Person nach der Enthüllung).
+
+Ohne Teil 24 sagt die App beim Teilen mit Haken: „„Verbundene sehen das Original“ geht erst, wenn Teil 24 der Datenbank eingerichtet ist.“ Verdeckt geteilt wird trotzdem.
+
 ## Neu (11.12.2026): Workshop-Modus für Partnerorte (Teil 23)
 
 Eine Gruppe vor Ort gestaltet mit einem Code zusammen ein Gemeinschaftsbild (St-art › Collaborate › Workshop). Dafür einmal die Datenbank ergänzen:

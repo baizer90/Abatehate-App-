@@ -1,6 +1,7 @@
 // Profil: ganz rechts. Oben das Profil als kleine Ausstellung (profil-ansicht.ts),
 // darunter „Nur für dich“: Nachrichten, Einladungen, Verbunden (früher Kontakte), Gruppen, Einstellungen.
 // Nach außen nur Pseudonym. Keine Glocke: Neues zeigt der Zähler am Reiter.
+import { originaleEinsetzen } from '../daten/originale';
 import { daten } from '../daten';
 import { barrierearmEinstellungenAnbinden, barrierearmEinstellungenHtml } from '../ui/barrierearm';
 import type { Params } from '../router';
@@ -84,6 +85,11 @@ export async function leuteSeite(el: HTMLElement, p: Params): Promise<void> {
   if (!a) {
     el.innerHTML = `<div class="seite schmal"><p class="zurueck"><a href="#/discover">← ${reiterWort('discover')}</a></p><h1 class="seiten-titel">Nicht gefunden</h1><p>Dieses Pseudonym gibt es (noch) nicht.</p></div>`;
     return;
+  }
+  // Verbundene sehen das Original (Andy 12.12., Teil 24): nur hier im Profil, nie in Galerie/Forum/Workshop.
+  if (a.beziehung === 'kontakt' && a.wand?.length) {
+    const originale = await daten.werkOriginale(a.wand.map((w) => w.id)).catch(() => ({}));
+    a.wand = originaleEinsetzen(a.wand, originale);
   }
   const o: ProfilOptionen = { eigen: false, als: a.beziehung, verbindenLeiste: verbindenLeisteHtml(a) };
   el.innerHTML = `

@@ -114,7 +114,7 @@ export async function profilBildSeite(el: HTMLElement, params: Params = {}): Pro
       // Andere sehen das Bild: Gesichter verdecken (Andy 11.12.). Ein Werk wird im Atelier
       // verdeckt (auf Wunsch mit privater Kopie), ein Foto direkt hier.
       if (entwurf.bild?.art === 'werk') {
-        if (!(await werkVorDemTeilen(entwurf.bild.werkId))) { meldung('Nicht gespeichert.'); if (knopf) { knopf.disabled = false; knopf.textContent = 'Speichern'; } return false; }
+        if (!(await werkVorDemTeilen(entwurf.bild.werkId, { verbundene: false }))) { meldung('Nicht gespeichert.'); if (knopf) { knopf.disabled = false; knopf.textContent = 'Speichern'; } return false; }
       }
       await daten.profilAendern(a);
       const pruefung = !!entwurf.bild && (entwurf.bild.art === 'werk' || entwurf.bild.art === 'foto');
