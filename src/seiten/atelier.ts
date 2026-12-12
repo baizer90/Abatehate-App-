@@ -15,6 +15,8 @@ import { rootsZeigen } from '../werkzeuge/roots/roots';
 import { leer } from '../ui/leer';
 import { filterLink } from '../daten/discover-filter';
 import { cluesFenster, cluesLinksHtml } from '../ui/clues';
+import { lookAendern, lookMoeglich, lookVon } from '../werkzeuge/look';
+import { wahlName } from '../ui/bildfilter';
 import { NAME_KNOPF_HTML, nameFenster } from '../ui/werk-name';
 import { stufeAnwenden, stufenFenster, stufenSchildHtml, stufenWahlHtml, stufenWahlVerbinden } from '../ui/stufen';
 import { hatStufe as stufeMoeglich, STUFE_TEXT, stufenZiele, stufeVon } from '../daten/stufen';
@@ -283,6 +285,12 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
         ${cluesLinksHtml(w.clues, (s) => filterLink({ clue: s }))}
         <button type="button" class="knopf clues-knopf" data-clues-aendern><span class="stift" aria-hidden="true">✎</span>${w.clues?.length ? 'Clues ändern' : 'Clues dazu'}</button>
       </div>
+      ${lookMoeglich(w.werkzeug) ? `
+        <h2 class="werk-abschnitt">Filter</h2>
+        <div class="werk-clues">
+          <span>Look: ${esc(wahlName(lookVon(w.daten)))}</span>
+          <button type="button" class="knopf clues-knopf" data-look-aendern><span class="stift" aria-hidden="true">✎</span>${lookVon(w.daten) ? 'Filter ändern' : 'Filter dazu'}</button>
+        </div>` : ''}
       ${weiter}
       <p class="werk-loeschen"><button class="knopf-text" data-loeschen>Werk löschen</button></p>
     </div>`;
@@ -290,6 +298,12 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-name-aendern]')!.addEventListener('click', () => nameFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-clues-aendern]')!.addEventListener('click', () => cluesFenster(w, () => void werkAnsichtSeite(el, p)));
+  // Filter fürs ganze Werk ändern oder abschalten (Andy 12.12.)
+  el.querySelector('[data-look-aendern]')?.addEventListener('click', async () => {
+    try {
+      if (await lookAendern(w)) void werkAnsichtSeite(el, p);
+    } catch (e) { meldung((e as Error).message); }
+  });
   void bildTonAnbinden(el, w, () => void werkAnsichtSeite(el, p));
   el.querySelector('[data-loeschen]')!.addEventListener('click', () => loeschenFragen(w, () => { location.hash = '#/atelier'; }));
 }

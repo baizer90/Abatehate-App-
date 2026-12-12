@@ -94,6 +94,8 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Mit „Schneiden“ schneidest du ein Teil aus.',
     'Tippe auf ein Foto. Dann tippe auf „Filter“. Dann sieht das Foto zum Beispiel aus wie ein Comic.',
     'Mit „Stärke“ machst du den Filter stärker oder schwächer.',
+    'Mit „Farbe“ wird das Bild grau oder bunt.',
+    'Bist du fertig? Dann kannst du einen Filter über das ganze Bild legen.',
     'Tippe auf ein Foto. Dann tippe auf „Gesichter“. Dann sieht man keine Gesichter mehr.',
     'Zeigst du dein Bild anderen? Dann verdeckt die App Gesichter von selbst.',
     'Mit „Zurück“ machst du den letzten Schritt rückgängig.',
@@ -179,6 +181,7 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Das Bild kann von dir sein. Oder von einem anderen Menschen.',
     'Das Original bleibt immer gleich.',
     'Mit dem Radierer nimmst du nur deine eigenen Striche weg.',
+    'Bist du fertig? Dann kannst du einen Filter über das ganze Bild legen.',
   ],
   rastara: [
     'Mit Rastara malst du ein Bild groß an eine Wand.',
@@ -207,6 +210,7 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Mit Stickern zeigst du anderen: Das finde ich gut.',
     'Mit „Zurück“ machst du den letzten Strich rückgängig.',
     'Bist du fertig? Dann tippe oben auf „Fertig“.',
+    'Dort kannst du einen Filter über das ganze Bild legen.',
   ],
   bald: ['Dieses Werkzeug gibt es noch nicht. Es kommt später.'],
 };

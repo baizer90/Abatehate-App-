@@ -1,5 +1,6 @@
 // Zeichnet eine Collage auf eine Zeichenfläche (Canvas).
 // Wird von CutUp, von der Vorschau im Atelier und von Flashback benutzt.
+import { canvasMitFilter } from '../bildfilter/canvas';
 import { SCHRIFTEN, TEXT_GROESSE, type Collage, type Teil } from './modell';
 
 export type Bilder = Map<string, HTMLImageElement>;
@@ -214,5 +215,6 @@ export function vorschauBild(c: Collage, bilder: Bilder, breite = 360): string {
   const ctx = cv.getContext('2d')!;
   ctx.scale(breite / c.breite, breite / c.breite);
   zeichneCollage(ctx, c, bilder);
-  return cv.toDataURL('image/jpeg', 0.8);
+  // Look fürs ganze Werk (Andy 12.12.): nur im fertigen Bild, die Teile bleiben unverändert
+  return canvasMitFilter(cv, c.look).toDataURL('image/jpeg', 0.8);
 }

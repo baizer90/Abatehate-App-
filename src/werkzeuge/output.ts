@@ -19,6 +19,8 @@ import { bildZielKnopfHtml, bildZielNehmen } from './bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from './workshop/workshopziel';
 import { TON_DAZU_KNOPF, tonDazuFenster, tonZielHinweisHtml, tonZielVerknuepfen } from './tonziel';
 import { TON_ARTEN } from '../ui/bild-ton';
+import { OHNE_LOOK, lookVon, lookZeileHtml, lookZeileVerbinden, mitLook } from './look';
+import { filterAufBild, type FilterWahl } from '../ui/bildfilter';
 
 export interface OutputDaten {
   werkId?: string;
@@ -41,6 +43,10 @@ export interface OutputDaten {
   extra?: { text: string; aktion: (werkId?: string) => void }[];
   /** Frage „Wer darf es sehen?“ beim Speichern zeigen (Bilder: 3 Stufen, Klänge: 2). */
   stufen?: boolean;
+  /** „Filter fürs ganze Werk“ anbieten (Andy 12.12., src/werkzeuge/look.ts). */
+  look?: boolean;
+  /** Bild mit durchsichtigen Stellen (Sticker): der Look lässt sie durchsichtig */
+  durchsichtig?: boolean;
 }
 
 export const ZIEL_NAME: Record<TeilZiel, string> = {
@@ -54,8 +60,14 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
   // Remix (Andy 09.12.): gleich eine Stimme oder einen Klang dazu (ShoutOut, Soundmixer)
   const tonDazu = !!o.elternId && !TON_ARTEN.includes(o.werkzeug);
+  // Look fürs ganze Werk (Andy 12.12.): Vorgabe „Ohne Filter“, beim Weiterbearbeiten der alte Look
+  let look: FilterWahl | null = o.look ? lookVon(o.inhalt) ?? lookVon(vorher?.daten) : null;
+  let bild = o.vorschau;
+  if (look) bild = (await filterAufBild(o.vorschau, look, o.durchsichtig)).daten;
+  const vorschauHtml = o.vorschauHtml?.split(o.vorschau).join(bild);
   sheet('Fertig!', `
-    ${o.vorschauHtml ?? `<img class="output-vorschau" src="${o.vorschau}" alt="Vorschau">`}
+    ${vorschauHtml ?? `<img class="output-vorschau" src="${bild}" alt="Vorschau">`}
+    ${o.look ? lookZeileHtml(look) : ''}
     ${o.hinweis ? `<p class="klein">${esc(o.hinweis)}</p>` : ''}
     <label class="feld"><span>${esc(o.titelFeld?.name ?? 'Titel')}</span><input type="text" value="${esc(o.titel)}" maxlength="60" ${o.titelFeld ? `placeholder="${esc(o.titelFeld.beispiel)}"` : ''} data-titel></label>
     ${cluesWahlHtml()}
@@ -82,6 +94,11 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     const stufe = o.stufen ? stufenWahlVerbinden(s, o.werkzeug) : () => stufeVorher;
     const clues = cluesWahlVerbinden(s, vorher?.clues);
     let stufeGemeldet = false; // stufeAnwenden hat schon gesagt, was passiert
+    if (o.look) lookZeileVerbinden(s, o.vorschau, look, (neu, l) => {
+      bild = neu;
+      look = l;
+      s.querySelector<HTMLImageElement>('img.output-vorschau')?.setAttribute('src', bild);
+    }, o.durchsichtig);
     s.querySelectorAll<HTMLButtonElement>('[data-extra]').forEach((b) => b.addEventListener('click', () => o.extra?.[Number(b.dataset.extra)]?.aktion(werkId)));
     const speichern = async (): Promise<Werk> => {
       const jetzt = new Date().toISOString();
@@ -92,9 +109,10 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
         werkzeug: o.werkzeug,
         erstellt: alt?.erstellt ?? jetzt,
         geaendert: jetzt,
-        vorschau: o.vorschau,
-        daten: o.inhalt,
-        bilder: o.bilder ?? {},
+        vorschau: bild,
+        daten: o.look ? mitLook(o.inhalt, look) : o.inhalt,
+        // Mit Look: das Bild ohne Look aufheben, damit man den Filter wieder abschalten kann
+        bilder: look ? { ...(o.bilder ?? {}), [OHNE_LOOK]: o.vorschau } : o.bilder ?? {},
         verlauf: o.verlauf ?? [],
         geteilt: alt?.geteilt ?? [],
         clues: clues(),
@@ -141,7 +159,8 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     });
     s.querySelector('[data-out="laden"]')?.addEventListener('click', () => {
       const a = document.createElement('a');
-      a.href = o.download!.url;
+      // Mit Look wird das Bild mit Look heruntergeladen
+      a.href = look && o.download!.url === o.vorschau ? bild : o.download!.url;
       a.download = o.download!.name;
       document.body.append(a);
       a.click();

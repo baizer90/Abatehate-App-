@@ -281,7 +281,8 @@ const MIT_FOTOS = new Set(['cutup', 'flip', 'remix', 'sticker', 'skizzenbuch']);
 export function werkBrauchtPruefung(w: Pick<Werk, 'werkzeug' | 'bilder'>): boolean {
   if (!MIT_FOTOS.has(w.werkzeug)) return false;
   // Skizzle ohne Vorlage ist nur Gezeichnetes
-  if (w.werkzeug === 'sticker') return Object.keys(w.bilder ?? {}).length > 0;
+  // (das Bild ohne Look, src/werkzeuge/look.ts, zählt nicht als Vorlage)
+  if (w.werkzeug === 'sticker') return Object.keys(w.bilder ?? {}).some((k) => k !== 'ohne-look');
   return true;
 }
 

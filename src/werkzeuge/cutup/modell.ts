@@ -1,6 +1,7 @@
 // Das Werkformat von CutUp: Eine Collage ist eine Liste von Teilen.
 // Jedes Teil hat Position, Drehung, Größe und optional eine Schnittmaske.
 // Das Original (z. B. das Foto) bleibt immer erhalten – geschnitten wird nur über die Maske.
+import type { FilterWahl } from '../bildfilter/filter';
 
 export interface Punkt { x: number; y: number }
 
@@ -35,6 +36,8 @@ export interface Collage {
   hoehe: number;
   hintergrund: string;
   teile: Teil[];
+  /** Filter fürs ganze fertige Werk (Andy 12.12.): nur ein Look obendrauf, die Teile bleiben echt */
+  look?: FilterWahl;
 }
 
 export type Format = 'hoch' | 'quadrat' | 'plakat';

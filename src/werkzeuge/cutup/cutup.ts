@@ -18,7 +18,9 @@ import { bildZielKnopfHtml, bildZielNehmen } from '../bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from '../workshop/workshopziel';
 import { hilfeKnopfHtml } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
-import { bildfilterFenster, type FilterWahl } from '../../ui/bildfilter';
+import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, type FilterErgebnis, type FilterWahl } from '../../ui/bildfilter';
+import { STAERKE_VORGABE, type FilterId } from '../bildfilter/filter';
+import { lookVon, lookZeileHtml, lookZeileVerbinden } from '../look';
 import { gesichterFenster, gezeigtesWerkPruefen, werkVorDemTeilen } from '../../ui/gesichter';
 import { daten } from '../../daten';
 import type { TeilZiel, Werk } from '../../daten/typen';
@@ -156,6 +158,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <div class="wz-flaeche cutup-tisch"><canvas aria-label="Zeichenfläche der Collage"></canvas></div>
       <div class="wz-seite">
       <p class="wz-hinweis" hidden>Zieh mit dem Finger eine Linie um den Teil, den du behalten willst.</p>
+      <div class="filter-streifen" hidden role="group" aria-label="Filter für das neue Foto"></div>
       <div class="wz-leiste" role="toolbar" aria-label="Werkzeuge"></div>
       </div>
       </div>
@@ -167,6 +170,9 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   const ctx = canvas.getContext('2d')!;
   const leiste = el.querySelector<HTMLElement>('.wz-leiste')!;
   const hinweis = el.querySelector<HTMLElement>('.wz-hinweis')!;
+  const streifen = el.querySelector<HTMLElement>('.filter-streifen')!;
+  /** Für welches Teil die Filter-Leiste nach dem Hochladen gerade offen ist (Andy 12.12.) */
+  let streifenFuer: string | null = null;
   const fotoInput = el.querySelector<HTMLInputElement>('[data-foto]')!;
   const kameraInput = el.querySelector<HTMLInputElement>('[data-kamera]')!;
 
@@ -273,6 +279,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       ].join('');
     }
     if (modus !== 'schneiden') leiste.insertAdjacentHTML('afterbegin', verlaufK);
+    // Filter-Leiste nur, solange das neue Foto ausgewählt ist
+    if (streifenFuer && (modus !== 'normal' || t?.id !== streifenFuer)) streifenZu();
     const zurueck = el.querySelector<HTMLButtonElement>('[data-aktion="zurueck"]');
     const vor = el.querySelector<HTMLButtonElement>('[data-aktion="vor"]');
     if (zurueck) zurueck.disabled = !verlauf.kannZurueck;
@@ -527,11 +535,17 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   const filterHerkunft = new Map<string, { original: string; wahl: FilterWahl }>();
   async function filterWaehlen(t: Teil) {
     const herkunft = filterHerkunft.get(t.bildId!);
-    const originalId = herkunft?.original ?? t.bildId!;
-    const quelle = bilder[originalId];
+    const quelle = bilder[herkunft?.original ?? t.bildId!];
     if (!quelle) return;
     const neu = await bildfilterFenster(quelle, herkunft?.wahl);
     if (!neu) return;
+    await filterSetzen(t, neu);
+    streifenMarkieren(t);
+  }
+
+  async function filterSetzen(t: Teil, neu: FilterErgebnis) {
+    const herkunft = filterHerkunft.get(t.bildId!);
+    const originalId = herkunft?.original ?? t.bildId!;
     // Gleicher Maßstab wie vorher: Polaroid bekommt einen Rahmen dazu, das Foto darin bleibt so groß
     const vorher = bilderGeladen.get(t.bildId!);
     const proPixel = vorher?.naturalWidth ? t.w / vorher.naturalWidth : 0;
@@ -542,10 +556,55 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       const id = neueId('bild');
       bilder[id] = neu.daten;
       await ladeBilder({ [id]: neu.daten }, bilderGeladen);
-      filterHerkunft.set(id, { original: originalId, wahl: { filter: neu.filter, staerke: neu.staerke, farben: neu.farben } });
+      filterHerkunft.set(id, { original: originalId, wahl: wahlVon(neu) });
       t.bildId = id;
     }
     geaendert();
+  }
+
+  /**
+   * Vorschau-Leiste direkt nach dem Hochladen (Andy 12.12.): „Ohne Filter“ vorne und gewählt,
+   * ein Tipp nimmt einen Filter, „Feiner einstellen“ öffnet das Fenster mit Stärke und Reglern.
+   * Die Leiste geht zu, sobald man etwas anderes tut. Später geht es über „Filter“ am Foto.
+   */
+  async function streifenAuf(t: Teil) {
+    const quelle = bilder[t.bildId!];
+    if (!quelle) return;
+    streifenFuer = t.id;
+    const kacheln = await filterKacheln(quelle, 'original', async (id: FilterId) => {
+      const teil = collage.teile.find((x) => x.id === streifenFuer);
+      if (!teil?.bildId) return;
+      const herkunft = filterHerkunft.get(teil.bildId);
+      const original = bilder[herkunft?.original ?? teil.bildId];
+      if (!original) return;
+      const wahl: FilterWahl = { ...(herkunft?.wahl ?? { staerke: STAERKE_VORGABE }), filter: id };
+      await filterSetzen(teil, await filterAufBild(original, wahl));
+      streifenMarkieren(teil);
+    });
+    if (streifenFuer !== t.id) return;
+    const titel = document.createElement('span');
+    titel.className = 'streifen-titel';
+    titel.textContent = 'Filter';
+    const feiner = document.createElement('button');
+    feiner.className = 'chip';
+    feiner.textContent = 'Feiner einstellen';
+    feiner.addEventListener('click', () => { const teil = gewaehlt(); if (teil?.bildId) void filterWaehlen(teil); });
+    const fertig = document.createElement('button');
+    fertig.className = 'chip';
+    fertig.textContent = 'Fertig';
+    fertig.addEventListener('click', streifenZu);
+    streifen.replaceChildren(titel, ...kacheln, feiner, fertig);
+    streifen.hidden = false;
+  }
+  function streifenMarkieren(t: Teil) {
+    if (streifen.hidden) return;
+    const aktiv = filterHerkunft.get(t.bildId!)?.wahl.filter ?? 'original';
+    streifen.querySelectorAll<HTMLElement>('[data-filter-kachel]').forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.filterKachel === aktiv)));
+  }
+  function streifenZu() {
+    streifenFuer = null;
+    streifen.hidden = true;
+    streifen.replaceChildren();
   }
 
   /**
@@ -593,6 +652,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       collage.teile.push(t);
       auswahl = t.id;
       geaendert();
+      // Gleich die Filter als kleine Vorschau zeigen, „Ohne Filter“ ist gewählt (Andy 12.12.)
+      void streifenAuf(t);
     } catch {
       meldung('Dieses Bild konnte nicht geladen werden.');
     }
@@ -761,12 +822,19 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
 
   // ---------- 5. Output: Keep / Share ----------
   async function output() {
+    // Sofort ohne Auswahl-Rahmen zeichnen (neuZeichnen kommt erst im nächsten Bild, sonst ist der
+    // rote Rahmen im fertigen Bild)
+    zeichneCollage(ctx, collage, bilderGeladen);
     const png = canvas.toDataURL('image/png');
     const satz = meta.satzId;
     const vorher = meta.werkId ? await daten.werk(meta.werkId) : null;
     const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
+    // Look fürs ganze Werk (Andy 12.12.): liegt nur über dem fertigen Bild, die Teile bleiben echt
+    let look = lookVon(collage);
+    let bild = look ? (await filterAufBild(png, look)).daten : png;
     sheet('Fertig!', `
-      <img class="output-vorschau" src="${png}" alt="Vorschau deiner Collage">
+      <img class="output-vorschau" src="${bild}" alt="Vorschau deiner Collage">
+      ${lookZeileHtml(look)}
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
       ${meta.zweigVon ? `<p class="klein">${esc(zweigHinweis(meta.zweigVon))}</p>` : ''}
       ${cluesWahlHtml()}
@@ -793,6 +861,13 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
       const stufe = stufenWahlVerbinden(s, meta.werkzeug);
       const clues = cluesWahlVerbinden(s, vorher?.clues);
+      lookZeileVerbinden(s, png, look, (neu, l) => {
+        bild = neu;
+        look = l;
+        if (l) collage.look = l; else delete collage.look;
+        entwurfSpeichern();
+        s.querySelector<HTMLImageElement>('.output-vorschau')!.src = bild;
+      });
       titelEl.addEventListener('input', () => { meta.titel = titelEl.value || 'Ohne Titel'; entwurfSpeichern(); });
       s.querySelector<HTMLButtonElement>('[data-forum-antwort]')?.setAttribute('data-out', 'forum-thema');
       s.querySelector<HTMLButtonElement>('[data-runden-ziel]')?.setAttribute('data-out', 'match');
@@ -803,7 +878,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         const was = b.dataset.out!;
         try {
           if (was === 'laden' || was === 'stencla') {
-            herunterladen(png, `${dateiname(meta.titel)}.png`);
+            // Stencla bekommt das Bild ohne Look: dort braucht man klare Umrisse
+            herunterladen(was === 'stencla' ? png : bild, `${dateiname(meta.titel)}.${was === 'stencla' || bild === png ? 'png' : 'jpg'}`);
             if (was === 'stencla') {
               meldung('Bild gespeichert. Lade es jetzt in Stencla hoch, um Schablonen zu machen.');
               location.hash = '#/werkzeug/stencla';
