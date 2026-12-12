@@ -395,6 +395,30 @@ function schablone(q: Pixelbild, s: number): Pixelbild {
   return aus;
 }
 
+/**
+ * Helligkeit auf den ganzen Bereich ziehen (2 % dunkelste → Schwarz, 2 % hellste → Weiß).
+ * Für den Siebdruck mit seinen festen Stufen: Ohne das wird ein flaues,
+ * graues Foto ganz zu einer einzigen Farbfläche (Andy 12.12.: Siebdruck auf Polaroid = nur Rahmen).
+ */
+export function strecken(g: Float32Array): Float32Array {
+  if (!g.length) return g;
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < g.length; i++) hist[klemmen(Math.round(g[i]), 0, 255)]++;
+  const grenzwert = (anteil: number) => {
+    let summe = 0;
+    const ziel = g.length * anteil;
+    for (let v = 0; v < 256; v++) { summe += hist[v]; if (summe >= ziel) return v; }
+    return 255;
+  };
+  const lo = grenzwert(0.02), hi = grenzwert(0.98);
+  // Fast einfarbige Bilder nicht aufblasen (sonst wird Rauschen zu Flecken)
+  if (hi - lo < 16 || (lo <= 4 && hi >= 251)) return g;
+  const aus = new Float32Array(g.length);
+  const f = 255 / (hi - lo);
+  for (let i = 0; i < g.length; i++) aus[i] = klemmen((g[i] - lo) * f, 0, 255);
+  return aus;
+}
+
 function mittelwert(g: Float32Array): number {
   let summe = 0;
   for (let i = 0; i < g.length; i++) summe += g[i];
@@ -406,7 +430,7 @@ function siebdruck(q: Pixelbild, s: number, [fa, fb]: [Rgb, Rgb]): Pixelbild {
   const { b, h } = q;
   const n = b * h;
   const u = einheit(b, h);
-  const g = weich(grau(q.d, n), b, h, 1.5 * u);
+  const g = strecken(weich(grau(q.d, n), b, h, 1.5 * u));
   const m = mittelwert(g);
   const t1 = m * 0.62, t2 = m * 1.12;
   const versatz = Math.round((1 + 7 * s) * u);
