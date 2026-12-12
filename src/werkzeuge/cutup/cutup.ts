@@ -900,7 +900,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
           }
           if (was === 'workshop') {
             // Gesichter vorher verdecken und das Feld groß neu zeichnen (Andy 11.12.)
-            if (!(await werkVorDemTeilen(werk.id))) { meldung('Nicht abgegeben.'); return; }
+            if (!(await werkVorDemTeilen(werk.id, { verbundene: false }))) { meldung('Nicht abgegeben.'); return; }
             await bilderAbgleichen(werk);
             await workshopZielAbgeben({ id: werk.id, vorschau: vorschauBild(collage, bilderGeladen, 1080) });
             return;
@@ -920,7 +920,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
             meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
             return;
           }
-          if (!(await werkVorDemTeilen(werk.id))) { meldung('Nicht geteilt.'); return; }
+          if (!(await werkVorDemTeilen(werk.id, { verbundene: was !== 'forum' }))) { meldung('Nicht geteilt.'); return; }
           await bilderAbgleichen(werk);
           await daten.werkTeilen(werk.id, was as TeilZiel);
           meldung('Danke! Die Moderation prüft dein Werk, dann wird es sichtbar.');

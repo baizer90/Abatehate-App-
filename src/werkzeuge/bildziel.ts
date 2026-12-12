@@ -51,7 +51,7 @@ export async function bildZielNehmen(werkId: string): Promise<void> {
   const z = bildZiel();
   if (!z) return;
   // Andere sehen das Bild: Gesichter verdecken (Andy 11.12.)
-  if (!(await werkVorDemTeilen(werkId))) { meldung('Nicht übernommen.'); return; }
+  if (!(await werkVorDemTeilen(werkId, { verbundene: false }))) { meldung('Nicht übernommen.'); return; }
   await daten.profilAendern(z.ziel === 'avatar' ? { avatar: { art: 'werk', werkId } } : { titel: { art: 'werk', werkId } });
   bildZielLoeschen();
   document.querySelector('.sheet-huelle')?.remove();

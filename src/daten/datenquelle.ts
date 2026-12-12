@@ -78,6 +78,16 @@ export interface Datenquelle {
   werkTonSetzen(bildId: string, tonId: string | null): Promise<void>;
   /** Das Bild, an dem dieser Ton hängt. Fremde Bilder nur, wenn sie freigegeben sind. */
   bildZuTon(tonId: string): Promise<WerkKurz | null>;
+  /**
+   * Verbundene sehen das Original (Andy 12.12., Teil 24): Bild OHNE verdeckte Gesichter,
+   * nur lesbar für die Person selbst und ihre Verbundenen (Profil, Match). null löscht es.
+   * Galerie, Forum und Workshop lesen es nie.
+   */
+  werkOriginalSetzen(werkId: string, bild: string | null): Promise<void>;
+  /** Originale zu diesen Werken, soweit ich sie sehen darf (eigene, Verbundene). */
+  werkOriginale(ids: string[]): Promise<Record<string, string>>;
+  /** Match: das Original des anderen Werks nach der Enthüllung (nur unter Verbundenen). */
+  rundeOriginal(rundeId: string): Promise<string | null>;
 
   // Skizzenbuch (Atelier, Andy 06.12.2026): Seiten mit Zetteln, privat.
   /** Alle eigenen Seiten, neueste zuerst. Ohne Zettel (nur Kurzfassung), damit die Liste schnell lädt. */

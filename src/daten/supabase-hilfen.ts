@@ -44,7 +44,7 @@ const LESE_FUNKTIONEN = new Set([
   'profil_ansehen', 'meine_verbindungen', 'verbundene_bilder', 'meine_anfragen', 'meine_direktnachrichten', 'meine_blockierten', 'verbindung_status',
   'ist_im_team', 'leute_suchen', 'moderation_liste', 'moderation_widersprueche_liste', 'moderation_notizen_liste',
   'mit_mir_geteilte_skizzen', 'skizze_mitglieder', 'moderation_zettel_liste', 'meine_runden', 'runde', 'moderation_fall', 'profil_ausschnitte',
-  'meine_workshops', 'workshop', 'moderation_workshop_liste',
+  'meine_workshops', 'workshop', 'moderation_workshop_liste', 'runde_original',
 ]);
 
 /**

@@ -19,6 +19,12 @@ import { esc, meldung, neueId, sheet } from './hilfen';
 
 const SCHLUESSEL = 'abate.gesichter';
 
+/** Hinweis am Haken „Verbundene sehen das Original“ (Andy 12.12.) */
+export const VERBUNDENE_HINWEIS = 'Nur wenn die Personen auf dem Foto einverstanden sind. In Galerie, Forum und Workshop bleibt es immer verdeckt.';
+
+/** So groß (längste Seite) speichern wir das Original für Verbundene */
+const ORIGINAL_KANTE = 1200;
+
 /** Zuletzt gewählte Art und Stärke (nur auf diesem Gerät) */
 export function gemerkteWahl(): Verdecken {
   try {
@@ -39,6 +45,8 @@ export interface GesichterErgebnis {
   wahl: Verdecken;
   /** Original als private Kopie behalten (nur beim Teilen gefragt) */
   kopie: boolean;
+  /** Verbundene sehen das Original (Andy 12.12., nur beim Teilen gefragt, Voreinstellung aus) */
+  verbundene: boolean;
   /** Hat sich das Bild verändert? */
   geaendert: boolean;
 }
@@ -56,6 +64,8 @@ interface FensterOptionen {
   zusatz?: string;
   /** Beim Teilen eines Werks: das Original bleibt im Atelier */
   originalBleibt?: boolean;
+  /** Haken „Verbundene sehen das Original“ zeigen (nie bei Forum, Workshop, Profilbild) */
+  verbundeneFrage?: boolean;
 }
 
 /** So groß zeigen wir das Bild im Fenster */
@@ -106,6 +116,7 @@ export async function gesichterFenster(quelle: string, opt: FensterOptionen = {}
           <p class="klein">Fehlt ein Gesicht? Ziehe mit dem Finger ein Rechteck darüber. Ist ein Bereich zu viel? Tippe darauf.</p>
           <p><button type="button" class="knopf knopf-zweit" data-zurueck disabled>↶ Zurück</button></p>
           ${opt.kopieFrage ? `<label class="haken"><input type="checkbox" data-kopie checked> Original mit Gesichtern als private Kopie im Atelier behalten</label>` : ''}
+          ${opt.verbundeneFrage ? `<label class="haken"><input type="checkbox" data-verbundene> <span>Verbundene sehen das Original<br><span class="klein">${esc(VERBUNDENE_HINWEIS)}</span></span></label>` : ''}
         </div>
         <div class="karte-fuss">
           <button type="button" class="knopf" data-uebernehmen>${opt.teilen ? 'Verdeckt teilen' : 'Übernehmen'}</button>
@@ -220,6 +231,7 @@ export async function gesichterFenster(quelle: string, opt: FensterOptionen = {}
           bereiche,
           wahl: { ...wahl },
           kopie: !!s.querySelector<HTMLInputElement>('[data-kopie]')?.checked,
+          verbundene: !!s.querySelector<HTMLInputElement>('[data-verbundene]')?.checked,
           geaendert: bereiche.length > 0,
         };
         schliessen();
@@ -292,7 +304,12 @@ export function werkBrauchtPruefung(w: Pick<Werk, 'werkzeug' | 'bilder'>): boole
  * Auf Wunsch bleibt das Original als private Kopie im Atelier.
  * Gibt das (neue) Werk zurück, oder null, wenn man „Nicht teilen“ gewählt hat.
  */
-export async function werkVorDemTeilen(werkOderId: Werk | string): Promise<(Werk & { gesichterVerdeckt?: boolean }) | null> {
+export async function werkVorDemTeilen(
+  werkOderId: Werk | string,
+  opt: { verbundene?: boolean } = {},
+): Promise<(Werk & { gesichterVerdeckt?: boolean }) | null> {
+  /** Haken „Verbundene sehen das Original“ anbieten? Nie bei Forum, Workshop, Profilbild. */
+  const verbundeneFrage = opt.verbundene !== false;
   const id = typeof werkOderId === 'string' ? werkOderId : werkOderId.id;
   // Immer frisch laden: Listen enthalten keine großen Fotos
   const w = await daten.werk(id);
@@ -302,6 +319,7 @@ export async function werkVorDemTeilen(werkOderId: Werk | string): Promise<(Werk
 
   let wahl = gemerkteWahl();
   let kopie = false;
+  let fuerVerbundene = false;
   let geaendert = false;
   let erstesFenster = true;
   const bilder: Record<string, string> = { ...w.bilder };
@@ -318,9 +336,9 @@ export async function werkVorDemTeilen(werkOderId: Werk | string): Promise<(Werk
       return verdecktesBild(img, bereiche, wahl, quelle.startsWith('data:image/png') ? 'image/png' : 'image/jpeg');
     }
     if (!bereiche.length && !fehler) return quelle;
-    const e = await gesichterFenster(quelle, { bereiche, suchFehler: fehler, teilen: true, kopieFrage: erstesFenster, originalBleibt: erstesFenster, zusatz });
+    const e = await gesichterFenster(quelle, { bereiche, suchFehler: fehler, teilen: true, kopieFrage: erstesFenster, originalBleibt: erstesFenster, verbundeneFrage: verbundeneFrage && erstesFenster, zusatz });
     if (!e) return false;
-    if (erstesFenster) kopie = e.kopie;
+    if (erstesFenster) { kopie = e.kopie; fuerVerbundene = e.verbundene; }
     erstesFenster = false;
     wahl = e.wahl;
     if (e.geaendert) geaendert = true;
@@ -368,8 +386,28 @@ export async function werkVorDemTeilen(werkOderId: Werk | string): Promise<(Werk
     await daten.werkSpeichern({ ...rest, id: neueId('werk'), titel: `${w.titel} (Original)`.slice(0, 120), erstellt: jetzt, geaendert: jetzt, geteilt: [] });
   }
   const neu = await daten.werkSpeichern({ ...w, vorschau, bilder, geaendert: jetzt });
-  meldung(kopie ? 'Gesichter verdeckt. Dein Original liegt als private Kopie im Atelier.' : 'Gesichter verdeckt.');
+  // Verbundene sehen das Original (Andy 12.12., Teil 24): das Bild von VOR dem Verdecken geschützt ablegen.
+  // Ohne Haken wird ein altes Original gelöscht. Nur wenn der Haken überhaupt gefragt war.
+  let originalFehler = '';
+  if (verbundeneFrage) {
+    try {
+      await daten.werkOriginalSetzen(w.id, fuerVerbundene && w.vorschau ? await originalKlein(w.vorschau) : null);
+    } catch (fehler) {
+      originalFehler = (fehler as Error).message;
+    }
+  }
+  meldung(originalFehler
+    ? `Gesichter verdeckt. ${originalFehler}`
+    : fuerVerbundene
+      ? 'Gesichter verdeckt. Deine Verbundenen sehen das Original.'
+      : kopie ? 'Gesichter verdeckt. Dein Original liegt als private Kopie im Atelier.' : 'Gesichter verdeckt.');
   return { ...neu, gesichterVerdeckt: true };
+}
+
+/** Original für Verbundene verkleinern (spart Platz, reicht für Profil und Match). */
+async function originalKlein(bild: string): Promise<string> {
+  const { vorschauVerkleinern } = await import('../daten/vorschau-klein');
+  return (await vorschauVerkleinern(bild, ORIGINAL_KANTE)) ?? bild;
 }
 
 /**

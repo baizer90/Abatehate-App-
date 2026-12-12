@@ -70,7 +70,7 @@ export async function workshopZielAbgeben(werk: { id: string; vorschau: string }
   const z = workshopZiel();
   if (!z) return;
   // Gesichter verdecken, bevor die Gruppe es sieht (Andy 11.12.)
-  const geprueft = await werkVorDemTeilen(werk.id);
+  const geprueft = await werkVorDemTeilen(werk.id, { verbundene: false }); // Workshop: immer verdeckt
   if (!geprueft) { meldung('Nicht abgegeben.'); return; }
   await daten.workshopFeldAbgeben(z.workshopId, z.nr, await feldBild(geprueft.gesichterVerdeckt ? geprueft.vorschau : werk.vorschau), werk.id);
   workshopZielLoeschen();

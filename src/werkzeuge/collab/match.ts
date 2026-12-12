@@ -99,6 +99,23 @@ async function einladenSeite(el: HTMLElement, mit: string): Promise<() => void> 
 /** Die Runde selbst: Einladung · gestalten · warten · Enthüllung. */
 async function rundeSeite(el: HTMLElement, id: string): Promise<() => void> {
   let aufhoeren = () => {};
+  // Verbundene sehen das Original (Andy 12.12., Teil 24): nach der Enthüllung die Bilder ohne verdeckte
+  // Gesichter zeigen, wenn die Person das beim Abgeben erlaubt hat. Einmal holen, dann merken.
+  let originale: Promise<{ mein: string | null; dein: string | null }> | null = null;
+  const mitOriginalen = async (r: Runde | null): Promise<Runde | null> => {
+    if (!r || r.status !== 'fertig') return r;
+    originale ??= Promise.all([
+      r.meinWerk ? daten.werkOriginale([r.meinWerk.id]).then((o) => o[r.meinWerk!.id] ?? null).catch(() => null) : Promise.resolve(null),
+      daten.rundeOriginal(r.id).catch(() => null),
+    ]).then(([mein, dein]) => ({ mein, dein }));
+    const o = await originale;
+    return {
+      ...r,
+      ...(r.meinWerk && o.mein ? { meinWerk: { ...r.meinWerk, bild: o.mein } } : {}),
+      ...(r.deinWerk && o.dein ? { deinWerk: { ...r.deinWerk, bild: o.dein } } : {}),
+    };
+  };
+  const zeigen = async (r: Runde | null, ersterBlick: boolean) => zeichnen(await mitOriginalen(r), ersterBlick);
   const zeichnen = (r: Runde | null, ersterBlick: boolean) => {
     aufhoeren();
     if (!r) {
@@ -107,13 +124,13 @@ async function rundeSeite(el: HTMLElement, id: string): Promise<() => void> {
     }
     el.innerHTML = seite(r.status === 'eingeladen' && !r.ichLade ? `Einladung von ${r.mit}` : `Match mit ${r.mit}`, inhalt(r, ersterBlick));
     // Wird die Runde gerade eben fertig (z. B. durch meine Abgabe), geht die Schublade mit Bewegung auf.
-    anbinden(el, r, (x) => zeichnen(x, x.status === 'fertig' && r.status !== 'fertig'));
+    anbinden(el, r, (x) => void zeigen(x, x.status === 'fertig' && r.status !== 'fertig'));
     if (r.neu) void daten.rundeGesehen(r.id);
     // Die andere Person ist dran: regelmäßig nachsehen (Annehmen, Abgeben)
-    if (r.status !== 'fertig') aufhoeren = nachsehen(r.id, r, (x) => zeichnen(x, true));
+    if (r.status !== 'fertig') aufhoeren = nachsehen(r.id, r, (x) => void zeigen(x, true));
   };
   try {
-    zeichnen(await daten.runde(id), true);
+    await zeigen(await daten.runde(id), true);
   } catch (e) {
     el.innerHTML = seite('Match', `<p class="hinweis">${esc((e as Error).message)}</p>`);
   }

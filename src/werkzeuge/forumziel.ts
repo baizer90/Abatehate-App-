@@ -52,7 +52,7 @@ export async function forumAbgeben(werkId: string): Promise<void> {
   const z = forumZiel();
   if (!z) return;
   // Gesichter verdecken, bevor es ins Forum geht (Andy 11.12.)
-  const w = await werkVorDemTeilen(werkId);
+  const w = await werkVorDemTeilen(werkId, { verbundene: false }); // Forum: immer verdeckt
   if (!w) { meldung('Nicht geteilt.'); return; }
   document.querySelector('.sheet-huelle')?.remove();
   antwortVorschau(z, { werkId, titel: w?.titel ?? 'Dein Werk', bild: w?.vorschau, audio: (w?.daten as { audio?: string } | null)?.audio });

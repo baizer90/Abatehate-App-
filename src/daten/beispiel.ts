@@ -51,6 +51,7 @@ const SCHLUESSEL = {
   skizzenbuch: 'abate.skizzenbuch', // Skizzenbuch-Seiten mit Zetteln (nur auf diesem Gerät)
   skizzenGeteilt: 'abate.skizzenbuch-beispiel', // Beispiel-Seite „mit mir geteilt“ schon angelegt?
   runden: 'abate.runden', // Match und Ping-Pong (nur auf diesem Gerät, Gegenüber simuliert)
+  originale: 'abate.werk-originale', // Verbundene sehen das Original (nur auf diesem Gerät)
   workshops: 'abate.workshops', // Workshop-Modus (nur auf diesem Gerät, Beispiel-Gruppe mit Code WORKSHOP)
 };
 
@@ -536,6 +537,24 @@ export class BeispielDatenquelle implements Datenquelle {
   async bildZuTon(tonId: string): Promise<WerkKurz | null> {
     const w = this.lies<Werk[]>(SCHLUESSEL.werke, []).find((x) => x.tonId === tonId);
     return w ? { id: w.id, titel: w.titel, werkzeug: w.werkzeug, vorschau: w.vorschau } : null;
+  }
+
+  // ---------- Verbundene sehen das Original (Teil 24) ----------
+  async werkOriginalSetzen(werkId: string, bild: string | null): Promise<void> {
+    const alle = this.lies<Record<string, string>>(SCHLUESSEL.originale, {});
+    if (bild) alle[werkId] = bild;
+    else delete alle[werkId];
+    this.schreib(SCHLUESSEL.originale, alle);
+  }
+  async werkOriginale(ids: string[]): Promise<Record<string, string>> {
+    const alle = this.lies<Record<string, string>>(SCHLUESSEL.originale, {});
+    const erg: Record<string, string> = {};
+    for (const id of ids) if (alle[id]) erg[id] = alle[id];
+    return erg;
+  }
+  async rundeOriginal(rundeId: string): Promise<string | null> {
+    void rundeId; // Beispiel-Runden: das Gegenüber ist simuliert und hat kein Original.
+    return null;
   }
 
   // ---------- Profil ----------
