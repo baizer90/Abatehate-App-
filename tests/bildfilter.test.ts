@@ -158,3 +158,20 @@ describe('Bildfilter', () => {
     for (const w of ['stencla', 'rastara', 'shoutout', 'colorado']) expect(lookMoeglich(w)).toBe(false);
   });
 });
+
+describe('Siebdruck auf flauem, grauem Foto (Andy 12.12.)', () => {
+  it('druckt nicht alles in einer Farbe', async () => {
+    const { filterAnwenden } = await import('../src/werkzeuge/bildfilter/filter');
+    const b = 60, h = 60;
+    const d = new Uint8ClampedArray(b * h * 4);
+    // nur Grautöne zwischen 140 und 200, links dunkler, rechts heller
+    for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) {
+      const v = 140 + Math.round((60 * x) / b);
+      d.set([v, v, v, 255], (y * b + x) * 4);
+    }
+    const o = filterAnwenden({ d, b, h }, 'siebdruck', 0.6, { farben: ['#c2d3e5', '#222244'] });
+    const farben = new Set<string>();
+    for (let i = 0; i < o.d.length; i += 4) farben.add(`${o.d[i]},${o.d[i + 1]},${o.d[i + 2]}`);
+    expect(farben.size).toBeGreaterThanOrEqual(3);
+  });
+});
