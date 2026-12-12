@@ -20,6 +20,7 @@ import { cluesAufraeumen } from './clues';
 import { verbindungsTextPruefen, NACHRICHT_MAX } from './verbunden';
 import { rundenEinladungen, satzKuerzen, SATZ_MAX } from './runden';
 import { istGrosseVorschau, vorschauVerkleinern } from './vorschau-klein';
+import { bildSchlank, bilderSchlank } from './bilder-schlank';
 import { notizenZuordnen, zuModerationsEintrag, zuModerationsFall, zuVerlauf, type FallJson, type ModerationJson, type NotizJson, type VerlaufZeile } from './moderation-hilfen';
 import {
   ANMELDE_HINWEIS, anmeldeFehlerText, ruecksprungLesen, kontaktAvatar, istSchreibAnfrage, spalteFehlt, sichtSpalte, zuGestaltung, zuProfilAnsicht, type GestaltungZeile, type ProfilJson, fehlerText, passwortPruefen, istNichtErreichbar, istSchemaFehler, linkHinweis, pseudonymPruefen, pseudonymVariante, SupabaseFehler, zuBeitrag, zuThema, zuWerk, zuWerkVorschau,
@@ -56,6 +57,8 @@ const WARTEZEIT_GROSS = 60_000;
 /** Die eigene Werk-Liste kann mit vielen Werken länger brauchen (Andy, 11.12.: sonst war das Atelier leer). */
 const WARTEZEIT_LISTE = 30_000;
 /** Ereignis an window: Angemeldet, aber die Datenbank antwortet gerade nicht (Hinweis in src/ui/verbindung.ts). */
+/** Speichern hat nicht geklappt (angemeldet, Datenbank zu langsam oder weg) */
+export const SPEICHERN_LANGSAM = 'Speichern hat gerade nicht geklappt: Die Datenbank war zu langsam. Dein Werk ist nicht verloren, es bleibt hier offen. Versuch es gleich noch einmal.';
 export const AUSFALL_EREIGNIS = 'abate:datenbank-ausfall';
 /** Klänge: In „daten“ steckt die ganze Tonaufnahme (oft über 0,5 MB). Für die Liste ohne „daten“. */
 const KLANG_WERKZEUGE = ['shoutout', 'soundmixer'];
@@ -669,6 +672,7 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
           online.push(zuWerk({ ...z, daten: auszug.daten, verlauf: auszug.verlauf }));
         }
         this.alteVorschauenVerkleinern(db, uid, zeilen);
+        this.geraeteWerkeNachtragen(lokal, new Map(zeilen.map((z) => [z.id, z.geaendert])));
         return [...online, ...lokal.filter((w) => !ids.has(w.id))].sort((a, b) => b.geaendert.localeCompare(a.geaendert));
       }, async () => lokal);
     });
@@ -718,12 +722,19 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
   override async werkSpeichern(werk: Werk): Promise<Werk> {
     return this.mit(async (db) => {
       const uid = await this.uid(db);
-      if (!uid || !(await this.profil())) return super.werkSpeichern(werk); // nicht angemeldet: auf dem Gerät
+      if (!uid) return super.werkSpeichern(werk); // nicht angemeldet: auf dem Gerät
+      // Angemeldet, aber das Profil kam nicht (Datenbank langsam): nicht still aufs Gerät
+      if (!(await this.profil())) throw new Error(SPEICHERN_LANGSAM);
       const geaendert = new Date(this.uhr()).toISOString();
       const felder: Record<string, unknown> = {
         titel: werk.titel.slice(0, 120), werkzeug: werk.werkzeug, daten: werk.daten ?? null, bilder: werk.bilder ?? {},
         verlauf: werk.verlauf ?? [], vorschau: werk.vorschau || null, satz_id: werk.satzId ?? null, eltern_id: werk.elternId ?? null, geaendert,
       };
+      // Große Fotos verkleinern, alte Flashback-Fotos nur im Budget (Andy 12.12.: 57014 beim Speichern).
+      // Bei CutUp/Flip darf altes Material wegfallen; was das Werk jetzt zeigt, bleibt immer.
+      if (werk.bilder && Object.keys(werk.bilder).length && !istListenAuszug(werk.daten)) {
+        felder.bilder = await bilderSchlank(werk.bilder, werk.daten, werk.werkzeug === 'cutup' || werk.werkzeug === 'flip');
+      }
       // Kommt das Werk aus der schlanken Liste, kennt es Inhalt, Bilder und Zeitraffer nicht:
       // die alten in der Datenbank behalten, nie mit dem Auszug überschreiben.
       if (istListenAuszug(werk.daten)) { delete felder.daten; delete felder.bilder; delete felder.verlauf; }
@@ -731,7 +742,9 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       if (werk.clues && !this.ohneCluesSpalte) felder.clues = cluesAufraeumen(werk.clues);
       // Großes Bild? Für Listen ein kleines in „vorschau“, das große in „vorschau_gross“ (Teil 13).
       const klein = !this.ohneGrossSpalte && istGrosseVorschau(werk.vorschau) ? await vorschauVerkleinern(werk.vorschau) : null;
-      if (!this.ohneGrossSpalte) Object.assign(felder, klein ? { vorschau: klein, vorschau_gross: werk.vorschau } : { vorschau_gross: null });
+      // Auch das große Bild nicht als riesiges PNG ablegen, wenn nichts durchsichtig ist
+      const gross = klein ? (await bildSchlank(werk.vorschau)) ?? werk.vorschau : werk.vorschau;
+      if (!this.ohneGrossSpalte) Object.assign(felder, klein ? { vorschau: klein, vorschau_gross: gross } : { vorschau_gross: null });
       const speichern = async (f: Record<string, unknown>) => {
         const geaendertZeilen = pruef(await db.from('werke').update(f).eq('id', werk.id).eq('eigentuemer', uid).select('id')
           .abortSignal(AbortSignal.timeout(WARTEZEIT_GROSS))) as { id: string }[];
@@ -757,7 +770,36 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
       }
       await super.werkLoeschen(werk.id); // liegt jetzt sicher in der Datenbank
       return { ...werk, geaendert };
-    }, () => super.werkSpeichern(werk));
+    }, async () => {
+      // Angemeldet NIE still auf das Gerät ausweichen (Andy 12.12.): Dort ist kaum Platz
+      // („Der Speicher auf diesem Gerät ist voll“), und hochgeladen würde es nie.
+      if (this.hatSitzung()) throw new Error(SPEICHERN_LANGSAM);
+      return super.werkSpeichern(werk);
+    });
+  }
+
+  /**
+   * Werke, die früher bei einem Aussetzer nur auf dem Gerät gelandet sind, nachträglich hochladen.
+   * Danach sind sie in der Datenbank sicher, und der Gerätespeicher wird wieder frei (Andy 12.12.).
+   * Eins nach dem anderen, im Hintergrund. Klappt es nicht, bleibt das Werk auf dem Gerät.
+   */
+  private nachtragenLaeuft = false;
+  private geraeteWerkeNachtragen(lokal: Werk[], online: Map<string, string>): void {
+    if (this.nachtragenLaeuft || !lokal.length) return;
+    this.nachtragenLaeuft = true;
+    void (async () => {
+      try {
+        for (const w of lokal) {
+          const dort = online.get(w.id);
+          // In der Datenbank schon neuer: die Kopie auf dem Gerät braucht es nicht mehr
+          if (dort && dort >= w.geaendert) { await BeispielDatenquelle.prototype.werkLoeschen.call(this, w.id); continue; }
+          try { await this.werkSpeichern(w); } catch { break; } // Datenbank gerade langsam: später wieder
+        }
+      } finally {
+        this.nachtragenLaeuft = false;
+        this.vergessen();
+      }
+    })();
   }
 
   override async werkLoeschen(id: string): Promise<void> {
