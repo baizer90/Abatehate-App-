@@ -719,7 +719,33 @@ export class SupabaseDatenquelle extends BeispielDatenquelle {
     }, () => super.werk(id));
   }
 
+  /**
+   * Nur der Kopf eines eigenen Werks (Andy 13.12.): Das Fertig-Fenster und das Speichern brauchen
+   * nur Datum, Clues und Freigaben. Früher holten sie jedes Mal das ganze Werk mit allen Fotos
+   * (bei CutUp mehrere MB) – auf dem iPhone hing „Im Atelier speichern“ dann lange.
+   */
+  override async werkKopf(id: string): Promise<Werk | null> {
+    return this.mit(async (db) => {
+      const uid = await this.uid(db);
+      if (!uid) return super.werkKopf(id);
+      const holen = (felder: string) => this.mitClues((f) => db.from('werke').select(f).eq('id', id).eq('eigentuemer', uid)
+        .abortSignal(AbortSignal.timeout(WARTEZEIT_LISTE)).maybeSingle(), felder);
+      let antwort = await holen(this.ohneListenSpalte ? WERK_LISTE_OHNE : WERK_LISTE_SCHLANK);
+      if (antwort.error && spalteFehlt(antwort.error, 'liste')) {
+        this.ohneListenSpalte = true;
+        antwort = await holen(WERK_LISTE_OHNE);
+      }
+      const z = pruef(antwort) as unknown as WerkZeile | null;
+      if (!z) return super.werkKopf(id);
+      const auszug = listenInhalt(z.liste, undefined);
+      return zuWerk({ ...z, daten: auszug.daten, verlauf: auszug.verlauf });
+    }, () => super.werkKopf(id));
+  }
+
   override async werkSpeichern(werk: Werk): Promise<Werk> {
+    // Wer „Speichern“ tippt, will es wirklich versuchen: auch wenn eben noch das Netz weg war
+    // (sonst kam bis zu einer Minute lang sofort „Speichern hat gerade nicht geklappt“).
+    this.ausfallSeit = 0;
     return this.mit(async (db) => {
       const uid = await this.uid(db);
       if (!uid) return super.werkSpeichern(werk); // nicht angemeldet: auf dem Gerät

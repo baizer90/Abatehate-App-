@@ -50,6 +50,11 @@ export interface Datenquelle {
   // Atelier (eigene Werke)
   meineWerke(): Promise<Werk[]>;
   werk(id: string): Promise<Werk | null>;
+  /**
+   * Ein eigenes Werk ohne Fotos, ohne vollen Inhalt und ohne Zeitraffer (Andy 13.12.: Speichern hing):
+   * nur Titel, Datum, Clues, Freigaben und der kleine Auszug (Farben, Filter). Für das Fertig-Fenster.
+   */
+  werkKopf(id: string): Promise<Werk | null>;
   werkSpeichern(werk: Werk): Promise<Werk>;
   werkLoeschen(id: string): Promise<void>;
   /** Teilen heißt immer: erst Moderation, dann sichtbar. */

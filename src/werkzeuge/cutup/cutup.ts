@@ -17,7 +17,7 @@ import { forumAbgeben, forumKnopfHtml } from '../forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from '../ideeziel';
 import { bildZielKnopfHtml, bildZielNehmen } from '../bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from '../workshop/workshopziel';
-import { hilfeKnopfHtml } from '../output';
+import { hilfeKnopfHtml, knopfArbeit } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
 import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, wahlWirkt, type FilterErgebnis, type FilterWahl } from '../../ui/bildfilter';
 import { STAERKE_VORGABE, fotoLage, type FilterId } from '../bildfilter/filter';
@@ -943,7 +943,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     zeichneCollage(ctx, collage, bilderGeladen);
     const png = canvas.toDataURL('image/png');
     const satz = meta.satzId;
-    const vorher = meta.werkId ? await daten.werk(meta.werkId) : null;
+    // Nur der Kopf (Datum, Clues, Freigaben), nicht das ganze Werk mit allen Fotos (Andy 13.12.)
+    const vorher = meta.werkId ? await daten.werkKopf(meta.werkId) : null;
     const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
     // Look fürs ganze Werk (Andy 12.12.): liegt nur über dem fertigen Bild, die Teile bleiben echt
     let look = lookVon(collage);
@@ -990,26 +991,30 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       s.querySelector<HTMLButtonElement>('[data-bild-ziel]')?.setAttribute('data-out', 'bild-ziel');
       s.querySelector<HTMLButtonElement>('[data-workshop-ziel]')?.setAttribute('data-out', 'workshop');
       s.querySelector<HTMLButtonElement>('[data-ton-dazu]')?.setAttribute('data-out', 'ton-dazu');
-      s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', async () => {
+      s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', () => {
         const was = b.dataset.out!;
-        try {
-          if (was === 'laden' || was === 'stencla') {
-            // Stencla bekommt das Bild ohne Look: dort braucht man klare Umrisse
-            herunterladen(was === 'stencla' ? png : bild, `${dateiname(meta.titel)}.${was === 'stencla' || bild === png ? 'png' : 'jpg'}`);
-            if (was === 'stencla') {
-              meldung('Bild gespeichert. Lade es jetzt in Stencla hoch, um Schablonen zu machen.');
-              location.hash = '#/werkzeug/stencla';
-            }
-            return;
+        if (was === 'laden' || was === 'stencla') {
+          // Stencla bekommt das Bild ohne Look: dort braucht man klare Umrisse
+          herunterladen(was === 'stencla' ? png : bild, `${dateiname(meta.titel)}.${was === 'stencla' || bild === png ? 'png' : 'jpg'}`);
+          if (was === 'stencla') {
+            meldung('Bild gespeichert. Lade es jetzt in Stencla hoch, um Schablonen zu machen.');
+            location.hash = '#/werkzeug/stencla';
           }
+          return;
+        }
+        // „Speichert …“ am Knopf, kein zweiter Upload gleichzeitig, Fehler bleibt sichtbar (Andy 13.12.)
+        void knopfArbeit(s, b, async () => {
           let werk = await speichern(clues());
           // Gewählte Stufe übernehmen (Nur für mich · Zeigen · Zum Weitermachen frei).
           // Was andere sehen, bekommt verdeckte Gesichter (Andy 11.12.).
           if (stufeVon(werk).stufe !== stufe()) {
             if (await stufeAnwenden(werk, stufe())) await bilderAbgleichen(werk);
           } else {
-            werk = await gezeigtesWerkPruefen(werk);
-            await bilderAbgleichen(werk);
+            // Nur wenn Gesichter verdeckt wurden, die Fotos neu holen. Sonst nicht noch einmal
+            // das ganze Werk laden (Andy 13.12.: Speichern hing auf dem iPhone).
+            const geprueft = await gezeigtesWerkPruefen(werk);
+            if (geprueft !== werk) await bilderAbgleichen(geprueft);
+            werk = geprueft;
           }
           if (was === 'forum-thema') {
             await forumAbgeben(werk.id);
@@ -1049,16 +1054,14 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
           await bilderAbgleichen(werk);
           await daten.werkTeilen(werk.id, was as TeilZiel);
           meldung('Danke! Die Moderation prüft dein Werk, dann wird es sichtbar.');
-        } catch (fehler) {
-          meldung((fehler as Error).message);
-        }
+        });
       }));
     });
   }
 
   async function speichern(clues: string[]): Promise<Werk> {
     const jetzt = new Date().toISOString();
-    const alt = meta.werkId ? await daten.werk(meta.werkId) : null;
+    const alt = meta.werkId ? await daten.werkKopf(meta.werkId) : null;
     const werk: Werk = {
       id: meta.werkId ?? neueId('werk'),
       titel: meta.titel,
