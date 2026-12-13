@@ -1,7 +1,7 @@
 // Zeichnet eine Collage auf eine Zeichenfläche (Canvas).
 // Wird von CutUp, von der Vorschau im Atelier und von Flashback benutzt.
 import { canvasMitFilter } from '../bildfilter/canvas';
-import { SCHRIFTEN, TEXT_GROESSE, type Collage, type Teil } from './modell';
+import { MIT_UMRISS, SCHRIFTEN, TEXT_GROESSE, umrissDicke, type Collage, type FormArt, type Teil } from './modell';
 import { schattenPlatz, schattenZeichnen } from './schatten';
 
 export type Bilder = Map<string, HTMLImageElement>;
@@ -138,18 +138,65 @@ function pfad(ctx: CanvasRenderingContext2D, punkte: { x: number; y: number }[])
 /** Dicke der Form „Linie“ in Collage-Pixeln. */
 const LINIE_DICKE = 14;
 
+/** Ecken der neuen Formen im Kasten 0..1 (Andy 13.12.). */
+const ECKEN: Partial<Record<FormArt, [number, number][]>> = {
+  dreieck: [[0.5, 0], [1, 1], [0, 1]],
+  raute: [[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]],
+  blitz: [[0.55, 0], [0.1, 0.58], [0.45, 0.58], [0.3, 1], [0.9, 0.38], [0.56, 0.38], [0.75, 0]],
+  sprechblase: [[0, 0], [1, 0], [1, 0.74], [0.46, 0.74], [0.2, 1], [0.26, 0.74], [0, 0.74]],
+  pfeil: [[0, 0.35], [0.6, 0.35], [0.6, 0], [1, 0.5], [0.6, 1], [0.6, 0.65], [0, 0.65]],
+  stern: Array.from({ length: 10 }, (_, i) => {
+    const w = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 0.2 : 0.5;
+    return [0.5 + Math.cos(w) * r, 0.55 + Math.sin(w) * r * 0.95] as [number, number];
+  }),
+};
+
 function zeichneForm(ctx: CanvasRenderingContext2D, t: Teil): void {
   const { w, h } = t;
   const x = -w / 2;
   const y = -h / 2;
   const farbe = t.farbe ?? '#ff3333';
   ctx.fillStyle = farbe;
+  // Umriss (Andy 13.12.): der Rand liegt innen, damit die Form so groß bleibt wie ihr Kasten
+  const umriss = !!t.umriss && !!t.form && MIT_UMRISS.includes(t.form);
+  const d = umrissDicke(w, h);
+  const iw = umriss ? w - d : w;
+  const ih = umriss ? h - d : h;
+  const malen = () => {
+    if (!umriss) { ctx.fill(); return; }
+    ctx.strokeStyle = farbe;
+    ctx.lineWidth = d;
+    ctx.lineJoin = 'miter';
+    ctx.miterLimit = 4;
+    ctx.stroke();
+  };
+  const ecken = t.form ? ECKEN[t.form] : undefined;
+  if (ecken) {
+    pfad(ctx, ecken.map(([u, v]) => ({ x: -iw / 2 + u * iw, y: -ih / 2 + v * ih })));
+    malen();
+    return;
+  }
   switch (t.form) {
     case 'kreis':
       ctx.beginPath();
-      ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(0, 0, iw / 2, ih / 2, 0, 0, Math.PI * 2);
+      malen();
       break;
+    case 'herz': {
+      ctx.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        const hx = 16 * Math.sin(a) ** 3;
+        const hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+        const px = (hx / 34) * iw;
+        const py = (-0.08 - hy / 30) * ih;
+        if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      }
+      ctx.closePath();
+      malen();
+      break;
+    }
     case 'riss': {
       // Papierstreifen mit gerissenen Kanten
       let s = t.id.length * 7 + 3;
@@ -191,25 +238,15 @@ function zeichneForm(ctx: CanvasRenderingContext2D, t: Teil): void {
       ctx.fillRect(-w * 0.15, -h * 0.07, w * 0.3, h * 0.14);
       break;
     }
-    case 'pfeil':
-      ctx.beginPath();
-      ctx.moveTo(x, y + h * 0.35);
-      ctx.lineTo(x + w * 0.6, y + h * 0.35);
-      ctx.lineTo(x + w * 0.6, y);
-      ctx.lineTo(x + w, y + h / 2);
-      ctx.lineTo(x + w * 0.6, y + h);
-      ctx.lineTo(x + w * 0.6, y + h * 0.65);
-      ctx.lineTo(x, y + h * 0.65);
-      ctx.closePath();
-      ctx.fill();
-      break;
     case 'linie':
       // Gerade Linie (Andy, 04.12.). Das Teil ist höher als der Strich, damit man es gut greifen kann.
       // Drehen und Größe wie bei jeder Form mit zwei Fingern bzw. den Griffen.
       ctx.fillRect(x, -LINIE_DICKE / 2, w, LINIE_DICKE);
       break;
     default:
-      ctx.fillRect(x, y, w, h);
+      ctx.beginPath();
+      ctx.rect(-iw / 2, -ih / 2, iw, ih);
+      malen();
   }
 }
 

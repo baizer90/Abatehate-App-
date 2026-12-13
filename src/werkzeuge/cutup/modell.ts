@@ -6,7 +6,15 @@ import type { TextSchatten } from './schatten';
 
 export interface Punkt { x: number; y: number }
 
-export type FormArt = 'rechteck' | 'kreis' | 'riss' | 'klebeband' | 'schublade' | 'pfeil' | 'linie';
+export type FormArt = 'rechteck' | 'kreis' | 'riss' | 'klebeband' | 'schublade' | 'pfeil' | 'linie'
+  // Neu (Andy 13.12.)
+  | 'dreieck' | 'raute' | 'stern' | 'herz' | 'blitz' | 'sprechblase';
+
+/** Formen, die es auch als Umriss gibt (Andy 13.12.). Papierriss, Klebeband, Schublade und Linie bleiben voll. */
+export const MIT_UMRISS: FormArt[] = ['rechteck', 'kreis', 'pfeil', 'dreieck', 'raute', 'stern', 'herz', 'blitz', 'sprechblase'];
+
+/** Dicke des Umrisses in Collage-Pixeln, passend zur Größe der Form. */
+export const umrissDicke = (w: number, h: number) => Math.max(10, Math.round(Math.min(w, h) * 0.07));
 
 export interface Teil {
   id: string;
@@ -27,6 +35,8 @@ export interface Teil {
   /** Schatten am Text (Andy 12.12., Graffiti-Look): Art, Farbe, Richtung, Abstand. Fehlt = ohne Schatten. */
   schatten?: TextSchatten;
   form?: FormArt;
+  /** Form nur als Umriss statt gefüllt (Andy 13.12.). Fehlt = gefüllt. */
+  umriss?: boolean;
   /** Radierer (Andy, 06.12.): weggenommene Spuren in Teil-Koordinaten. Das Original bleibt wie beim Schneiden erhalten. */
   radiert?: RadierSpur[];
   /**

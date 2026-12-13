@@ -7,14 +7,14 @@
 // (den Stempel hat Andy nach dem Ausprobieren wieder herausgenommen),
 // dazu ein Regler für die Strichdicke. Alles bleibt gezeichnet, nicht geklebt wie in CutUp.
 import { daten } from '../../daten';
-import { esc, meldung } from '../../ui/hilfen';
+import { esc, meldung, sheet } from '../../ui/hilfen';
 import type { Strich } from '../collab/striche';
 import { forumAbgeben, forumZiel } from '../forumziel';
 import { bildVerkleinern, dickenHtml, farbZeileHtml, stiftAnbinden, stiftLeisteAktivieren, szeneMalen, verlaufAnbinden, verlaufKnoepfeHtml, type StrichSzene } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
-import { formPunkte, type FormArt, type Pinsel } from './formen';
+import { FORMEN, formPunkte, kannFuellen, type FormArt, type Pinsel } from './formen';
 import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { zoomAnbinden } from '../zoom';
 import type { Params } from '../../router';
@@ -36,12 +36,14 @@ const PINSEL: { wert: Pinsel | 'formen'; text: string; symbol: string }[] = [
   // Radierer (Andy, 06.12.): nimmt weg, was schon da ist; Dicke über den Regler
   { wert: 'radierer', text: 'Radierer', symbol: LEISTE_SYMBOL.radierer },
 ];
-const FORMEN: { wert: FormArt; text: string }[] = [
-  { wert: 'linie', text: 'Linie' }, { wert: 'kreis', text: 'Kreis' }, { wert: 'rechteck', text: 'Rechteck' },
-];
 const SYMMETRIEN: { wert: Symmetrie; text: string }[] = [
   { wert: 1, text: 'Frei' }, { wert: 2, text: 'Spiegel' }, { wert: 4, text: '4-fach' }, { wert: 8, text: 'Kaleido' },
 ];
+
+/** Inhalt des Knopfs „Form wählen“: Symbol und Name der gewählten Form. */
+function formKnopfInhalt(form: FormArt): string {
+  return `<span>${LEISTE_SYMBOL[form]}</span>${FORMEN.find((f) => f.wert === form)!.text}`;
+}
 
 export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() => void> {
   // Remix mit Skizzle (Andy 09.12.): Ein Sticker aus Skizzle wird mit allen Skizzle-Funktionen
@@ -75,6 +77,7 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
   let dicke = 28;
   let pinsel: Pinsel = 'stift';
   let form: FormArt = 'kreis';
+  let gefuellt = false;
   const [meine, paletten] = await Promise.all([
     daten.meineWerke().then((ws) => ws.filter((w) => w.werkzeug === 'sticker')),
     meinePaletten(),
@@ -100,13 +103,15 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
         <span class="wz-trenner" aria-hidden="true"></span>
         ${SYMMETRIEN.map((s) => `<button class="wz-knopf" data-sym="${s.wert}" aria-pressed="${s.wert === sz.symmetrie}"><span>${symbolFuer(s.wert)}</span>${s.text}</button>`).join('')}
         <!-- Zweite Zeile (Andy, 06.12.: gleich groß und gleich gerahmt wie die Knöpfe darüber):
-             Dicke für alles, der Aufkleber-Rand und bei „Formen“ die Wahl Linie, Kreis, Rechteck -->
+             Dicke für alles, der Aufkleber-Rand und bei „Formen“ die gewählte Form + Füllen (Andy 13.12.:
+             zehn Formen passen nicht in die Reihe, darum wählt man sie in einem Fenster) -->
         <div class="wz-unterzeile">
           ${dickenHtml(dicke)}
           <button class="wz-knopf" data-rand aria-pressed="true" aria-label="Weißer Rand"><span>${LEISTE_SYMBOL.rand}</span>Rand</button>
           ${basis ? `<button class="wz-knopf" data-original><span>${LEISTE_SYMBOL.original}</span>Original</button>` : ''}
           <div class="wz-auswahl" data-auswahl="formen" role="group" aria-label="Form" hidden>
-            ${FORMEN.map((f) => `<button class="wz-knopf" data-form="${f.wert}" aria-pressed="${f.wert === form}"><span>${LEISTE_SYMBOL[f.wert]}</span>${f.text}</button>`).join('')}
+            <button class="wz-knopf" data-form-wahl aria-haspopup="dialog" aria-label="Form wählen">${formKnopfInhalt(form)}</button>
+            <button class="wz-knopf" data-fuellen aria-pressed="false"><span>${LEISTE_SYMBOL.fuellen}</span>Füllen</button>
           </div>
         </div>
       </div>
@@ -153,11 +158,11 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
       anfang = p;
       if (pinsel === 'spray') return { ...basis, art: 'spray', saat };
       if (pinsel === 'radierer') return { ...basis, art: 'radierer' };
-      if (pinsel !== 'stift') return { ...basis, form: pinsel, saat };
+      if (pinsel !== 'stift') return { ...basis, form: pinsel, saat, ...(gefuellt && kannFuellen(pinsel) ? { gefuellt: true } : {}) };
       return basis;
     },
     bewegen: (s, p) => {
-      if (s.form) s.punkte = formPunkte(s.form, anfang, p, s.saat ?? 1);
+      if (s.form) s.punkte = formPunkte(s.form, anfang, p, s.saat ?? 1, s.gefuellt);
       else s.punkte.push(p);
     },
     zeigen: (s) => zeichnen(s),
@@ -165,18 +170,36 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     // Neuer Strich: Wiederholen-Stapel leeren (wie in jedem Malprogramm)
     fertig: (s) => { sz.striche.push(s); verlauf.merke(JSON.stringify(sz.striche)); zeichnen(); },
   });
-  // Pinsel wählen: Stift, Formen, Sprühen. Formen zeigt darunter die Wahl Linie, Kreis, Rechteck.
+  // Pinsel wählen: Stift, Formen, Sprühen. Formen zeigt darunter die gewählte Form und „Füllen“.
   const pinselZeigen = (wert: Pinsel | 'formen') => {
     pinsel = wert === 'formen' ? form : wert;
     el.querySelectorAll('[data-pinsel]').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.pinsel === wert)));
     el.querySelectorAll<HTMLElement>('[data-auswahl]').forEach((x) => (x.hidden = x.dataset.auswahl !== wert));
   };
   el.querySelectorAll<HTMLButtonElement>('[data-pinsel]').forEach((b) => b.addEventListener('click', () => pinselZeigen(b.dataset.pinsel as Pinsel | 'formen')));
-  el.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((b) => b.addEventListener('click', () => {
-    form = b.dataset.form as FormArt;
-    el.querySelectorAll('[data-form]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    pinselZeigen('formen');
-  }));
+  const fuellenKnopf = el.querySelector<HTMLButtonElement>('[data-fuellen]')!;
+  const formKnopf = el.querySelector<HTMLButtonElement>('[data-form-wahl]')!;
+  const formZeigen = () => {
+    formKnopf.innerHTML = formKnopfInhalt(form);
+    // Eine Linie hat keine Fläche: dort ist „Füllen“ aus
+    fuellenKnopf.disabled = !kannFuellen(form);
+    fuellenKnopf.setAttribute('aria-pressed', String(gefuellt && kannFuellen(form)));
+  };
+  formZeigen();
+  fuellenKnopf.addEventListener('click', () => { gefuellt = !gefuellt; formZeigen(); });
+  // Form wählen (Andy 13.12.): alle Formen als Kacheln in einem Fenster, Tipp wählt und schließt
+  formKnopf.addEventListener('click', () => {
+    sheet('Form wählen', `<div class="form-kacheln" role="group" aria-label="Formen">
+      ${FORMEN.map((f) => `<button class="wz-knopf" data-form="${f.wert}" aria-pressed="${f.wert === form}"><span>${LEISTE_SYMBOL[f.wert]}</span>${f.text}</button>`).join('')}
+    </div>
+    <p class="klein">Ziehen von Ecke zu Ecke. Kreis: von der Mitte aus. Linie und Pfeil: vom Anfang zum Ende.</p>`,
+    (s, schliessen) => s.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((b) => b.addEventListener('click', () => {
+      form = b.dataset.form as FormArt;
+      schliessen();
+      formZeigen();
+      pinselZeigen('formen');
+    })));
+  });
 
   el.querySelectorAll<HTMLButtonElement>('[data-sym]').forEach((b) => b.addEventListener('click', () => {
     sz.symmetrie = Number(b.dataset.sym) as Symmetrie;
