@@ -76,6 +76,16 @@ export const LEISTE_SYMBOL = {
   // Kreis als Achteck: die Symbole haben keine Rundungen
   kreis: s('<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/>'),
   rechteck: s('<path d="M3 6h18v12H3z"/>'),
+  // Weitere Formen (Andy 13.12.), alle eckig gezeichnet
+  pfeil: s('<path d="M3 21L20 4M10 4h10v10"/>'),
+  dreieck: s('<path d="M12 3l9 18H3z"/>'),
+  raute: s('<path d="M12 2l10 10-10 10L2 12z"/>'),
+  stern: s('<path d="M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7L12 17.4 5.8 21.1l1.6-7L2 9.3l7.1-.7z"/>'),
+  herz: s('<path d="M12 21L3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/>'),
+  blitz: s('<path d="M14 2L5 13h6l-2 9 10-12h-6l2-8z"/>'),
+  sprechblase: s('<path d="M3 4h18v12H11l-5 5v-5H3z"/>'),
+  // Füllen an/aus: Hälfte gefüllt
+  fuellen: s('<path d="M3 3h18v18H3z"/>' + voll('M3 3h18v18H3z')),
   // Radierer (Andy, 06.12.): schräger eckiger Klotz, vorne gefüllt, darunter die Spur
   radierer: s('<path d="M3 21h18"/><path d="M9 19l-5-5L14 4l6 6z"/>' + voll('M9 19l-5-5 4.5-4.5 5 5z')),
   spray: s('<path d="M7 9h8v12H7zM9 5h4v4H9zM11 3h0"/>' + voll('M17 3h2v2h-2zM20 6h2v2h-2zM17 7h2v2h-2zM20 2h2v2h-2z')),

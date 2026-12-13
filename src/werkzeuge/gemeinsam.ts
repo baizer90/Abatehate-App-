@@ -60,6 +60,8 @@ export function strichMalen(ctx: CanvasRenderingContext2D, s: Strich): void {
     ctx.fill();
   } else {
     s.punkte.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    // Gefüllte Form (Andy 13.12.): erst die Fläche, dann der Rand darüber, damit die Kanten gezeichnet bleiben
+    if (s.gefuellt && s.punkte.length > 2) { ctx.closePath(); ctx.fill(); }
     ctx.stroke();
   }
   ctx.restore();

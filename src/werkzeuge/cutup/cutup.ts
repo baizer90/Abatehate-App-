@@ -32,7 +32,7 @@ import { cluesWahlHtml, cluesWahlVerbinden } from '../../ui/clues';
 import { stufeVon } from '../../daten/stufen';
 import { ausTeil, griffPunkt, inTeil, teilAn, trifft, vereinfache, zuschnitt } from './geometrie';
 import {
-  FARBEN, FORMATE, SCHRIFTEN, neueCollage,
+  FARBEN, FORMATE, MIT_UMRISS, SCHRIFTEN, neueCollage,
   type Collage, type FormArt, type Format, type Punkt, type RadierSpur, type Teil,
 } from './modell';
 import { ladeBilder, textMass, vorschauBild, zeichneCollage, zeichneTeil, type Bilder } from './zeichnen';
@@ -839,23 +839,43 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     const formen: { art: FormArt; name: string; w: number; h: number }[] = [
       { art: 'rechteck', name: 'Rechteck', w: 400, h: 260 },
       { art: 'kreis', name: 'Kreis', w: 300, h: 300 },
+      // Neu (Andy 13.12.)
+      { art: 'dreieck', name: 'Dreieck', w: 340, h: 300 },
+      { art: 'raute', name: 'Raute', w: 300, h: 340 },
+      { art: 'stern', name: 'Stern', w: 340, h: 330 },
+      { art: 'herz', name: 'Herz', w: 340, h: 310 },
+      { art: 'blitz', name: 'Blitz', w: 240, h: 380 },
+      { art: 'sprechblase', name: 'Sprechblase', w: 420, h: 300 },
+      { art: 'pfeil', name: 'Pfeil', w: 360, h: 180 },
+      { art: 'linie', name: 'Linie', w: 500, h: 48 },
       { art: 'riss', name: 'Papierriss', w: 600, h: 160 },
       { art: 'klebeband', name: 'Klebeband', w: 320, h: 70 },
       { art: 'schublade', name: 'Schublade', w: 420, h: 220 },
-      { art: 'pfeil', name: 'Pfeil', w: 360, h: 180 },
-      { art: 'linie', name: 'Linie', w: 500, h: 48 },
     ];
     let farbe = '#ff3333';
+    let umriss = false;
     sheet('Form hinzufügen', `
+      <p class="feld-titel">Füllung</p>
+      <div class="auswahl-reihe" role="group" aria-label="Füllung">
+        <button class="chip" data-fuellung="voll" aria-pressed="true">Gefüllt</button>
+        <button class="chip" data-fuellung="umriss" aria-pressed="false">Umriss</button>
+      </div>
+      <p class="feld-titel">Farbe</p>${farbFelder(farbe)}
+      <p class="feld-titel">Form</p>
       <div class="form-raster">${formen.map((f) => `<button class="chip" data-form="${f.art}">${f.name}</button>`).join('')}</div>
-      <p class="feld-titel">Farbe</p>${farbFelder(farbe)}`,
+      <p class="klein">Umriss gibt es nicht für Linie, Papierriss, Klebeband und Schublade.</p>`,
     (s, schliessen) => {
       farbFelderAktivieren(s, (f) => (farbe = f));
+      s.querySelectorAll<HTMLButtonElement>('[data-fuellung]').forEach((b) => b.addEventListener('click', () => {
+        umriss = b.dataset.fuellung === 'umriss';
+        s.querySelectorAll('[data-fuellung]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      }));
       s.querySelectorAll<HTMLButtonElement>('[data-form]').forEach((b) => b.addEventListener('click', () => {
         const f = formen.find((x) => x.art === b.dataset.form)!;
         const t: Teil = {
           id: neueId('teil'), art: 'form', form: f.art, farbe: f.art === 'klebeband' && farbe === '#ff3333' ? '#e9dcb5' : farbe,
           x: collage.breite / 2, y: collage.hoehe / 2, w: f.w, h: f.h, drehung: f.art === 'klebeband' ? -0.3 : 0, skala: 1, deckkraft: 1,
+          ...(umriss && MIT_UMRISS.includes(f.art) ? { umriss: true } : {}),
         };
         collage.teile.push(t);
         auswahl = t.id;

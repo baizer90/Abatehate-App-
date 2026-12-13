@@ -17,7 +17,9 @@ export interface Strich {
    */
   art?: 'spray' | 'radierer';
   /** Nur zur Info: Diese Form wurde mit dem Formen-Werkzeug gezogen. */
-  form?: 'linie' | 'kreis' | 'rechteck';
+  form?: 'linie' | 'pfeil' | 'kreis' | 'rechteck' | 'dreieck' | 'raute' | 'stern' | 'herz' | 'blitz' | 'sprechblase';
+  /** Skizzle-Formen (Andy 13.12.): Fläche in der Strichfarbe füllen. Fehlt = nur Umriss. */
+  gefuellt?: boolean;
   /** Startwert für den Zufall (Sprühkörner, Wackeln): sieht immer gleich aus. */
   saat?: number;
 }

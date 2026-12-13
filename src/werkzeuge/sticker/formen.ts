@@ -5,8 +5,21 @@
 // Reine Rechnung ohne Leinwand, damit sie getestet werden kann.
 import type { Punkt } from '../collab/striche';
 
-export type Pinsel = 'stift' | 'linie' | 'kreis' | 'rechteck' | 'spray' | 'radierer';
-export type FormArt = 'linie' | 'kreis' | 'rechteck';
+// Neu (Andy 13.12.): Pfeil, Dreieck, Raute, Stern, Herz, Blitz, Sprechblase; jede Form als Umriss oder gefüllt.
+export type FormArt = 'linie' | 'pfeil' | 'kreis' | 'rechteck' | 'dreieck' | 'raute' | 'stern' | 'herz' | 'blitz' | 'sprechblase';
+export type Pinsel = FormArt | 'stift' | 'spray' | 'radierer';
+
+/** Alle Formen in der Reihenfolge, in der sie im Fenster „Form wählen“ stehen. */
+export const FORMEN: { wert: FormArt; text: string }[] = [
+  { wert: 'linie', text: 'Linie' }, { wert: 'pfeil', text: 'Pfeil' },
+  { wert: 'kreis', text: 'Kreis' }, { wert: 'rechteck', text: 'Rechteck' },
+  { wert: 'dreieck', text: 'Dreieck' }, { wert: 'raute', text: 'Raute' },
+  { wert: 'stern', text: 'Stern' }, { wert: 'herz', text: 'Herz' },
+  { wert: 'blitz', text: 'Blitz' }, { wert: 'sprechblase', text: 'Sprech\u00adblase' },
+];
+
+/** Eine Linie hat keine Fläche: Füllen gilt für alle anderen Formen. */
+export const kannFuellen = (art: FormArt) => art !== 'linie';
 
 /**
  * Zufall mit Startwert ("saat"): gleiche Saat = gleiche Zahlen. So sieht ein Kreis beim
@@ -90,11 +103,93 @@ export function wackelRechteck(a: Punkt, b: Punkt, saat: number): Punkt[] {
   return aus;
 }
 
-/** Die Punkte einer Form, gezogen von "von" bis "bis". */
-export function formPunkte(art: FormArt, von: Punkt, bis: Punkt, saat: number): Punkt[] {
+/**
+ * Vieleck durch die Ecken, jede Seite wackelt von Hand, die Ecken sitzen nie ganz genau.
+ * Am Ende ein kleines Stück über die erste Ecke hinaus (wie beim Rechteck).
+ */
+export function wackelVieleck(ecken: Punkt[], saat: number, ueber = 0.08): Punkt[] {
+  const z = zufallMit(saat + 5);
+  const e = ecken.map((p) => ({ x: p.x + (z() - 0.5) * 4, y: p.y + (z() - 0.5) * 4 }));
+  const aus: Punkt[] = [];
+  for (let i = 0; i < e.length; i++) {
+    const seite = wackelLinie(e[i], e[(i + 1) % e.length], saat + i * 11);
+    aus.push(...(i ? seite.slice(1) : seite));
+  }
+  if (ueber > 0 && e.length > 1) aus.push({ x: e[0].x + (e[1].x - e[0].x) * ueber, y: e[0].y + (e[1].y - e[0].y) * ueber });
+  return aus;
+}
+
+/** Ecken im Kasten von a bis b: (0,0) = Anfang, (1,1) = wo man losgelassen hat. Nach oben gezogen steht die Form auf dem Kopf. */
+function imKasten(a: Punkt, b: Punkt, eckenUv: [number, number][]): Punkt[] {
+  return eckenUv.map(([u, v]) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * v }));
+}
+
+/** Stern mit fünf Zacken im Kasten. */
+function sternEcken(): [number, number][] {
+  return Array.from({ length: 10 }, (_, i) => {
+    const w = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? 0.2 : 0.5;
+    return [0.5 + Math.cos(w) * r, 0.55 + Math.sin(w) * r * 0.95] as [number, number];
+  });
+}
+
+const DREIECK: [number, number][] = [[0.5, 0], [1, 1], [0, 1]];
+const RAUTE: [number, number][] = [[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]];
+const BLITZ: [number, number][] = [[0.55, 0], [0.1, 0.58], [0.45, 0.58], [0.3, 1], [0.9, 0.38], [0.56, 0.38], [0.75, 0]];
+const SPRECHBLASE: [number, number][] = [[0, 0], [1, 0], [1, 0.74], [0.46, 0.74], [0.2, 1], [0.26, 0.74], [0, 0.74]];
+
+/** Herz im Kasten, ein runder Zug mit leichtem Zittern (gezeichnet, nicht ausgestanzt). */
+function wackelHerz(a: Punkt, b: Punkt, saat: number): Punkt[] {
+  const w = zittern(saat);
+  const n = 64;
+  return Array.from({ length: n + 3 }, (_, i) => {
+    const t = (i / n) * Math.PI * 2;
+    // Bekannte Herz-Kurve, auf den Kasten 0..1 gebracht
+    const x = 16 * Math.sin(t) ** 3;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    const k = 1 + w(i / n) * 0.03;
+    const u = 0.5 + (x / 34) * k;
+    const v = 0.42 - (y / 30) * k;
+    return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * v };
+  });
+}
+
+/** Pfeil von a nach b. Umriss: Schaft und zwei Spitzen-Striche in einem Zug. Gefüllt: ein Pfeil als Fläche. */
+function wackelPfeil(a: Punkt, b: Punkt, saat: number, gefuellt: boolean): Punkt[] {
+  const laenge = Math.hypot(b.x - a.x, b.y - a.y);
+  if (laenge < 1) return [a];
+  const dx = (b.x - a.x) / laenge;
+  const dy = (b.y - a.y) / laenge;
+  const nx = -dy;
+  const ny = dx;
+  const kopf = Math.min(laenge * 0.45, Math.max(18, laenge * 0.3));
+  const k = { x: b.x - dx * kopf, y: b.y - dy * kopf };
+  const bei = (p: Punkt, s: number) => ({ x: p.x + nx * s, y: p.y + ny * s });
+  if (gefuellt) {
+    const schaft = kopf * 0.28;
+    const breit = kopf * 0.62;
+    return wackelVieleck([bei(a, schaft), bei(k, schaft), bei(k, breit), b, bei(k, -breit), bei(k, -schaft), bei(a, -schaft)], saat, 0);
+  }
+  const h1 = bei(k, kopf * 0.55);
+  const h2 = bei(k, -kopf * 0.55);
+  return [
+    ...wackelLinie(a, b, saat),
+    ...wackelLinie(b, h1, saat + 21).slice(1),
+    ...wackelLinie(h1, b, saat + 23).slice(1),
+    ...wackelLinie(b, h2, saat + 31).slice(1),
+  ];
+}
+
+/** Die Punkte einer Form, gezogen von "von" bis "bis". Kreis: von der Mitte aus; Linie, Pfeil: von Anfang bis Ende; alles andere: von Ecke zu Ecke. */
+export function formPunkte(art: FormArt, von: Punkt, bis: Punkt, saat: number, gefuellt = false): Punkt[] {
   if (art === 'kreis') return wackelKreis(von, bis, saat);
   if (art === 'rechteck') return wackelRechteck(von, bis, saat);
-  return wackelLinie(von, bis, saat);
+  if (art === 'pfeil') return wackelPfeil(von, bis, saat, gefuellt);
+  if (art === 'linie') return wackelLinie(von, bis, saat);
+  if (Math.abs(bis.x - von.x) < 1 && Math.abs(bis.y - von.y) < 1) return [von];
+  if (art === 'herz') return wackelHerz(von, bis, saat);
+  const ecken = art === 'dreieck' ? DREIECK : art === 'raute' ? RAUTE : art === 'blitz' ? BLITZ : art === 'sprechblase' ? SPRECHBLASE : sternEcken();
+  return wackelVieleck(imKasten(von, bis, ecken), saat);
 }
 
 // ---------- Sprühdose ----------

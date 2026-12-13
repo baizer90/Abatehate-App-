@@ -150,7 +150,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
   cutup: {
     titel: 'CutUp',
     text: [
-      'Füge Fotos, Text und Formen hinzu (z. B. Kreis, Pfeil, Linie).',
+      'Füge Fotos, Text und Formen hinzu (z. B. Kreis, Dreieck, Stern, Herz, Sprechblase, Pfeil). Jede Fläche gibt es gefüllt oder als Umriss.',
       '„Papier“ (das Kästchen zeigt die Papierfarbe) färbt nur das Papier deiner Collage, nicht die App. Der graue Rand drumherum ist dein Tisch.',
       'Tippe ein Teil an, um es auszuwählen. Ziehen verschiebt es, das rote Quadrat an der Ecke dreht und vergrößert. Mit zwei Fingern geht beides auch.',
       'Schatten für Text (wie bei Graffiti): Im Fenster „Text hinzufügen“ wählst du unter „Schatten“ Versatz (flach), Block (3D) oder Kontur (dicker Rand). Die Farbe des Schattens nimmst du aus den Farben oder deinen Paletten. Die Pfeile bestimmen die Richtung, der Regler den Abstand. Die Vorschau oben zeigt es sofort. Ändern: Text antippen, dann „Ändern“.',
@@ -382,7 +382,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Zeichne dein eigenes Zeichen. Probier die Symmetrie: Ein Strich wird zum Muster.',
       'Skizzle ist der einfachste Anfang: Du brauchst kein Foto und keine Vorlage. Aus deinem Zeichen wird dein Sticker.',
       '„Zurück“ (unten links) nimmt den letzten Strich zurück, „Vor“ holt ihn wieder.',
-      'Drei Pinsel: Stift zum freien Zeichnen. Formen für Linie, Kreis und Rechteck, die wie von Hand gezogen aussehen. Sprühen macht körnige Farbe wie aus der Dose.',
+      'Drei Pinsel: Stift zum freien Zeichnen. Formen: Tipp auf die Form darunter und wähl Linie, Pfeil, Kreis, Rechteck, Dreieck, Raute, Stern, Herz, Blitz oder Sprechblase. Sie sehen wie von Hand gezogen aus. „Füllen“ malt die Fläche aus. Sprühen macht körnige Farbe wie aus der Dose.',
       'Radierer: nimmt wieder weg, was du gemalt hast, auch Teile eines Strichs. Wie breit er wischt, stellst du mit „Dicke“ ein. Mit Symmetrie radierst du gespiegelt mit. „Zurück“ holt Wegradiertes wieder.',
       'Mit dem Regler „Dicke“ stellst du ein, wie dick der nächste Strich, die nächste Form, die Sprühfarbe oder der Radierer wird.',
       'Mit Symmetrie wird aus einem Strich ein Muster: Spiegel, 4-fach oder Kaleidoskop. Du kannst jederzeit wechseln und am selben Sticker weiterzeichnen: Was schon da ist, bleibt, wie es ist.',
