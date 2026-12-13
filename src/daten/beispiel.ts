@@ -334,6 +334,9 @@ export class BeispielDatenquelle implements Datenquelle {
   async werk(id: string): Promise<Werk | null> {
     return (await this.meineWerke()).find((w) => w.id === id) ?? null;
   }
+  async werkKopf(id: string): Promise<Werk | null> {
+    return this.werk(id);
+  }
   async werkSpeichern(werk: Werk): Promise<Werk> {
     const liste = this.lies<Werk[]>(SCHLUESSEL.werke, []);
     const neu = { ...werk, geaendert: new Date(this.uhr()).toISOString() };

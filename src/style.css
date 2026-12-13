@@ -2227,6 +2227,16 @@ body.gast main + .fuss { margin-top: 0; }
 .wz-leiste .wz-knopf[data-fuellen]:disabled { opacity: 0.35; cursor: default; background: var(--weiss); color: var(--schwarz); }
 .wz-leiste .wz-knopf[data-form-wahl] { hyphens: manual; }
 
+/* Fertig-Fenster: Fehler beim Speichern bleibt sichtbar (Andy 13.12.). Rote Markierung = Information */
+.output-fehler {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-left: var(--akzent-linie) solid var(--rot);
+  background: var(--flaeche);
+  font-weight: 600;
+}
+.knopf[aria-busy='true'] { cursor: progress; opacity: 0.75; }
+
 /* ---------- Barrierearm (Andy 11.12., src/ui/barrierearm.ts) ----------
    Klassen am <html>: gross-bedienen, kontrast, leichte-sprache. Gelten nur auf diesem Gerät.
    Farben bleiben Rot/Schwarz/Weiß, Ecken bleiben eckig. */

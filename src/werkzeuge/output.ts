@@ -56,7 +56,8 @@ export const ZIEL_NAME: Record<TeilZiel, string> = {
 /** Zeigt das Output-Fenster. "gespeichert" meldet die Werk-ID zurück. */
 export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) => void): Promise<void> {
   let werkId = o.werkId;
-  const vorher = werkId ? await daten.werk(werkId) : null;
+  // Nur der Kopf (Datum, Clues, Freigaben), nicht das ganze Werk mit allen Fotos (Andy 13.12.)
+  const vorher = werkId ? await daten.werkKopf(werkId) : null;
   const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
   // Remix (Andy 09.12.): gleich eine Stimme oder einen Klang dazu (ShoutOut, Soundmixer)
   const tonDazu = !!o.elternId && !TON_ARTEN.includes(o.werkzeug);
@@ -102,7 +103,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     s.querySelectorAll<HTMLButtonElement>('[data-extra]').forEach((b) => b.addEventListener('click', () => o.extra?.[Number(b.dataset.extra)]?.aktion(werkId)));
     const speichern = async (): Promise<Werk> => {
       const jetzt = new Date().toISOString();
-      const alt = werkId ? await daten.werk(werkId) : null;
+      const alt = werkId ? await daten.werkKopf(werkId) : null;
       let w = await daten.werkSpeichern({
         id: werkId ?? neueId('werk'),
         titel: titelEl.value.trim() || o.titelFeld?.ersatz || 'Ohne Titel',
@@ -133,29 +134,22 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       gespeichert?.(w.id);
       return w;
     };
-    s.querySelector('[data-ton-dazu]')?.addEventListener('click', async () => {
-      try {
-        const w = await speichern();
-        tonDazuFenster({ id: w.id, titel: w.titel });
-      } catch (e) { meldung((e as Error).message); }
+    // Jeder Knopf, der speichert, zeigt „Speichert …“ und behält einen Fehler sichtbar (knopfArbeit)
+    const beiTipp = (wahl: string, arbeit: () => Promise<void>) => {
+      const b = s.querySelector<HTMLButtonElement>(wahl);
+      b?.addEventListener('click', () => knopfArbeit(s, b, arbeit));
+    };
+    beiTipp('[data-ton-dazu]', async () => {
+      const w = await speichern();
+      tonDazuFenster({ id: w.id, titel: w.titel });
     });
-    s.querySelector('[data-bild-ziel]')?.addEventListener('click', async () => {
-      try { await bildZielNehmen((await speichern()).id); } catch (e) { meldung((e as Error).message); }
-    });
-    s.querySelector('[data-workshop-ziel]')?.addEventListener('click', async () => {
-      try { await workshopZielAbgeben(await speichern()); } catch (e) { meldung((e as Error).message); }
-    });
-    s.querySelector('[data-runden-ziel]')?.addEventListener('click', async () => {
-      try { await rundenZielAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
-    });
-    s.querySelector('[data-forum-antwort]')?.addEventListener('click', async () => {
-      try { await forumAbgeben((await speichern()).id); } catch (e) { meldung((e as Error).message); }
-    });
-    s.querySelector('[data-out="speichern"]')!.addEventListener('click', async () => {
-      try {
-        await speichern();
-        if (!stufeGemeldet) meldung('Im Atelier gespeichert.');
-      } catch (e) { meldung((e as Error).message); }
+    beiTipp('[data-bild-ziel]', async () => { await bildZielNehmen((await speichern()).id); });
+    beiTipp('[data-workshop-ziel]', async () => { await workshopZielAbgeben(await speichern()); });
+    beiTipp('[data-runden-ziel]', async () => { await rundenZielAbgeben((await speichern()).id); });
+    beiTipp('[data-forum-antwort]', async () => { await forumAbgeben((await speichern()).id); });
+    beiTipp('[data-out="speichern"]', async () => {
+      await speichern();
+      if (!stufeGemeldet) meldung('Im Atelier gespeichert.');
     });
     s.querySelector('[data-out="laden"]')?.addEventListener('click', () => {
       const a = document.createElement('a');
@@ -166,21 +160,49 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       a.click();
       a.remove();
     });
-    s.querySelectorAll<HTMLButtonElement>('[data-teilen]').forEach((b) => b.addEventListener('click', async () => {
-      try {
-        const w = await speichern();
-        if (!(await daten.profil())) {
-          meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
-          return;
-        }
-        if (!(await werkVorDemTeilen(w.id, { verbundene: b.dataset.teilen !== 'forum' }))) { meldung('Nicht geteilt.'); return; }
-        await daten.werkTeilen(w.id, b.dataset.teilen as TeilZiel);
-        meldung('Danke! Die Moderation prüft deinen Beitrag, dann wird er sichtbar.');
-      } catch (e) {
-        meldung((e as Error).message);
+    s.querySelectorAll<HTMLButtonElement>('[data-teilen]').forEach((b) => b.addEventListener('click', () => knopfArbeit(s, b, async () => {
+      const w = await speichern();
+      if (!(await daten.profil())) {
+        meldung('Zum Teilen brauchst du ein Pseudonym. Melde dich unter Profil an. Dein Werk ist schon im Atelier.');
+        return;
       }
-    }));
+      if (!(await werkVorDemTeilen(w.id, { verbundene: b.dataset.teilen !== 'forum' }))) { meldung('Nicht geteilt.'); return; }
+      await daten.werkTeilen(w.id, b.dataset.teilen as TeilZiel);
+      meldung('Danke! Die Moderation prüft deinen Beitrag, dann wird er sichtbar.');
+    })));
   });
+}
+
+/**
+ * Speichern sichtbar machen (Andy 13.12.: „hängt sich auf, und irgendwann kommt eine Fehlermeldung“).
+ * Solange es läuft, steht auf dem Knopf „Speichert …“, und ein zweiter Tipp im Fenster startet nichts
+ * Neues (früher liefen dann mehrere große Uploads gleichzeitig). Geht es schief, bleibt die Meldung
+ * im Fenster unter den Knöpfen stehen; der kurze Hinweis unten verschwindet ja nach drei Sekunden.
+ */
+export async function knopfArbeit(fenster: HTMLElement, knopf: HTMLButtonElement, arbeit: () => Promise<void>): Promise<void> {
+  if (fenster.dataset.arbeitet) return;
+  fenster.dataset.arbeitet = '1';
+  fenster.querySelector('.output-fehler')?.remove();
+  const text = knopf.innerHTML;
+  knopf.textContent = 'Speichert …';
+  knopf.disabled = true;
+  knopf.setAttribute('aria-busy', 'true');
+  try {
+    await arbeit();
+  } catch (e) {
+    const nachricht = (e as Error).message || 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.';
+    const fehler = document.createElement('p');
+    fehler.className = 'output-fehler';
+    fehler.setAttribute('role', 'alert');
+    fehler.textContent = nachricht;
+    (knopf.closest('.knopf-reihe') ?? knopf).after(fehler);
+    meldung(nachricht);
+  } finally {
+    delete fenster.dataset.arbeitet;
+    knopf.innerHTML = text;
+    knopf.disabled = false;
+    knopf.removeAttribute('aria-busy');
+  }
 }
 
 /** Text auf eine Karte (Bild) setzen, z. B. für Swap. */
