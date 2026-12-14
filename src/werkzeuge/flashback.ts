@@ -24,12 +24,16 @@ export interface FlashbackQuelle {
   hoehe: number;
   schritte: number;
   malen: (ctx: CanvasRenderingContext2D, i: number) => void;
+  /** false = kein „Von hier weitermachen“ (Loopa: man macht den ganzen Loop in Loopa weiter) */
+  zweig?: false;
 }
 
 /** Hat dieses Werk einen Zeitraffer? */
 export function hatFlashback(w: Werk): boolean {
   // Klänge (ShoutOut, Soundmixer) haben keinen Zeitraffer (Andy, 03.12.)
   if ((w.daten as { audio?: unknown } | null)?.audio) return false;
+  // Loopa (Andy 14.12.): der Flashback blättert die Bilder durch, mit Tempo und als Video
+  if (w.werkzeug === 'loopa') return ((w.daten as { karten?: unknown[] } | null)?.karten?.length ?? 0) > 1;
   if (istCollage(w)) return w.verlauf.length > 1;
   return ((w.daten as StrichDaten | null)?.striche?.length ?? 0) > 1;
 }
@@ -95,10 +99,15 @@ export function mitLookAmEnde(q: FlashbackQuelle, look: FilterWahl | null): Flas
  */
 export async function flashbackQuelle(w: Werk, opt: { look?: boolean } = {}): Promise<FlashbackQuelle | null> {
   const q = await flashbackOhneLook(w);
-  return q && opt.look !== false ? mitLookAmEnde(q, lookImWerk(w)) : q;
+  return q && opt.look !== false && w.werkzeug !== 'loopa' ? mitLookAmEnde(q, lookImWerk(w)) : q;
 }
 
 async function flashbackOhneLook(w: Werk): Promise<FlashbackQuelle | null> {
+  if (w.werkzeug === 'loopa') {
+    // Der Filter steckt in jedem Bild, darum hier nichts am Ende einblenden (lookImWerk wäre doppelt)
+    const { loopaFlashbackQuelle } = await import('./loopa/spieler');
+    return loopaFlashbackQuelle(w);
+  }
   if (istCollage(w)) {
     const staende = (w.verlauf.length ? w.verlauf : [JSON.stringify(w.daten)]).map((s) => JSON.parse(s) as Collage);
     const bilder = await ladeBilder(w.bilder);
@@ -135,6 +144,7 @@ async function flashbackOhneLook(w: Werk): Promise<FlashbackQuelle | null> {
  * Knopf „⑂ Von hier weitermachen“: zurückspulen, dort weitermachen, gespeichert wächst ein neuer Zweig in Roots.
  */
 export function flashbackSpieler(el: HTMLElement, q: FlashbackQuelle, titel: string, weitermachen?: (i: number) => string | null): () => void {
+  if (q.zweig === false) weitermachen = undefined;
   const kannVideo = typeof MediaRecorder !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
   let tempo = gemerktesTempo();
   el.innerHTML = `
@@ -221,7 +231,9 @@ export async function flashbackSeite(el: HTMLElement, p: Params): Promise<() => 
     <div class="seite schmal">
       <p class="zurueck"><a href="#/atelier">← ${reiterWort('atelier')}</a></p>
       <h1 class="seiten-titel">Flashback</h1>
-      <p class="einleitung">So ist „${esc(w.titel)}“ entstanden. Halte an einer Stelle an und mach von dort neu weiter: Dein Werk bleibt, wie es ist, das neue wächst als Zweig in Roots.</p>
+      <p class="einleitung">${w.werkzeug === 'loopa'
+        ? `Alle Bilder von „${esc(w.titel)}“ nacheinander. Wähl das Tempo oder speichere es als Video.`
+        : `So ist „${esc(w.titel)}“ entstanden. Halte an einer Stelle an und mach von dort neu weiter: Dein Werk bleibt, wie es ist, das neue wächst als Zweig in Roots.`}</p>
       <div data-spieler></div>
       ${w.elternId ? `<p><a class="knopf knopf-zweit" href="${entstehungAdresse(w.id)}">⑂ Mit allen Vorgängern ansehen</a></p>` : ''}
     </div>`;

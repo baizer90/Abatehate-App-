@@ -285,6 +285,8 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
     </div>`;
 
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
+  // Loopa (Andy 14.12.): statt des Kontaktbogens läuft der Loop
+  if (werk?.werkzeug === 'loopa') void import('../werkzeuge/loopa/spieler').then((sp) => sp.werkSpielerEinsetzen(el.querySelector<HTMLElement>('#werk-bild')!, werk));
   el.querySelector('[data-flashback]')?.addEventListener('click', async () => {
     const figur = el.querySelector<HTMLElement>('#werk-bild')!;
     if (beispielSvg) { void svgFlashback(figur, w.bild); return; }

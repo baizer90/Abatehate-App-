@@ -44,6 +44,7 @@ import { entstehungSeite } from './werkzeuge/roots/entstehung';
 import { flashbackSeite, flashbackWerkzeugSeite } from './werkzeuge/flashback';
 import { backstageAnsicht, backstageSeite } from './werkzeuge/backstage';
 import { echoSeite } from './werkzeuge/echo/echo';
+import { loopaSeite } from './werkzeuge/loopa/loopa';
 import { stickerSeite } from './werkzeuge/sticker/sticker';
 import { workshopAnsichtSeite, workshopSeite } from './werkzeuge/workshop/workshop';
 
@@ -93,6 +94,7 @@ const ROUTEN: Route[] = [
   { muster: '/werkzeug/flashback', seite: flashbackWerkzeugSeite, reiter: 'st-art', hilfe: 'flashback' },
   { muster: '/werkzeug/backstage', seite: backstageSeite, reiter: 'st-art', hilfe: 'backstage' },
   { muster: '/werkzeug/echo', seite: echoSeite, reiter: 'st-art', hilfe: 'echo' },
+  { muster: '/werkzeug/loopa', seite: loopaSeite, reiter: 'st-art', hilfe: 'loopa', vollbild: true },
   { muster: '/werkzeug/sticker', seite: stickerSeite, reiter: 'st-art', hilfe: 'sticker', vollbild: true },
   { muster: '/backstage/:id', seite: backstageAnsicht, hilfe: 'backstage' },
   { muster: '/werkzeug/:id', seite: baldSeite, reiter: 'st-art', hilfe: 'bald' },

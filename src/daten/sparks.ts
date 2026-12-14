@@ -25,6 +25,7 @@ export const SPARKS: SparkVorlage[] = [
   { werkzeug: 'sticker', aufgabe: 'Zeichne ein Zeichen, das „Stopp“ sagt, ohne böse zu sein.' },
   { werkzeug: 'stencla', aufgabe: 'Fotografiere deine Hand, die etwas Gutes tut: halten, geben oder winken. Mach daraus eine Schablone.' },
   { werkzeug: 'echo', aufgabe: 'Nimm einen Satz, den du selbst mal zu schnell gesagt hast. Lass ihn entschärfen.' },
+  { werkzeug: 'loopa', aufgabe: 'Leg Papierschnipsel auf den Tisch. Bau daraus mit Stop-Motion Bild für Bild eine offene Schublade.' },
   { werkzeug: 'cutup', aufgabe: 'Nimm zwei Fotos, die nicht zusammenpassen. Schneide sie so, dass sie sich an einer Stelle berühren.' },
   { werkzeug: 'soundmixer', aufgabe: 'Nimm drei Geräusche aus deinem Alltag auf. Misch daraus ein Hörstück mit dem Titel „Nachbarschaft“.' },
   { werkzeug: 'flip', aufgabe: 'Wähle einen Satz. Antworte nur mit Farben und Formen, ganz ohne Worte.' },
@@ -32,6 +33,7 @@ export const SPARKS: SparkVorlage[] = [
   { werkzeug: 'colorado', aufgabe: 'Fotografiere etwas Graues in deiner Stadt. Finde darin mindestens eine Farbe, die überrascht.' },
   { werkzeug: 'shoutout', aufgabe: 'Erzähl von einem Menschen, der dich überrascht hat. Was hattest du vorher gedacht?' },
   { werkzeug: 'remix', aufgabe: 'Such dir ein freies Werk aus. Mal etwas dazu, das darin noch fehlt. Nimm nur eine Farbe.' },
+  { werkzeug: 'loopa', aufgabe: 'Film zwei Hände, die sich begrüßen. Lass den Loop im Ping-Pong vor und zurück laufen.' },
   { werkzeug: 'cutup', aufgabe: 'Gestalte ein Schild für eine Tür, durch die alle kommen dürfen. Höchstens fünf Wörter.' },
   { werkzeug: 'swap', aufgabe: 'Wähle eine Situation. Schreib die Sicht der anderen Person in genau drei Sätzen.' },
   { werkzeug: 'rastara', aufgabe: 'Nimm ein eigenes Werk. Zeichne es mit dem Raster groß auf ein Blatt Papier ab.' },
@@ -39,6 +41,7 @@ export const SPARKS: SparkVorlage[] = [
   { werkzeug: 'sticker', aufgabe: 'Zeichne zwei Formen, die ganz verschieden sind. Lass sie sich an einer Stelle berühren.' },
   { werkzeug: 'cutup', aufgabe: 'Fotografiere ein Fenster in deiner Straße. Erfinde mit Formen und Text, wer dort wohnen könnte.' },
   { werkzeug: 'shoutout', aufgabe: 'Sag in 30 Sekunden, was in deinem Viertel gut ist. Ohne Namen von echten Menschen.' },
+  { werkzeug: 'loopa', aufgabe: 'Schreib ein Wort mit Stop-Motion. Bei jedem Bild kommt ein Buchstabe dazu.' },
 ];
 
 /** Spark für einen Tag (Tage seit 1970). Jeden Tag der nächste, danach geht es von vorne los. */

@@ -378,6 +378,22 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Satz ändern“ holt das Eingabefeld zurück. Mit „Für Flip vorschlagen“ können andere mit einem Gegenbild antworten. Die Moderation prüft vorher.',
     ],
   },
+  loopa: {
+    titel: 'Loopa',
+    text: [
+      'Loopa macht aus einem kurzen Video oder aus einzelnen Fotos einen Loop, wie ein Daumenkino. Mitnehmen kannst du ihn als GIF.',
+      'Anfangen: Wähl das Format (Quadrat, Hoch, Quer) und einen Weg. Video aufnehmen: bis 5 Sekunden mit der Kamera. Stop-Motion: Bild für Bild auslösen, das letzte Bild scheint durch, so kannst du Papier, Figuren oder Buchstaben Stück für Stück verschieben. Video wählen: ein eigenes Video, du suchst Stelle und Länge aus. Fotos wählen: mehrere Fotos werden zu Bildern.',
+      'Nur eigene Aufnahmen: keine Ausschnitte aus Filmen, Serien oder Musikvideos von anderen. Nimm nur Menschen auf, die einverstanden sind.',
+      'Daumenkino: Unter der Fläche liegt jedes Bild als Karte. Antippen hält an und zeigt das Bild. Nach oben wischen nimmt es weg. Gedrückt halten und zur Seite ziehen sortiert um. Das „+“ am Ende holt mehr Bilder, höchstens 30.',
+      '„Doppeln“ setzt eine Kopie dahinter (so bleibt ein Moment länger stehen). „Weg“ nimmt das Bild heraus, „Früher“ und „Später“ schieben es. „Zurück“ holt alles wieder.',
+      'Loop: Vorwärts, Ping-Pong (vor und zurück), Rückwärts oder Stottern (zwei Schritte vor, einer zurück). Tempo: 4 bis 12 Bilder pro Sekunde. Wenige Bilder geben den ruckeligen Stop-Motion-Look.',
+      'Filter: Ein Filter aus der App (Comic, Riso, Glitch …) gilt für alle Bilder. Die Fotos selbst bleiben, wie sie sind.',
+      'Übermalen: Mal mit Stift, Sprühdose und Radierer in einzelne Bilder hinein. „Bild davor“ und „Bild danach“ blättern weiter. „Zwiebel“ zeigt durchsichtig, was du auf dem Bild davor gemalt hast, so wackelt deine Zeichnung schön mit. „Auf alle“ setzt den nächsten Strich auf jedes Bild, z. B. für einen Titel. „Fertig gemalt“ spielt den Loop wieder ab.',
+      'Freistellen: Die App schneidet auf jedem Bild die Person aus (sonst das Hauptmotiv) und setzt sie vor Papier, ein eigenes Foto oder ein eigenes Werk, z. B. eine Collage aus CutUp. Kante wie in CutUp: glatt, Papierriss, Zackenschere oder Sticker-Rand. Das dauert etwas, alles passiert auf deinem Gerät.',
+      'Fertig: Speichern im Atelier (klein und sparsam), „Als GIF herunterladen“ und wählen, wer es sehen darf. Beim Zeigen und Teilen sucht die App auf jedem Bild nach Gesichtern und verdeckt sie, im Zweifel etwas mehr. Die Moderation sieht alle Bilder auf einen Blick.',
+      'Im Atelier läuft dein Loop. „Flashback“ blättert die Bilder langsam durch und speichert sie als Video. Gibst du ihn zum Weitermachen frei, machen andere in Loopa weiter, der neue Loop hängt in Roots am Original.',
+    ],
+  },
   sticker: {
     titel: 'Skizzle',
     text: [
