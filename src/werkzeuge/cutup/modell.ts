@@ -3,6 +3,7 @@
 // Das Original (z. B. das Foto) bleibt immer erhalten – geschnitten wird nur über die Maske.
 import type { FilterWahl } from '../bildfilter/filter';
 import type { TextSchatten } from './schatten';
+import type { Kante } from './kante';
 
 export interface Punkt { x: number; y: number }
 
@@ -28,6 +29,13 @@ export interface Teil {
   deckkraft: number; // 0..1
   /** Schnittlinie in Teil-Koordinaten (Mittelpunkt = 0,0, unskaliert). */
   maske?: Punkt[];
+  /**
+   * Auto-Schnitt (Andy 14.12.): weitere Schnittlinien zur `maske`, z. B. eine zweite Person oder ein Loch
+   * zwischen Arm und Körper. Gilt nach der Regel „gerade/ungerade“: innerhalb einer ungeraden Zahl von Linien = behalten.
+   */
+  maskeMehr?: Punkt[][];
+  /** Kante des Schnitts (Andy 14.12.): Papierriss, Zackenschere, Sticker-Rand. Fehlt = glatt. */
+  kante?: Kante;
   bildId?: string;
   text?: string;
   schrift?: string;
