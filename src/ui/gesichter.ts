@@ -287,7 +287,7 @@ export async function bildVorDemTeilen(quelle: string): Promise<string | null> {
 }
 
 /** Werkzeuge, deren Werke Fotos enthalten können. Stencla und Rastara sind bewusst nicht dabei. */
-const MIT_FOTOS = new Set(['cutup', 'flip', 'remix', 'sticker', 'skizzenbuch']);
+const MIT_FOTOS = new Set(['cutup', 'flip', 'remix', 'sticker', 'skizzenbuch', 'loopa']);
 
 /** Muss dieses Werk vor dem Teilen auf Gesichter geprüft werden? */
 export function werkBrauchtPruefung(w: Pick<Werk, 'werkzeug' | 'bilder'>): boolean {
@@ -364,6 +364,57 @@ export async function werkVorDemTeilen(
       if (neu !== false) bilder[bid] = neu;
     }
     if (geaendert) vorschau = vorschauBild(collage, await ladeBilder(bilder));
+  } else if (w.werkzeug === 'loopa') {
+    // Loopa (Andy 14.12.): JEDES Bild prüfen. Das Fenster zeigt das Bild mit den meisten Gesichtern,
+    // die Wahl (Art, Stärke) gilt für alle. Im Zweifel stärker: jedes Bild bekommt auch die Bereiche
+    // seiner Nachbarn, falls die Suche auf einem Bild ein Gesicht übersehen hat.
+    const r = await import('../werkzeuge/loopa/regeln');
+    if (!r.istLoopa(w.daten)) return w;
+    const d = w.daten;
+    const ids = [...new Set(d.karten.map((k) => k.bildId))].filter((id) => bilder[id]);
+    const imgs: HTMLImageElement[] = [];
+    const gefunden: Bereich[][] = [];
+    let fehlerIrgendwo = false;
+    for (const id of ids) {
+      const img = await bildLaden(bilder[id]).catch(() => null);
+      if (!img) { imgs.push(new Image()); gefunden.push([]); continue; }
+      const { bereiche, fehler } = await suchen(img);
+      if (fehler) fehlerIrgendwo = true;
+      imgs.push(img);
+      gefunden.push(bereiche);
+    }
+    if (gefunden.some((g) => g.length) || fehlerIrgendwo) {
+      const i0 = gefunden.reduce((beste, g, i) => (g.length > gefunden[beste].length ? i : beste), 0);
+      const e = await gesichterFenster(bilder[ids[i0]], {
+        bereiche: gefunden[i0], suchFehler: fehlerIrgendwo && !gefunden.some((g) => g.length), teilen: true,
+        kopieFrage: true, originalBleibt: true, verbundeneFrage,
+        zusatz: `Bild ${i0 + 1} von ${ids.length}. Deine Wahl gilt für alle Bilder im Loop.`,
+      });
+      if (!e) return null;
+      kopie = e.kopie;
+      fuerVerbundene = e.verbundene;
+      wahl = e.wahl;
+      gefunden[i0] = e.bereiche;
+      const mitNachbarn = r.bereicheMitNachbarn(gefunden, 2);
+      ids.forEach((id, i) => {
+        if (!mitNachbarn[i].length || !imgs[i].naturalWidth) return;
+        // Wo die Suche selbst nichts fand, etwas großzügiger verdecken
+        const w2 = gefunden[i].length ? wahl : { ...wahl, staerke: Math.min(1, wahl.staerke + 0.2) };
+        bilder[id] = verdecktesBild(imgs[i], mitNachbarn[i], w2, bilder[id].startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg');
+        geaendert = true;
+      });
+    }
+    // Ein Foto als Hintergrund (Freistellen) gleich mit prüfen, ohne Fenster
+    const hg = d.freistellen?.bildId;
+    if (hg && bilder[hg]) {
+      const neu = await pruefen(bilder[hg], false);
+      if (neu !== false) bilder[hg] = neu;
+    }
+    if (geaendert) {
+      const z = await import('../werkzeuge/loopa/zeichnen');
+      const speicher = new z.EbenenSpeicher(await z.ladeBilder(bilder));
+      vorschau = z.kontaktbogen(d, speicher);
+    }
   } else {
     // Andere Werke: das fertige Bild prüfen (mit Fenster), mitgespeicherte Vorlagen ohne Fenster
     if (vorschau) {

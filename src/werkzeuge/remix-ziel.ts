@@ -9,17 +9,19 @@ import type { Params } from '../router';
 import { meldung } from '../ui/hilfen';
 import { forumZiel } from './forumziel';
 
-export type RemixWerkzeug = 'sticker' | 'cutup' | 'remix';
+export type RemixWerkzeug = 'sticker' | 'cutup' | 'remix' | 'loopa';
 
 /** Mit welchem Werkzeug wird ein Werk dieses Werkzeugs weitergemacht? */
 export function remixWerkzeug(werkzeug: string): RemixWerkzeug {
   if (werkzeug === 'sticker') return 'sticker';
   if (werkzeug === 'cutup' || werkzeug === 'flip') return 'cutup';
+  // Loopa (Andy 14.12.): ein Loop wird in Loopa weitergemacht, mit allen Bildern
+  if (werkzeug === 'loopa') return 'loopa';
   return 'remix';
 }
 
 /** Name für Knöpfe wie „Weitermachen mit Skizzle“. */
-export const REMIX_NAME: Record<RemixWerkzeug, string> = { sticker: 'Skizzle', cutup: 'CutUp', remix: 'Remix' };
+export const REMIX_NAME: Record<RemixWerkzeug, string> = { sticker: 'Skizzle', cutup: 'CutUp', remix: 'Remix', loopa: 'Loopa' };
 
 /**
  * Adresse zum Weitermachen. Fremde, freigegebene Werke: `remix=<id>`, eigene Werke: `remixeigen=<id>`.

@@ -211,6 +211,15 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Schreib einen Satz. Dann tippe auf „Echo erzeugen“.',
     'Dein erster Satz bleibt auf deinem Gerät.',
   ],
+  loopa: [
+    'Mit Loopa machst du ein kurzes bewegtes Bild.',
+    'Du filmst bis zu 5 Sekunden. Oder du machst einzelne Fotos.',
+    'Unten liegt jedes Bild wie eine Karte.',
+    'Wisch eine Karte nach oben. Dann ist das Bild weg.',
+    'Mit „Übermalen“ malst du in die Bilder.',
+    'Film nur eigene Sachen. Und nur Menschen, die es erlauben.',
+    'Bist du fertig? Dann tippe oben auf „Fertig“.',
+  ],
   sticker: [
     'Mit Skizzle malst du dein eigenes Zeichen.',
     'Aus deinem Zeichen wird ein Sticker.',

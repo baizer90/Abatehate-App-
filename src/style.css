@@ -2242,6 +2242,65 @@ body.gast main + .fuss { margin-top: 0; }
 }
 .knopf[aria-busy='true'] { cursor: progress; opacity: 0.75; }
 
+/* ---------- Loopa (Andy 14.12.2026): Loops und GIFs wie ein Daumenkino ---------- */
+.loopa-start-inhalt { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 12px; box-sizing: border-box; }
+.loopa-format { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; }
+.loopa-format .chip { gap: 8px; font-weight: 700; }
+.loopa-format-probe { display: inline-block; border: var(--rahmen) solid currentColor; }
+.loopa-format-probe.format-quadrat { width: 14px; height: 14px; }
+.loopa-format-probe.format-hoch { width: 11px; height: 15px; }
+.loopa-format-probe.format-quer { width: 15px; height: 11px; }
+.loopa-wege .werkstatt-weg { min-height: 120px; }
+.loopa-rechte { border-left: var(--akzent-linie) solid var(--rot); padding-left: 10px; max-width: 40em; }
+/* Daumenkino unter der Fläche: so breit wie die Leiste, wischt waagerecht */
+.loopa-daumenkino {
+  display: flex; gap: 6px; overflow-x: auto; overflow-y: visible; padding: 10px 4px 8px; margin: 0 auto;
+  width: var(--wz-breite, 100%); max-width: 100%; box-sizing: border-box; touch-action: pan-x; scrollbar-width: thin;
+}
+.loopa-karte {
+  position: relative; flex: none; height: 64px; padding: 0; margin: 0; border: var(--rahmen) solid var(--schwarz);
+  border-radius: var(--ecke); background: var(--weiss); cursor: pointer; touch-action: pan-x; user-select: none; -webkit-user-select: none;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.loopa-karte canvas { display: block; height: 100%; width: auto; pointer-events: none; }
+@media (hover: hover) { .loopa-karte:hover { box-shadow: 4px 4px 0 var(--rot); } }
+.loopa-karte[aria-pressed='true'] { box-shadow: 4px 4px 0 var(--rot); transform: translate(-2px, -2px); }
+/* Beim Abspielen: rote Linie unter dem Bild, das gerade läuft (nur Information) */
+.loopa-karte.laeuft::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -8px; height: 4px; background: var(--rot); }
+.loopa-karte.gegriffen { z-index: 2; box-shadow: 6px 6px 0 var(--rot); transition: none; cursor: grabbing; }
+.loopa-karte.wischt { transition: none; }
+.loopa-nr { position: absolute; left: 0; top: 0; padding: 0 4px; font-size: 0.65rem; font-weight: 700; line-height: 1.4; background: var(--rot); color: var(--weiss); }
+.loopa-plus { width: 48px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 700; color: var(--schwarz); }
+.loopa-plus:hover { background: var(--rot); color: var(--weiss); }
+.loopa .loopa-tempo { cursor: default; }
+.loopa .wz-status:empty { display: none; }
+@media (max-width: 599px) {
+  .loopa-karte { height: 52px; }
+  .loopa-plus { width: 40px; }
+  .loopa-daumenkino { padding-top: 8px; padding-bottom: 6px; }
+}
+/* Kamera, Stop-Motion, Video wählen */
+.loopa-kamera { position: relative; width: 100%; max-height: 58vh; margin: 0 auto; background: var(--schwarz); border: var(--rahmen) solid var(--schwarz); overflow: hidden; }
+.loopa-kamera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.loopa-kamera video.gespiegelt { transform: scaleX(-1); }
+.loopa-zwiebel { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.4; pointer-events: none; }
+.loopa-kamera.blitz::after { content: ''; position: absolute; inset: 0; background: var(--weiss); opacity: 0.7; }
+.loopa-kamera .loopa-balken { position: absolute; left: 0; right: 0; bottom: 0; }
+.loopa-balken { height: 6px; background: var(--linie); margin: 8px 0; overflow: hidden; }
+.loopa-balken span { display: block; height: 100%; width: 0; background: var(--rot); transition: width 0.15s; }
+.loopa-kamera .loopa-balken { margin: 0; background: rgba(255, 255, 255, 0.3); }
+.loopa-laenge, .chip-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.loopa-ab input { width: 100%; }
+.loopa-werke { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.loopa-werke .sticker-wahl[aria-pressed='true'] { box-shadow: 4px 4px 0 var(--rot); }
+.loopa-loops { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.loopa-loops .wz-knopf span { font-size: 1.4rem; }
+.loopa-loop-texte { margin: 0 0 8px; padding-left: 1.2em; font-size: 0.9rem; }
+/* Fertig-Fenster, Atelier, Galerie: der Loop läuft */
+.loopa-output { display: flex; justify-content: center; margin-bottom: 12px; }
+.loopa-output canvas { display: block; width: 100%; max-width: 360px; height: auto; border: var(--rahmen) solid var(--schwarz); }
+.loopa-werk canvas { display: block; width: 100%; height: auto; }
+
 /* ---------- Barrierearm (Andy 11.12., src/ui/barrierearm.ts) ----------
    Klassen am <html>: gross-bedienen, kontrast, leichte-sprache. Gelten nur auf diesem Gerät.
    Farben bleiben Rot/Schwarz/Weiß, Ecken bleiben eckig. */

@@ -48,7 +48,7 @@ const NAME: Record<string, string> = { ...Object.fromEntries(WERKZEUGE.map((w) =
 const hatStufe = (w: Werk) => stufeMoeglich(w.werkzeug);
 const istCollage = (w: Werk) => w.werkzeug === 'cutup' || w.werkzeug === 'flip';
 const oeffnen = (w: Werk) => (istCollage(w) ? `#/werkzeug/cutup?werk=${w.id}`
-  : w.werkzeug === 'rastara' || w.werkzeug === 'stencla' ? `#/werkzeug/${w.werkzeug}?werk=${w.id}` : `#/atelier/werk/${w.id}`);
+  : w.werkzeug === 'rastara' || w.werkzeug === 'stencla' || w.werkzeug === 'loopa' ? `#/werkzeug/${w.werkzeug}?werk=${w.id}` : `#/atelier/werk/${w.id}`);
 
 /**
  * Atelier mit zwei Bereichen (Andy, 06.12.2026): Werke · Notizen.
@@ -242,7 +242,9 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     if (zeile) extra = `<p>${esc(zeile[0].toUpperCase() + zeile.slice(1))}.</p>`;
   }
   if (w.werkzeug === 'sticker') inhalt = `<figure class="werk-gross sticker-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
-  const bearbeitbar = istCollage(w) || w.werkzeug === 'rastara' || w.werkzeug === 'stencla';
+  // Loopa (Andy 14.12.): der Loop läuft, bis er geladen ist, steht der Kontaktbogen da
+  if (w.werkzeug === 'loopa') inhalt = `<figure class="werk-gross" data-loopa><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
+  const bearbeitbar = istCollage(w) || w.werkzeug === 'rastara' || w.werkzeug === 'stencla' || w.werkzeug === 'loopa';
   const andereZiele = w.geteilt.filter((g) => !hatStufe(w) || !stufenZiele(w.werkzeug).includes(g.ziel));
   const weiter = d.audio || d.farben || d.echo || d.situation ? '' : `
       <h2 class="werk-abschnitt">Weitermachen</h2>
@@ -271,6 +273,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
         <button class="knopf knopf-zweit" data-roots>${WZ_SYMBOL.roots ?? ''} Roots</button>
         ${d.audio
           ? `<a class="knopf knopf-zweit" href="${esc(d.audio)}" download="${esc(w.titel)}.wav">Herunterladen</a>`
+          : w.werkzeug === 'loopa' ? '<button class="knopf knopf-zweit" data-gif>Als GIF herunterladen</button>'
           : `<a class="knopf knopf-zweit" href="${esc(w.vorschau)}" download="${esc(w.titel)}.${w.vorschau.startsWith('data:image/png') ? 'png' : 'jpg'}">Herunterladen</a>`}
       </div>
       ${hatStufe(w) || andereZiele.length ? `
@@ -295,6 +298,12 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
       <p class="werk-loeschen"><button class="knopf-text" data-loeschen>Werk löschen</button></p>
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
+  if (w.werkzeug === 'loopa') {
+    const sp = await import('../werkzeuge/loopa/spieler');
+    const figur = el.querySelector<HTMLElement>('[data-loopa]');
+    if (figur) void sp.werkSpielerEinsetzen(figur, w);
+    el.querySelector('[data-gif]')?.addEventListener('click', () => void sp.werkGifLaden(w));
+  }
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-name-aendern]')!.addEventListener('click', () => nameFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-clues-aendern]')!.addEventListener('click', () => cluesFenster(w, () => void werkAnsichtSeite(el, p)));

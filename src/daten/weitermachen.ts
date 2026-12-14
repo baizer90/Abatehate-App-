@@ -31,7 +31,7 @@ export interface Weitermachen {
 export function werkWeiterLink(w: Pick<Werk, 'id' | 'werkzeug'>): string {
   const id = encodeURIComponent(w.id);
   if (w.werkzeug === 'cutup' || w.werkzeug === 'flip') return `#/werkzeug/cutup?werk=${id}`;
-  if (w.werkzeug === 'rastara' || w.werkzeug === 'stencla') return `#/werkzeug/${w.werkzeug}?werk=${id}`;
+  if (w.werkzeug === 'rastara' || w.werkzeug === 'stencla' || w.werkzeug === 'loopa') return `#/werkzeug/${w.werkzeug}?werk=${id}`;
   return `#/atelier/werk/${id}`;
 }
 

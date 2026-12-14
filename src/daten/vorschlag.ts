@@ -28,6 +28,7 @@ export const VORSCHLAEGE: Record<Gefuehl, Vorschlag[]> = {
     { werkzeug: 'shoutout', aufgabe: 'Sag in 30 Sekunden, was dich wütend macht. Deine Stimme wird verfremdet.' },
     { werkzeug: 'echo', aufgabe: 'Schreib den Satz auf, der dich wütend gemacht hat. Lass ihn entschärfen.' },
     { werkzeug: 'cutup', aufgabe: 'Schneide aus einem Foto nur spitze Stücke. Ordne sie danach zu etwas Ruhigem.' },
+    { werkzeug: 'loopa', aufgabe: 'Film fünf Sekunden etwas Wildes, zum Beispiel Wasser. Lass es dann langsam rückwärts laufen.' },
   ],
   angst: [
     { werkzeug: 'sticker', aufgabe: 'Zeichne, wovor du Angst hast. Zeichne es dann noch einmal, ganz klein.' },
@@ -45,6 +46,7 @@ export const VORSCHLAEGE: Record<Gefuehl, Vorschlag[]> = {
     { werkzeug: 'colorado', aufgabe: 'Welche Farben hat Hoffnung? Fotografiere etwas Helles und hol dir seine Farben.' },
     { werkzeug: 'sticker', aufgabe: 'Zeichne ein Zeichen für Hoffnung. Du kannst es anderen als Sticker schicken.' },
     { werkzeug: 'remix', aufgabe: 'Such dir ein freies Werk aus. Mal etwas dazu, das Hoffnung macht.' },
+    { werkzeug: 'loopa', aufgabe: 'Lass mit Stop-Motion etwas wachsen. Leg bei jedem Bild ein Stück Papier dazu.' },
   ],
   vorurteil: [
     { werkzeug: 'flip', aufgabe: 'Such dir einen Satz aus. Zeig einen Menschen, für den er nicht stimmt.' },
@@ -70,6 +72,7 @@ export const VORSCHLAEGE: Record<Gefuehl, Vorschlag[]> = {
     { werkzeug: 'ping-pong', aufgabe: 'Zeichnet zu zweit, immer abwechselnd einen Strich. Sprecht vorher nichts ab.' },
     { werkzeug: 'match', aufgabe: 'Lade jemanden ein. Ihr gestaltet beide zur selben Aufgabe und vergleicht dann.' },
     { werkzeug: 'remix', aufgabe: 'Such dir ein freies Werk aus. Mach so weiter, als hättet ihr es zusammen angefangen.' },
+    { werkzeug: 'loopa', aufgabe: 'Filmt eure Hände, die zusammen etwas bauen. Übermal dann ein paar Bilder.' },
   ],
 };
 

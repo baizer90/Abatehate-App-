@@ -1,4 +1,4 @@
-// Der Baukasten: alle Werkzeuge an einer Stelle (14 geplante + 2 neue Ideen: Echo und Skizzle).
+// Der Baukasten: alle Werkzeuge an einer Stelle (14 geplante + neue Ideen: Echo, Skizzle, Workshop, Loopa).
 //
 // Jedes Werkzeug ist ein Baustein. "status" sagt, ob er im Prototyp schon läuft.
 // Ein neues Werkzeug einbauen = hier den Status ändern und in src/main.ts
@@ -47,6 +47,8 @@ export const WERKZEUGE: Werkzeug[] = [
   { id: 'soundmixer', name: 'Soundmixer', auchGenannt: 'Stimmverfremder', kurz: 'Hörstück aus Stimme, Geräuschen und Musik mischen.', ergebnis: 'Hörstück', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/soundmixer', phase: 'Pilot 2027 (Verfremdung)', symbol: WZ_SYMBOL['soundmixer'] },
   { id: 'remix', name: 'Remix', auchGenannt: 'Weitermalen', kurz: 'Ein freigegebenes Werk weitermalen, auch über den Rand hinaus.', ergebnis: 'weitergemaltes Werk', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/remix', phase: 'Ausbau', symbol: WZ_SYMBOL['remix'] },
   { id: 'echo', name: 'Echo', auchGenannt: 'Satz entschärfen', kurz: 'Einen verletzenden Satz anonym entschärft zurückgeben.', ergebnis: 'entschärfter Satz', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/echo', phase: 'neue Idee', symbol: WZ_SYMBOL['echo'] },
+  // Loopa (Andy 14.12.2026): kurze Loops und GIFs wie ein Daumenkino, Video oder Stop-Motion
+  { id: 'loopa', name: 'Loopa', auchGenannt: 'GIF und Daumenkino', kurz: 'Kurze Loops aus Video oder Stop-Motion. Bild für Bild schneiden, übermalen und als GIF mitnehmen.', ergebnis: 'Loop als GIF', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/loopa', phase: 'neue Idee', symbol: WZ_SYMBOL['loopa'] },
   { id: 'rastara', name: 'Rastara', auchGenannt: 'Raster', kurz: 'Ein Bild mit Raster Kästchen für Kästchen auf die Wand bringen.', ergebnis: 'Vorlage zum Abzeichnen von Hand', analog: 'an die Wand', bereich: 'create', status: 'aktiv', beta: true, ziel: '#/werkzeug/rastara', phase: 'ab 2028', symbol: WZ_SYMBOL['rastara'] },
   // Collaborate: gemeinsam
   { id: 'match', name: 'Match', auchGenannt: 'Kunst-Tandem', kurz: 'Zu zweit an einem Werk arbeiten.', ergebnis: 'gemeinsames Werk zu zweit', bereich: 'collaborate', status: 'aktiv', beta: true, ziel: '#/werkzeug/match', phase: 'Ausbau', symbol: WZ_SYMBOL['match'] },

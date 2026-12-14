@@ -34,6 +34,8 @@ export const WZ_SYMBOL: Record<string, string> = {
   colorado: s('<path d="M3 3h18v18H3zM12 3v18M3 12h18"/>' + voll('M3 3h9v9H3zM12 12h9v9h-9z')),
   // Sticker: Aufkleber mit umgeknickter Ecke
   sticker: s('<path d="M3 3h18v11l-7 7H3z"/><path d="M14 21v-7h7"/>'),
+  // Loopa: Filmstreifen mit Löchern, das mittlere Bild ist gefüllt (Daumenkino)
+  loopa: s('<path d="M4 2h16v20H4zM4 8h16M4 16h16M1 5h3M1 12h3M1 19h3M20 5h3M20 12h3M20 19h3"/>' + voll('M8 10h8v4H8z')),
   // Backstage: QR-Code
   backstage: s('<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/>' + voll('M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3z')),
   // Flashback: Zurückspulen und Abspielen
