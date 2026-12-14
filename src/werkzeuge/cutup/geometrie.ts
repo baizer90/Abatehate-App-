@@ -34,7 +34,12 @@ export function trifft(t: Teil, p: Punkt, rand = 0): boolean {
   const l = inTeil(t, p);
   const r = rand / t.skala;
   if (Math.abs(l.x) > t.w / 2 + r || Math.abs(l.y) > t.h / 2 + r) return false;
-  if (t.maske && t.maske.length > 2 && rand === 0) return imVieleck(l, t.maske);
+  if (t.maske && t.maske.length > 2 && rand === 0) {
+    // Mit Auto-Schnitt kann es mehrere Linien geben (Stücke, Löcher): ungerade Zahl = drin
+    let drin = imVieleck(l, t.maske);
+    for (const r of t.maskeMehr ?? []) if (r.length > 2 && imVieleck(l, r)) drin = !drin;
+    return drin;
+  }
   return true;
 }
 

@@ -102,6 +102,8 @@ export const LEISTE_SYMBOL = {
   form: s(voll('M12 2l9 10-9 10-9-10z')),
   schneiden: s('<path d="M7 3l10 14M17 3L7 17M4.5 17h5v4.5h-5zM14.5 17h5v4.5h-5z"/>'),
   zuschnitt: s('<path d="M6 2v16h16M2 6h16v16"/>'),
+  // Auto-Schnitt (Andy 14.12.): gestrichelte Linie um eine Figur, daneben ein Funke
+  autoSchnitt: s('<path d="M3 21V9l4-4h4l4 4v12" stroke-dasharray="3 2"/>' + voll('M7.5 9h3v3h-3zM6.5 13h5v8h-5z') + '<path d="M19 2v6M16 5h6"/>'),
   farbe: s(voll('M4 4h16v16H4z')),
   vorne: s('<path d="M4 3h16M12 21V8M7 13l5-5 5 5"/>'),
   hinten: s('<path d="M4 21h16M12 3v13M7 11l5 5 5-5"/>'),

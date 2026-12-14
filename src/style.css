@@ -1448,6 +1448,11 @@ mark.echo-abwertung { background: var(--schwarz); color: var(--weiss); }
   .gesichter-wahl { margin-top: 0; }
   .gesichter-wahl .auswahl-reihe { margin-top: 0; }
 }
+/* Auto-Schnitt in CutUp (Andy 14.12., src/werkzeuge/cutup/auto-schnitt/fenster.ts): Aufbau wie „Gesichter verdecken“ */
+.auto-schnitt [hidden] { display: none; }
+.auto-schnitt .lade-balken { margin-top: 6px; }
+.auto-schnitt-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.auto-schnitt .feld-titel { margin-top: 12px; }
 .rastara-wz .rastara-masse { margin: 6px 0; }
 /* Andy 07.12.: Rastara wie die anderen Werkzeuge. Die Schritte stehen auch am Computer UNTER dem Bild
    (nicht rechts daneben), Kopf, Bild und Schritte sind so breit wie die Skizzle-Leiste (7 Kacheln). */

@@ -27,6 +27,7 @@ export function teilAnFilterAnpassen(t: Teil, b: number, h: number, proPixel: nu
   if (!dx && !dy) return;
   const schieben = (p: Punkt): Punkt => ({ x: p.x + dx, y: p.y + dy });
   if (t.maske) t.maske = t.maske.map(schieben);
+  if (t.maskeMehr) t.maskeMehr = t.maskeMehr.map((r) => r.map(schieben));
   if (t.radiert) t.radiert = t.radiert.map((s) => ({ ...s, punkte: s.punkte.map(schieben) }));
   // Das Teil so verschieben, dass das Foto auf dem Papier bleibt, wo es war
   const c = Math.cos(t.drehung), s = Math.sin(t.drehung);

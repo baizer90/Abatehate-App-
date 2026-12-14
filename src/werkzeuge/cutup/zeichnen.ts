@@ -3,6 +3,7 @@
 import { canvasMitFilter } from '../bildfilter/canvas';
 import { MIT_UMRISS, SCHRIFTEN, TEXT_GROESSE, umrissDicke, type Collage, type FormArt, type Teil } from './modell';
 import { schattenPlatz, schattenZeichnen } from './schatten';
+import { kantenMass, kantenRinge, rissLinie, saatAus, zackenLinie } from './kante';
 
 export type Bilder = Map<string, HTMLImageElement>;
 
@@ -47,18 +48,45 @@ export function zeichneTeil(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bild
   ctx.scale(t.skala, t.skala);
   ctx.globalAlpha = t.deckkraft;
 
-  if (t.maske && t.maske.length > 2) {
+  const ringe = kantenRinge(t);
+  if (ringe.length) {
+    const kante = t.kante ?? 'glatt';
+    const mass = kantenMass(ringe);
+    const saat = saatAus(t.id);
+    // Mehrere Linien (Auto-Schnitt): gerade/ungerade, damit Löcher frei bleiben
+    const regel: CanvasFillRule = ringe.length > 1 ? 'evenodd' : 'nonzero';
+    // Linie, an der das Foto endet
+    const schnitt = kante === 'zacken' ? ringe.map((r) => zackenLinie(r, mass))
+      : kante === 'riss' ? ringe.map((r, i) => rissLinie(r, mass, saat + i * 17))
+        : ringe;
     // Schatten der ausgeschnittenen Kante, damit es wie Papier wirkt
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,.25)';
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 4;
-    pfad(ctx, t.maske);
-    ctx.fillStyle = 'rgba(255,255,255,.01)';
-    ctx.fill();
+    if (kante === 'sticker') {
+      // Sticker-Rand: weißer Rand rund um das Stück, wie ein Aufkleber
+      pfadRinge(ctx, ringe);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill(regel);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = mass * 2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    } else if (kante === 'riss') {
+      // Gerissenes Papier: unregelmäßiger weißer Papierrand hinter dem Foto
+      pfadRinge(ctx, ringe.map((r, i) => rissLinie(r, mass, saat + i * 17 + 5, 1.3, 0.55)));
+      ctx.fillStyle = '#fbfaf6';
+      ctx.fill(regel);
+    } else {
+      pfadRinge(ctx, schnitt);
+      ctx.fillStyle = 'rgba(255,255,255,.01)';
+      ctx.fill(regel);
+    }
     ctx.restore();
-    pfad(ctx, t.maske);
-    ctx.clip();
+    pfadRinge(ctx, schnitt);
+    ctx.clip(regel);
   }
 
   if (t.radiert?.length && typeof document !== 'undefined') radiertZeichnen(ctx, t, bilder);
@@ -126,6 +154,15 @@ function inhaltZeichnen(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bilder):
     zeilen.forEach((z, i) => ctx.fillText(z, p.verschiebenX, zy(i)));
   } else {
     zeichneForm(ctx, t);
+  }
+}
+
+/** Mehrere geschlossene Linien als ein Pfad (Auto-Schnitt: Stücke und Löcher) */
+function pfadRinge(ctx: CanvasRenderingContext2D, ringe: { x: number; y: number }[][]): void {
+  ctx.beginPath();
+  for (const r of ringe) {
+    r.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
   }
 }
 

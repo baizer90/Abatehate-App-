@@ -44,6 +44,8 @@ import { ZOOM_GESTE, zoomAnbinden } from '../zoom';
 import { dickeAnbinden, dickenHtml } from '../gemeinsam';
 import { radierSpurFuer, radierTrifft } from './radierer';
 import { teilAnFilterAnpassen } from './filter-teil';
+import { KANTEN, schnittRinge, type Kante } from './kante';
+import { autoSchnittFenster } from './auto-schnitt/fenster';
 
 /** Eckiges Kamera-Zeichen (wie die anderen Symbole) */
 const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><rect x="8" y="10" width="8" height="7"/></svg>';
@@ -269,6 +271,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     } else {
       leiste.innerHTML = [
         t.art === 'bild' ? k('schneiden', LEISTE_SYMBOL.schneiden, 'Schneiden') : '',
+        // Auto-Schnitt (Andy 14.12.): Person oder angetipptes Ding automatisch ausschneiden
+        t.art === 'bild' ? k('auto-schnitt', LEISTE_SYMBOL.autoSchnitt, 'Auto-Schnitt') : '',
         t.art === 'bild' ? k('zuschnitt', LEISTE_SYMBOL.zuschnitt, 'Zuschnitt') : '',
         // Bildfilter (Andy 11.12.): Graffiti, Comic, Polaroid … mit Stärke-Regler
         t.art === 'bild' ? k('bildfilter', LEISTE_SYMBOL.bildfilter, 'Filter') : '',
@@ -465,6 +469,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     schnittLinie = [];
     if (t && linie.length > 4) {
       t.maske = linie.map((q) => inTeil(t, q));
+      delete t.maskeMehr;
       meldung('Ausgeschnitten. Das Original bleibt erhalten.');
       geaendert();
     } else {
@@ -514,6 +519,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         neuZeichnen();
         break;
       case 'zuschnitt': if (t) zuschnittWaehlen(t); break;
+      case 'auto-schnitt': if (t?.bildId) void autoSchnitt(t); break;
       case 'bildfilter': if (t?.bildId) void filterWaehlen(t); break;
       case 'vorne':
       case 'hinten':
@@ -896,14 +902,52 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         <button class="chip" data-zs="rechteck">Rechteck</button>
         <button class="chip" data-zs="riss">Riss-Kante</button>
         <button class="chip" data-zs="original">Original wiederherstellen</button>
-      </div>`,
-    (s, schliessen) => s.querySelectorAll<HTMLButtonElement>('[data-zs]').forEach((b) => b.addEventListener('click', () => {
-      const art = b.dataset.zs!;
-      // „Original wiederherstellen“ nimmt Schnitt UND Radierer-Spuren weg (Andy 12.12.: Foto war wegradiert)
-      if (art === 'original') { delete t.maske; delete t.radiert; } else t.maske = zuschnitt(art as 'kreis' | 'riss' | 'rechteck', t.w, t.h, Math.random() * 1000);
-      schliessen();
-      geaendert();
-    })));
+      </div>
+      <p class="feld-titel">Kante</p>
+      <div class="form-raster">${KANTEN.map((k) => `<button class="chip" data-kante="${k.id}" aria-pressed="${k.id === (t.kante ?? 'glatt')}">${k.name}</button>`).join('')}</div>
+      <p class="klein">Die Kante gilt für jeden Schnitt, auch für das ganze Foto.</p>`,
+    (s, schliessen) => {
+      s.querySelectorAll<HTMLButtonElement>('[data-zs]').forEach((b) => b.addEventListener('click', () => {
+        const art = b.dataset.zs!;
+        // „Original wiederherstellen“ nimmt Schnitt, Kante UND Radierer-Spuren weg (Andy 12.12.: Foto war wegradiert)
+        if (art === 'original') { delete t.maske; delete t.maskeMehr; delete t.radiert; delete t.kante; } else {
+          t.maske = zuschnitt(art as 'kreis' | 'riss' | 'rechteck', t.w, t.h, Math.random() * 1000);
+          delete t.maskeMehr;
+        }
+        schliessen();
+        geaendert();
+      }));
+      // Kante (Andy 14.12.): Papierriss, Zackenschere, Sticker-Rand
+      s.querySelectorAll<HTMLButtonElement>('[data-kante]').forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.kante as Kante;
+        if (k === 'glatt') delete t.kante; else t.kante = k;
+        schliessen();
+        geaendert();
+      }));
+    });
+  }
+
+  /**
+   * Auto-Schnitt (Andy 14.12.): Personen oder das angetippte Ding ausschneiden, mit dem Pinsel nachbessern,
+   * Kante wählen. Erkennung nur auf dem Gerät. Das Original bleibt, geschnitten wird nur über die Schnittlinie.
+   */
+  async function autoSchnitt(t: Teil) {
+    const bild = bilder[t.bildId!];
+    if (!bild) return;
+    const ergebnis = await autoSchnittFenster({
+      bild,
+      original: t.filterVon ? bilder[t.filterVon.bildId] : undefined,
+      w: t.w, h: t.h,
+      ringe: schnittRinge(t).length && t.maske ? schnittRinge(t) : [],
+      kante: t.kante ?? 'glatt',
+      id: t.id,
+    });
+    if (!ergebnis || !collage.teile.includes(t)) return;
+    t.maske = ergebnis.ringe[0];
+    if (ergebnis.ringe.length > 1) t.maskeMehr = ergebnis.ringe.slice(1); else delete t.maskeMehr;
+    if (ergebnis.kante === 'glatt') delete t.kante; else t.kante = ergebnis.kante;
+    meldung('Ausgeschnitten. Das Original bleibt erhalten.');
+    geaendert();
   }
 
   function deckkraftWaehlen(t: Teil) {
