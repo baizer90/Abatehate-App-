@@ -12,6 +12,7 @@ import { grossDrucken } from './grossdruck';
 import { ZURUECK_NAME, zurueckbringen } from '../zurueck';
 import { detailSchwelle, flaechen, flaechenFarbig, nachHelligkeit, rasterMasse, schwarzWeiss, umriss, zellName } from './raster';
 import { meinePaletten, palettenWahlAnbinden, palettenWahlHtml, type Palette } from '../../ui/meine-paletten';
+import { notizBildHolen } from '../../ui/notiz-wahl';
 
 type Ansicht = 'foto' | 'sw' | 'flaechen' | 'umriss';
 
@@ -52,11 +53,19 @@ export async function rastaraSeite(el: HTMLElement, p: Params): Promise<void> {
       <!-- Keine Einleitung (Andy 07.12.): Was Rastara macht, steht in der Hilfe „?“ -->
       <h1 class="nur-vorlesen">Rastara</h1>
       <h2>Welches Bild bringst du an die Wand?</h2>
-      <label class="knopf">Foto wählen<input type="file" accept="image/*" hidden data-foto></label>
+      <div class="knopf-reihe">
+        <label class="knopf">Foto wählen<input type="file" accept="image/*" hidden data-foto></label>
+        <button class="knopf knopf-zweit" data-notiz>✎ Notiz als Bild</button>
+      </div>
       ${eigene.length ? `<h2>Oder ein Werk aus deinem Atelier</h2>
         <div class="werk-raster">${eigene.slice(0, 12).map((w) => `
           <a class="werk-kachel" href="#/werkzeug/rastara?werk=${esc(w.id)}"><img src="${esc(w.vorschau)}" alt=""><span class="werk-titel">${esc(w.titel)}</span></a>`).join('')}</div>` : ''}
     </div>`;
+  // Notizen in allen Werkzeugen (Andy 15.12.): eine Seite als Vorlage an die Wand bringen
+  el.querySelector('[data-notiz]')!.addEventListener('click', async () => {
+    const url = await notizBildHolen('Die Seite wird dein Bild für die Wand. Sprachnotizen bleiben privat.');
+    if (url) void editor(el, url, 'Meine Notiz');
+  });
   el.querySelector<HTMLInputElement>('[data-foto]')!.addEventListener('change', async (e) => {
     const datei = (e.target as HTMLInputElement).files?.[0];
     if (datei) editor(el, URL.createObjectURL(datei), datei.name.replace(/\.[^.]+$/, '') || 'Mein Rasterbild');

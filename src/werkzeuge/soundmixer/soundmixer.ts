@@ -13,6 +13,7 @@ import { aufRate, datenUrl, stimmWerkzeug, VERFREMDUNGEN, wavAusDaten, wellenBil
 import { verlaufAnbinden, verlaufKnoepfeHtml } from '../gemeinsam';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { KLAENGE, klangMachen } from './klaenge';
+import { notizStimmenHolen } from '../../ui/notiz-wahl';
 import { alsMono, klangLaenge, MIX_RATE, mischen, spielDauer, spurEnde, type MixOptionen, type Spur } from './mixer';
 
 const MAX_SPUREN = 8;
@@ -124,6 +125,7 @@ export function soundmixerSeite(el: HTMLElement): () => void {
           <button class="knopf" data-neu="stimme">● Stimme aufnehmen</button>
           <button class="knopf knopf-zweit" data-neu="klang">♫ Klang wählen</button>
           <button class="knopf knopf-zweit" data-neu="datei">Eigene Datei</button>
+          <button class="knopf knopf-zweit" data-neu="notiz">✎ Aus deinen Notizen</button>
         </div>
         <div class="mixer-panel" data-panel hidden></div>
       </section>
@@ -589,10 +591,35 @@ export function soundmixerSeite(el: HTMLElement): () => void {
     });
   }
 
+  // Notizen in allen Werkzeugen (Andy 15.12.): Sprachnotizen einer Seite als Stimmen in den Mix.
+  // Sie sind schon verfremdet (das Original wird in den Notizen nie gespeichert).
+  async function notizenDazu() {
+    const stimmen = await notizStimmenHolen();
+    if (!stimmen.length) return;
+    const ctx = new AudioContext();
+    let start = spuren.filter((x) => x.art === 'stimme').reduce((m, x) => Math.max(m, x.start + x.daten.length / MIX_RATE + 0.5), 1);
+    let dazu = 0;
+    try {
+      for (const st of stimmen) {
+        const b = await ctx.decodeAudioData(await (await fetch(st.audio)).arrayBuffer());
+        const d = (await aufRate(b, MIX_RATE)).slice(0, 30 * MIX_RATE);
+        if (!spurDazu({ name: st.name, art: 'stimme', daten: d, start: Math.min(mix.laenge - 1, Math.round(start * 100) / 100), laut: 1, pan: 0, ein: 0.05, aus: 0.3, schleife: false })) break;
+        start += d.length / MIX_RATE + 0.5;
+        dazu++;
+      }
+    } catch {
+      meldung('Eine Sprachnotiz konnte nicht gelesen werden.');
+    } finally {
+      void ctx.close();
+    }
+    if (dazu) { meldung(dazu === 1 ? 'Die Sprachnotiz liegt jetzt in der Zeitleiste.' : 'Die Sprachnotizen liegen jetzt in der Zeitleiste.'); panelSchliessen(); }
+  }
+
   el.querySelectorAll<HTMLElement>('[data-neu]').forEach((b) => b.addEventListener('click', () => {
     const art = b.dataset.neu;
     if (art === 'stimme') stimmePanel();
     else if (art === 'klang') klangPanel();
+    else if (art === 'notiz') { void notizenDazu(); return; }
     else dateiPanel();
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }));

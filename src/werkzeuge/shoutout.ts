@@ -3,6 +3,7 @@ import type { Params } from '../router';
 import { esc, meldung } from '../ui/hilfen';
 import { stimmWerkzeug, wellenBild } from './audio/stimme';
 import { outputZeigen, werkzeugKopf } from './output';
+import { notizTextHolen } from '../ui/notiz-wahl';
 
 // Stichwort-Ideen (Andy 11.12.: Themen, zu denen man in 30 Sekunden wirklich etwas sagen kann)
 const THEMEN = [
@@ -17,12 +18,23 @@ export function shoutoutSeite(el: HTMLElement, p: Params): () => void {
       <h1 class="nur-vorlesen">ShoutOut</h1>
       <label class="feld"><span>Stichwort (freiwillig)</span>
         <input list="shoutout-themen" maxlength="40" data-stichwort value="${esc(p.thema ?? '')}" placeholder="z. B. Mein Viertel"></label>
+      <p><button class="knopf knopf-zweit knopf-klein" data-aus-notizen>✎ Aus deinen Notizen</button></p>
+      <div class="shoutout-spick" data-spick hidden></div>
       <datalist id="shoutout-themen">${THEMEN.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
       <div data-stimme></div>
     </div>`;
   const stimme = stimmWerkzeug(el.querySelector('[data-stimme]')!, {
     max: 30,
     dateiErlaubt: true,
+  });
+  // Notizen in allen Werkzeugen (Andy 15.12.): Text einer Seite als Spickzettel zum Ablesen.
+  // Er wird nicht gespeichert, nur die (verfremdete) Stimme.
+  el.querySelector('[data-aus-notizen]')!.addEventListener('click', async () => {
+    const text = await notizTextHolen('Tippe auf eine Seite. Ihr Text steht dann zum Ablesen da.');
+    if (!text) return;
+    const spick = el.querySelector<HTMLElement>('[data-spick]')!;
+    spick.innerHTML = `<p class="feld-titel">Zum Ablesen (wird nicht gespeichert)</p><p>${esc(text).replace(/\n/g, '<br>')}</p>`;
+    spick.hidden = false;
   });
   el.querySelector('[data-fertig]')!.addEventListener('click', async () => {
     const e = await stimme.ergebnis();

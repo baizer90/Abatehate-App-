@@ -4,6 +4,7 @@ import type { Params } from '../router';
 import { esc, meldung } from '../ui/hilfen';
 import { stimmWerkzeug, type StimmWerkzeug } from './audio/stimme';
 import { outputZeigen, textKarte, werkzeugKopf } from './output';
+import { notizTextHolen } from '../ui/notiz-wahl';
 
 /** Beispiel-Situationen. Im Betrieb pflegt die Redaktion 20 bis 30 davon.
  * Andy 11.12.: Alltagsnah und in beide Richtungen: mal passiert dir etwas, mal bist du es, der oder die
@@ -94,6 +95,7 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
           <textarea rows="${i === 2 ? 3 : 4}" maxlength="800" data-text="${x.id}" placeholder="${esc(x.platzhalter)}" aria-label="${esc(x.titel)}"></textarea>
           <div class="knopf-reihe swap-unten">
             ${i < 2 ? `<button type="button" class="knopf-text" data-sprechen="${x.id}">Lieber sprechen</button>` : ''}
+            <button type="button" class="knopf-text" data-aus-notizen="${x.id}">Aus deinen Notizen</button>
             ${i < 2 ? `<button type="button" class="knopf knopf-zweit" data-weiter="${i + 1}">Weiter zu ${i + 2}</button>` : ''}
           </div>
           ${i < 2 ? `<div data-stimme="${x.id}"></div>` : ''}
@@ -115,6 +117,16 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
     el.querySelector<HTMLElement>(`[data-text="${id}"]`)!.hidden = true;
     // Kein Hinweis-Kasten (Andy 07.12.): „Keine Namen, keine Orte“ steht in der Hilfe „?“
     stimmen[id] = stimmWerkzeug(el.querySelector(`[data-stimme="${id}"]`)!, { max: 30 });
+  }));
+
+  // Notizen in allen Werkzeugen (Andy 15.12.): Text einer eigenen Seite in diesen Schritt holen
+  el.querySelectorAll<HTMLButtonElement>('[data-aus-notizen]').forEach((b) => b.addEventListener('click', async () => {
+    const feld = el.querySelector<HTMLTextAreaElement>(`[data-text="${b.dataset.ausNotizen}"]`)!;
+    const text = await notizTextHolen();
+    if (!text) return;
+    feld.hidden = false;
+    feld.value = text.slice(0, 800);
+    feld.focus();
   }));
 
   el.querySelector('[data-fertig]')!.addEventListener('click', async () => {

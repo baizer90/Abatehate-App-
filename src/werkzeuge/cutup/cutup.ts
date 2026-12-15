@@ -14,7 +14,8 @@ import { zweigHinweis, zweigTitel } from '../zweig-regeln';
 import { TON_DAZU_KNOPF, tonDazuFenster } from '../tonziel';
 import { LEISTE_SYMBOL, LOESCHEN_SYMBOL } from '../../ui/werkzeug-symbole';
 import { forumAbgeben, forumKnopfHtml } from '../forumziel';
-import { ideeHinweisHtml, ideeVerknuepfen } from '../ideeziel';
+import { ideeHinweisHtml, ideeVerknuepfen, ideeZiel } from '../ideeziel';
+import { IN_NOTIZEN_KNOPF, inDieNotizenFenster, notizBildHolen, notizTextHolen } from '../../ui/notiz-wahl';
 import { bildZielKnopfHtml, bildZielNehmen } from '../bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from '../workshop/workshopziel';
 import { LOOPA_ZURUECK, auflageBild, loopaAufgabe, loopaZiel, loopaZurueckgeben, type LoopaZiel } from '../loopa/loopaziel';
@@ -709,6 +710,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         ${lz ? '<button class="knopf" data-quelle="loopa">▣ Dieses Bild aus dem Loop</button>' : ''}
         <button class="knopf${lz ? ' knopf-zweit' : ''}" data-quelle="kamera">${FOTO_SYMBOL} Foto aufnehmen</button>
         <button class="knopf knopf-zweit" data-quelle="fotos">▣ Aus deinen Fotos</button>
+        <button class="knopf knopf-zweit" data-quelle="notiz">✎ Notiz als Bild</button>
       </div>
       ${lz ? '<p class="klein">„Dieses Bild aus dem Loop“ legt das Bild noch einmal als Foto darauf: zum Ausschneiden, Verschieben oder Doppeln.</p>' : ''}
       ${eigene.length ? `
@@ -724,6 +726,13 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         if (foto) bildEinfuegen(foto);
       });
       s.querySelector('[data-quelle="fotos"]')!.addEventListener('click', () => { schliessen(); fotoInput.click(); });
+      // Notizen in allen Werkzeugen (Andy 15.12.): eine Seite als Bild-Schnipsel
+      s.querySelector('[data-quelle="notiz"]')!.addEventListener('click', async () => {
+        schliessen();
+        const url = await notizBildHolen('Die Seite kommt als Bild in deine Collage. Sprachnotizen bleiben privat.');
+        if (!url) return;
+        try { await bildEinfuegen(await (await fetch(url)).blob()); } catch { meldung('Die Seite konnte nicht eingefügt werden.'); }
+      });
       s.querySelector('[data-quelle="loopa"]')?.addEventListener('click', async () => {
         schliessen();
         try { await bildEinfuegen(await (await fetch(lz!.foto ?? lz!.unterlage)).blob()); } catch { meldung('Das Bild konnte nicht eingefügt werden.'); }
@@ -754,6 +763,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     const rose = [7, 0, 1, 6, -1, 2, 5, 4, 3];
     sheet(vorhanden ? 'Text ändern' : 'Text hinzufügen', `
       <label class="feld"><span>Dein Text</span><textarea rows="3" data-eingabe>${esc(vorhanden?.text ?? '')}</textarea></label>
+      <p class="text-aus-notizen"><button class="knopf knopf-zweit knopf-klein" data-aus-notizen>✎ Aus deinen Notizen</button></p>
       <canvas class="text-vorschau" data-vorschau aria-label="Vorschau deines Texts"></canvas>
       <p class="feld-titel">Schrift</p>
       <div class="auswahl-reihe">${SCHRIFTEN.map((s) => `<button class="chip" data-schrift="${s.name}" aria-pressed="${s.name === schrift}" style="font:${s.wert.replace('{g}', '16')}">${s.name}</button>`).join('')}</div>
@@ -785,6 +795,13 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     (s, schliessen) => {
       const ta = s.querySelector<HTMLTextAreaElement>('[data-eingabe]')!;
       const vorschau = s.querySelector<HTMLCanvasElement>('[data-vorschau]')!;
+      s.querySelector('[data-aus-notizen]')!.addEventListener('click', async () => {
+        const text = await notizTextHolen('Tippe auf eine Seite. Ihr Text kommt in dein Textfeld.');
+        if (!text) return;
+        ta.value = text;
+        ta.dispatchEvent(new Event('input'));
+        ta.focus();
+      });
       // Die Vorschau wandert in den Fensterkopf: der bleibt oben stehen, so sieht man jede Änderung auch am Handy
       const kopf = s.closest('.sheet')?.querySelector<HTMLElement>('.sheet-kopf');
       if (kopf) { kopf.classList.add('mit-vorschau'); kopf.append(vorschau); }
@@ -1034,7 +1051,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         <button class="knopf" data-out="speichern">Im Atelier speichern</button>
         <button class="knopf knopf-zweit" data-out="laden">Als Bild herunterladen</button>
         <button class="knopf knopf-zweit" data-out="stencla">An Stencla übergeben</button>
-        ${meta.elternId ? TON_DAZU_KNOPF : ''}
+        ${TON_DAZU_KNOPF}
+        ${ideeZiel() ? '' : IN_NOTIZEN_KNOPF}
       </div>
       <h3>Share: mit anderen</h3>
       <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
@@ -1059,6 +1077,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       s.querySelector<HTMLButtonElement>('[data-bild-ziel]')?.setAttribute('data-out', 'bild-ziel');
       s.querySelector<HTMLButtonElement>('[data-workshop-ziel]')?.setAttribute('data-out', 'workshop');
       s.querySelector<HTMLButtonElement>('[data-ton-dazu]')?.setAttribute('data-out', 'ton-dazu');
+      s.querySelector<HTMLButtonElement>('[data-in-notizen]')?.setAttribute('data-out', 'in-notizen');
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', () => {
         const was = b.dataset.out!;
         if (was === 'laden' || was === 'stencla') {
@@ -1086,6 +1105,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
           }
           if (was === 'forum-thema') {
             await forumAbgeben(werk.id);
+            return;
+          }
+          if (was === 'in-notizen') {
+            await inDieNotizenFenster({ id: werk.id, titel: werk.titel });
             return;
           }
           if (was === 'ton-dazu') {

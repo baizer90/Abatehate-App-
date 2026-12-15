@@ -10,6 +10,10 @@ import { HILFE_LEICHT, TOUR_LEICHT } from './leicht';
 const ZOOM = 'Zoom: Mit − und + unten rechts an der Fläche vergrößerst du sie, ein Tipp auf die Prozentzahl zeigt wieder alles. Am Computer geht es auch mit Strg (Mac: ⌘) und Mausrad, am Handy und iPad mit zwei Fingern: auseinanderziehen vergrößert, ziehen verschiebt. Mit einem Finger malst du ganz normal weiter.';
 /** Filter fürs ganze Werk (Andy 12.12., src/werkzeuge/look.ts) */
 const FILTER_WERK = 'Filter fürs ganze Werk: Im Fertig-Fenster legt „Filter fürs ganze Werk“ einen Look über dein fertiges Bild, z. B. Siebdruck oder Riso. Vorgabe ist „Ohne Filter“. Deine Striche und Teile bleiben echt, Flashback, Roots und Weitermachen arbeiten mit dem Original. Im Atelier änderst du den Filter oder schaltest ihn ab.';
+/** Musik und Notizen in allen Werkzeugen (Andy 15.12.) */
+const MUSIK_NOTIZEN_BILD = 'Musik und Notizen: Im Fertig-Fenster gibt „♪ Ton dazu“ deinem Werk eine Stimme (ShoutOut) oder einen Klang (Soundmixer), neu oder aus deinem Atelier. „✎ In die Notizen“ legt es an eine Seite in deinen Notizen, dort steht es unter „Daraus entstanden“.';
+const MUSIK_NOTIZEN_TON = 'Musik und Notizen: Im Fertig-Fenster hängt „♪ An ein Bild hängen“ deinen Ton an ein eigenes Bild. „✎ In die Notizen“ legt ihn an eine Seite in deinen Notizen.';
+const MUSIK_NOTIZEN_NUR = 'Notizen: Im Fertig-Fenster legt „✎ In die Notizen“ dein Werk an eine Seite in deinen Notizen, dort steht es unter „Daraus entstanden“.';
 const ZOOM_CUTUP = `${ZOOM} Ist ein Teil ausgewählt, drehen und vergrößern zwei Finger das Teil, nicht die Ansicht.`;
 
 export const HILFE: Record<string, { titel: string; text: string[] }> = {
@@ -163,6 +167,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Radierer: Tipp auf „Radierer“ und wisch über Fotos, Texte oder Formen. Dort verschwindet etwas, das Papier bleibt. Die Breite stellst du mit „Dicke“ ein, „Fertig radiert“ bringt dich zurück. Das Wegradierte wandert mit, wenn du das Teil verschiebst oder drehst. „Zurück“ holt es wieder.',
       'Deine Arbeit wird auf dem Gerät zwischengespeichert. Am Ende tippst du auf „Fertig“ zum Speichern oder Teilen.',
       ZOOM_CUTUP,
+      MUSIK_NOTIZEN_BILD,
+      '„✎ Aus deinen Notizen“ im Text-Fenster holt den Text einer Seite. Bei „Foto“ legt „✎ Notiz als Bild“ eine ganze Seite in deine Collage. Dein Werk hängt danach an dieser Seite.',
     ],
   },
   flip: {
@@ -173,6 +179,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Unter jedem Satz siehst du die Gegenbilder anderer, ohne Zahlen.',
       'Du kannst auch einen eigenen Satz vorschlagen. Die Moderation prüft ihn vorher.',
       `Dein Gegenbild gestaltest du in CutUp. ${ZOOM_CUTUP}`,
+      MUSIK_NOTIZEN_BILD,
     ],
   },
   stencla: {
@@ -185,6 +192,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Speichern“ (oben) legt dein Werk ins Atelier: Foto, Ausschnitt und alle Regler. Dabei wählst du, wer es sehen darf. Im Atelier tippst du auf „Weiter bearbeiten“ und machst in Stencla weiter, wo du warst.',
       'Mit „In eigenem Fenster“ öffnest du Stencla groß, zum Beispiel am Computer. Dort gibt es kein Speichern im Atelier.',
       'Fertig gesprüht? Tippe oben auf „Foto vom fertigen Werk“. Nach der Moderation ist dein Foto in der Galerie und, wenn du willst, mit Ort in der Region auf der Startseite.',
+      MUSIK_NOTIZEN_BILD,
     ],
   },
   shoutout: {
@@ -202,6 +210,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Anhören“ spielt die verfremdete Fassung der Auswahl. Ein schwarzer Strich zeigt, wo du gerade bist.',
       'Später zuschneiden: Im Atelier am ShoutOut auf „✂ Bearbeiten“. Dort kannst du ihn auch an ein Bild hängen („Bild dazu“).',
       'Geteiltes hört sich die Moderation vorher an.',
+      MUSIK_NOTIZEN_TON,
+      '„✎ Aus deinen Notizen“ zeigt den Text einer Seite zum Ablesen. Er wird nicht gespeichert, nur deine verfremdete Stimme.',
     ],
   },
   soundmixer: {
@@ -220,6 +230,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'M schaltet eine Spur stumm, S spielt nur diese Spur. Tippe ins Lineal, um ab dort abzuspielen.',
       'Stimmen kommen nur verfremdet in den Mix. Gespeichert wird nur das fertige Hörstück, nie eine Originalaufnahme.',
       'Später zuschneiden: Im Atelier am Stück auf „✂ Bearbeiten“. Dort schneidest du das fertige Hörstück zu (die einzelnen Spuren werden nicht gespeichert). Mit „Bild dazu“ hängst du es an ein Bild.',
+      MUSIK_NOTIZEN_TON,
+      '„✎ Aus deinen Notizen“ legt die Sprachnotizen einer Seite als Stimmen in deinen Mix. Sie sind schon verfremdet.',
     ],
   },
   forum: {
@@ -241,6 +253,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Hilfsfragen für Schritt 2: Was wusste die andere Person über dich? Was für einen Tag hatte sie vielleicht? Wovor hatte sie vielleicht Angst? Was hätte sie gebraucht, um anders zu handeln?',
       'Du kannst schreiben oder sprechen („Lieber sprechen“). Nenne keine Namen und keine Orte, deine Stimme wird verfremdet. Gesprochenes kannst du danach kürzen (Griffe an der Welle ziehen).',
       'Das Ergebnis wird eine Text-Karte, die du behalten oder im Forum teilen kannst.',
+      MUSIK_NOTIZEN_BILD,
+      '„Aus deinen Notizen“ holt den Text einer Seite in den Schritt, in dem du gerade bist.',
     ],
   },
   colorado: {
@@ -251,6 +265,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Unten in der Leiste: „Zurück“ und „Vor“, „Weniger“ und „Mehr“ Farben, „Neues Foto“. Mit „Fertig“ oben gibst du der Palette einen Namen und speicherst sie. Der Name steht dann überall, wo du Paletten wählst.',
       'Bildschirmfarben weichen von echten Farben ab. Passende Sprüh- und Acrylfarben mit Herstellercode kommen in einer späteren Version.',
       'Gespeicherte Paletten findest du im Atelier unter „Material“ und beim Malen unter „Meine Paletten“: in Skizzle, Remix, Ping-Pong, CutUp (auch für Match und Flip) und Rastara (Flächen).',
+      MUSIK_NOTIZEN_NUR,
+      '„✎ Notiz als Bild“ nimmt eine Seite aus deinen Notizen als Bild für deine Farben.',
     ],
   },
   match: {
@@ -321,6 +337,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       FILTER_WERK,
       '„♪ Ton dazu“ im Fertig-Fenster gibt deinem Remix eine Stimme (ShoutOut) oder einen Klang (Soundmixer). Nimm neu auf oder wähle einen Ton aus deinem Atelier: Er hängt danach von selbst an deinem Bild.',
       ZOOM,
+      MUSIK_NOTIZEN_BILD,
     ],
   },
   rastara: {
@@ -334,6 +351,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Tippe auf ein Kästchen: Es erscheint groß. Hake es ab, wenn es an der Wand ist. Dein Stand wird im Atelier gespeichert.',
       'Am Ende kannst du unter „Fertig“ dein Bild als Vorlage groß drucken (A3 bis A0, auf A4-Blättern). Standard sind nur die Umrisse: zum Abpausen und selbst Ausmalen.',
       'Fertig an der Wand? Unter „Fertig“ gibt es den Knopf „Foto vom fertigen Werk“. In Roots wächst dein Foto dann als neuer Zweig neben der Vorlage.',
+      MUSIK_NOTIZEN_BILD,
+      '„✎ Notiz als Bild“ bringt eine Seite aus deinen Notizen an die Wand.',
     ],
   },
   roots: {
@@ -366,6 +385,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Schreib oder sprich die Geschichte. Deine Stimme wird verfremdet.',
       'AR-Probe: Halte dein Handy auf eine Wand und sieh, wie dein Werk dort wirkt. Ohne Kamera geht es mit einem Foto der Wand.',
       'Beta: Solange es keinen Server gibt, öffnet der QR-Code die Geschichte nur auf diesem Gerät.',
+      MUSIK_NOTIZEN_BILD,
     ],
   },
   echo: {
@@ -376,6 +396,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Dann tippst du auf eins von fünf Echos (Genauer hinsehen, Ich-Satz, Frage statt Urteil, Umdrehen, Das Gefühl dahinter). Der Text steht gleich im Feld darunter, dort kannst du ihn ändern. Mit „Fertig“ oben speicherst oder teilst du es.',
       'Der Originalsatz bleibt auf deinem Gerät. Geteilt wird nur dein Echo, nie der Originalsatz.',
       '„Satz ändern“ holt das Eingabefeld zurück. Mit „Für Flip vorschlagen“ können andere mit einem Gegenbild antworten. Die Moderation prüft vorher.',
+      MUSIK_NOTIZEN_BILD,
+      '„✎ Aus deinen Notizen“ holt einen Satz aus deinen Notizen in das Feld.',
     ],
   },
   loopa: {
@@ -396,6 +418,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Freistellen: Die App schneidet auf jedem Bild die Person aus (sonst das Hauptmotiv) und setzt sie vor Papier, ein eigenes Foto oder ein eigenes Werk, z. B. eine Collage aus CutUp. Kante wie in CutUp: glatt, Papierriss, Zackenschere oder Sticker-Rand. Das dauert etwas, alles passiert auf deinem Gerät.',
       'Fertig: Speichern im Atelier (klein und sparsam), „Als GIF herunterladen“ und wählen, wer es sehen darf. Beim Zeigen und Teilen sucht die App auf jedem Bild nach Gesichtern und verdeckt sie, im Zweifel etwas mehr. Die Moderation sieht alle Bilder auf einen Blick.',
       'Im Atelier läuft dein Loop. „Flashback“ blättert die Bilder langsam durch und speichert sie als Video. Gibst du ihn zum Weitermachen frei, machen andere in Loopa weiter, der neue Loop hängt in Roots am Original.',
+      MUSIK_NOTIZEN_NUR,
     ],
   },
   sticker: {
@@ -415,6 +438,8 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       ZOOM,
       'Im Forum setzt du Sticker als Reaktion auf einen Beitrag, statt eines Likes. Es gibt keine Zähler.',
       'Beim Speichern wählst du, wer deinen Sticker sehen darf: Nur für mich, Zeigen (Galerie) oder Zum Weitermachen frei, für alle oder nur Verbundene. Ändern kannst du das jederzeit im Atelier oder in der Galerie.',
+      MUSIK_NOTIZEN_BILD,
+      '„Notiz“ in der Leiste legt eine Seite aus deinen Notizen unter deine Zeichnung. Du malst darüber, „Original“ macht sie durchsichtiger. Dein Sticker hängt danach an dieser Seite.',
     ],
   },
   bald: {

@@ -2071,7 +2071,7 @@ button.forum-zeile { font: inherit; color: inherit; text-align: left; width: 100
 /* Colorado wie die Zeichenwerkzeuge (Andy 07.12.): Foto auf dem grauen Tisch in derselben Fläche wie Skizzle,
    darunter die Farben und die Leiste, ohne Scrollen */
 .colorado-wz .colorado-zurueck { margin: 6px 8px 0; }
-.colorado-flaeche .colorado-foto { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
+.colorado-flaeche .colorado-foto { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
 .colorado-flaeche .colorado-foto[hidden], .colorado-flaeche .colorado-bild[hidden] { display: none; }
 .colorado-flaeche:has(.colorado-bild[hidden]) .wz-zoom { display: none; }
 .colorado-flaeche .colorado-bild { cursor: crosshair; }
@@ -2373,3 +2373,8 @@ html.gross-bedienen { font-size: 19px; hyphens: auto; -webkit-hyphens: auto; }
 .loopa-mini { display: block; height: 140px; width: auto; max-width: 100%; margin: 0 0 8px; border: var(--rahmen) solid var(--schwarz); }
 .loopa-auflagen .karte-fuss { flex-direction: row; }
 .sheet .schatten-reihe + .karte-fuss { margin-top: 16px; }
+
+/* Notizen in allen Werkzeugen (Andy 15.12.) */
+.text-aus-notizen { margin: 4px 0 12px; }
+.shoutout-spick { border: 2px solid var(--rot); padding: 12px 14px; margin: 12px 0; max-height: 30vh; overflow: auto; }
+.shoutout-spick .feld-titel { margin-top: 0; color: var(--rot); }

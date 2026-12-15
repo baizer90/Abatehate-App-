@@ -6,6 +6,7 @@ import { echoSatzHolen } from '../../ui/ampel-hinweis';
 import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, textKarte, werkzeugKopf } from '../output';
 import { ERKLAERUNG, echoVorschlaege, markieren, type Art } from './regeln';
+import { notizTextHolen } from '../../ui/notiz-wahl';
 
 const BEISPIELE = [
   'Die aus dem Viertel sind doch alle gleich.',
@@ -20,6 +21,7 @@ function markiertHtml(satz: string): string {
 // Andy 07.12.: Echo wie die anderen Werkzeuge. „?“ links neben „Fertig“ im Kopf, keine Einleitung
 // (der Text steht in der Hilfe „?“) und ohne Scrollen: Die fünf Echos sind Reiter (Chips),
 // der gewählte Text steht gleich im Feld darunter.
+
 export function echoSeite(el: HTMLElement): void {
   el.innerHTML = `
     <div class="seite schmal echo">
@@ -36,6 +38,7 @@ export function echoSeite(el: HTMLElement): void {
       <div class="knopf-reihe" data-eingabe>
         <button class="knopf" data-los>Echo erzeugen</button>
         <button class="knopf knopf-zweit" data-beispiel>Beispiel nehmen</button>
+        <button class="knopf knopf-zweit" data-aus-notizen>✎ Aus deinen Notizen</button>
       </div>
       <section data-echos hidden>
         <h2 class="echo-frage">Wähle dein Echo</h2>
@@ -70,6 +73,14 @@ export function echoSeite(el: HTMLElement): void {
     satzEl.value = mitgebracht.slice(0, 300);
     markierungZeigen();
   }
+  // Notizen in allen Werkzeugen (Andy 15.12.): einen Satz aus den eigenen Notizen holen
+  el.querySelector('[data-aus-notizen]')!.addEventListener('click', async () => {
+    const text = await notizTextHolen('Tippe auf eine Seite. Ihr Text kommt in das Feld. Lass nur den einen Satz stehen.');
+    if (!text) return;
+    satzEl.value = text.slice(0, 300);
+    markierungZeigen();
+    satzEl.focus();
+  });
   el.querySelector('[data-beispiel]')!.addEventListener('click', () => {
     satzEl.value = BEISPIELE[Math.floor(Math.random() * BEISPIELE.length)];
     markierungZeigen();
