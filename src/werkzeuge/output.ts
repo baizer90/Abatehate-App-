@@ -12,13 +12,14 @@ import { stufeVon } from '../daten/stufen';
 import { gezeigtesWerkPruefen, werkVorDemTeilen } from '../ui/gesichter';
 import { cluesWahlHtml, cluesWahlVerbinden } from '../ui/clues';
 import { forumAbgeben, forumKnopfHtml } from './forumziel';
-import { ideeHinweisHtml, ideeVerknuepfen } from './ideeziel';
+import { ideeHinweisHtml, ideeVerknuepfen, ideeZiel } from './ideeziel';
+import { IN_NOTIZEN_KNOPF, inDieNotizenFenster } from '../ui/notiz-wahl';
 import { aufgabeZeileHtml } from './aufgabeziel';
 import { rundenKnopfHtml, rundenZielAbgeben } from './collab/rundenziel';
 import { bildZielKnopfHtml, bildZielNehmen } from './bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from './workshop/workshopziel';
-import { TON_DAZU_KNOPF, tonDazuFenster, tonZielHinweisHtml, tonZielVerknuepfen } from './tonziel';
-import { TON_ARTEN } from '../ui/bild-ton';
+import { AN_BILD_KNOPF, TON_DAZU_KNOPF, tonDazuFenster, tonKnopfArt, tonZielHinweisHtml, tonZielVerknuepfen } from './tonziel';
+import { bildFenster } from '../ui/bild-ton';
 import { OHNE_LOOK, lookVon, lookZeileHtml, lookZeileVerbinden, mitLook } from './look';
 import { filterAufBild, type FilterWahl } from '../ui/bildfilter';
 
@@ -59,8 +60,10 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   // Nur der Kopf (Datum, Clues, Freigaben), nicht das ganze Werk mit allen Fotos (Andy 13.12.)
   const vorher = werkId ? await daten.werkKopf(werkId) : null;
   const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
-  // Remix (Andy 09.12.): gleich eine Stimme oder einen Klang dazu (ShoutOut, Soundmixer)
-  const tonDazu = !!o.elternId && !TON_ARTEN.includes(o.werkzeug);
+  // Musik und Notizen in allen Werkzeugen (Andy 15.12.): Bilder bekommen „♪ Ton dazu“,
+  // Töne „♪ An ein Bild hängen“, alles kann „✎ In die Notizen“ (nur wenn es nicht schon aus einer Notiz kommt).
+  const ton = tonKnopfArt(o.werkzeug);
+  const notizen = !ideeZiel();
   // Look fürs ganze Werk (Andy 12.12.): Vorgabe „Ohne Filter“, beim Weiterbearbeiten der alte Look
   let look: FilterWahl | null = o.look ? lookVon(o.inhalt) ?? lookVon(vorher?.daten) : null;
   let bild = o.vorschau;
@@ -83,7 +86,8 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     <div class="knopf-reihe">
       <button class="knopf" data-out="speichern">Im Atelier speichern</button>
       ${o.download ? `<button class="knopf knopf-zweit" data-out="laden">${esc(o.download.text ?? 'Herunterladen')}</button>` : ''}
-      ${tonDazu ? TON_DAZU_KNOPF : ''}
+      ${ton === 'bild' ? TON_DAZU_KNOPF : ton === 'ton' ? AN_BILD_KNOPF : ''}
+      ${notizen ? IN_NOTIZEN_KNOPF : ''}
       ${(o.extra ?? []).map((x, i) => `<button class="knopf knopf-zweit" data-extra="${i}">${esc(x.text)}</button>`).join('')}
     </div>
     ${o.teilen.length ? `
@@ -142,6 +146,15 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     beiTipp('[data-ton-dazu]', async () => {
       const w = await speichern();
       tonDazuFenster({ id: w.id, titel: w.titel });
+    });
+    beiTipp('[data-an-bild]', async () => {
+      const w = await speichern();
+      document.querySelectorAll('.sheet-huelle').forEach((x) => x.remove());
+      await bildFenster(w, null, () => undefined);
+    });
+    beiTipp('[data-in-notizen]', async () => {
+      const w = await speichern();
+      await inDieNotizenFenster({ id: w.id, titel: w.titel });
     });
     beiTipp('[data-bild-ziel]', async () => { await bildZielNehmen((await speichern()).id); });
     beiTipp('[data-workshop-ziel]', async () => { await workshopZielAbgeben(await speichern()); });

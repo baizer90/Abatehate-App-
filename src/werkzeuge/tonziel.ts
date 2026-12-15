@@ -49,7 +49,22 @@ export async function tonZielVerknuepfen(werkzeug: string, tonId: string): Promi
   }
 }
 
-/** Knopf im Fertig-Fenster eines Remixes. */
+/** Werkzeuge ohne „Ton dazu“: Paletten sind kein Bild, Loopa hat seinen Ton schon im Werkzeug. */
+export const OHNE_TON_DAZU = ['colorado', 'loopa', 'backstage'];
+
+/**
+ * Welcher Ton-Knopf im Fertig-Fenster (Andy 15.12.: Musik in allen Werkzeugen)?
+ * 'bild' = „♪ Ton dazu“, 'ton' = „♪ An ein Bild hängen“, null = keiner.
+ */
+export function tonKnopfArt(werkzeug: string, ziel: TonZiel | null = tonZiel()): 'bild' | 'ton' | null {
+  if (TON_ARTEN.includes(werkzeug)) return ziel ? null : 'ton';
+  return OHNE_TON_DAZU.includes(werkzeug) ? null : 'bild';
+}
+
+/** Knopf im Fertig-Fenster eines Tons (ShoutOut, Soundmixer). */
+export const AN_BILD_KNOPF = '<button class="knopf knopf-zweit" data-an-bild>♪ An ein Bild hängen</button>';
+
+/** Knopf im Fertig-Fenster eines Bildes. */
 export const TON_DAZU_KNOPF = '<button class="knopf knopf-zweit" data-ton-dazu>♪ Ton dazu</button>';
 
 /**

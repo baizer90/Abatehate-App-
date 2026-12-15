@@ -101,7 +101,7 @@ export async function tonFenster(bild: Werk, fertig: () => void): Promise<void> 
 }
 
 /** Fenster: eigene Bilder zum Wählen. */
-async function bildFenster(ton: Werk, jetzt: string | null, fertig: () => void): Promise<void> {
+export async function bildFenster(ton: Werk, jetzt: string | null, fertig: () => void): Promise<void> {
   const bilder = (await daten.meineWerke()).filter(istBild);
   sheet('Bild zum Ton', bilder.length ? `
     <p class="klein">Tipp ein Bild an. „${esc(ton.titel)}“ hängt dann daran. Hat das Bild schon einen Ton, wird er ersetzt.</p>

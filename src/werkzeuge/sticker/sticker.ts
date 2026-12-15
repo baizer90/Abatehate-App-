@@ -15,7 +15,8 @@ import { outputZeigen, werkzeugKopf } from '../output';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
 import { strichKopien, type Symmetrie } from './symmetrie';
 import { FORMEN, formPunkte, kannFuellen, type FormArt, type Pinsel } from './formen';
-import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
+import { LEISTE_SYMBOL, WZ_SYMBOL } from '../../ui/werkzeug-symbole';
+import { notizBildHolen } from '../../ui/notiz-wahl';
 import { zoomAnbinden } from '../zoom';
 import type { Params } from '../../router';
 import { remixVorlageLaden } from '../remix-ziel';
@@ -64,7 +65,9 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
   const zd = zweig?.stand.art === 'striche' ? zweig.stand.daten : null;
   const zweigBasis = zd?.basis && zweig?.werk.bilder.basis ? zweig.werk.bilder.basis : null;
   const basisQuelle = lz?.unterlage ?? vorlage?.bild ?? zweigBasis;
-  const basis = basisQuelle ? await bildVerkleinern(basisQuelle, GROESSE, 'image/png') : null;
+  let basis = basisQuelle ? await bildVerkleinern(basisQuelle, GROESSE, 'image/png') : null;
+  // Notiz als Vorlage (Andy 15.12.: Notizen in allen Werkzeugen) nur auf leerem Papier, nicht im Remix/Zweig/Loopa
+  const notizMoeglich = !basis && !zd;
   const sz: StrichSzene = {
     breite: GROESSE, hoehe: GROESSE, striche: [], symmetrie: vorlage || lz ? 1 : 4, rand: true,
     basis: basis ? { bild: basis.bild, ...mittig(basis.breite, basis.hoehe), deckkraft: 1 } : undefined,
@@ -119,7 +122,8 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
         <div class="wz-unterzeile">
           ${dickenHtml(dicke)}
           <button class="wz-knopf" data-rand aria-pressed="true" aria-label="Weißer Rand"><span>${LEISTE_SYMBOL.rand}</span>Rand</button>
-          ${basis ? `<button class="wz-knopf" data-original><span>${LEISTE_SYMBOL.original}</span>Original</button>` : ''}
+          ${basis || notizMoeglich ? `<button class="wz-knopf" data-original ${basis ? '' : 'hidden'}><span>${LEISTE_SYMBOL.original}</span>Original</button>` : ''}
+          ${notizMoeglich ? `<button class="wz-knopf" data-notiz-vorlage aria-label="Notiz als Vorlage darunter legen"><span>${WZ_SYMBOL.skizzenbuch}</span>Notiz</button>` : ''}
           <div class="wz-auswahl" data-auswahl="formen" role="group" aria-label="Form" hidden>
             <button class="wz-knopf" data-form-wahl aria-haspopup="dialog" aria-label="Form wählen">${formKnopfInhalt(form)}</button>
             <button class="wz-knopf" data-fuellen aria-pressed="false"><span>${LEISTE_SYMBOL.fuellen}</span>Füllen</button>
@@ -232,6 +236,18 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     deckIndex = (deckIndex + 1) % DECKKRAFT.length;
     sz.basis!.deckkraft = DECKKRAFT[deckIndex];
     meldung(['Original ganz sichtbar', 'Original halb durchsichtig', 'Original nur noch schwach'][deckIndex]);
+    zeichnen();
+  });
+  // Notiz als Vorlage: die Seite liegt als Bild fest darunter, man malt darüber (wie im Remix)
+  el.querySelector('[data-notiz-vorlage]')?.addEventListener('click', async () => {
+    const url = await notizBildHolen('Die Seite liegt dann unter deiner Zeichnung. Du malst darüber. Sprachnotizen bleiben privat.');
+    if (!url) return;
+    basis = await bildVerkleinern(url, GROESSE, 'image/png');
+    sz.basis = { bild: basis.bild, ...mittig(basis.breite, basis.hoehe), deckkraft: DECKKRAFT[deckIndex] };
+    sz.symmetrie = 1;
+    el.querySelectorAll('[data-sym]').forEach((x) => x.setAttribute('aria-pressed', String(x.getAttribute('data-sym') === '1')));
+    el.querySelector<HTMLElement>('[data-original]')!.hidden = false;
+    meldung('Die Notiz liegt unter deiner Zeichnung.');
     zeichnen();
   });
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {

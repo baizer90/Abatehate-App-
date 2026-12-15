@@ -8,6 +8,7 @@ import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
 import { zoomAnbinden } from '../zoom';
 import { outputZeigen, werkzeugKopf } from '../output';
 import { ausHex, hex, palette, schriftAuf, type RGB } from './palette';
+import { notizBildHolen } from '../../ui/notiz-wahl';
 
 export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
   let farben: RGB[] = [];
@@ -25,7 +26,10 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
       <h1 class="nur-vorlesen">Colorado</h1>
       ${zurueck ? `<p class="zurueck colorado-zurueck"><a href="#${esc(zurueck)}">← Zurück zu ${esc(zurueckName)}</a></p>` : ''}
       <div class="wz-flaeche cutup-tisch colorado-flaeche">
-        <label class="knopf colorado-foto" data-foto-knopf>Foto wählen oder aufnehmen<input type="file" accept="image/*" hidden data-foto></label>
+        <div class="colorado-foto" data-foto-knopf>
+          <label class="knopf">Foto wählen oder aufnehmen<input type="file" accept="image/*" hidden data-foto></label>
+          <button class="knopf knopf-zweit" data-notiz>✎ Notiz als Bild</button>
+        </div>
         <canvas class="colorado-bild" hidden aria-label="Dein Foto. Tippe hinein, um eine Farbe zu übernehmen."></canvas>
       </div>
       <div class="palette" role="list" aria-label="Deine Farben"></div>
@@ -63,10 +67,7 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
     zeigen();
   }
 
-  el.querySelectorAll<HTMLInputElement>('[data-foto]').forEach((eingabe) => eingabe.addEventListener('change', async (e) => {
-    const datei = (e.target as HTMLInputElement).files?.[0];
-    if (!datei) return;
-    const url = URL.createObjectURL(datei);
+  async function bildLaden(url: string): Promise<void> {
     const img = new Image();
     img.src = url;
     try { await img.decode(); } catch { meldung('Dieses Bild konnte nicht geladen werden.'); return; }
@@ -74,7 +75,6 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
     cv.width = Math.round(img.naturalWidth * f);
     cv.height = Math.round(img.naturalHeight * f);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    URL.revokeObjectURL(url);
     // Foto da: der große Knopf macht Platz, „Neues Foto“ steht in der Leiste
     cv.hidden = false;
     el.querySelector<HTMLElement>('[data-foto-knopf]')!.hidden = true;
@@ -82,8 +82,21 @@ export function coloradoSeite(el: HTMLElement, p: Params = {}): void {
     el.querySelectorAll<HTMLButtonElement>('[data-mehr], [data-weniger]').forEach((k) => (k.disabled = false));
     berechnen(6);
     verlauf.neu(JSON.stringify(farben)); // neues Foto: Verlauf beginnt hier
+  }
+
+  el.querySelectorAll<HTMLInputElement>('[data-foto]').forEach((eingabe) => eingabe.addEventListener('change', async (e) => {
+    const datei = (e.target as HTMLInputElement).files?.[0];
+    if (!datei) return;
+    const url = URL.createObjectURL(datei);
+    await bildLaden(url);
+    URL.revokeObjectURL(url);
     eingabe.value = '';
   }));
+  // Notizen in allen Werkzeugen (Andy 15.12.): Farben aus einer Seite der Notizen sammeln
+  el.querySelector('[data-notiz]')!.addEventListener('click', async () => {
+    const url = await notizBildHolen('Die Seite wird zum Bild. Tippe dann auf die Farben, die du willst.');
+    if (url) await bildLaden(url);
+  });
 
   // Pipette
   cv.addEventListener('pointerdown', (e) => {
