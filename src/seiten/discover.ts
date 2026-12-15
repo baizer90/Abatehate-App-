@@ -1,4 +1,6 @@
 // Discover: entdecken, was andere geteilt haben. Keine Likes, keine Zahlen.
+import { flipPaarHtml, flipPaarVerbinden, flipPartner } from '../ui/flip-paar';
+import { istGegenbild } from '../werkzeuge/weiterdenken-regeln';
 import { remixAdresse } from '../werkzeuge/remix-ziel';
 import { bildTonAnsicht } from '../ui/bild-ton';
 import { discoverNav } from '../ui/discover-nav';
@@ -254,10 +256,14 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
   // Ganzes Werk (für Ton und Zeitraffer). Flashback gibt es nur, wenn es wirklich einen Zeitraffer hat:
   // Beispielwerke (SVG) oder Werke mit Verlauf. Klänge haben keinen (Andy, 03.12.).
   // Eigenes Werk? Dann kann man hier jederzeit ändern, wer es sehen darf (Andy, 04.12.).
-  const [werk, meins] = await Promise.all([
+  const [werk, meins, galerie] = await Promise.all([
     daten.werkAnsehen(w.id).catch(() => null),
     daten.werk(w.id).catch(() => null),
+    daten.galerie().catch(() => [] as WerkVorschau[]),
   ]);
+  // Flip-Paar (Andy 15.12.): Werk und Gegenbild zum Umdrehen. Die andere Seite nur, wenn sie gezeigt wird.
+  const partnerKurz = w.werkzeug === 'loopa' ? undefined : flipPartner(w, galerie);
+  const partner = partnerKurz ?? (istGegenbild(w) && w.werkzeug !== 'loopa' ? await daten.werkVorschau(w.elternId!).catch(() => null) : null);
   // Bild und Ton verknüpft? Die andere Seite erscheint nur, wenn sie auch gezeigt wird (Andy 06.12.).
   const bildTon = await bildTonAnsicht(werk, w.id);
   const eigen = meins && hatStufe(meins.werkzeug) ? meins : null;
@@ -267,7 +273,9 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
   el.innerHTML = `
     <div class="seite schmal">
       <p class="zurueck"><a href="#/discover/galerie">← Galerie</a></p>
-      <figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>
+      ${partner
+        ? flipPaarHtml({ titel: w.titel, bild: w.bild }, { id: partner.id, titel: partner.titel, bild: partner.bild, link: `#/discover/werk/${encodeURIComponent(partner.id)}` }, istGegenbild(w))
+        : `<figure class="werk-gross" id="werk-bild"><img src="${esc(w.bild)}" alt="${esc(w.titel)}"></figure>`}
       <h1 class="seiten-titel">${esc(w.titel)}</h1>
       <p class="einleitung">von <a class="leute-link" href="${leuteLink(w.pseudonym)}">${esc(w.pseudonym)}</a> · ${wann(w.zeit)}</p>
       ${cluesLinksHtml(w.clues, (s) => filterLink({ clue: s }))}
@@ -285,10 +293,12 @@ export async function werkSeite(el: HTMLElement, p: Params): Promise<void> {
     </div>`;
 
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
+  flipPaarVerbinden(el);
   // Loopa (Andy 14.12.): statt des Kontaktbogens läuft der Loop
   if (werk?.werkzeug === 'loopa') void import('../werkzeuge/loopa/spieler').then((sp) => sp.werkSpielerEinsetzen(el.querySelector<HTMLElement>('#werk-bild')!, werk));
   el.querySelector('[data-flashback]')?.addEventListener('click', async () => {
     const figur = el.querySelector<HTMLElement>('#werk-bild')!;
+    figur.classList.remove('flip-paar', 'gedreht'); // Flip-Paar: der Zeitraffer zeigt nur dieses Werk
     if (beispielSvg) { void svgFlashback(figur, w.bild); return; }
     const q = werk ? await flashbackQuelle(werk).catch(() => null) : null;
     // Eigenes oder freies Werk: zurückspulen und von dort neu weitermachen (neuer Zweig in Roots, Andy 11.12.)

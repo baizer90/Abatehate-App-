@@ -22,6 +22,7 @@ import { AN_BILD_KNOPF, TON_DAZU_KNOPF, tonDazuFenster, tonKnopfArt, tonZielHinw
 import { bildFenster } from '../ui/bild-ton';
 import { OHNE_LOOK, lookVon, lookZeileHtml, lookZeileVerbinden, mitLook } from './look';
 import { filterAufBild, type FilterWahl } from '../ui/bildfilter';
+import { weiterdenkenFelder, weiterdenkenHinweisHtml, weiterdenkenHtml, weiterdenkenLoeschen, weiterdenkenVerbinden } from './weiterdenken';
 
 export interface OutputDaten {
   werkId?: string;
@@ -69,6 +70,10 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   let bild = o.vorschau;
   if (look) bild = (await filterAufBild(o.vorschau, look, o.durchsichtig)).daten;
   const vorschauHtml = o.vorschauHtml?.split(o.vorschau).join(bild);
+  // Weiterdenken (Andy 15.12.): Entsteht das Werk aus Echo/Swap/Flip eines anderen, hängt es in Roots daran.
+  // Einmal hier merken, damit auch ein zweites Speichern im selben Fenster den Link behält.
+  const weiter = weiterdenkenFelder(o.werkzeug, werkId);
+  const weiterHinweis = weiterdenkenHinweisHtml(o.werkzeug, werkId);
   sheet('Fertig!', `
     ${vorschauHtml ?? `<img class="output-vorschau" src="${bild}" alt="Vorschau">`}
     ${o.look ? lookZeileHtml(look) : ''}
@@ -76,6 +81,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     <label class="feld"><span>${esc(o.titelFeld?.name ?? 'Titel')}</span><input type="text" value="${esc(o.titel)}" maxlength="60" ${o.titelFeld ? `placeholder="${esc(o.titelFeld.beispiel)}"` : ''} data-titel></label>
     ${cluesWahlHtml()}
     ${ideeHinweisHtml()}
+    ${weiterHinweis}
     ${tonZielHinweisHtml(o.werkzeug)}
     ${workshopKnopfHtml(o.werkzeug)}
     ${bildZielKnopfHtml(o.werkzeug)}
@@ -93,7 +99,8 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     ${o.teilen.length ? `
       <h3>Share: mit anderen</h3>
       <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
-      <div class="knopf-reihe">${o.teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}`,
+      <div class="knopf-reihe">${o.teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}
+    ${weiterdenkenHtml(o.werkzeug)}`,
   (s) => {
     const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
     const stufe = o.stufen ? stufenWahlVerbinden(s, o.werkzeug) : () => stufeVorher;
@@ -121,9 +128,11 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
         verlauf: o.verlauf ?? [],
         geteilt: alt?.geteilt ?? [],
         clues: clues(),
-        ...(o.elternId ? { elternId: o.elternId } : {}),
+        ...(o.elternId ?? weiter.elternId ?? alt?.elternId ? { elternId: o.elternId ?? weiter.elternId ?? alt?.elternId } : {}),
+        ...(weiter.satzId ?? alt?.satzId ? { satzId: weiter.satzId ?? alt?.satzId } : {}),
       });
       werkId = w.id;
+      if (weiter.elternId) weiterdenkenLoeschen();
       await ideeVerknuepfen(w.id);
       await tonZielVerknuepfen(o.werkzeug, w.id);
       // Gewählte Stufe übernehmen (ohne Anmeldung bleibt es privat, die App sagt Bescheid)
@@ -160,6 +169,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     beiTipp('[data-workshop-ziel]', async () => { await workshopZielAbgeben(await speichern()); });
     beiTipp('[data-runden-ziel]', async () => { await rundenZielAbgeben((await speichern()).id); });
     beiTipp('[data-forum-antwort]', async () => { await forumAbgeben((await speichern()).id); });
+    weiterdenkenVerbinden(s, { werkzeug: o.werkzeug, speichern, inhalt: () => o.inhalt, arbeit: (b, f) => void knopfArbeit(s, b, f) });
     beiTipp('[data-out="speichern"]', async () => {
       await speichern();
       if (!stufeGemeldet) meldung('Im Atelier gespeichert.');

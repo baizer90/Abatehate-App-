@@ -6,6 +6,8 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
+import { weiterdenkenFuer, weiterdenkenHinweisHtml, weiterdenkenHtml, weiterdenkenLoeschen, weiterdenkenVerbinden, weiterdenkenZiel } from '../weiterdenken';
+import { GEGENBILD, echterSatz, kurz } from '../weiterdenken-regeln';
 import { ablegen, holen } from '../../daten/geraet-ablage';
 import { aufgabeZeileHtml } from '../aufgabeziel';
 import { remixVorlageLaden } from '../remix-ziel';
@@ -133,6 +135,12 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       bilder[id] = url.daten;
       collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
     }
+  } else if (p.gegenbild) {
+    // Weiterdenken › Flip (Andy 15.12.): Gegenbild zu einem Werk. Neues, leeres Papier; kommt man aus
+    // Echo oder Swap, liegt der Satz schon als Text darauf. Gespeichert hängt es in Roots am ersten Werk.
+    const z = weiterdenkenFuer('cutup');
+    meta = { titel: z ? `Gegenbild zu „${kurz(z.titel)}“` : 'Mein Gegenbild', werkzeug: 'cutup', ...(z ? { elternId: z.werkId, satzId: GEGENBILD } : {}) };
+    if (z?.text && (z.von === 'echo' || z.von === 'swap')) collage.teile.push(satzAlsText(z.text.slice(0, 120)));
   } else if (p.satz) {
     const satz = (await daten.flipSaetze()).find((s) => s.id === p.satz);
     meta = { titel: 'Mein Gegenbild', werkzeug: 'flip', satzId: p.satz, aufgabe: satz ? `„${satz.text}“` : undefined };
@@ -1027,7 +1035,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     // rote Rahmen im fertigen Bild)
     zeichneCollage(ctx, collage, bilderGeladen);
     const png = canvas.toDataURL('image/png');
-    const satz = meta.satzId;
+    const satz = echterSatz(meta.satzId);
+    const weiterHinweis = weiterdenkenHinweisHtml(meta.werkzeug, meta.werkId);
     // Nur der Kopf (Datum, Clues, Freigaben), nicht das ganze Werk mit allen Fotos (Andy 13.12.)
     const vorher = meta.werkId ? await daten.werkKopf(meta.werkId) : null;
     const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
@@ -1038,7 +1047,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <img class="output-vorschau" src="${bild}" alt="Vorschau deiner Collage">
       ${lookZeileHtml(look)}
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
-      ${meta.zweigVon ? `<p class="klein">${esc(zweigHinweis(meta.zweigVon))}</p>` : ''}
+      ${weiterHinweis || (meta.zweigVon ? `<p class="klein">${esc(zweigHinweis(meta.zweigVon))}</p>` : '')}
       ${cluesWahlHtml()}
       ${ideeHinweisHtml()}
       ${workshopKnopfHtml(meta.werkzeug)}
@@ -1059,7 +1068,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <div class="knopf-reihe">
         ${satz ? '<button class="knopf" data-out="flip-galerie">In die Flip-Galerie</button>' : ''}
         <button class="knopf knopf-zweit" data-out="forum">Im Forum zeigen</button>
-      </div>`,
+      </div>
+      ${weiterdenkenHtml(meta.werkzeug)}`,
     (s) => {
       const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
       const stufe = stufenWahlVerbinden(s, meta.werkzeug);
@@ -1078,6 +1088,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       s.querySelector<HTMLButtonElement>('[data-workshop-ziel]')?.setAttribute('data-out', 'workshop');
       s.querySelector<HTMLButtonElement>('[data-ton-dazu]')?.setAttribute('data-out', 'ton-dazu');
       s.querySelector<HTMLButtonElement>('[data-in-notizen]')?.setAttribute('data-out', 'in-notizen');
+      // Weiterdenken (Andy 15.12.): Echo · Swap · Flip aus der Collage heraus
+      weiterdenkenVerbinden(s, { werkzeug: meta.werkzeug, speichern: () => speichern(clues()), inhalt: () => collage, arbeit: (b, f) => void knopfArbeit(s, b, f) });
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', () => {
         const was = b.dataset.out!;
         if (was === 'laden' || was === 'stencla') {
@@ -1170,6 +1182,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     };
     const gespeichert = await daten.werkSpeichern(werk);
     meta.werkId = gespeichert.id;
+    if (meta.elternId && meta.elternId === weiterdenkenZiel()?.werkId) weiterdenkenLoeschen();
     await ideeVerknuepfen(gespeichert.id);
     entwurfSpeichern();
     return gespeichert;

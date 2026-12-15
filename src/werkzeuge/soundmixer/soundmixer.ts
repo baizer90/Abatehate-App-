@@ -7,6 +7,9 @@
 //
 // Wichtig: Stimmen kommen IMMER verfremdet in den Mix. Eigene Dateien ohne Verfremdung
 // sind nur als Geräusch erlaubt, und nur mit der Bestätigung, dass niemand spricht.
+import { daten } from '../../daten';
+import { weiterdenkenFuer } from '../weiterdenken';
+import { kurz } from '../weiterdenken-regeln';
 import { esc, meldung, neueId } from '../../ui/hilfen';
 import { filter, umrechnen } from '../audio/effekte';
 import { aufRate, datenUrl, stimmWerkzeug, VERFREMDUNGEN, wavAusDaten, wellenBild, type StimmWerkzeug, type Verfremdung } from '../audio/stimme';
@@ -864,6 +867,25 @@ export function soundmixerSeite(el: HTMLElement): () => void {
 
   zeichnen();
   kopfSetzen(0);
+
+  // Weiterdenken › Swap (Andy 15.12.): Das alte Hörstück liegt als erste Spur da. Man mischt es neu
+  // aus einer anderen Sicht (Stimmen dazu, Klänge, kürzen). Es ist schon verfremdet.
+  const swapVon = weiterdenkenFuer('soundmixer');
+  if (swapVon?.weg === 'swap') void (async () => {
+    const w = await daten.werk(swapVon.werkId).catch(() => null);
+    const audio = (w?.daten as { audio?: string } | undefined)?.audio;
+    if (!audio || spuren.length) return;
+    const ctx = new AudioContext();
+    try {
+      const b = await ctx.decodeAudioData(await (await fetch(audio)).arrayBuffer());
+      const d = (await aufRate(b, MIX_RATE)).slice(0, 60 * MIX_RATE);
+      spurDazu({ name: kurz(swapVon.titel, 24), art: 'geraeusch', daten: d, start: 0, laut: 0.8, pan: 0, ein: 0.2, aus: 0.5, schleife: false });
+    } catch {
+      meldung('Das alte Hörstück konnte nicht geladen werden.');
+    } finally {
+      void ctx.close();
+    }
+  })();
 
   return () => {
     stoppen();

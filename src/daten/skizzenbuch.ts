@@ -108,7 +108,7 @@ export const AUS_IDEE: { id: string; text: string }[] = [
   { id: 'sticker', text: 'Ein Zeichen kritzeln' },
   { id: 'cutup', text: 'Eine Collage machen' },
   { id: 'colorado', text: 'Eine Farbpalette machen' },
-  { id: 'echo', text: 'Einen Satz entschärfen' },
+  { id: 'echo', text: 'Anders sagen: den Text entschärfen' },
   { id: 'swap', text: 'Die Seite wechseln' },
   { id: 'shoutout', text: 'Laut sagen' },
   { id: 'soundmixer', text: 'Einen Klang mischen' },

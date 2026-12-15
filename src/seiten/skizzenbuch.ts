@@ -26,7 +26,7 @@ import { bildVerkleinern } from '../werkzeuge/gemeinsam';
 import { stimmWerkzeug, type StimmWerkzeug } from '../werkzeuge/audio/stimme';
 import { meinePaletten, type Palette } from '../ui/meine-paletten';
 import { ideeZielLoeschen, ideeZielSetzen } from '../werkzeuge/ideeziel';
-import { vorPruefen } from '../ui/ampel-hinweis';
+import { echoSatzMerken, vorPruefen } from '../ui/ampel-hinweis';
 import { seitenBild } from '../ui/seitenbild';
 
 /** Was die Werkzeugleiste einfügen kann (Text schreibt man direkt aufs Blatt). */
@@ -488,7 +488,15 @@ function werkFenster(seite: SkizzenSeite): void {
     <ul class="werk-weiter skizze-werkzeuge">
       ${aus.map((a) => `<li><a href="#/werkzeug/${a.id}" data-aus-idee="${a.id}">${WZ_SYMBOL[a.id] ?? ''} ${esc(a.text)} (${esc(werkzeug(a.id)!.name)})</a></li>`).join('')}
     </ul>`, (s, zu) => {
-    s.querySelectorAll<HTMLAnchorElement>('[data-aus-idee]').forEach((a) => a.addEventListener('click', () => { ideeZielSetzen(seite.id, seite.titel); zu(); }));
+    s.querySelectorAll<HTMLAnchorElement>('[data-aus-idee]').forEach((a) => a.addEventListener('click', () => {
+      ideeZielSetzen(seite.id, seite.titel);
+      // Weiterdenken (Andy 15.12.): Echo bekommt den Text der Seite, so lässt sich eine wütende Notiz anders sagen
+      if (a.dataset.ausIdee === 'echo') {
+        const text = forumText(seite);
+        if (seite.zettel.some((z) => z.art === 'text' && z.text?.trim())) echoSatzMerken(text.slice(0, 300));
+      }
+      zu();
+    }));
   });
 }
 

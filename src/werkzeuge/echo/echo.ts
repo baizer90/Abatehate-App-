@@ -7,6 +7,7 @@ import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, textKarte, werkzeugKopf } from '../output';
 import { ERKLAERUNG, echoVorschlaege, markieren, type Art } from './regeln';
 import { notizTextHolen } from '../../ui/notiz-wahl';
+import { spickzettelMerken, weiterdenkenFuer, weiterdenkenZielSetzen } from '../weiterdenken';
 
 const BEISPIELE = [
   'Die aus dem Viertel sind doch alle gleich.',
@@ -126,6 +127,8 @@ export function echoSeite(el: HTMLElement): void {
     const echo = echoEl.value.trim();
     if (!echo) { meldung('Wähle oder schreib zuerst dein Echo.'); return; }
     const karte = textKarte('Echo', [echo, 'Entschärft aus einem Satz, der verletzt hat.']);
+    // Weiterdenken aus ShoutOut (Andy 15.12.): das Echo gleich neu einsprechen, es steht dort zum Ablesen
+    const ausShoutout = weiterdenkenFuer('echo')?.von === 'shoutout';
     outputZeigen({
       titel: 'Mein Echo',
       werkzeug: 'echo',
@@ -135,6 +138,13 @@ export function echoSeite(el: HTMLElement): void {
       teilen: [{ ziel: 'forum', text: 'Im Forum teilen' }],
       stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
       hinweis: 'Gespeichert und geteilt wird nur dein Echo, nicht der Originalsatz.',
+      extra: ausShoutout ? [{ text: '🎙 Neu einsprechen', aktion: (werkId) => {
+        spickzettelMerken(echo);
+        // Gespeichert? Dann hängt die neue Aufnahme in Roots am Echo
+        if (werkId) weiterdenkenZielSetzen({ werkId, titel: 'Mein Echo', weg: 'echo', von: 'echo', nach: 'shoutout' });
+        document.querySelectorAll('.sheet-huelle').forEach((x) => x.remove());
+        location.hash = '#/werkzeug/shoutout';
+      } }] : [],
     });
   });
 }
