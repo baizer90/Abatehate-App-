@@ -9,6 +9,8 @@
 // Gespeichert wird sparsam: jedes Foto höchstens 480 px als WebP (sonst JPEG), gedoppelte Karten
 // teilen sich ein Foto. GIF gibt es nur zum Herunterladen. Die Vorschau ist ein Kontaktbogen,
 // so sieht auch die Moderation alle Bilder auf einen Blick.
+import { satzUmdrehen } from '../weiterdenken-regeln';
+import { weiterdenkenFuer } from '../weiterdenken';
 import { daten } from '../../daten';
 import type { Werk } from '../../daten/typen';
 import type { Params } from '../../router';
@@ -118,7 +120,18 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       eltern = { id: w!.id, titel: w!.titel };
       titel = `Remix von „${w!.titel}“`;
       delete d.ton; // nur eigene Töne
+      // Flip zu einem eigenen Loop (Andy 15.12.): er läuft rückwärts, jeder Satz wird umgedreht
+      if (p.flip) {
+        titel = `Flip von „${w!.titel}“`;
+        d.loop = 'rueck';
+        if (d.begleittext) d.begleittext = satzUmdrehen(d.begleittext);
+        d.karten = d.karten.map((k) => (k.text ? { ...k, text: satzUmdrehen(k.text).slice(0, 80) } : k));
+      }
     }
+  } else {
+    // Echo/Swap › Loopa (Andy 15.12.): das Echo bzw. die Situation steht als Begleittext unter dem Loop
+    const z = weiterdenkenFuer('loopa');
+    if (z?.text && z.weg !== 'flip') d.begleittext = z.text.slice(0, 200);
   }
 
   /** Ergebnis aus Skizzle/CutUp als Auflage einsetzen. Gibt zurück, auf welchem Bild und ob sie neu ist. */
@@ -176,7 +189,7 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       </div>`;
     el.querySelectorAll<HTMLButtonElement>('[data-format]').forEach((b) => b.addEventListener('click', () => {
       const f = b.dataset.format as LoopaFormat;
-      d = neueLoopa(f);
+      d = { ...neueLoopa(f), ...(d.begleittext ? { begleittext: d.begleittext } : {}) };
       el.querySelectorAll('[data-format]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     }));
     wegeAnbinden(el, async (bilder, quelle) => {

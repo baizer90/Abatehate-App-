@@ -120,6 +120,8 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Im Fertig-Fenster gibt es „♪ Ton dazu“.',
     'Damit bekommt dein Bild eine Stimme oder Musik.',
     'Mit „✎ In die Notizen“ kommt dein Werk in deine Notizen.',
+    'Danach wählst du ein Werkzeug. Zum Beispiel Skizzle oder CutUp.',
+    'Dort steht deine Aufgabe oben.',
   ],
   stencla: [
     'Stencla macht aus einem Foto eine Schablone. Damit kannst du sprühen.',
@@ -170,6 +172,8 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Damit bekommt dein Bild eine Stimme oder Musik.',
     'Mit „✎ In die Notizen“ kommt dein Werk in deine Notizen.',
     'Du kannst Text aus deinen Notizen holen.',
+    'Danach wählst du ein Werkzeug. Zum Beispiel Skizzle oder CutUp.',
+    'Dort steht deine Aufgabe oben.',
   ],
   colorado: [
     'Mit Colorado sammelst du Farben.',
@@ -251,6 +255,8 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Damit bekommt dein Bild eine Stimme oder Musik.',
     'Mit „✎ In die Notizen“ kommt dein Werk in deine Notizen.',
     'Du kannst einen Satz aus deinen Notizen holen.',
+    'Danach wählst du ein Werkzeug. Zum Beispiel Skizzle oder CutUp.',
+    'Dort steht deine Aufgabe oben.',
   ],
   loopa: [
     'Mit Loopa machst du ein kurzes bewegtes Bild.',

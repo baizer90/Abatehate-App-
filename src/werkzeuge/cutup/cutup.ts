@@ -6,6 +6,8 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
+import { weiterdenkenFuer, weiterdenkenHinweisHtml, weiterdenkenLoeschen } from '../weiterdenken';
+import { GEGENBILD, echterSatz, kurz } from '../weiterdenken-regeln';
 import { ablegen, holen } from '../../daten/geraet-ablage';
 import { aufgabeZeileHtml } from '../aufgabeziel';
 import { remixVorlageLaden } from '../remix-ziel';
@@ -133,6 +135,13 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       bilder[id] = url.daten;
       collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
     }
+  } else if (p.denken) {
+    // Denk-Werkzeuge (Andy 15.12.): aus Echo, Swap oder Flip hierher. Neues, leeres Papier; der Satz
+    // (Echo, Swap-Situation) liegt schon als Text darauf. Ein Gegenbild zu einem eigenen Werk hängt in Roots daran.
+    const z = weiterdenkenFuer('cutup');
+    const titel = !z ? 'Meine Collage' : z.weg === 'echo' ? 'Mein Echo als Collage' : z.weg === 'swap' ? `So sieht es ${kurz(z.sicht || 'die andere Person')}` : `Gegenbild zu „${kurz(z.titel ?? '')}“`;
+    meta = { titel, werkzeug: 'cutup', ...(z?.werkId ? { elternId: z.werkId, satzId: GEGENBILD } : {}) };
+    if (z?.text && z.weg !== 'flip') collage.teile.push(satzAlsText(z.text.slice(0, 160)));
   } else if (p.satz) {
     const satz = (await daten.flipSaetze()).find((s) => s.id === p.satz);
     meta = { titel: 'Mein Gegenbild', werkzeug: 'flip', satzId: p.satz, aufgabe: satz ? `„${satz.text}“` : undefined };
@@ -1027,7 +1036,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     // rote Rahmen im fertigen Bild)
     zeichneCollage(ctx, collage, bilderGeladen);
     const png = canvas.toDataURL('image/png');
-    const satz = meta.satzId;
+    const satz = echterSatz(meta.satzId);
+    const weiterHinweis = weiterdenkenHinweisHtml(meta.werkzeug, meta.werkId);
     // Nur der Kopf (Datum, Clues, Freigaben), nicht das ganze Werk mit allen Fotos (Andy 13.12.)
     const vorher = meta.werkId ? await daten.werkKopf(meta.werkId) : null;
     const stufeVorher = vorher ? stufeVon(vorher).stufe : 'privat';
@@ -1038,7 +1048,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <img class="output-vorschau" src="${bild}" alt="Vorschau deiner Collage">
       ${lookZeileHtml(look)}
       <label class="feld"><span>Titel</span><input type="text" value="${esc(meta.titel)}" maxlength="60" data-titel></label>
-      ${meta.zweigVon ? `<p class="klein">${esc(zweigHinweis(meta.zweigVon))}</p>` : ''}
+      ${weiterHinweis || (meta.zweigVon ? `<p class="klein">${esc(zweigHinweis(meta.zweigVon))}</p>` : '')}
       ${cluesWahlHtml()}
       ${ideeHinweisHtml()}
       ${workshopKnopfHtml(meta.werkzeug)}
@@ -1170,6 +1180,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     };
     const gespeichert = await daten.werkSpeichern(werk);
     meta.werkId = gespeichert.id;
+    if (weiterdenkenFuer(meta.werkzeug, meta.werkId)) weiterdenkenLoeschen();
     await ideeVerknuepfen(gespeichert.id);
     entwurfSpeichern();
     return gespeichert;

@@ -22,6 +22,8 @@ import { AN_BILD_KNOPF, TON_DAZU_KNOPF, tonDazuFenster, tonKnopfArt, tonZielHinw
 import { bildFenster } from '../ui/bild-ton';
 import { OHNE_LOOK, lookVon, lookZeileHtml, lookZeileVerbinden, mitLook } from './look';
 import { filterAufBild, type FilterWahl } from '../ui/bildfilter';
+import { echterSatz } from './weiterdenken-regeln';
+import { weiterdenkenFelder, weiterdenkenFuer, weiterdenkenHinweisHtml, weiterdenkenLoeschen } from './weiterdenken';
 
 export interface OutputDaten {
   werkId?: string;
@@ -69,6 +71,13 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   let bild = o.vorschau;
   if (look) bild = (await filterAufBild(o.vorschau, look, o.durchsichtig)).daten;
   const vorschauHtml = o.vorschauHtml?.split(o.vorschau).join(bild);
+  // Denk-Werkzeuge (Andy 15.12.): Entsteht das Werk aus Echo/Swap/Flip, steht das im Fenster. Ein Gegenbild
+  // zu einem eigenen Werk hängt in Roots daran. Einmal hier merken, damit auch ein zweites Speichern es behält.
+  const weiterZiel = weiterdenkenFuer(o.werkzeug, werkId);
+  const weiter = weiterdenkenFelder(o.werkzeug, werkId);
+  const weiterHinweis = weiterdenkenHinweisHtml(o.werkzeug, werkId);
+  // Flip zu einem Klischee-Satz, gestaltet z. B. in Skizzle: auch dann geht es in die Flip-Galerie
+  const teilen = echterSatz(weiter.satzId) ? [{ ziel: 'flip-galerie' as const, text: 'In die Flip-Galerie' }, ...o.teilen] : o.teilen;
   sheet('Fertig!', `
     ${vorschauHtml ?? `<img class="output-vorschau" src="${bild}" alt="Vorschau">`}
     ${o.look ? lookZeileHtml(look) : ''}
@@ -76,6 +85,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     <label class="feld"><span>${esc(o.titelFeld?.name ?? 'Titel')}</span><input type="text" value="${esc(o.titel)}" maxlength="60" ${o.titelFeld ? `placeholder="${esc(o.titelFeld.beispiel)}"` : ''} data-titel></label>
     ${cluesWahlHtml()}
     ${ideeHinweisHtml()}
+    ${weiterHinweis}
     ${tonZielHinweisHtml(o.werkzeug)}
     ${workshopKnopfHtml(o.werkzeug)}
     ${bildZielKnopfHtml(o.werkzeug)}
@@ -90,10 +100,10 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       ${notizen ? IN_NOTIZEN_KNOPF : ''}
       ${(o.extra ?? []).map((x, i) => `<button class="knopf knopf-zweit" data-extra="${i}">${esc(x.text)}</button>`).join('')}
     </div>
-    ${o.teilen.length ? `
+    ${teilen.length ? `
       <h3>Share: mit anderen</h3>
       <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
-      <div class="knopf-reihe">${o.teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}`,
+      <div class="knopf-reihe">${teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}`,
   (s) => {
     const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
     const stufe = o.stufen ? stufenWahlVerbinden(s, o.werkzeug) : () => stufeVorher;
@@ -121,9 +131,11 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
         verlauf: o.verlauf ?? [],
         geteilt: alt?.geteilt ?? [],
         clues: clues(),
-        ...(o.elternId ? { elternId: o.elternId } : {}),
+        ...(o.elternId ?? weiter.elternId ?? alt?.elternId ? { elternId: o.elternId ?? weiter.elternId ?? alt?.elternId } : {}),
+        ...(weiter.satzId ?? alt?.satzId ? { satzId: weiter.satzId ?? alt?.satzId } : {}),
       });
       werkId = w.id;
+      if (weiterZiel) weiterdenkenLoeschen();
       await ideeVerknuepfen(w.id);
       await tonZielVerknuepfen(o.werkzeug, w.id);
       // Gewählte Stufe übernehmen (ohne Anmeldung bleibt es privat, die App sagt Bescheid)

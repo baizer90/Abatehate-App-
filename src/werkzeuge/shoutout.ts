@@ -3,6 +3,7 @@ import type { Params } from '../router';
 import { esc, meldung } from '../ui/hilfen';
 import { stimmWerkzeug, wellenBild } from './audio/stimme';
 import { outputZeigen, werkzeugKopf } from './output';
+import { weiterdenkenText } from './weiterdenken';
 import { notizTextHolen } from '../ui/notiz-wahl';
 
 // Stichwort-Ideen (Andy 11.12.: Themen, zu denen man in 30 Sekunden wirklich etwas sagen kann)
@@ -29,13 +30,18 @@ export function shoutoutSeite(el: HTMLElement, p: Params): () => void {
   });
   // Notizen in allen Werkzeugen (Andy 15.12.): Text einer Seite als Spickzettel zum Ablesen.
   // Er wird nicht gespeichert, nur die (verfremdete) Stimme.
-  el.querySelector('[data-aus-notizen]')!.addEventListener('click', async () => {
-    const text = await notizTextHolen('Tippe auf eine Seite. Ihr Text steht dann zum Ablesen da.');
-    if (!text) return;
+  const spickZeigen = (text: string) => {
     const spick = el.querySelector<HTMLElement>('[data-spick]')!;
     spick.innerHTML = `<p class="feld-titel">Zum Ablesen (wird nicht gespeichert)</p><p>${esc(text).replace(/\n/g, '<br>')}</p>`;
     spick.hidden = false;
+  };
+  el.querySelector('[data-aus-notizen]')!.addEventListener('click', async () => {
+    const text = await notizTextHolen('Tippe auf eine Seite. Ihr Text steht dann zum Ablesen da.');
+    if (text) spickZeigen(text);
   });
+  // Echo › ShoutOut (Andy 15.12.): das Echo steht zum Ablesen da
+  const ausEcho = weiterdenkenText('shoutout');
+  if (ausEcho) spickZeigen(ausEcho);
   el.querySelector('[data-fertig]')!.addEventListener('click', async () => {
     const e = await stimme.ergebnis();
     if (!e) { meldung('Nimm zuerst etwas auf.'); return; }

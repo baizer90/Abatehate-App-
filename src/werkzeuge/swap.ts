@@ -5,6 +5,8 @@ import { esc, meldung } from '../ui/hilfen';
 import { stimmWerkzeug, type StimmWerkzeug } from './audio/stimme';
 import { outputZeigen, textKarte, werkzeugKopf } from './output';
 import { notizTextHolen } from '../ui/notiz-wahl';
+import { womitHtml, womitVerbinden } from './weiterdenken';
+import { PERSPEKTIVEN, WOMIT, dreiSichten } from './weiterdenken-regeln';
 
 /** Beispiel-Situationen. Im Betrieb pflegt die Redaktion 20 bis 30 davon.
  * Andy 11.12.: Alltagsnah und in beide Richtungen: mal passiert dir etwas, mal bist du es, der oder die
@@ -88,6 +90,7 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
       <p class="zurueck klein"><a href="#/werkzeug/swap">← Andere Situation</a></p>
       <div class="filter swap-reiter" role="tablist" aria-label="Schritte">
         ${SCHRITTE.map((x, i) => `<button class="chip" role="tab" data-reiter="${i}" aria-pressed="${i === 0}">${i + 1} ${esc(x.kurz)}</button>`).join('')}
+        <button class="chip" role="tab" data-reiter="3" aria-pressed="false">4 Gestalten</button>
       </div>
       ${SCHRITTE.map((x, i) => `
         <fieldset class="swap-schritt" data-schritt="${i}" ${i ? 'hidden' : ''}>
@@ -100,6 +103,15 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
           </div>
           ${i < 2 ? `<div data-stimme="${x.id}"></div>` : ''}
         </fieldset>`).join('')}
+      <fieldset class="swap-schritt" data-schritt="3" hidden>
+        <legend>Aus wessen Sicht?</legend>
+        <div class="filter weiterdenken-sichten" role="group" aria-label="Sichten" aria-live="polite" data-sichten></div>
+        <div class="feld-zeile swap-sicht-zeile">
+          <input data-sicht-eigen maxlength="60" placeholder="Oder selbst, z. B. meine Oma" aria-label="Eigene Sicht">
+          <button type="button" class="knopf knopf-zweit" data-zufallsrad>⚄ Zufallsrad</button>
+        </div>
+        ${womitHtml('swap', WOMIT.swap)}
+      </fieldset>
     </div>`;
 
   const reiter = (n: number) => {
@@ -109,6 +121,35 @@ export function swapSeite(el: HTMLElement, p: Params): () => void {
   };
   el.querySelectorAll<HTMLButtonElement>('[data-reiter]').forEach((b) => b.addEventListener('click', () => reiter(Number(b.dataset.reiter))));
   el.querySelectorAll<HTMLButtonElement>('[data-weiter]').forEach((b) => b.addEventListener('click', () => reiter(Number(b.dataset.weiter))));
+
+  // Denk-Werkzeug (Andy 15.12.): erst „Aus wessen Sicht?“ (3 Vorschläge, Zufallsrad oder eigene),
+  // dann das Werkzeug, mit dem man die Situation aus dieser Sicht gestaltet.
+  let sichtStart = Math.floor(Math.random() * PERSPEKTIVEN.length);
+  let sicht = dreiSichten(sichtStart)[0];
+  const sichtBox = el.querySelector<HTMLElement>('[data-sichten]')!;
+  const sichtEigen = el.querySelector<HTMLInputElement>('[data-sicht-eigen]')!;
+  const sichtenZeigen = () => {
+    sichtBox.innerHTML = dreiSichten(sichtStart).map((x) => `<button type="button" class="chip" data-sicht="${esc(x)}" aria-pressed="${x === sicht && !sichtEigen.value.trim()}">${esc(x)}</button>`).join('');
+    sichtBox.querySelectorAll<HTMLButtonElement>('[data-sicht]').forEach((c) => c.addEventListener('click', () => { sicht = c.dataset.sicht!; sichtEigen.value = ''; sichtenZeigen(); }));
+  };
+  sichtenZeigen();
+  sichtEigen.addEventListener('input', sichtenZeigen);
+  el.querySelector<HTMLButtonElement>('[data-zufallsrad]')!.addEventListener('click', (e) => {
+    const knopf = e.currentTarget as HTMLButtonElement;
+    sichtEigen.value = '';
+    const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let runden = ruhig ? 1 : 12;
+    knopf.disabled = true;
+    const drehen = () => {
+      sichtStart = Math.floor(Math.random() * PERSPEKTIVEN.length);
+      sicht = dreiSichten(sichtStart)[1];
+      sichtenZeigen();
+      if (--runden > 0) setTimeout(drehen, 70 + (12 - runden) * 12);
+      else knopf.disabled = false;
+    };
+    drehen();
+  });
+  womitVerbinden(el, 'swap', () => ({ text: situation, sicht: sichtEigen.value.trim() || sicht }));
 
   el.querySelectorAll<HTMLButtonElement>('[data-sprechen]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.sprechen!;

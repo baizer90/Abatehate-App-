@@ -42,6 +42,13 @@ export const SPARKS: SparkVorlage[] = [
   { werkzeug: 'cutup', aufgabe: 'Fotografiere ein Fenster in deiner Straße. Erfinde mit Formen und Text, wer dort wohnen könnte.' },
   { werkzeug: 'shoutout', aufgabe: 'Sag in 30 Sekunden, was in deinem Viertel gut ist. Ohne Namen von echten Menschen.' },
   { werkzeug: 'loopa', aufgabe: 'Schreib ein Wort mit Stop-Motion. Bei jedem Bild kommt ein Buchstabe dazu.' },
+  // Denk-Werkzeuge (Andy 15.12.): In Echo, Swap und Flip wählt man danach, womit man gestaltet
+  { werkzeug: 'flip', aufgabe: 'Nimm ein eigenes Werk. Mach in Flip mit Skizzle das Gegenteil davon.' },
+  { werkzeug: 'echo', aufgabe: 'Entschärf einen harten Satz mit Echo. Bau das Echo danach in CutUp als Collage.' },
+  { werkzeug: 'swap', aufgabe: 'Wähle eine Situation. Mach mit dem Soundmixer ein Hörstück, wie ein Kind sie hört.' },
+  { werkzeug: 'echo', aufgabe: 'Sag einen Satz mit Echo anders. Sprich das Echo danach mit ShoutOut ein.' },
+  { werkzeug: 'flip', aufgabe: 'Nimm einen eigenen Loop. Lass ihn mit Flip rückwärts laufen.' },
+  { werkzeug: 'swap', aufgabe: 'Dreh in Swap am Zufallsrad. Bau die Situation in CutUp aus dieser Sicht.' },
 ];
 
 /** Spark für einen Tag (Tage seit 1970). Jeden Tag der nächste, danach geht es von vorne los. */

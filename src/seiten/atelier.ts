@@ -1,6 +1,8 @@
 // Atelier: die eigenen Werke. Privat, bis man bewusst teilt.
 // An jedem Werk ein kleines Schild mit der Stufe (Andy, 03.12.): Nur für mich · Zeigen · Zum Weitermachen frei.
 // Ein Tipp darauf ändert die Stufe (src/ui/stufen.ts).
+import { echterSatz, istGegenbild } from '../werkzeuge/weiterdenken-regeln';
+import { flipPaarHtml, flipPaarVerbinden, flipPartner } from '../ui/flip-paar';
 import { REMIX_NAME, remixAdresse, remixWerkzeug } from '../werkzeuge/remix-ziel';
 import { reiterWort } from '../ui/schriftzuege';
 import { daten } from '../daten';
@@ -176,7 +178,7 @@ function stufeSatz(w: Werk): string {
 function naechsteSchritte(el: HTMLElement, w: Werk): void {
   el.querySelector('[data-teilen-neu]')?.addEventListener('click', () => {
     const ziele: { ziel: TeilZiel; text: string }[] = [
-      ...(w.satzId ? [{ ziel: 'flip-galerie' as const, text: 'In die Flip-Galerie' }] : []),
+      ...(echterSatz(w.satzId) ? [{ ziel: 'flip-galerie' as const, text: 'In die Flip-Galerie' }] : []),
       { ziel: 'forum', text: 'Im Forum zeigen' },
     ];
     sheet(hatStufe(w) ? 'Wer darf es sehen?' : 'Teilen', `
@@ -217,7 +219,7 @@ function naechsteSchritte(el: HTMLElement, w: Werk): void {
 
 /** Ansicht für Werke, die nicht mit CutUp entstanden sind (Stimme, Palette, Swap, Ping-Pong). */
 export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void> {
-  const [w, ideen] = await Promise.all([daten.werk(p.id), daten.skizzen().catch(() => [])]);
+  const [w, ideen, eigene] = await Promise.all([daten.werk(p.id), daten.skizzen().catch(() => []), daten.meineWerke().catch(() => [] as Werk[])]);
   const idee = ideen.find((s) => s.werke.includes(p.id));
   if (!w) {
     el.innerHTML = '<div class="seite"><h1>Werk nicht gefunden</h1></div>';
@@ -244,6 +246,11 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   if (w.werkzeug === 'sticker') inhalt = `<figure class="werk-gross sticker-gross"><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
   // Loopa (Andy 14.12.): der Loop läuft, bis er geladen ist, steht der Kontaktbogen da
   if (w.werkzeug === 'loopa') inhalt = `<figure class="werk-gross" data-loopa><img src="${w.vorschau}" alt="${esc(w.titel)}"></figure>`;
+  // Flip-Paar (Andy 15.12.): Werk und Gegenbild zum Umdrehen, nur bei Bildern
+  const partner = !inhalt || w.werkzeug === 'sticker' ? flipPartner(w, eigene) : undefined;
+  if (partner) {
+    inhalt = flipPaarHtml({ titel: w.titel, bild: w.vorschau }, { id: partner.id, titel: partner.titel, bild: partner.vorschau, link: `#/atelier/werk/${encodeURIComponent(partner.id)}` }, istGegenbild(w));
+  }
   const bearbeitbar = istCollage(w) || w.werkzeug === 'rastara' || w.werkzeug === 'stencla' || w.werkzeug === 'loopa';
   const andereZiele = w.geteilt.filter((g) => !hatStufe(w) || !stufenZiele(w.werkzeug).includes(g.ziel));
   const weiter = d.audio || d.farben || d.echo || d.situation ? '' : `
@@ -315,6 +322,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     } catch (e) { meldung((e as Error).message); }
   });
   void bildTonAnbinden(el, w, () => void werkAnsichtSeite(el, p));
+  flipPaarVerbinden(el);
   el.querySelector('[data-loeschen]')!.addEventListener('click', () => loeschenFragen(w, () => { location.hash = '#/atelier'; }));
 }
 

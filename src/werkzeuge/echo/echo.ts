@@ -7,6 +7,8 @@ import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, textKarte, werkzeugKopf } from '../output';
 import { ERKLAERUNG, echoVorschlaege, markieren, type Art } from './regeln';
 import { notizTextHolen } from '../../ui/notiz-wahl';
+import { womitHtml, womitVerbinden } from '../weiterdenken';
+import { WOMIT } from '../weiterdenken-regeln';
 
 const BEISPIELE = [
   'Die aus dem Viertel sind doch alle gleich.',
@@ -45,6 +47,7 @@ export function echoSeite(el: HTMLElement): void {
         <div class="filter echo-liste" role="group" aria-label="Echos" data-liste></div>
         <textarea rows="3" maxlength="300" data-echo aria-label="Dein Echo (du kannst es ändern)"></textarea>
         <p class="klein" data-luecke hidden>Fülle die Lücke […] mit deinem Erlebnis oder lass sie weg.</p>
+        ${womitHtml('echo', WOMIT.echo, 'Womit willst du dein Echo gestalten?')}
         <div class="knopf-reihe">
           <button class="knopf knopf-zweit" data-aendern>Satz ändern</button>
           <button class="knopf knopf-zweit" data-flip>Für Flip vorschlagen</button>
@@ -120,6 +123,14 @@ export function echoSeite(el: HTMLElement): void {
     if (!t) return;
     await daten.satzVorschlagen(t);
     meldung('Danke! Die Moderation prüft den Satz. Vielleicht antworten bald andere mit einem Gegenbild.');
+  });
+
+  // Denk-Werkzeug (Andy 15.12.): das Echo in einem Gestalt-Werkzeug weitermachen. Mit „Fertig“ oben
+  // speichert man es wie bisher als Karte.
+  womitVerbinden(el, 'echo', () => {
+    const text = echoEl.value.replace('[…]', '').replace(/\s{2,}/g, ' ').trim();
+    if (!text) { meldung('Wähle oder schreib zuerst dein Echo.'); return null; }
+    return { text };
   });
 
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {

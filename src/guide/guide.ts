@@ -11,6 +11,8 @@ const ZOOM = 'Zoom: Mit − und + unten rechts an der Fläche vergrößerst du s
 /** Filter fürs ganze Werk (Andy 12.12., src/werkzeuge/look.ts) */
 const FILTER_WERK = 'Filter fürs ganze Werk: Im Fertig-Fenster legt „Filter fürs ganze Werk“ einen Look über dein fertiges Bild, z. B. Siebdruck oder Riso. Vorgabe ist „Ohne Filter“. Deine Striche und Teile bleiben echt, Flashback, Roots und Weitermachen arbeiten mit dem Original. Im Atelier änderst du den Filter oder schaltest ihn ab.';
 /** Musik und Notizen in allen Werkzeugen (Andy 15.12.) */
+/** Denk-Werkzeuge (Andy 15.12.): In Echo, Swap und Flip wählt man, womit man gestaltet. */
+const WEITERDENKEN_HILFE = 'Danach fragt das Werkzeug: „Womit willst du es machen?“ Tipp auf eine Kachel (zum Beispiel Skizzle, CutUp, Soundmixer oder Loopa). Dort steht deine Aufgabe oben. Flip geht auch mit einem eigenen Werk: Dann stehen beide als Flip-Paar da, Antippen dreht um, und das Gegenbild wächst in Roots am ersten Werk.';
 const MUSIK_NOTIZEN_BILD = 'Musik und Notizen: Im Fertig-Fenster gibt „♪ Ton dazu“ deinem Werk eine Stimme (ShoutOut) oder einen Klang (Soundmixer), neu oder aus deinem Atelier. „✎ In die Notizen“ legt es an eine Seite in deinen Notizen, dort steht es unter „Daraus entstanden“.';
 const MUSIK_NOTIZEN_TON = 'Musik und Notizen: Im Fertig-Fenster hängt „♪ An ein Bild hängen“ deinen Ton an ein eigenes Bild. „✎ In die Notizen“ legt ihn an eine Seite in deinen Notizen.';
 const MUSIK_NOTIZEN_NUR = 'Notizen: Im Fertig-Fenster legt „✎ In die Notizen“ dein Werk an eine Seite in deinen Notizen, dort steht es unter „Daraus entstanden“.';
@@ -180,6 +182,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Du kannst auch einen eigenen Satz vorschlagen. Die Moderation prüft ihn vorher.',
       `Dein Gegenbild gestaltest du in CutUp. ${ZOOM_CUTUP}`,
       MUSIK_NOTIZEN_BILD,
+      WEITERDENKEN_HILFE,
     ],
   },
   stencla: {
@@ -255,6 +258,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       'Das Ergebnis wird eine Text-Karte, die du behalten oder im Forum teilen kannst.',
       MUSIK_NOTIZEN_BILD,
       '„Aus deinen Notizen“ holt den Text einer Seite in den Schritt, in dem du gerade bist.',
+      WEITERDENKEN_HILFE,
     ],
   },
   colorado: {
@@ -398,6 +402,7 @@ export const HILFE: Record<string, { titel: string; text: string[] }> = {
       '„Satz ändern“ holt das Eingabefeld zurück. Mit „Für Flip vorschlagen“ können andere mit einem Gegenbild antworten. Die Moderation prüft vorher.',
       MUSIK_NOTIZEN_BILD,
       '„✎ Aus deinen Notizen“ holt einen Satz aus deinen Notizen in das Feld.',
+      WEITERDENKEN_HILFE,
     ],
   },
   loopa: {

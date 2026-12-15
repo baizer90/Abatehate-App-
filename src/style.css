@@ -2378,3 +2378,29 @@ html.gross-bedienen { font-size: 19px; hyphens: auto; -webkit-hyphens: auto; }
 .text-aus-notizen { margin: 4px 0 12px; }
 .shoutout-spick { border: 2px solid var(--rot); padding: 12px 14px; margin: 12px 0; max-height: 30vh; overflow: auto; }
 .shoutout-spick .feld-titel { margin-top: 0; color: var(--rot); }
+
+/* Denk-Werkzeuge Echo · Swap · Flip: „Womit willst du es machen?“ (Andy 15.12.) */
+.womit { margin: 16px 0; }
+.womit-frage { font-size: 1.1rem; margin: 0 0 8px; }
+.womit .forum-werkzeug { cursor: pointer; text-align: left; font: inherit; }
+.swap-sicht-zeile { margin: 10px 0; }
+.flip-eigenes { margin: 8px 0 16px; }
+.flip-frage { font-size: 1.1rem; }
+.flip-werke { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+.flip-werk { display: flex; flex-direction: column; padding: 0; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); color: var(--schwarz); font: inherit; text-align: left; cursor: pointer; }
+.flip-werk img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+.flip-werk span { padding: 4px 6px; font-size: 0.85rem; }
+.flip-werk:hover, .flip-werk:focus-visible { box-shadow: 5px 5px 0 var(--rot); }
+.gegen-streifen { display: flex; border: var(--rahmen) solid var(--schwarz); height: 56px; margin: 4px 0 12px; }
+.gegen-streifen span { flex: 1; }
+/* Flip-Paar: Antippen dreht die Karte um (rote Information „Flip-Paar“ ohne Rand) */
+.flip-paar { perspective: 1400px; cursor: pointer; border: var(--rahmen) solid var(--schwarz); background: var(--weiss); transition: box-shadow 0.15s; }
+.flip-paar-innen { position: relative; transition: transform 0.6s ease; transform-style: preserve-3d; }
+.flip-paar.gedreht .flip-paar-innen { transform: rotateY(180deg); }
+.flip-paar img { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-paar .flip-hinten { position: absolute; inset: 0; height: 100% !important; object-fit: contain; background: var(--weiss); transform: rotateY(180deg); }
+.flip-paar:hover, .flip-paar:focus-visible { box-shadow: 6px 6px 0 var(--rot); }
+.weiterdenken-sichten { flex-wrap: wrap; overflow: visible; }
+.flip-paar-zeile { margin-top: -4px; }
+.flip-paar-marke { background: var(--rot); color: var(--weiss); padding: 1px 6px; margin-right: 6px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .flip-paar-innen { transition: none; } }

@@ -6,6 +6,8 @@ import { daten } from '../daten';
 import type { Params } from '../router';
 import { esc, meldung, sheet, wann } from '../ui/hilfen';
 import { leer } from '../ui/leer';
+import { eigenesWerkFenster, womitHtml, womitVerbinden } from './weiterdenken';
+import { WOMIT } from './weiterdenken-regeln';
 
 export async function flipSeite(el: HTMLElement): Promise<void> {
   const saetze = await daten.flipSaetze();
@@ -15,6 +17,8 @@ export async function flipSeite(el: HTMLElement): Promise<void> {
       <h1 class="seiten-titel">Flip</h1>
       ${aufgabeZeileHtml()}
       <p class="einleitung">Ein Satz steckt Menschen in eine Schublade. Du antwortest mit einem Gegenbild: Zeig, was der Satz übersieht.</p>
+      <div class="knopf-reihe flip-eigenes"><button class="knopf knopf-zweit" data-eigenes-werk>⇄ Gegenbild zu einem eigenen Werk</button></div>
+      <h2 class="flip-frage">Oder wähl einen Satz</h2>
       <ul class="satz-liste">
         ${saetze.map((s) => `
           <li><a href="#/werkzeug/flip/${esc(s.id)}">
@@ -24,6 +28,8 @@ export async function flipSeite(el: HTMLElement): Promise<void> {
       </ul>
       <p><button class="knopf knopf-zweit" data-vorschlag>Eigenen Satz vorschlagen</button></p>
     </div>`;
+  // Denk-Werkzeug (Andy 15.12.): auch ein eigenes Werk kann der Start sein, dann „Womit?“
+  el.querySelector('[data-eigenes-werk]')!.addEventListener('click', () => void eigenesWerkFenster());
   el.querySelector('[data-vorschlag]')!.addEventListener('click', () => {
     sheet('Satz vorschlagen', `
       <p>Hast du einen Satz gehört, der Menschen in eine Schublade steckt? Schreib ihn ohne Namen auf.</p>
@@ -53,7 +59,7 @@ export async function flipSatzSeite(el: HTMLElement, p: Params): Promise<void> {
     <div class="seite">
       <p class="zurueck"><a href="#/werkzeug/flip">← Alle Sätze</a></p>
       <blockquote class="satz-gross">„${esc(satz.text)}“</blockquote>
-      <p><a class="knopf" href="#/werkzeug/cutup?satz=${esc(satz.id)}">Eigenes Gegenbild</a></p>
+      ${womitHtml('flip', WOMIT.flip, 'Womit machst du dein Gegenbild?')}
       <h2>Gegenbilder</h2>
       ${bilder.length ? `<div class="werk-raster">${bilder.map((w) => `
         <a class="werk-kachel" href="#/discover/werk/${esc(w.id)}">
@@ -62,4 +68,5 @@ export async function flipSatzSeite(el: HTMLElement, p: Params): Promise<void> {
           <span class="werk-von">${esc(w.pseudonym)} · ${wann(w.zeit)}</span>
         </a>`).join('')}</div>` : leer('flip', 'Noch kein Gegenbild. Mach das erste!')}
     </div>`;
+  womitVerbinden(el, 'flip', () => ({ text: satz.text, satzId: satz.id }));
 }
