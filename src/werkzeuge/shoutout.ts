@@ -3,7 +3,7 @@ import type { Params } from '../router';
 import { esc, meldung } from '../ui/hilfen';
 import { stimmWerkzeug, wellenBild } from './audio/stimme';
 import { outputZeigen, werkzeugKopf } from './output';
-import { spickzettelHolen } from './weiterdenken';
+import { weiterdenkenText } from './weiterdenken';
 import { notizTextHolen } from '../ui/notiz-wahl';
 
 // Stichwort-Ideen (Andy 11.12.: Themen, zu denen man in 30 Sekunden wirklich etwas sagen kann)
@@ -39,8 +39,8 @@ export function shoutoutSeite(el: HTMLElement, p: Params): () => void {
     const text = await notizTextHolen('Tippe auf eine Seite. Ihr Text steht dann zum Ablesen da.');
     if (text) spickZeigen(text);
   });
-  // Weiterdenken (Andy 15.12.): Kommt man aus Echo („Neu einsprechen“), steht das Echo zum Ablesen da
-  const ausEcho = spickzettelHolen();
+  // Echo › ShoutOut (Andy 15.12.): das Echo steht zum Ablesen da
+  const ausEcho = weiterdenkenText('shoutout');
   if (ausEcho) spickZeigen(ausEcho);
   el.querySelector('[data-fertig]')!.addEventListener('click', async () => {
     const e = await stimme.ergebnis();

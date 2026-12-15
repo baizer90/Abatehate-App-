@@ -120,14 +120,18 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       eltern = { id: w!.id, titel: w!.titel };
       titel = `Remix von „${w!.titel}“`;
       delete d.ton; // nur eigene Töne
-      // Weiterdenken › Flip (Andy 15.12.): der Loop läuft rückwärts, jeder Satz wird umgedreht
+      // Flip zu einem eigenen Loop (Andy 15.12.): er läuft rückwärts, jeder Satz wird umgedreht
       if (p.flip) {
         titel = `Flip von „${w!.titel}“`;
         d.loop = 'rueck';
         if (d.begleittext) d.begleittext = satzUmdrehen(d.begleittext);
         d.karten = d.karten.map((k) => (k.text ? { ...k, text: satzUmdrehen(k.text).slice(0, 80) } : k));
-      } else if (weiterdenkenFuer('loopa')?.weg === 'swap') titel = `Andere Sicht auf „${w!.titel}“`;
+      }
     }
+  } else {
+    // Echo/Swap › Loopa (Andy 15.12.): das Echo bzw. die Situation steht als Begleittext unter dem Loop
+    const z = weiterdenkenFuer('loopa');
+    if (z?.text && z.weg !== 'flip') d.begleittext = z.text.slice(0, 200);
   }
 
   /** Ergebnis aus Skizzle/CutUp als Auflage einsetzen. Gibt zurück, auf welchem Bild und ob sie neu ist. */
@@ -185,7 +189,7 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       </div>`;
     el.querySelectorAll<HTMLButtonElement>('[data-format]').forEach((b) => b.addEventListener('click', () => {
       const f = b.dataset.format as LoopaFormat;
-      d = neueLoopa(f);
+      d = { ...neueLoopa(f), ...(d.begleittext ? { begleittext: d.begleittext } : {}) };
       el.querySelectorAll('[data-format]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     }));
     wegeAnbinden(el, async (bilder, quelle) => {

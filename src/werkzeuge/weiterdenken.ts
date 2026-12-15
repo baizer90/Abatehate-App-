@@ -1,35 +1,35 @@
-// Weiterdenken (Andy 15.12.2026): Im Fertig-Fenster jedes passenden Werkzeugs gibt es die freiwillige
-// Zeile „Weiterdenken“ mit Echo (anders sagen), Swap (andere Sicht) und Flip (Gegenbild).
-// Ein Tipp speichert das Werk, merkt sich für diese Sitzung, woraus das Neue entsteht (sessionStorage,
-// wie tonziel.ts), setzt die Aufgabe (aufgabeziel.ts) und öffnet das passende Werkzeug.
-// Wird das Neue gespeichert, hängt es in Roots am alten (elternId). Ein Gegenbild bekommt dazu die
-// Marke satzId = 'gegenbild' und erscheint in der Galerie als Paar zum Umdrehen (src/ui/flip-paar.ts).
+// Denk-Werkzeuge Echo, Swap, Flip (Andy 15.12.2026): Nach der Aufgabe kommt „Womit willst du es machen?“.
+// Ein Tipp auf eine Werkzeug-Kachel merkt sich für diese Sitzung, was gestaltet werden soll (sessionStorage,
+// wie tonziel.ts), setzt die Aufgabe (aufgabeziel.ts) und öffnet das Werkzeug mit „?vorschlag=1“.
+// Beim Speichern (output.ts, CutUp) bekommt das neue Werk: bei Flip zu einem eigenen Werk elternId (Roots)
+// und die Marke satzId = 'gegenbild' (Flip-Paar zum Umdrehen, src/ui/flip-paar.ts), bei Flip zu einem
+// Klischee-Satz dessen satzId (Flip-Galerie).
 // Regeln und Texte: weiterdenken-regeln.ts.
 import { daten } from '../daten';
 import type { Werk } from '../daten/typen';
 import { esc, meldung, neueId, sheet } from '../ui/hilfen';
-import { echoSatzMerken } from '../ui/ampel-hinweis';
+import { WZ_SYMBOL } from '../ui/werkzeug-symbole';
 import { aufgabeZielSetzen } from './aufgabeziel';
-import { zweigAdresse } from './zweig-regeln';
-import {
-  GEGENBILD, WEG_NAME, aufgabeFuer, dreiSichten, gegenPalette, kurz, textAusWerk, wegeFuer, zielWerkzeug, type Weg,
-} from './weiterdenken-regeln';
+import { werkzeug as werkzeugInfo } from './register';
+import { GEGENBILD, WOMIT_TEXT, aufgabeFuer, flipWomit, gegenPalette, kurz, type Weg } from './weiterdenken-regeln';
 
 const SCHLUESSEL = 'abate.weiterdenken';
-const SPICK = 'abate.spickzettel';
 /** Nach zwei Stunden gilt das Ziel als vergessen. */
 const GUELTIG = 2 * 3600_000;
 
 export interface WeiterdenkenZiel {
-  werkId: string;
-  titel: string;
   weg: Weg;
-  /** Werkzeug des alten Werks */
-  von: string;
-  /** Werkzeug, in dem das Neue entsteht */
+  /** Werkzeug, in dem gestaltet wird */
   nach: string;
-  /** Text aus dem alten Werk (für Echo oder als Text-Teil im Gegenbild) */
+  /** Echo: der neue Satz · Swap: die Situation · Flip: der Klischee-Satz */
   text?: string;
+  /** Swap: aus wessen Sicht */
+  sicht?: string;
+  /** Flip zu einem eigenen Werk */
+  werkId?: string;
+  titel?: string;
+  /** Flip zu einem Klischee-Satz (Flip-Galerie) */
+  satzId?: string;
   seit: number;
 }
 
@@ -47,10 +47,10 @@ export function weiterdenkenZiel(jetzt = Date.now()): WeiterdenkenZiel | null {
   }
 }
 
-/** Das Ziel, wenn gerade in diesem Werkzeug etwas zum alten Werk entsteht (und es nicht das alte Werk selbst ist). */
+/** Das Ziel, wenn gerade in diesem Werkzeug etwas aus Echo/Swap/Flip entsteht (nicht das alte Werk selbst). */
 export function weiterdenkenFuer(werkzeug: string, werkId?: string): WeiterdenkenZiel | null {
   const z = weiterdenkenZiel();
-  if (!z || werkId === z.werkId) return null;
+  if (!z || (werkId && werkId === z.werkId)) return null;
   const passt = z.nach === werkzeug || (z.nach === 'cutup' && werkzeug === 'flip');
   return passt ? z : null;
 }
@@ -59,72 +59,58 @@ export function weiterdenkenLoeschen(): void {
   try { sessionStorage.removeItem(SCHLUESSEL); } catch { /* egal */ }
 }
 
-/** Was das neue Werk beim Speichern mitbekommt: Roots-Eltern und ggf. die Gegenbild-Marke. */
+/** Was das neue Werk beim Speichern mitbekommt: Roots-Eltern und die Marke (Gegenbild oder Flip-Satz). */
 export function weiterdenkenFelder(werkzeug: string, werkId?: string): { elternId?: string; satzId?: string } {
   const z = weiterdenkenFuer(werkzeug, werkId);
-  if (!z) return {};
-  return { elternId: z.werkId, ...(z.weg === 'flip' && z.nach !== 'loopa' ? { satzId: GEGENBILD } : {}) };
+  if (!z || z.weg !== 'flip') return {};
+  if (z.werkId) return { elternId: z.werkId, ...(z.nach !== 'loopa' ? { satzId: GEGENBILD } : {}) };
+  return z.satzId ? { satzId: z.satzId } : {};
 }
 
 /** Hinweis im Fertig-Fenster des neuen Werks. */
 export function weiterdenkenHinweisHtml(werkzeug: string, werkId?: string): string {
   const z = weiterdenkenFuer(werkzeug, werkId);
   if (!z) return '';
-  const wie = z.weg === 'flip' ? 'Gegenbild zu' : z.weg === 'swap' ? 'Andere Sicht auf' : 'Echo zu';
-  const paar = z.weg === 'flip' && z.nach !== 'loopa' ? ' Werden beide gezeigt, stehen sie als Paar zum Umdrehen in der Galerie.' : '';
-  return `<p class="idee-hinweis klein"><span aria-hidden="true">⇄</span> ${wie} <strong>${esc(z.titel)}</strong>. Es wächst in Roots daran.${paar}</p>`;
+  let text = '';
+  if (z.weg === 'echo') text = 'Aus Echo: dein Satz, anders gesagt.';
+  if (z.weg === 'swap') text = `Aus Swap: so sieht es ${esc(z.sicht || 'die andere Person')}.`;
+  if (z.weg === 'flip' && z.werkId) text = `Gegenbild zu <strong>${esc(z.titel ?? '')}</strong>. Es wächst in Roots daran${z.nach !== 'loopa' ? ' und steht als Flip-Paar zum Umdrehen da' : ''}.`;
+  if (z.weg === 'flip' && !z.werkId) text = `Gegenbild zu „${esc(kurz(z.text ?? '', 60))}“.`;
+  return text ? `<p class="idee-hinweis klein"><span aria-hidden="true">⇄</span> ${text}</p>` : '';
 }
 
-/** Spickzettel für ShoutOut (Echo → „Neu einsprechen“). Wird nicht gespeichert. */
-export function spickzettelMerken(text: string): void {
-  try { sessionStorage.setItem(SPICK, text); } catch { /* egal */ }
+/** Text fürs Werkzeug (ShoutOut-Spickzettel, Loopa-Begleittext, CutUp-Text). */
+export function weiterdenkenText(werkzeug: string): string | undefined {
+  return weiterdenkenFuer(werkzeug)?.text;
 }
 
-export function spickzettelHolen(): string | null {
-  try {
-    const t = sessionStorage.getItem(SPICK);
-    sessionStorage.removeItem(SPICK);
-    return t;
-  } catch {
-    return null;
-  }
-}
+// ---------- „Womit willst du es machen?“ ----------
 
-// ---------- Zeile „Weiterdenken“ im Fertig-Fenster ----------
-
-/** Die Zeile mit den Knöpfen (leer, wenn das Werkzeug keine Wege hat). */
-export function weiterdenkenHtml(werkzeug: string, ort: 'fenster' | 'atelier' = 'fenster'): string {
-  const wege = wegeFuer(werkzeug);
-  if (!wege.length) return '';
+/** Kacheln wie im Match („Womit gestaltest du?“): Symbol, Name, ein Satz. */
+export function womitHtml(weg: Weg, werkzeuge: string[], titel = 'Womit willst du es machen?'): string {
   return `
-    ${ort === 'atelier' ? '<h2 class="werk-abschnitt">Weiterdenken</h2>' : '<h3>Weiterdenken <small class="klein">freiwillig</small></h3>'}
-    <p class="klein">Daraus entsteht ein neues Werk. Es wächst in Roots an diesem.</p>
-    <div class="knopf-reihe weiterdenken">
-      ${wege.map((w) => `<button class="knopf knopf-zweit" data-weiterdenken="${w}"><strong>${WEG_NAME[w].name}</strong> · ${WEG_NAME[w].was}</button>`).join('')}
-    </div>`;
+    <section class="womit" data-womit-bereich>
+      <h2 class="womit-frage">${esc(titel)}</h2>
+      <div class="forum-werkzeug-raster womit-raster">
+        ${werkzeuge.map((id) => `<button type="button" class="forum-werkzeug" data-womit="${id}">
+          <span class="forum-werkzeug-symbol" aria-hidden="true">${WZ_SYMBOL[id] ?? ''}</span>
+          <strong>${esc(werkzeugInfo(id)?.name ?? id)}</strong>
+          <small>${esc(WOMIT_TEXT[weg][id] ?? (id === 'colorado' ? 'Farben ins Gegenteil' : ''))}</small>
+        </button>`).join('')}
+      </div>
+    </section>`;
 }
 
-export interface WeiterdenkenQuelle {
-  werkzeug: string;
-  /** Speichert das Werk (oder gibt das gespeicherte zurück) */
-  speichern: () => Promise<Pick<Werk, 'id' | 'titel' | 'werkzeug'>>;
-  /** Inhalt des Werks, aus dem Text geholt wird */
-  inhalt: () => unknown;
-  /** Hält die Knöpfe beim Speichern im Zaum (knopfArbeit aus output.ts) */
-  arbeit: (b: HTMLButtonElement, f: () => Promise<void>) => void;
-}
-
-/** Knöpfe der Zeile verbinden. */
-export function weiterdenkenVerbinden(s: HTMLElement, q: WeiterdenkenQuelle): void {
-  s.querySelectorAll<HTMLButtonElement>('[data-weiterdenken]').forEach((b) => b.addEventListener('click', () => {
-    const weg = b.dataset.weiterdenken as Weg;
-    q.arbeit(b, async () => {
-      const w = await q.speichern();
-      const text = textAusWerk(q.werkzeug, q.inhalt());
-      if (weg === 'swap') { sichtFenster(w, q.werkzeug); return; }
-      if (weg === 'flip' && q.werkzeug === 'colorado') { await gegenPaletteFenster(w, q.inhalt()); return; }
-      losgehen(weg, w, q.werkzeug, text);
-    });
+/** Kacheln verbinden. „ziel“ liefert beim Tippen, was gestaltet wird (oder null, wenn noch etwas fehlt). */
+export function womitVerbinden(
+  el: HTMLElement, weg: Weg, ziel: (nach: string) => Omit<WeiterdenkenZiel, 'seit' | 'weg' | 'nach'> | null, werkzeugVon?: string,
+): void {
+  el.querySelectorAll<HTMLButtonElement>('[data-womit]').forEach((b) => b.addEventListener('click', () => {
+    const nach = b.dataset.womit!;
+    const z = ziel(nach);
+    if (!z) return;
+    if (nach === 'colorado' && z.werkId) { void gegenPaletteFenster({ id: z.werkId, titel: z.titel ?? '' }); return; }
+    losgehen({ ...z, weg, nach }, werkzeugVon);
   }));
 }
 
@@ -133,55 +119,45 @@ function alleFensterZu(): void {
 }
 
 /** Ziel und Aufgabe merken und das Werkzeug öffnen. */
-function losgehen(weg: Weg, w: Pick<Werk, 'id' | 'titel' | 'werkzeug'>, werkzeug: string, text: string, sicht = ''): void {
-  const nach = zielWerkzeug(weg, werkzeug);
-  weiterdenkenZielSetzen({ werkId: w.id, titel: w.titel, weg, von: werkzeug, nach, ...(text ? { text } : {}) });
-  aufgabeZielSetzen(nach, aufgabeFuer(weg, werkzeug, w.titel, sicht));
-  if (weg === 'echo' && text) echoSatzMerken(text);
+export function losgehen(z: Omit<WeiterdenkenZiel, 'seit'>, werkzeugVon?: string): void {
+  weiterdenkenZielSetzen(z);
+  aufgabeZielSetzen(z.nach, aufgabeFuer(z.weg, z.nach, { text: z.text, titel: z.titel, sicht: z.sicht, werkzeugVon }));
   alleFensterZu();
-  location.hash = adresse(weg, w, werkzeug, nach);
+  location.hash = adresse(z, werkzeugVon);
 }
 
-/** Adresse des Ziel-Werkzeugs (immer mit ?vorschlag=1, damit die Aufgabe dort steht). */
-export function adresse(weg: Weg, w: Pick<Werk, 'id' | 'werkzeug'>, werkzeug: string, nach = zielWerkzeug(weg, werkzeug)): string {
-  const id = encodeURIComponent(w.id);
-  if (weg === 'swap' && ['cutup', 'sticker', 'remix'].includes(nach)) return `${zweigAdresse(w, 1e6)}&vorschlag=1`;
-  if (nach === 'loopa') return `#/werkzeug/loopa?remixeigen=${id}${weg === 'flip' ? '&flip=1' : ''}&vorschlag=1`;
-  if (weg === 'flip' && nach === 'cutup') return '#/werkzeug/cutup?gegenbild=1&vorschlag=1';
-  return `#/werkzeug/${nach}?vorschlag=1`;
+/** Adresse des Werkzeugs (immer mit ?vorschlag=1, damit die Aufgabe dort steht). */
+export function adresse(z: Pick<WeiterdenkenZiel, 'weg' | 'nach' | 'werkId' | 'satzId'>, werkzeugVon?: string): string {
+  if (z.weg === 'flip' && z.nach === 'loopa' && z.werkId && werkzeugVon === 'loopa') {
+    return `#/werkzeug/loopa?remixeigen=${encodeURIComponent(z.werkId)}&flip=1&vorschlag=1`;
+  }
+  if (z.nach === 'cutup' && z.weg === 'flip' && z.satzId) return `#/werkzeug/cutup?satz=${encodeURIComponent(z.satzId)}&vorschlag=1`;
+  if (z.nach === 'cutup') return '#/werkzeug/cutup?denken=1&vorschlag=1';
+  return `#/werkzeug/${z.nach}?vorschlag=1`;
 }
 
-/** Swap: Aus wessen Sicht? Drei Vorschläge, würfeln oder eigene. */
-function sichtFenster(w: Pick<Werk, 'id' | 'titel' | 'werkzeug'>, werkzeug: string): void {
-  alleFensterZu();
-  let start = Math.floor(Math.random() * 10);
-  sheet('Swap: aus wessen Sicht?', `
-    <p class="klein">Dein Werk <strong>${esc(kurz(w.titel))}</strong> ist gespeichert. Bau es neu, so wie es jemand anderes sieht.</p>
-    <div class="filter weiterdenken-sichten" role="group" aria-label="Sichten" data-sichten></div>
-    <label class="feld"><span>Oder selbst: Wie sieht es …</span><input data-eigen maxlength="60" placeholder="z. B. meine Oma"></label>
-    <div class="knopf-reihe karte-fuss">
-      <button class="knopf" data-los>Los</button>
-      <button class="knopf knopf-zweit" data-wuerfeln>⚄ Andere Sichten</button>
-    </div>`, (s) => {
-    let sicht = '';
-    const box = s.querySelector<HTMLElement>('[data-sichten]')!;
-    const eigen = s.querySelector<HTMLInputElement>('[data-eigen]')!;
-    const zeigen = () => {
-      const drei = dreiSichten(start);
-      if (!drei.includes(sicht)) sicht = drei[0];
-      box.innerHTML = drei.map((x) => `<button class="chip" data-sicht="${esc(x)}" aria-pressed="${x === sicht && !eigen.value.trim()}">${esc(x)}</button>`).join('');
-      box.querySelectorAll<HTMLButtonElement>('[data-sicht]').forEach((c) => c.addEventListener('click', () => { sicht = c.dataset.sicht!; eigen.value = ''; zeigen(); }));
-    };
-    zeigen();
-    eigen.addEventListener('input', zeigen);
-    s.querySelector('[data-wuerfeln]')!.addEventListener('click', () => { start += 3; sicht = ''; zeigen(); });
-    s.querySelector('[data-los]')!.addEventListener('click', () => losgehen('swap', w, werkzeug, '', eigen.value.trim() || sicht));
+/** Flip zu einem eigenen Werk: Werk wählen, dann „Womit?“ (Andy 15.12.). */
+export async function eigenesWerkFenster(): Promise<void> {
+  const alle = (await daten.meineWerke().catch(() => [] as Werk[]))
+    .filter((w) => !['shoutout', 'soundmixer', 'backstage', 'skizzenbuch', 'echo', 'swap'].includes(w.werkzeug) && w.vorschau);
+  sheet('Flip: welches Werk?', alle.length ? `
+    <p class="klein">Tipp auf ein eigenes Werk. Dann machst du das Gegenbild dazu.</p>
+    <div class="flip-werke">${alle.slice(0, 30).map((w) => `<button type="button" class="flip-werk" data-werk="${esc(w.id)}"><img src="${esc(w.vorschau)}" alt=""><span>${esc(kurz(w.titel, 24))}</span></button>`).join('')}</div>`
+    : '<p>Du hast noch kein Bild im Atelier. Mach zuerst eins, zum Beispiel in Skizzle.</p>', (s) => {
+    s.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', () => {
+      const w = alle.find((x) => x.id === b.dataset.werk)!;
+      alleFensterZu();
+      sheet(`Gegenbild zu „${kurz(w.titel)}“`, womitHtml('flip', flipWomit(w.werkzeug)), (s2) => {
+        womitVerbinden(s2, 'flip', () => ({ werkId: w.id, titel: w.titel }), w.werkzeug);
+      });
+    }));
   });
 }
 
 /** Colorado-Flip: die Palette ins Gegenteil kehren und als neue Palette speichern. */
-async function gegenPaletteFenster(w: Pick<Werk, 'id' | 'titel' | 'werkzeug'>, inhalt: unknown): Promise<void> {
-  const alt = ((inhalt ?? {}) as { farben?: string[] }).farben ?? [];
+async function gegenPaletteFenster(w: { id: string; titel: string }): Promise<void> {
+  const ganz = await daten.werk(w.id).catch(() => null);
+  const alt = ((ganz?.daten ?? {}) as { farben?: string[] }).farben ?? [];
   if (!alt.length) { meldung('Diese Palette hat keine Farben.'); return; }
   const neu = gegenPalette(alt);
   alleFensterZu();

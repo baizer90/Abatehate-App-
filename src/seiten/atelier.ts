@@ -2,7 +2,6 @@
 // An jedem Werk ein kleines Schild mit der Stufe (Andy, 03.12.): Nur für mich · Zeigen · Zum Weitermachen frei.
 // Ein Tipp darauf ändert die Stufe (src/ui/stufen.ts).
 import { echterSatz, istGegenbild } from '../werkzeuge/weiterdenken-regeln';
-import { weiterdenkenHtml, weiterdenkenVerbinden } from '../werkzeuge/weiterdenken';
 import { flipPaarHtml, flipPaarVerbinden, flipPartner } from '../ui/flip-paar';
 import { REMIX_NAME, remixAdresse, remixWerkzeug } from '../werkzeuge/remix-ziel';
 import { reiterWort } from '../ui/schriftzuege';
@@ -303,7 +302,6 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
           <button type="button" class="knopf clues-knopf" data-look-aendern><span class="stift" aria-hidden="true">✎</span>${lookVon(w.daten) ? 'Filter ändern' : 'Filter dazu'}</button>
         </div>` : ''}
       ${weiter}
-      ${weiterdenkenHtml(w.werkzeug, 'atelier')}
       <p class="werk-loeschen"><button class="knopf-text" data-loeschen>Werk löschen</button></p>
     </div>`;
   el.querySelector('[data-roots]')!.addEventListener('click', () => rootsZeigen(w.id));
@@ -325,11 +323,6 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
   });
   void bildTonAnbinden(el, w, () => void werkAnsichtSeite(el, p));
   flipPaarVerbinden(el);
-  // Weiterdenken (Andy 15.12.): auch für Werke, die schon im Atelier liegen
-  weiterdenkenVerbinden(el, {
-    werkzeug: w.werkzeug, speichern: async () => w, inhalt: () => w.daten,
-    arbeit: (b, f) => { b.disabled = true; f().catch((e: Error) => meldung(e.message)).finally(() => { b.disabled = false; }); },
-  });
   el.querySelector('[data-loeschen]')!.addEventListener('click', () => loeschenFragen(w, () => { location.hash = '#/atelier'; }));
 }
 

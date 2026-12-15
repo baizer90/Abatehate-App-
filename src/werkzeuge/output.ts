@@ -22,7 +22,8 @@ import { AN_BILD_KNOPF, TON_DAZU_KNOPF, tonDazuFenster, tonKnopfArt, tonZielHinw
 import { bildFenster } from '../ui/bild-ton';
 import { OHNE_LOOK, lookVon, lookZeileHtml, lookZeileVerbinden, mitLook } from './look';
 import { filterAufBild, type FilterWahl } from '../ui/bildfilter';
-import { weiterdenkenFelder, weiterdenkenHinweisHtml, weiterdenkenHtml, weiterdenkenLoeschen, weiterdenkenVerbinden } from './weiterdenken';
+import { echterSatz } from './weiterdenken-regeln';
+import { weiterdenkenFelder, weiterdenkenFuer, weiterdenkenHinweisHtml, weiterdenkenLoeschen } from './weiterdenken';
 
 export interface OutputDaten {
   werkId?: string;
@@ -70,10 +71,13 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
   let bild = o.vorschau;
   if (look) bild = (await filterAufBild(o.vorschau, look, o.durchsichtig)).daten;
   const vorschauHtml = o.vorschauHtml?.split(o.vorschau).join(bild);
-  // Weiterdenken (Andy 15.12.): Entsteht das Werk aus Echo/Swap/Flip eines anderen, hängt es in Roots daran.
-  // Einmal hier merken, damit auch ein zweites Speichern im selben Fenster den Link behält.
+  // Denk-Werkzeuge (Andy 15.12.): Entsteht das Werk aus Echo/Swap/Flip, steht das im Fenster. Ein Gegenbild
+  // zu einem eigenen Werk hängt in Roots daran. Einmal hier merken, damit auch ein zweites Speichern es behält.
+  const weiterZiel = weiterdenkenFuer(o.werkzeug, werkId);
   const weiter = weiterdenkenFelder(o.werkzeug, werkId);
   const weiterHinweis = weiterdenkenHinweisHtml(o.werkzeug, werkId);
+  // Flip zu einem Klischee-Satz, gestaltet z. B. in Skizzle: auch dann geht es in die Flip-Galerie
+  const teilen = echterSatz(weiter.satzId) ? [{ ziel: 'flip-galerie' as const, text: 'In die Flip-Galerie' }, ...o.teilen] : o.teilen;
   sheet('Fertig!', `
     ${vorschauHtml ?? `<img class="output-vorschau" src="${bild}" alt="Vorschau">`}
     ${o.look ? lookZeileHtml(look) : ''}
@@ -96,11 +100,10 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
       ${notizen ? IN_NOTIZEN_KNOPF : ''}
       ${(o.extra ?? []).map((x, i) => `<button class="knopf knopf-zweit" data-extra="${i}">${esc(x.text)}</button>`).join('')}
     </div>
-    ${o.teilen.length ? `
+    ${teilen.length ? `
       <h3>Share: mit anderen</h3>
       <p class="klein">Alles Geteilte wird zuerst geprüft. Zu sehen ist nur dein Pseudonym.</p>
-      <div class="knopf-reihe">${o.teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}
-    ${weiterdenkenHtml(o.werkzeug)}`,
+      <div class="knopf-reihe">${teilen.map((t, i) => `<button class="knopf ${i ? 'knopf-zweit' : ''}" data-teilen="${t.ziel}">${esc(t.text)}</button>`).join('')}</div>` : ''}`,
   (s) => {
     const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
     const stufe = o.stufen ? stufenWahlVerbinden(s, o.werkzeug) : () => stufeVorher;
@@ -132,7 +135,7 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
         ...(weiter.satzId ?? alt?.satzId ? { satzId: weiter.satzId ?? alt?.satzId } : {}),
       });
       werkId = w.id;
-      if (weiter.elternId) weiterdenkenLoeschen();
+      if (weiterZiel) weiterdenkenLoeschen();
       await ideeVerknuepfen(w.id);
       await tonZielVerknuepfen(o.werkzeug, w.id);
       // Gewählte Stufe übernehmen (ohne Anmeldung bleibt es privat, die App sagt Bescheid)
@@ -169,7 +172,6 @@ export async function outputZeigen(o: OutputDaten, gespeichert?: (id: string) =>
     beiTipp('[data-workshop-ziel]', async () => { await workshopZielAbgeben(await speichern()); });
     beiTipp('[data-runden-ziel]', async () => { await rundenZielAbgeben((await speichern()).id); });
     beiTipp('[data-forum-antwort]', async () => { await forumAbgeben((await speichern()).id); });
-    weiterdenkenVerbinden(s, { werkzeug: o.werkzeug, speichern, inhalt: () => o.inhalt, arbeit: (b, f) => void knopfArbeit(s, b, f) });
     beiTipp('[data-out="speichern"]', async () => {
       await speichern();
       if (!stufeGemeldet) meldung('Im Atelier gespeichert.');

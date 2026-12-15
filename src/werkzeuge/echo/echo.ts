@@ -7,7 +7,8 @@ import { esc, meldung } from '../../ui/hilfen';
 import { outputZeigen, textKarte, werkzeugKopf } from '../output';
 import { ERKLAERUNG, echoVorschlaege, markieren, type Art } from './regeln';
 import { notizTextHolen } from '../../ui/notiz-wahl';
-import { spickzettelMerken, weiterdenkenFuer, weiterdenkenZielSetzen } from '../weiterdenken';
+import { womitHtml, womitVerbinden } from '../weiterdenken';
+import { WOMIT } from '../weiterdenken-regeln';
 
 const BEISPIELE = [
   'Die aus dem Viertel sind doch alle gleich.',
@@ -46,6 +47,7 @@ export function echoSeite(el: HTMLElement): void {
         <div class="filter echo-liste" role="group" aria-label="Echos" data-liste></div>
         <textarea rows="3" maxlength="300" data-echo aria-label="Dein Echo (du kannst es ändern)"></textarea>
         <p class="klein" data-luecke hidden>Fülle die Lücke […] mit deinem Erlebnis oder lass sie weg.</p>
+        ${womitHtml('echo', WOMIT.echo, 'Womit willst du dein Echo gestalten?')}
         <div class="knopf-reihe">
           <button class="knopf knopf-zweit" data-aendern>Satz ändern</button>
           <button class="knopf knopf-zweit" data-flip>Für Flip vorschlagen</button>
@@ -123,12 +125,18 @@ export function echoSeite(el: HTMLElement): void {
     meldung('Danke! Die Moderation prüft den Satz. Vielleicht antworten bald andere mit einem Gegenbild.');
   });
 
+  // Denk-Werkzeug (Andy 15.12.): das Echo in einem Gestalt-Werkzeug weitermachen. Mit „Fertig“ oben
+  // speichert man es wie bisher als Karte.
+  womitVerbinden(el, 'echo', () => {
+    const text = echoEl.value.replace('[…]', '').replace(/\s{2,}/g, ' ').trim();
+    if (!text) { meldung('Wähle oder schreib zuerst dein Echo.'); return null; }
+    return { text };
+  });
+
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
     const echo = echoEl.value.trim();
     if (!echo) { meldung('Wähle oder schreib zuerst dein Echo.'); return; }
     const karte = textKarte('Echo', [echo, 'Entschärft aus einem Satz, der verletzt hat.']);
-    // Weiterdenken aus ShoutOut (Andy 15.12.): das Echo gleich neu einsprechen, es steht dort zum Ablesen
-    const ausShoutout = weiterdenkenFuer('echo')?.von === 'shoutout';
     outputZeigen({
       titel: 'Mein Echo',
       werkzeug: 'echo',
@@ -138,13 +146,6 @@ export function echoSeite(el: HTMLElement): void {
       teilen: [{ ziel: 'forum', text: 'Im Forum teilen' }],
       stufen: true, // „Wer darf es sehen?“ wie bei allen Werkzeugen (Andy, 04.12.)
       hinweis: 'Gespeichert und geteilt wird nur dein Echo, nicht der Originalsatz.',
-      extra: ausShoutout ? [{ text: '🎙 Neu einsprechen', aktion: (werkId) => {
-        spickzettelMerken(echo);
-        // Gespeichert? Dann hängt die neue Aufnahme in Roots am Echo
-        if (werkId) weiterdenkenZielSetzen({ werkId, titel: 'Mein Echo', weg: 'echo', von: 'echo', nach: 'shoutout' });
-        document.querySelectorAll('.sheet-huelle').forEach((x) => x.remove());
-        location.hash = '#/werkzeug/shoutout';
-      } }] : [],
     });
   });
 }

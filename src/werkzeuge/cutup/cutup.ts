@@ -6,7 +6,7 @@
 //   3. Finger/Maus: auswählen, verschieben, drehen, vergrößern, schneiden
 //   4. Hinzufügen: Foto, Text, Form
 //   5. Output: speichern, herunterladen, teilen
-import { weiterdenkenFuer, weiterdenkenHinweisHtml, weiterdenkenHtml, weiterdenkenLoeschen, weiterdenkenVerbinden, weiterdenkenZiel } from '../weiterdenken';
+import { weiterdenkenFuer, weiterdenkenHinweisHtml, weiterdenkenLoeschen } from '../weiterdenken';
 import { GEGENBILD, echterSatz, kurz } from '../weiterdenken-regeln';
 import { ablegen, holen } from '../../daten/geraet-ablage';
 import { aufgabeZeileHtml } from '../aufgabeziel';
@@ -135,12 +135,13 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       bilder[id] = url.daten;
       collage.teile.push(bildTeil(id, url.breite, url.hoehe, collage, 1));
     }
-  } else if (p.gegenbild) {
-    // Weiterdenken › Flip (Andy 15.12.): Gegenbild zu einem Werk. Neues, leeres Papier; kommt man aus
-    // Echo oder Swap, liegt der Satz schon als Text darauf. Gespeichert hängt es in Roots am ersten Werk.
+  } else if (p.denken) {
+    // Denk-Werkzeuge (Andy 15.12.): aus Echo, Swap oder Flip hierher. Neues, leeres Papier; der Satz
+    // (Echo, Swap-Situation) liegt schon als Text darauf. Ein Gegenbild zu einem eigenen Werk hängt in Roots daran.
     const z = weiterdenkenFuer('cutup');
-    meta = { titel: z ? `Gegenbild zu „${kurz(z.titel)}“` : 'Mein Gegenbild', werkzeug: 'cutup', ...(z ? { elternId: z.werkId, satzId: GEGENBILD } : {}) };
-    if (z?.text && (z.von === 'echo' || z.von === 'swap')) collage.teile.push(satzAlsText(z.text.slice(0, 120)));
+    const titel = !z ? 'Meine Collage' : z.weg === 'echo' ? 'Mein Echo als Collage' : z.weg === 'swap' ? `So sieht es ${kurz(z.sicht || 'die andere Person')}` : `Gegenbild zu „${kurz(z.titel ?? '')}“`;
+    meta = { titel, werkzeug: 'cutup', ...(z?.werkId ? { elternId: z.werkId, satzId: GEGENBILD } : {}) };
+    if (z?.text && z.weg !== 'flip') collage.teile.push(satzAlsText(z.text.slice(0, 160)));
   } else if (p.satz) {
     const satz = (await daten.flipSaetze()).find((s) => s.id === p.satz);
     meta = { titel: 'Mein Gegenbild', werkzeug: 'flip', satzId: p.satz, aufgabe: satz ? `„${satz.text}“` : undefined };
@@ -1068,8 +1069,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <div class="knopf-reihe">
         ${satz ? '<button class="knopf" data-out="flip-galerie">In die Flip-Galerie</button>' : ''}
         <button class="knopf knopf-zweit" data-out="forum">Im Forum zeigen</button>
-      </div>
-      ${weiterdenkenHtml(meta.werkzeug)}`,
+      </div>`,
     (s) => {
       const titelEl = s.querySelector<HTMLInputElement>('[data-titel]')!;
       const stufe = stufenWahlVerbinden(s, meta.werkzeug);
@@ -1088,8 +1088,6 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       s.querySelector<HTMLButtonElement>('[data-workshop-ziel]')?.setAttribute('data-out', 'workshop');
       s.querySelector<HTMLButtonElement>('[data-ton-dazu]')?.setAttribute('data-out', 'ton-dazu');
       s.querySelector<HTMLButtonElement>('[data-in-notizen]')?.setAttribute('data-out', 'in-notizen');
-      // Weiterdenken (Andy 15.12.): Echo · Swap · Flip aus der Collage heraus
-      weiterdenkenVerbinden(s, { werkzeug: meta.werkzeug, speichern: () => speichern(clues()), inhalt: () => collage, arbeit: (b, f) => void knopfArbeit(s, b, f) });
       s.querySelectorAll<HTMLButtonElement>('[data-out]').forEach((b) => b.addEventListener('click', () => {
         const was = b.dataset.out!;
         if (was === 'laden' || was === 'stencla') {
@@ -1182,7 +1180,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     };
     const gespeichert = await daten.werkSpeichern(werk);
     meta.werkId = gespeichert.id;
-    if (meta.elternId && meta.elternId === weiterdenkenZiel()?.werkId) weiterdenkenLoeschen();
+    if (weiterdenkenFuer(meta.werkzeug, meta.werkId)) weiterdenkenLoeschen();
     await ideeVerknuepfen(gespeichert.id);
     entwurfSpeichern();
     return gespeichert;

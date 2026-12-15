@@ -1,8 +1,8 @@
-// Weiterdenken (Andy 15.12.2026): Echo, Swap und Flip aus allen passenden Werkzeugen.
+// Denk-Werkzeuge (Andy 15.12.2026): In Echo, Swap und Flip wählt man, womit man gestaltet.
 import { describe, expect, it } from 'vitest';
 import {
-  GEGENBILD, PERSPEKTIVEN, WEITERDENKEN, aufgabeFuer, dreiSichten, echterSatz, gegenPalette, istGegenbild, kurz,
-  saettigung, satzUmdrehen, textAusWerk, wegeFuer, zielWerkzeug, type Weg,
+  GEGENBILD, PERSPEKTIVEN, WOMIT, WOMIT_TEXT, aufgabeFuer, dreiSichten, echterSatz, flipWomit, gegenPalette, istGegenbild, kurz,
+  saettigung, satzUmdrehen, type Weg,
 } from '../src/werkzeuge/weiterdenken-regeln';
 import { flipPartner } from '../src/ui/flip-paar';
 import { WERKZEUGE } from '../src/werkzeuge/register';
@@ -12,44 +12,51 @@ function laengsterSatz(text: string): number {
   return Math.max(...text.split(/[.?!:]\s+|[.?!]$/).map((s) => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length));
 }
 
-describe('Welche Werkzeuge haben welche Wege?', () => {
-  it('nie in Stencla, Workshop, Backstage, Ping-Pong', () => {
-    for (const id of ['stencla', 'workshop', 'backstage', 'pingpong']) expect(wegeFuer(id)).toEqual([]);
-  });
-  it('alle Werkzeuge mit Wegen gibt es wirklich, und ein Werkzeug schickt nie zu sich selbst', () => {
+const WEGE: Weg[] = ['echo', 'swap', 'flip'];
+
+describe('Womit willst du es machen?', () => {
+  it('jedes Denk-Werkzeug bietet mehrere echte Gestalt-Werkzeuge, nie sich selbst, nie Workshop', () => {
     const ids = new Set(WERKZEUGE.map((w) => w.id));
-    for (const [id, wege] of Object.entries(WEITERDENKEN)) {
-      expect(ids.has(id), id).toBe(true);
-      expect(wege).not.toContain(id as Weg);
+    for (const weg of WEGE) {
+      expect(WOMIT[weg].length).toBeGreaterThanOrEqual(4);
+      for (const id of WOMIT[weg]) {
+        expect(ids.has(id), id).toBe(true);
+        expect(['echo', 'swap', 'flip', 'workshop', 'pingpong']).not.toContain(id);
+        expect(WOMIT_TEXT[weg][id], `${weg}/${id}`).toBeTruthy();
+      }
     }
   });
-  it('Echo, Swap, Flip kommen jeweils in mehreren Werkzeugen vor', () => {
-    for (const weg of ['echo', 'swap', 'flip'] as Weg[]) expect(Object.values(WEITERDENKEN).filter((w) => w.includes(weg)).length).toBeGreaterThanOrEqual(3);
+  it('wie vorgeschlagen: Echo mit ShoutOut und Stencla, Swap mit Soundmixer, Flip mit Rastara', () => {
+    expect(WOMIT.echo).toEqual(expect.arrayContaining(['sticker', 'cutup', 'shoutout', 'loopa', 'stencla']));
+    expect(WOMIT.swap).toEqual(expect.arrayContaining(['cutup', 'soundmixer', 'loopa', 'sticker']));
+    expect(WOMIT.flip).toEqual(expect.arrayContaining(['cutup', 'sticker', 'loopa', 'rastara']));
   });
-  it('Ziel-Werkzeuge passen zum Werk', () => {
-    expect(zielWerkzeug('echo', 'cutup')).toBe('echo');
-    expect(zielWerkzeug('swap', 'cutup')).toBe('cutup');
-    expect(zielWerkzeug('swap', 'flip')).toBe('cutup');
-    expect(zielWerkzeug('swap', 'soundmixer')).toBe('soundmixer');
-    expect(zielWerkzeug('flip', 'sticker')).toBe('sticker');
-    expect(zielWerkzeug('flip', 'echo')).toBe('cutup');
-    expect(zielWerkzeug('flip', 'colorado')).toBe('fenster');
-    expect(zielWerkzeug('flip', 'loopa')).toBe('loopa');
+  it('Flip zu einem eigenen Werk: Loop zuerst rückwärts, Palette nur ins Gegenteil', () => {
+    expect(flipWomit('loopa')[0]).toBe('loopa');
+    expect(flipWomit('colorado')).toEqual(['colorado']);
+    expect(flipWomit('sticker')).toEqual(WOMIT.flip);
   });
 });
 
 describe('Aufgaben in Leichter Sprache', () => {
-  it('höchstens 15 Wörter pro Satz, auch mit langem Titel und langer Sicht', () => {
+  it('höchstens 15 Wörter pro Satz, auch mit langem Titel und jeder Sicht', () => {
     const titel = 'Ein sehr langer Titel für mein allererstes Werk im Atelier';
-    for (const [werkzeug, wege] of Object.entries(WEITERDENKEN)) {
-      for (const weg of wege) {
+    for (const weg of WEGE) {
+      for (const nach of [...WOMIT[weg], 'colorado']) {
         for (const sicht of PERSPEKTIVEN) {
-          const a = aufgabeFuer(weg, werkzeug, titel, sicht);
-          expect(laengsterSatz(a), a).toBeLessThanOrEqual(15);
-          expect(a.length).toBeLessThanOrEqual(200);
+          for (const o of [{ sicht }, { titel, werkzeugVon: 'loopa' }, { text: 'Manche sind so.' }]) {
+            const a = aufgabeFuer(weg, nach, o);
+            expect(laengsterSatz(a), a).toBeLessThanOrEqual(15);
+            expect(a.length).toBeLessThanOrEqual(200);
+          }
         }
       }
     }
+  });
+  it('die Aufgabe nennt die Sicht und das Echo', () => {
+    expect(aufgabeFuer('swap', 'soundmixer', { sicht: 'ein Kind' })).toContain('ein Kind');
+    expect(aufgabeFuer('echo', 'cutup', { text: 'Manche sind so.' })).toContain('Manche sind so.');
+    expect(aufgabeFuer('flip', 'loopa', { titel: 'Tanz', werkzeugVon: 'loopa' })).toContain('rückwärts');
   });
   it('lange Titel werden gekürzt', () => {
     expect(kurz('a'.repeat(50))).toHaveLength(30);
@@ -61,8 +68,9 @@ describe('Aufgaben in Leichter Sprache', () => {
     expect(dreiSichten(3)).not.toEqual(a);
     expect(dreiSichten(-1)[0]).toBe(PERSPEKTIVEN[PERSPEKTIVEN.length - 1]);
   });
-  it('es gibt Sparks, die zum Weiterdenken auffordern', () => {
-    expect(SPARKS.filter((s) => /Flip|Swap|Echo/.test(s.aufgabe) && !['flip', 'swap', 'echo'].includes(s.werkzeug)).length).toBeGreaterThanOrEqual(4);
+  it('es gibt Sparks in Echo, Swap und Flip, die ein Gestalt-Werkzeug nennen', () => {
+    const namen = /Skizzle|CutUp|Soundmixer|ShoutOut|Loop/;
+    expect(SPARKS.filter((s) => ['flip', 'swap', 'echo'].includes(s.werkzeug) && namen.test(s.aufgabe)).length).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -97,16 +105,6 @@ describe('Colorado: Gegen-Palette', () => {
     const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
     expect(g).toBeGreaterThan(r);
     expect(b).toBeGreaterThan(r);
-  });
-});
-
-describe('Text aus dem Werk', () => {
-  it('Collage: Text-Teile, Loopa: Begleittext und Untertitel, Echo, Swap', () => {
-    expect(textAusWerk('cutup', { teile: [{ art: 'text', text: 'Die da\noben' }, { art: 'form' }] })).toBe('Die da oben');
-    expect(textAusWerk('loopa', { begleittext: 'Hallo', karten: [{ text: 'Welt' }, {}] })).toBe('Hallo Welt');
-    expect(textAusWerk('echo', { echo: 'Manche sind so.' })).toBe('Manche sind so.');
-    expect(textAusWerk('swap', { situation: 'Im Bus.' })).toBe('Im Bus.');
-    expect(textAusWerk('sticker', { striche: [] })).toBe('');
   });
 });
 

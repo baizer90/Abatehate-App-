@@ -42,13 +42,13 @@ export const SPARKS: SparkVorlage[] = [
   { werkzeug: 'cutup', aufgabe: 'Fotografiere ein Fenster in deiner Straße. Erfinde mit Formen und Text, wer dort wohnen könnte.' },
   { werkzeug: 'shoutout', aufgabe: 'Sag in 30 Sekunden, was in deinem Viertel gut ist. Ohne Namen von echten Menschen.' },
   { werkzeug: 'loopa', aufgabe: 'Schreib ein Wort mit Stop-Motion. Bei jedem Bild kommt ein Buchstabe dazu.' },
-  // Weiterdenken (Andy 15.12.): ab und zu mit Echo, Swap oder Flip weitermachen (Zeile im Fertig-Fenster)
-  { werkzeug: 'sticker', aufgabe: 'Zeichne ein Zeichen für Wut. Tipp danach bei „Weiterdenken“ auf Flip und zeichne das Gegenteil.' },
-  { werkzeug: 'cutup', aufgabe: 'Bau eine Collage zu einem Vorurteil. Mach danach mit Flip das Gegenbild dazu.' },
-  { werkzeug: 'shoutout', aufgabe: 'Sag in 30 Sekunden, was dich heute geärgert hat. Sag es danach mit Echo anders.' },
-  { werkzeug: 'cutup', aufgabe: 'Bau eine Szene aus deiner Straße. Bau sie danach mit Swap aus der Sicht eines Kindes um.' },
-  { werkzeug: 'loopa', aufgabe: 'Film eine Bewegung, die etwas schließt. Lass sie danach mit Flip rückwärts laufen.' },
-  { werkzeug: 'colorado', aufgabe: 'Fotografiere etwas Lautes und Grelles. Dreh seine Farben danach mit Flip ins Gegenteil.' },
+  // Denk-Werkzeuge (Andy 15.12.): In Echo, Swap und Flip wählt man danach, womit man gestaltet
+  { werkzeug: 'flip', aufgabe: 'Nimm ein eigenes Werk. Mach in Flip mit Skizzle das Gegenteil davon.' },
+  { werkzeug: 'echo', aufgabe: 'Entschärf einen harten Satz mit Echo. Bau das Echo danach in CutUp als Collage.' },
+  { werkzeug: 'swap', aufgabe: 'Wähle eine Situation. Mach mit dem Soundmixer ein Hörstück, wie ein Kind sie hört.' },
+  { werkzeug: 'echo', aufgabe: 'Sag einen Satz mit Echo anders. Sprich das Echo danach mit ShoutOut ein.' },
+  { werkzeug: 'flip', aufgabe: 'Nimm einen eigenen Loop. Lass ihn mit Flip rückwärts laufen.' },
+  { werkzeug: 'swap', aufgabe: 'Dreh in Swap am Zufallsrad. Bau die Situation in CutUp aus dieser Sicht.' },
 ];
 
 /** Spark für einen Tag (Tage seit 1970). Jeden Tag der nächste, danach geht es von vorne los. */

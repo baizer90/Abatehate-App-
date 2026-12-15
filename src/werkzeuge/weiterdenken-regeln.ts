@@ -1,39 +1,86 @@
-// Weiterdenken (Andy 15.12.2026): Echo, Swap und Flip lassen sich aus (fast) jedem Werkzeug heraus
-// benutzen, freiwillig. Im Fertig-Fenster steht dafür die Zeile „Weiterdenken“.
-// Daraus entsteht immer ein NEUES Werk, das in Roots am alten hängt (elternId). Das alte bleibt.
-//   Echo  = anders sagen (Text im Bild, Untertitel, Gesagtes entschärfen)
-//   Swap  = andere Sicht (dasselbe Werk aus der Sicht einer anderen Person neu bauen)
-//   Flip  = Gegenbild (ein Bild, das zeigt, was das erste übersieht; als Paar zum Umdrehen)
-// Nicht in Stencla und Workshop (Drucken, Gemeinschaftsbild), nicht in Backstage.
+// Denk-Werkzeuge Echo, Swap, Flip (Andy 15.12.2026): Sie geben die Aufgabe vor (anders sagen,
+// andere Sicht, Gegenbild). Danach fragen sie „Womit willst du es machen?“ und öffnen ein Gestalt-Werkzeug
+// (Skizzle, CutUp, Soundmixer, Loopa, ShoutOut, Rastara, Stencla …) mit der Aufgabe als Zeile „Deine Aufgabe“.
+// NICHT andersherum: Die anderen Werkzeuge haben keine Echo/Swap/Flip-Knöpfe (Andy 15.12., Missverständnis in PR 169).
 // Diese Datei hat keine Browser-Befehle, damit sie in den Tests läuft.
 
 export type Weg = 'echo' | 'swap' | 'flip';
 
-/** Welche Wege es im Fertig-Fenster welches Werkzeugs gibt (Reihenfolge = Reihenfolge der Knöpfe). */
-export const WEITERDENKEN: Record<string, Weg[]> = {
-  sticker: ['echo', 'swap', 'flip'],
-  cutup: ['echo', 'swap', 'flip'],
-  flip: ['echo', 'swap'], // ist schon ein Gegenbild
-  remix: ['swap', 'flip'],
-  loopa: ['echo', 'swap', 'flip'],
-  shoutout: ['echo'],
-  soundmixer: ['swap'],
-  rastara: ['flip'],
-  colorado: ['flip'],
-  echo: ['flip'],
-  swap: ['flip'],
+/** Womit man in welchem Denk-Werkzeug gestalten kann (Reihenfolge = Reihenfolge der Kacheln). */
+export const WOMIT: Record<Weg, string[]> = {
+  echo: ['sticker', 'cutup', 'shoutout', 'loopa', 'stencla'],
+  swap: ['cutup', 'sticker', 'soundmixer', 'loopa'],
+  flip: ['cutup', 'sticker', 'loopa', 'rastara'],
 };
 
-export function wegeFuer(werkzeug: string): Weg[] {
-  return WEITERDENKEN[werkzeug] ?? [];
+/** Ein Satz unter dem Namen jeder Kachel: was man dort mit der Aufgabe macht. */
+export const WOMIT_TEXT: Record<Weg, Record<string, string>> = {
+  echo: {
+    sticker: 'Als Schriftzug zeichnen',
+    cutup: 'Als Collage aus Schnipseln',
+    shoutout: 'Laut einsprechen',
+    loopa: 'Satz Bild für Bild verwandeln',
+    stencla: 'Schablone für die Wand',
+  },
+  swap: {
+    cutup: 'Szene aus dieser Sicht bauen',
+    sticker: 'Zeichnen, wie es aussieht',
+    soundmixer: 'Hörstück aus dieser Sicht',
+    loopa: 'Kurze Szene in Bildern',
+  },
+  flip: {
+    cutup: 'Gegenbild als Collage',
+    sticker: 'Gegenbild zeichnen',
+    loopa: 'Gegenbild als Loop',
+    rastara: 'Gegenbild groß abmalen',
+  },
+};
+
+/** Flip zu einem eigenen Werk: Loops laufen rückwärts, Paletten kehren sich um. */
+export function flipWomit(werkzeug?: string): string[] {
+  if (werkzeug === 'colorado') return ['colorado'];
+  if (werkzeug === 'loopa') return ['loopa', ...WOMIT.flip.filter((x) => x !== 'loopa')];
+  return WOMIT.flip;
 }
 
-/** Beschriftung der Knöpfe: Werkzeugname + was passiert. */
-export const WEG_NAME: Record<Weg, { name: string; was: string }> = {
-  echo: { name: 'Echo', was: 'anders sagen' },
-  swap: { name: 'Swap', was: 'andere Sicht' },
-  flip: { name: 'Flip', was: 'Gegenbild' },
-};
+/**
+ * Die Aufgabe im gewählten Werkzeug (Zeile „Deine Aufgabe“).
+ * Leichte Sprache: höchstens 15 Wörter pro Satz (Test tests/weiterdenken.test.ts).
+ * text = der Satz (Echo), die Situation (Swap) oder der Klischee-Satz (Flip); titel = eigenes Werk (Flip).
+ */
+export function aufgabeFuer(weg: Weg, nach: string, o: { text?: string; titel?: string; sicht?: string; werkzeugVon?: string } = {}): string {
+  if (weg === 'echo') {
+    const satz = o.text ? ` „${kurz(o.text, 80)}“` : '';
+    if (nach === 'sticker') return `Zeichne dein Echo als Schriftzug.${satz}`;
+    if (nach === 'cutup') return `Bau dein Echo aus Schnipseln, wie einen Brief.${satz}`;
+    if (nach === 'shoutout') return 'Sprich dein Echo laut ein. Es steht zum Ablesen da.';
+    if (nach === 'loopa') return 'Lass dein Echo Bild für Bild entstehen. Es steht unter dem Loop.';
+    if (nach === 'stencla') return `Mach aus deinem Echo eine Schablone.${satz}`;
+  }
+  if (weg === 'swap') {
+    const wer = o.sicht?.trim() || 'die andere Person';
+    if (nach === 'soundmixer') return `Mach ein Hörstück zur Situation. So hört es ${kurz(wer, 40)}.`;
+    if (nach === 'loopa') return `Zeig die Situation als kurze Szene. So sieht es ${kurz(wer, 40)}.`;
+    if (nach === 'sticker') return `Zeichne die Situation. So sieht es ${kurz(wer, 40)}.`;
+    return `Bau die Situation als Collage. So sieht es ${kurz(wer, 40)}.`;
+  }
+  // Flip
+  if (o.titel) {
+    const t = `„${kurz(o.titel)}“`;
+    if (nach === 'loopa' && o.werkzeugVon === 'loopa') return 'Dein Loop läuft jetzt rückwärts. Der Satz ist umgedreht. Passt er so?';
+    if (nach === 'rastara') return `Wähl ein Foto, das das Gegenteil von ${t} zeigt. Mal es ab.`;
+    return `Mach das Gegenbild zu ${t}. Zeig, was es übersieht.`;
+  }
+  const satz = o.text ? `„${kurz(o.text, 80)}“` : 'den Satz';
+  if (nach === 'rastara') return `Wähl ein Foto, das ${satz} widerspricht. Mal es ab.`;
+  return `Zeig einen Menschen, für den ${satz} nicht stimmt.`;
+}
+
+/** Lange Titel kürzen, damit die Aufgabe kurz bleibt. */
+export function kurz(titel: string, max = 30): string {
+  const t = titel.trim() || 'Ohne Titel';
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+}
 
 /** Satzzeichen-Marke, an der man in der Galerie ein Flip-Paar erkennt: satzId = GEGENBILD und elternId = das erste Werk. */
 export const GEGENBILD = 'gegenbild';
@@ -64,51 +111,6 @@ export const PERSPEKTIVEN: string[] = [
 /** Drei Sichten zum Aussuchen, ab Stelle „start“ (Würfeln = start + 3). */
 export function dreiSichten(start: number, alle = PERSPEKTIVEN.length): string[] {
   return Array.from({ length: Math.min(3, alle) }, (_, i) => PERSPEKTIVEN[(((start + i) % alle) + alle) % alle]);
-}
-
-/** Wohin geht es? Das Ziel-Werkzeug (Colorado-Flip bleibt im Fenster: 'fenster'). */
-export function zielWerkzeug(weg: Weg, werkzeug: string): string {
-  if (weg === 'echo') return 'echo';
-  if (weg === 'swap') {
-    if (werkzeug === 'loopa' || werkzeug === 'soundmixer') return werkzeug;
-    if (werkzeug === 'sticker') return 'sticker';
-    if (werkzeug === 'remix') return 'remix';
-    return 'cutup'; // CutUp und Flip (Collagen)
-  }
-  // Flip
-  if (werkzeug === 'colorado') return 'fenster';
-  if (werkzeug === 'sticker' || werkzeug === 'remix') return 'sticker';
-  if (werkzeug === 'rastara' || werkzeug === 'loopa') return werkzeug;
-  return 'cutup'; // CutUp, Echo, Swap: das Gegenbild entsteht als Collage
-}
-
-/**
- * Die Aufgabe, die im Ziel-Werkzeug als Zeile „Deine Aufgabe“ steht.
- * Leichte Sprache: höchstens 15 Wörter pro Satz (Test tests/weiterdenken.test.ts).
- */
-export function aufgabeFuer(weg: Weg, werkzeug: string, titel: string, sicht = ''): string {
-  const t = `„${kurz(titel)}“`;
-  if (weg === 'echo') {
-    if (werkzeug === 'shoutout') return `Schreib auf, was du in ${t} gesagt hast. Sag es mit Echo anders. Sprich es dann neu ein.`;
-    if (werkzeug === 'sticker') return `Welcher Satz steckt in deinem Zeichen ${t}? Schreib ihn auf und sag ihn anders.`;
-    return `Hol den Satz aus ${t} hierher. Sag ihn anders.`;
-  }
-  if (weg === 'swap') {
-    if (werkzeug === 'soundmixer') return `Misch ${t} neu. So hört es ${sicht}.`;
-    if (werkzeug === 'loopa') return `Bau den Loop ${t} um. So sieht es ${sicht}.`;
-    return `Bau ${t} um. So sieht es ${sicht}. Was ist für diese Person wichtig?`;
-  }
-  if (werkzeug === 'loopa') return `Dein Loop läuft jetzt rückwärts. Der Satz ist umgedreht. Passt er so?`;
-  if (werkzeug === 'echo') return `Mach ein Bild zu deinem Echo ${t}. Zeig, was der Satz übersieht.`;
-  if (werkzeug === 'swap') return `Mach ein Bild zu deiner Situation. Zeig, was die andere Person sieht.`;
-  if (werkzeug === 'rastara') return `Wähl ein Foto, das das Gegenteil von ${t} zeigt. Zeichne es ab.`;
-  return `Mach das Gegenbild zu ${t}. Zeig, was dein erstes Bild übersieht.`;
-}
-
-/** Lange Titel kürzen, damit die Aufgabe kurz bleibt. */
-export function kurz(titel: string, max = 30): string {
-  const t = titel.trim() || 'Ohne Titel';
-  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
 /** Gegenteile für den umgedrehten Satz (Loopa-Flip). Beide Richtungen. */
@@ -200,22 +202,3 @@ export function saettigung(hexe: string[]): number {
   return hexe.reduce((s, h) => s + zuHsl(hexZuRgb(h))[1], 0) / hexe.length;
 }
 
-/** Text, den Echo bzw. ein Gegenbild mitbekommt: Text-Teile der Collage, Untertitel/Begleittext im Loop, Swap-Situation, Echo. */
-export function textAusWerk(werkzeug: string, inhalt: unknown): string {
-  const d = (inhalt ?? {}) as {
-    teile?: { art?: string; text?: string }[];
-    karten?: { text?: string }[];
-    begleittext?: string;
-    situation?: string;
-    echo?: string;
-  };
-  const saetze: string[] = [];
-  if (Array.isArray(d.teile)) for (const t of d.teile) if (t.art === 'text' && t.text?.trim()) saetze.push(t.text.replace(/\s*\n\s*/g, ' ').trim());
-  if (werkzeug === 'loopa') {
-    if (d.begleittext?.trim()) saetze.push(d.begleittext.trim());
-    for (const k of d.karten ?? []) if (k.text?.trim() && !saetze.includes(k.text.trim())) saetze.push(k.text.trim());
-  }
-  if (werkzeug === 'swap' && d.situation) saetze.push(d.situation.trim());
-  if (werkzeug === 'echo' && d.echo) saetze.push(d.echo.trim());
-  return saetze.join(' ').slice(0, 300);
-}

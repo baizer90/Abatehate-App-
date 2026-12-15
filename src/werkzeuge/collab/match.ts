@@ -28,7 +28,7 @@ export async function matchSeite(el: HTMLElement, p: Params = {}): Promise<() =>
     return () => {};
   }
   if (p.runde) return rundeSeite(el, p.runde);
-  if (p.mit) return einladenSeite(el, p.mit, p.tausch);
+  if (p.mit) return einladenSeite(el, p.mit);
   return mitWemSeite(el);
 }
 
@@ -40,17 +40,14 @@ async function mitWemSeite(el: HTMLElement): Promise<() => void> {
 }
 
 /** Einladen: 1 Aufgabe wählen (eine von drei, würfeln oder eigene) · 2 Ein Satz · „Einladen“. */
-async function einladenSeite(el: HTMLElement, mit: string, tausch?: string): Promise<() => void> {
+async function einladenSeite(el: HTMLElement, mit: string): Promise<() => void> {
   // Läuft mit dieser Person schon ein Match? Dann gleich dorthin.
-  const alle = await daten.runden().catch(() => []);
-  // Weiterdenken › Swap (Andy 15.12.): dieselbe Aufgabe wie im fertigen Match, Rollen getauscht
-  const vorher = tausch ? alle.find((r) => r.id === tausch && r.art === 'match') : undefined;
-  const offen = alle.find((r) => r.art === 'match' && rundeOffen(r) && r.mit.toLowerCase() === mit.toLowerCase());
+  const offen = (await daten.runden().catch(() => [])).find((r) => r.art === 'match' && rundeOffen(r) && r.mit.toLowerCase() === mit.toLowerCase());
   if (offen) {
     history.replaceState(null, '', rundeLink(offen));
     return rundeSeite(el, offen.id);
   }
-  let wahl = vorher ? [vorher.aufgabe, ...aufgabenZurWahl().filter((a) => a !== vorher.aufgabe).slice(0, 2)] : aufgabenZurWahl();
+  let wahl = aufgabenZurWahl();
   let gewaehlt = wahl[0];
   el.innerHTML = seite(`Match mit ${mit}`, `
     <p class="einleitung">Wählt eine Aufgabe. Ihr gestaltet beide dazu, jede Person für sich.</p>
@@ -61,7 +58,7 @@ async function einladenSeite(el: HTMLElement, mit: string, tausch?: string): Pro
         <label class="feld"><span>Oder eine eigene Aufgabe</span><input data-eigene maxlength="120" placeholder="z. B. Zeig deinen Lieblingsort"></label>
       </div>`)}
     ${abschnittHtml('satz', 2, `Ein Satz an ${mit}`, 'Freiwillig. Er steht in der Einladung.', `
-      <label class="feld"><span class="nur-vorlesen">Ein Satz an ${esc(mit)}</span><textarea data-satz maxlength="${SATZ_MAX}" rows="2" placeholder="Hast du Lust?">${vorher ? esc(ROLLEN_TAUSCH.slice(0, SATZ_MAX)) : ''}</textarea></label>`)}
+      <label class="feld"><span class="nur-vorlesen">Ein Satz an ${esc(mit)}</span><textarea data-satz maxlength="${SATZ_MAX}" rows="2" placeholder="Hast du Lust?"></textarea></label>`)}
     <div class="knopf-reihe"><button class="knopf" data-einladen>Einladen</button></div>
     <p class="klein">${esc(mit)} bekommt die Einladung unter Verbunden und sieht den Zähler „neu“. Du kannst schon anfangen.</p>`);
   const liste = el.querySelector<HTMLElement>('[data-aufgaben]')!;
@@ -98,9 +95,6 @@ async function einladenSeite(el: HTMLElement, mit: string, tausch?: string): Pro
   });
   return () => {};
 }
-
-/** Satz in der Einladung, wenn die Rollen getauscht werden (Swap nach einem fertigen Match). */
-const ROLLEN_TAUSCH = 'Rollen getauscht! Gleiche Aufgabe. Du machst es so, wie ich es machen würde. Ich mache es wie du.';
 
 /** Die Runde selbst: Einladung · gestalten · warten · Enthüllung. */
 async function rundeSeite(el: HTMLElement, id: string): Promise<() => void> {
@@ -172,9 +166,7 @@ function inhalt(r: Runde, ersterBlick: boolean): string {
     return `<p class="einleitung">Du und <strong>${esc(r.mit)}</strong>: „${esc(r.aufgabe)}“</p>
       ${abschnittHtml('werke', 1, 'Die Schublade geht auf', 'Eure beiden Werke zur selben Aufgabe.',
         schubladeHtml(r.meinWerk?.bild ?? '', r.deinWerk?.bild ?? '', r.mit, ersterBlick && r.neu))}
-      ${zusammenFertigHtml(r, 2)}
-      ${abschnittHtml('tausch', 4, 'Weiterdenken', `Swap: Noch eine Runde mit derselben Aufgabe. Diesmal gestaltet ihr so, wie es die andere Person tun würde.`,
-        `<div class="knopf-reihe karte-fuss"><a class="knopf knopf-zweit" href="#/werkzeug/match?mit=${encodeURIComponent(r.mit)}&tausch=${encodeURIComponent(r.id)}"><strong>Swap</strong> · Rollen tauschen</a></div>`)}`;
+      ${zusammenFertigHtml(r, 2)}`;
   }
 
   // Läuft (oder ich habe eingeladen und warte aufs Annehmen): 1 Eure Aufgabe · 2 Stand · 3 Womit gestaltest du?
