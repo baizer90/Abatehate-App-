@@ -65,6 +65,11 @@ export interface Collage {
   teile: Teil[];
   /** Filter fürs ganze fertige Werk (Andy 12.12.): nur ein Look obendrauf, die Teile bleiben echt */
   look?: FilterWahl;
+  /**
+   * Bild aus Loopa (Andy 15.12.): liegt fest über dem Papier und unter allen Teilen, füllt die ganze Fläche.
+   * Schlüssel in `bilder`. Gibt es nur, solange man ein Loopa-Bild bearbeitet; zurück geht nur, was darauf liegt.
+   */
+  unterlage?: string;
 }
 
 export type Format = 'hoch' | 'quadrat' | 'plakat';

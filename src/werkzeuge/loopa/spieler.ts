@@ -1,11 +1,12 @@
 // Loopa abspielen, wo das Werk gezeigt wird (Fertig-Fenster, Atelier, Galerie) und GIF herunterladen.
 // Außerdem der Flashback eines Loops: die Bilder nacheinander, mit Tempo und als Video speicherbar.
+import { daten } from '../../daten';
 import type { Werk } from '../../daten/typen';
 import { meldung, sheet } from '../../ui/hilfen';
 import { herunterladen } from '../gemeinsam';
 import type { FlashbackQuelle } from '../flashback';
 import { fpsBegrenzen, istLoopa, reihenfolge, type LoopaDaten } from './regeln';
-import { EbenenSpeicher, abspielKarten, karteMalen, ladeBilder, strichEbene, vorrechnen } from './zeichnen';
+import { EbenenSpeicher, abspielKarten, karteMalen, ladeBilder, vorrechnen } from './zeichnen';
 import { gifBauen } from './gif';
 
 /** Loop auf einer Fläche abspielen. Gibt eine Stopp-Funktion zurück. */
@@ -18,10 +19,7 @@ export function spielerStarten(cv: HTMLCanvasElement, d: LoopaDaten, speicher: E
   const malen = (i: number) => {
     const k = d.karten[i];
     if (!k) return;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(speicher.foto(d, k), 0, 0, cv.width, cv.height);
-    const s = strichEbene(d, k);
-    if (s) ctx.drawImage(s, 0, 0, cv.width, cv.height);
+    karteMalen(ctx, d, k, speicher);
   };
   malen(folge[0] ?? 0);
   // „Bewegung reduzieren“ am Gerät: nur das erste Bild (Barrierearm)
@@ -52,6 +50,14 @@ export async function werkSpielerEinsetzen(figur: HTMLElement, w: Werk): Promise
   cv.setAttribute('aria-label', `${w.titel} (Loop)`);
   figur.replaceChildren(cv);
   figur.classList.add('loopa-werk');
+  // Begleittext (Andy 15.12.): steht unter dem Loop
+  if (figur.nextElementSibling?.classList.contains('loopa-begleittext')) figur.nextElementSibling.remove();
+  if (d.begleittext) {
+    const p = document.createElement('p');
+    p.className = 'loopa-begleittext';
+    p.textContent = d.begleittext;
+    figur.insertAdjacentElement('afterend', p);
+  }
   spielerStarten(cv, d, speicher);
   return speicher;
 }
@@ -73,6 +79,20 @@ export async function gifLaden(d: LoopaDaten, speicher: EbenenSpeicher, titel: s
     zu();
     meldung('Das GIF hat gerade nicht geklappt. Versuch es noch einmal.');
   }
+}
+
+/** Video mit Ton aus einem gespeicherten Werk (Atelier, Andy 15.12.): Ton aus dem Werk oder „Ton dazu“ */
+export async function werkVideoLaden(w: Werk): Promise<void> {
+  if (!istLoopa(w.daten)) return;
+  const d = w.daten;
+  const tonId = d.ton?.werkId ?? w.tonId;
+  const ton = tonId ? await daten.werk(tonId).catch(() => null) : null;
+  const audio = (ton?.daten as { audio?: string } | null)?.audio;
+  if (!tonId || !audio) { meldung('Der Ton ist nicht mehr da.'); return; }
+  const speicher = new EbenenSpeicher(await ladeBilder(w.bilder ?? {}));
+  await vorrechnen(d, speicher);
+  const { videoMitTonLaden } = await import('./video');
+  await videoMitTonLaden(d, speicher, w.titel, d.ton?.werkId === tonId ? d.ton : { werkId: tonId, titel: ton!.titel, ab: 0, passend: false }, audio);
 }
 
 /** GIF aus einem gespeicherten Werk (Atelier) */

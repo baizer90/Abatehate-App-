@@ -21,6 +21,7 @@ import type { Params } from '../../router';
 import { remixVorlageLaden } from '../remix-ziel';
 import { zweigAlsVorlage, zweigEigen, zweigLaden } from '../zweig';
 import { zweigHinweis, zweigTitel } from '../zweig-regeln';
+import { LOOPA_ZURUECK, auflageBild, loopaAufgabe, loopaPfeil, loopaZiel, loopaZurueckgeben } from '../loopa/loopaziel';
 
 const GROESSE = 512;
 const DECKKRAFT = [1, 0.5, 0.2];
@@ -50,6 +51,10 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
   // weitergemalt. Das Original liegt fest darunter (wie im Remix), der Radierer nimmt nur Neues weg.
   // Zurückspulen und neuen Zweig starten (Andy 11.12.): Stand aus dem Flashback eines Skizzle-Werks.
   // Eigenes Werk: alle Striche bleiben bearbeitbar. Fremdes Werk: der Stand wird zum festen Bild darunter (wie Remix).
+  // Ein Bild aus Loopa bearbeiten (Andy 15.12.): das Bild liegt fest darunter, „Fertig“ gibt das Neue zurück
+  const lz = p.loopa ? await loopaZiel() : null;
+  if (p.loopa && !lz) { meldung('Das Bild aus Loopa ist nicht mehr da.'); location.replace(LOOPA_ZURUECK); return () => {}; }
+  const lzZustand = lz?.zustand as { striche?: Strich[]; symmetrie?: Symmetrie; rand?: boolean } | undefined;
   const ladeZweig = p.zweig ? await zweigLaden(p) : null;
   if (p.zweig && ladeZweig?.stand.art !== 'striche') { location.replace('#/werkzeug/sticker'); return () => {}; }
   const zweig = zweigEigen(ladeZweig) ? ladeZweig : null;
@@ -58,10 +63,10 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
   if ((p.remix || p.remixeigen) && !vorlage) { location.replace('#/werkzeug/remix'); return () => {}; }
   const zd = zweig?.stand.art === 'striche' ? zweig.stand.daten : null;
   const zweigBasis = zd?.basis && zweig?.werk.bilder.basis ? zweig.werk.bilder.basis : null;
-  const basisQuelle = vorlage?.bild ?? zweigBasis;
+  const basisQuelle = lz?.unterlage ?? vorlage?.bild ?? zweigBasis;
   const basis = basisQuelle ? await bildVerkleinern(basisQuelle, GROESSE, 'image/png') : null;
   const sz: StrichSzene = {
-    breite: GROESSE, hoehe: GROESSE, striche: [], symmetrie: vorlage ? 1 : 4, rand: true,
+    breite: GROESSE, hoehe: GROESSE, striche: [], symmetrie: vorlage || lz ? 1 : 4, rand: true,
     basis: basis ? { bild: basis.bild, ...mittig(basis.breite, basis.hoehe), deckkraft: 1 } : undefined,
   };
   if (zd) {
@@ -70,6 +75,11 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     sz.symmetrie = zd.symmetrie ?? 1;
     sz.rand = zd.rand ?? true;
     if (sz.basis && zd.basis) Object.assign(sz.basis, { x: zd.basis.x, y: zd.basis.y, b: zd.basis.b, h: zd.basis.h });
+  }
+  if (lzZustand?.striche) {
+    sz.striche = lzZustand.striche;
+    sz.symmetrie = lzZustand.symmetrie ?? 1;
+    sz.rand = lzZustand.rand ?? true;
   }
   const eltern = zweig ? { elternId: zweig.werk.id, titel: zweig.werk.titel } : vorlage?.elternId ? { elternId: vorlage.elternId, titel: vorlage.titel } : null;
   let deckIndex = 0;
@@ -87,7 +97,8 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
   el.innerHTML = `
     <div class="werkzeug skizzle">
       ${werkzeugKopf('Skizzle', '<button class="knopf" data-fertig>Fertig</button>')}
-      <h1 class="nur-vorlesen">${zweig ? `Skizzle: neuer Zweig von „${esc(zweig.werk.titel)}“` : vorlage ? `Skizzle: „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weitermalen` : 'Skizzle'}</h1>
+      ${lz ? `<p class="wz-aufgabe">${esc(loopaAufgabe(lz))}</p>` : ''}
+      <h1 class="nur-vorlesen">${lz ? `Skizzle: Bild ${lz.nr} aus Loopa` : zweig ? `Skizzle: neuer Zweig von „${esc(zweig.werk.titel)}“` : vorlage ? `Skizzle: „${esc(vorlage.titel)}“ von ${esc(vorlage.pseudonym)} weitermalen` : 'Skizzle'}</h1>
       ${meine.length && ausForum ? `<div class="sticker-reihe" aria-label="Deine Sticker">
         <span class="klein">Schon fertig:</span>
         ${meine.slice(0, 8).map((w) => `<button class="sticker-mini" data-nimm="${esc(w.id)}" aria-label="${esc(w.titel)} nehmen"><img src="${esc(w.vorschau)}" alt=""></button>`).join('')}
@@ -122,6 +133,8 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     </div>`;
   const cv = el.querySelector('canvas')!;
   const ctx = cv.getContext('2d')!;
+  // Aus Loopa: der Pfeil oben führt zurück ins Daumenkino (ohne Änderung)
+  if (lz) loopaPfeil(el);
   // Fläche füllt den Platz aus, dazu Zoom (Andy, 06.12.)
   zoomAnbinden(el.querySelector<HTMLElement>('.wz-flaeche')!, cv, { quadratisch: true });
   const mitte = { x: GROESSE / 2, y: GROESSE / 2 };
@@ -222,6 +235,20 @@ export async function stickerSeite(el: HTMLElement, p: Params = {}): Promise<() 
     zeichnen();
   });
   el.querySelector('[data-fertig]')!.addEventListener('click', () => {
+    if (lz && sz.basis) {
+      // Zurück zu Loopa: nur das Neue (ohne das Bild darunter), so groß wie das Format
+      const nurNeu = document.createElement('canvas');
+      nurNeu.width = GROESSE;
+      nurNeu.height = GROESSE;
+      szeneMalen(nurNeu.getContext('2d')!, { ...sz, basis: undefined }, undefined, undefined, kopien);
+      void loopaZurueckgeben({
+        werkzeug: 'sticker', karteId: lz.karteId, auflageId: lz.auflageId,
+        bild: auflageBild(nurNeu, sz.basis, lz.breite, lz.hoehe),
+        zustand: { striche: sz.striche, symmetrie: sz.symmetrie, rand: sz.rand },
+        leer: !sz.striche.some((s) => s.art !== 'radierer'),
+      });
+      return;
+    }
     if (!sz.striche.some((s) => s.art !== 'radierer')) { meldung(vorlage || zweig ? 'Mal zuerst etwas dazu.' : 'Zeichne zuerst etwas.'); return; }
     if (sz.basis) sz.basis.deckkraft = 1;
     zeichnen(undefined, false);

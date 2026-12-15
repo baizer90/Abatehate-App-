@@ -410,6 +410,22 @@ export async function werkVorDemTeilen(
       const neu = await pruefen(bilder[hg], false);
       if (neu !== false) bilder[hg] = neu;
     }
+    // Collagen aus CutUp auf einzelnen Bildern (Andy 15.12.): ihre Fotos ohne Fenster prüfen
+    // und die Auflage dann aus den verdeckten Fotos neu zeichnen (sie liegt auf allen Bildern mit dieser id)
+    for (const [aid, z] of Object.entries(d.bearbeitet ?? {})) {
+      if (z.werkzeug !== 'cutup' || !z.bildIds?.length) continue;
+      let anders = false;
+      for (const b of z.bildIds) {
+        if (!bilder[b]) continue;
+        const neu = await pruefen(bilder[b], false);
+        if (neu !== false && neu !== bilder[b]) { bilder[b] = neu; anders = true; }
+      }
+      const auflage = d.karten.flatMap((k) => k.auflagen ?? []).find((a) => a.id === aid);
+      if (!anders || !auflage) continue;
+      const z2 = await import('../werkzeuge/loopa/zeichnen');
+      const neu = await z2.cutupAuflageZeichnen(d, z.zustand, bilder);
+      if (neu) bilder[auflage.bildId] = neu;
+    }
     if (geaendert) {
       const z = await import('../werkzeuge/loopa/zeichnen');
       const speicher = new z.EbenenSpeicher(await z.ladeBilder(bilder));

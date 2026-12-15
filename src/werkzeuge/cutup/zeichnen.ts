@@ -38,6 +38,8 @@ export function textMass(ctx: CanvasRenderingContext2D, t: Teil): { w: number; h
 export function zeichneCollage(ctx: CanvasRenderingContext2D, c: Collage, bilder: Bilder): void {
   ctx.fillStyle = c.hintergrund;
   ctx.fillRect(0, 0, c.breite, c.hoehe);
+  const unter = c.unterlage ? bilder.get(c.unterlage) : undefined;
+  if (unter?.naturalWidth) ctx.drawImage(unter, 0, 0, c.breite, c.hoehe);
   for (const t of c.teile) zeichneTeil(ctx, t, bilder);
 }
 

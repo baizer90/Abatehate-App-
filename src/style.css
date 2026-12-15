@@ -2363,3 +2363,13 @@ html.gross-bedienen { font-size: 19px; hyphens: auto; -webkit-hyphens: auto; }
 .wz-vorschlag-text { flex: 1; min-width: 0; }
 .wz-vorschlag-zu { background: none; border: 0; color: var(--rot); font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 4px 8px; }
 .wz-vorschlag-zu:hover { color: var(--weiss); background: var(--rot); }
+
+/* Loopa: Bild bearbeiten, Weitergeben, Text, Ton (Andy 15.12.2026) */
+.loopa-bearbeiten .werkstatt-weg { min-height: 104px; }
+.loopa-auflagen { margin-bottom: 8px; }
+.loopa-bis input { width: 100%; }
+.loopa-begleittext { max-width: 40em; margin: 8px auto 0; padding-left: 10px; border-left: var(--akzent-linie) solid var(--rot); white-space: pre-line; }
+@media (min-width: 600px) { .loopa-fuenf { grid-template-columns: repeat(3, 1fr); } }
+.loopa-mini { display: block; height: 140px; width: auto; max-width: 100%; margin: 0 0 8px; border: var(--rahmen) solid var(--schwarz); }
+.loopa-auflagen .karte-fuss { flex-direction: row; }
+.sheet .schatten-reihe + .karte-fuss { margin-top: 16px; }
