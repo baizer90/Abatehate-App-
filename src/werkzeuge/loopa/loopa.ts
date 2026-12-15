@@ -14,7 +14,7 @@ import type { Werk } from '../../daten/typen';
 import type { Params } from '../../router';
 import { esc, meldung, neueId, sheet } from '../../ui/hilfen';
 import { meinePaletten, palettenLeisteAnbinden } from '../../ui/meine-paletten';
-import { LEISTE_SYMBOL } from '../../ui/werkzeug-symbole';
+import { LEISTE_SYMBOL, WZ_SYMBOL } from '../../ui/werkzeug-symbole';
 import { bildfilterFenster, wahlVon, type FilterWahl } from '../../ui/bildfilter';
 import { wahlWirkt } from '../bildfilter/filter';
 import type { Strich } from '../collab/striche';
@@ -24,15 +24,20 @@ import { zoomAnbinden } from '../zoom';
 import { RECHTE_HINWEIS, fotosLaden, kameraFenster, videoFenster } from './aufnahme';
 import { freistellenFenster } from './freistellen';
 import {
-  FORMATE, FPS_MAX, FPS_MIN, LOOP_ARTEN, MAX_BILDER, MAX_SEKUNDEN, bilderAufraeumen, doppeln, entfernen, fpsBegrenzen,
-  istFormat, istLoopa, laufzeit, neueLoopa, nochFrei, reihenfolge, titelVorschlag, verschieben, zielPlatz,
-  type LoopArt, type LoopaDaten, type LoopaFormat,
+  FORMATE, FPS_MAX, FPS_MIN, LOOP_ARTEN, MAX_BILDER, MAX_SEKUNDEN, auflageErneuern, auflageSetzen, auflageWeg,
+  bearbeitetAufraeumen, bilderAufraeumen, doppeln, entfernen, fpsBegrenzen, istFormat, istLoopa, laufzeit, neueLoopa,
+  nochFrei, reihenfolge, titelVorschlag, verschieben, zielPlatz, type AuflageWerkzeug, type LoopArt, type LoopaDaten, type LoopaFormat,
 } from './regeln';
-import { EbenenSpeicher, bildDaten, kontaktbogen, ladeBilder, strichEbene, vorrechnen, type Bilder } from './zeichnen';
+import { EbenenSpeicher, auflagenMalen, bildDaten, flaeche, karteMalen, kontaktbogen, ladeBilder, strichEbene, textMalen, vorrechnen, type Bilder } from './zeichnen';
 import { gifLaden, spielerStarten } from './spieler';
+import {
+  loopaEntwurf, loopaEntwurfAblegen, loopaErgebnisAbholen, loopaWeggeben, type LoopaErgebnis,
+} from './loopaziel';
+import { kannVideo, videoMitTonLaden } from './video';
+import { bearbeitenAnbinden, notizBild } from './bearbeiten';
 
 /** Was Zurück/Vor zurückholt: alles außer den Fotos (die kommen nur dazu, nie weg, bis gespeichert wird) */
-type Stand = Pick<LoopaDaten, 'karten' | 'fps' | 'loop' | 'look' | 'freistellen'>;
+type Stand = Pick<LoopaDaten, 'karten' | 'fps' | 'loop' | 'look' | 'freistellen' | 'ton' | 'begleittext'>;
 
 const SYMBOL = {
   spielen: `<svg class="wz-symbol" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>`,
@@ -69,9 +74,39 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
     fotos = { ...w.bilder };
     return true;
   };
-  if (p.werk) {
+  /** Nach Skizzle/CutUp (Andy 15.12.): Welche Auflage ist neu (dann fragt Loopa nach dem Weitergeben)? */
+  let zurueckAus: { karte: number; auflageId: string; neu: boolean } | null = null;
+  let startAuswahl = 0;
+  /** Ton, der beim Öffnen schon am Werk hing (Bild ↔ Ton, Teil 19) */
+  let tonVorher: string | undefined;
+  if (p.entwurf) {
+    // Zurück aus Skizzle oder CutUp: den abgelegten Stand holen und das Ergebnis als Auflage einsetzen
+    const e = await loopaEntwurf();
+    if (e) {
+      d = e.d;
+      fotos = e.fotos;
+      werkId = e.werkId;
+      titel = e.titel;
+      eltern = e.eltern;
+      startAuswahl = e.auswahl;
+      tonVorher = e.tonVorher;
+      const r = await loopaErgebnisAbholen();
+      if (r) {
+        zurueckAus = ergebnisEinsetzen(r);
+        // Damit Neuladen den neuen Stand behält
+        void loopaEntwurfAblegen({ d, fotos, werkId, titel, eltern, auswahl: startAuswahl, tonVorher });
+      }
+    }
+    history.replaceState(null, '', '#/werkzeug/loopa?entwurf=1');
+  } else if (p.werk) {
     const w = await daten.werk(p.werk).catch(() => null);
-    if (await laden(w)) { werkId = w!.id; titel = w!.titel; }
+    if (await laden(w)) {
+      werkId = w!.id;
+      titel = w!.titel;
+      tonVorher = w!.tonId;
+      // Ton aus dem Atelier („Ton dazu“) spielt auch hier mit
+      if (w!.tonId && !d.ton) d.ton = { werkId: w!.tonId, titel: '', ab: 0, passend: false };
+    }
   } else if (p.remix || p.remixeigen) {
     let w: Werk | null = null;
     if (p.remix) {
@@ -79,7 +114,32 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       if (v?.remixFrei) w = await daten.werkAnsehen(p.remix).catch(() => null);
       else meldung('Dieser Loop ist gerade nicht zum Weitermachen frei.');
     } else w = await daten.werk(p.remixeigen!).catch(() => null);
-    if (await laden(w)) { eltern = { id: w!.id, titel: w!.titel }; titel = `Remix von „${w!.titel}“`; }
+    if (await laden(w)) {
+      eltern = { id: w!.id, titel: w!.titel };
+      titel = `Remix von „${w!.titel}“`;
+      delete d.ton; // nur eigene Töne
+    }
+  }
+
+  /** Ergebnis aus Skizzle/CutUp als Auflage einsetzen. Gibt zurück, auf welchem Bild und ob sie neu ist. */
+  function ergebnisEinsetzen(r: LoopaErgebnis): typeof zurueckAus {
+    const i = d.karten.findIndex((k) => k.id === r.karteId);
+    if (i < 0) return null;
+    startAuswahl = i;
+    const da = d.karten.some((k) => k.auflagen?.some((a) => a.id === r.auflageId));
+    if (r.leer) {
+      d.karten = auflageWeg(d.karten, r.auflageId);
+      d.bearbeitet = bearbeitetAufraeumen(d);
+      if (!d.bearbeitet) delete d.bearbeitet;
+      return null;
+    }
+    const bildId = neueId('la');
+    fotos[bildId] = r.bild;
+    Object.assign(fotos, r.bilder ?? {});
+    if (da) d.karten = auflageErneuern(d.karten, r.auflageId, bildId);
+    else d.karten[i] = auflageSetzen(d.karten[i], { id: r.auflageId, bildId, werkzeug: r.werkzeug });
+    d.bearbeitet = { ...(d.bearbeitet ?? {}), [r.auflageId]: { werkzeug: r.werkzeug, karteId: r.karteId, zustand: r.zustand, ...(r.bilder && Object.keys(r.bilder).length ? { bildIds: Object.keys(r.bilder) } : {}) } };
+    return { karte: i, auflageId: r.auflageId, neu: !da };
   }
 
   let aus = false; // Seite verlassen
@@ -134,6 +194,7 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
     huelle.querySelectorAll<HTMLButtonElement>('[data-weg]').forEach((b) => b.addEventListener('click', async () => {
       const weg = b.dataset.weg;
       if (!nochFrei(d)) { meldung(`Mehr als ${MAX_BILDER} Bilder passen nicht hinein.`); return; }
+      if (weg === 'notiz') { const n = await notizBild(d); if (n) fertig([n], 'fotos'); return; }
       if (weg === 'kamera') fertig(await kameraFenster('video', d.format, nochFrei(d)), 'kamera');
       else if (weg === 'stopmotion') fertig(await kameraFenster('stopmotion', d.format, nochFrei(d), zuletzt?.()), 'stopmotion');
       else if (weg === 'video') videoInput.click();
@@ -166,14 +227,16 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
     const speicher = new EbenenSpeicher(geladen);
     const [paletten] = await Promise.all([meinePaletten()]);
     if (aus) return;
-    let auswahl = 0;
-    let spielt = d.karten.length > 1;
+    let auswahl = Math.max(0, Math.min(d.karten.length - 1, startAuswahl));
+    let spielt = d.karten.length > 1 && !zurueckAus;
     let malen = false;
     let zwiebel = true;
     let aufAlle = false;
     let farbe = '#ff3333';
     let dicke = 8;
     let pinsel: 'stift' | 'spray' | 'radierer' = 'stift';
+    let tonAudio: HTMLAudioElement | null = null;
+    let tonGeladen = '';
 
     el.innerHTML = `
       <div class="werkzeug loopa">
@@ -192,11 +255,12 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
           <button class="wz-knopf" data-loop aria-haspopup="dialog"></button>
           <button class="wz-knopf" data-filter aria-pressed="false"><span>${LEISTE_SYMBOL.bildfilter}</span>Filter</button>
           <button class="wz-knopf" data-freistellen aria-pressed="false"><span>${LEISTE_SYMBOL.autoSchnitt}</span>Frei&shy;stellen</button>
+          <button class="wz-knopf" data-ton aria-pressed="false" aria-haspopup="dialog"><span>${WZ_SYMBOL.klang}</span>Ton</button>
           <button class="wz-knopf" data-doppeln><span>${LEISTE_SYMBOL.doppeln}</span>Doppeln</button>
           <button class="wz-knopf" data-weg><span>${SYMBOL.weg}</span>Weg</button>
           <button class="wz-knopf" data-frueher><span>${SYMBOL.frueher}</span>Früher</button>
           <button class="wz-knopf" data-spaeter><span>${SYMBOL.spaeter}</span>Später</button>
-          <button class="wz-knopf" data-malen><span>${LEISTE_SYMBOL.stift}</span>Über&shy;malen</button>
+          <button class="wz-knopf" data-bearbeiten aria-haspopup="dialog"><span>${LEISTE_SYMBOL.stift}</span>Bear&shy;beiten</button>
         </div>
         <div class="wz-leiste loopa-leiste" data-leiste="malen" role="toolbar" aria-label="Übermalen" hidden>
           ${verlaufKnoepfeHtml()}
@@ -240,8 +304,10 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
         const z = vorher ? strichEbene(d, vorher, 0.35) : null;
         if (z) ctx.drawImage(z, 0, 0);
       }
+      auflagenMalen(ctx, k, speicher);
       const s = strichEbene(d, entwurf ? { striche: [...(k.striche ?? []), entwurf] } : k);
       if (s) ctx.drawImage(s, 0, 0);
+      textMalen(ctx, d, k.text);
     };
 
     // ---------- Abspielen ----------
@@ -255,6 +321,8 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       if (zeit - zuletzt < 1000 / fpsBegrenzen(d.fps)) return;
       zuletzt = zeit;
       pos = (pos + 1) % Math.max(1, folge.length);
+      // Ton passend zum Loop: jeder Durchlauf fängt ihn neu an (Andy 15.12.)
+      if (pos === 0 && tonAudio && d.ton?.passend) tonAudio.currentTime = d.ton.ab;
       const i = folge[pos] ?? 0;
       karteZeigen(i);
       kinoMarkieren(i);
@@ -270,6 +338,8 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       loopKnopf.setAttribute('aria-label', `Loop: ${l.name}, Tempo ${d.fps}. Ändern`);
       el.querySelector('[data-filter]')!.setAttribute('aria-pressed', String(wahlWirkt(d.look)));
       el.querySelector('[data-freistellen]')!.setAttribute('aria-pressed', String(!!d.freistellen));
+      el.querySelector('[data-ton]')!.setAttribute('aria-pressed', String(!!d.ton));
+      tonAbgleichen();
       status.textContent = malen
         ? `Bild ${auswahl + 1} von ${d.karten.length} übermalen`
         : `${d.karten.length} Bilder · ${d.fps} pro Sekunde · ${dauerText()}`;
@@ -291,6 +361,7 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
     };
 
     // ---------- Daumenkino ----------
+    const voll = flaeche(d.breite, d.hoehe).getContext('2d')!;
     const kinoBauen = () => {
       kino.innerHTML = d.karten.map((k, i) => `
         <button type="button" class="loopa-karte" data-karte="${i}" aria-label="Bild ${i + 1}${k.striche?.length ? ', übermalt' : ''}" aria-pressed="${i === auswahl}">
@@ -302,10 +373,8 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
         const i = Number(b.dataset.karte);
         const k = d.karten[i];
         const c = b.querySelector('canvas')!;
-        const g = c.getContext('2d')!;
-        g.drawImage(speicher.foto(d, k), 0, 0, c.width, c.height);
-        const s = strichEbene(d, k);
-        if (s) g.drawImage(s, 0, 0, c.width, c.height);
+        karteMalen(voll, d, k, speicher);
+        c.getContext('2d')!.drawImage(voll.canvas, 0, 0, c.width, c.height);
         karteGesten(b, i);
       });
       kino.querySelector('[data-mehr]')?.addEventListener('click', mehrBilder);
@@ -319,6 +388,14 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       if (!spielt) kino.querySelector<HTMLElement>(`[data-karte="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
 
+    /** Antippen: hält an und wählt. Ist das Bild schon gewählt, geht „Bild bearbeiten“ auf (Andy 15.12.). */
+    const karteAntippen = (i: number) => {
+      if (malen) { auswahl = i; anhalten(i); kinoBauen(); return; }
+      if (zweitesAntippen(i)) { bearbeiten.fenster(); return; }
+      anhalten(i);
+    };
+    const zweitesAntippen = (i: number) => !malen && !spielt && auswahl === i;
+
     /**
      * Gesten auf einer Karte: antippen = wählen, nach oben wischen = weg,
      * gedrückt halten und zur Seite ziehen = umsortieren.
@@ -328,8 +405,11 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       let greifen = 0;
       let gegriffen = false;
       let wisch = false;
+      // Das Fenster geht erst beim „click“ auf: sonst landet der Klick nach dem Antippen im Fenster (Andy 15.12.)
+      let fensterBeimKlick = false;
       const zurueck = () => { b.style.transform = ''; b.classList.remove('gegriffen', 'wischt'); };
       b.addEventListener('pointerdown', (e) => {
+        fensterBeimKlick = false;
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
         gegriffen = false;
         wisch = false;
@@ -373,7 +453,10 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
           if (ziel !== i) { d.karten = verschieben(d.karten, i, ziel); auswahl = ziel; geaendert(); }
           return;
         }
-        if (Math.hypot(dx, dy) < 10) { if (malen) { auswahl = i; anhalten(i); kinoBauen(); } else anhalten(i); }
+        if (Math.hypot(dx, dy) < 10) {
+          if (zweitesAntippen(i)) fensterBeimKlick = true;
+          else karteAntippen(i);
+        }
       };
       b.addEventListener('pointerup', ende);
       b.addEventListener('pointercancel', (e) => { clearTimeout(greifen); if (start?.id === e.pointerId) { start = null; zurueck(); b.style.opacity = ''; } });
@@ -388,16 +471,20 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
           kino.querySelector<HTMLElement>(`[data-karte="${auswahl}"]`)?.focus();
         }
       });
-      b.addEventListener('click', (e) => { if (e.detail === 0) anhalten(i); }); // nur Tastatur (Maus/Finger: pointerup)
+      b.addEventListener('click', (e) => {
+        if (e.detail === 0) karteAntippen(i); // Tastatur (Maus/Finger: pointerup)
+        else if (fensterBeimKlick) { fensterBeimKlick = false; bearbeiten.fenster(); }
+      });
     };
 
     // ---------- Zurück/Vor und Änderungen ----------
-    const stand = (): string => JSON.stringify({ karten: d.karten, fps: d.fps, loop: d.loop, look: d.look, freistellen: d.freistellen } satisfies Stand);
+    const stand = (): string => JSON.stringify({ karten: d.karten, fps: d.fps, loop: d.loop, look: d.look, freistellen: d.freistellen, ton: d.ton, begleittext: d.begleittext } satisfies Stand);
     const verlauf = verlaufAnbinden(el, (s) => {
-      Object.assign(d, JSON.parse(s) as Stand);
-      if (!(JSON.parse(s) as Stand).look) delete d.look;
-      if (!(JSON.parse(s) as Stand).freistellen) delete d.freistellen;
+      const st = JSON.parse(s) as Stand;
+      Object.assign(d, st);
+      for (const f of ['look', 'freistellen', 'ton', 'begleittext'] as const) if (!st[f]) delete d[f];
       neuAufbauen();
+      void tonLaden();
     }, stand());
     const neuAufbauen = () => {
       folge = reihenfolge(d.karten.length, d.loop);
@@ -514,7 +601,6 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       kinoMarkieren(auswahl);
       spielZeigen();
     };
-    el.querySelector('[data-malen]')!.addEventListener('click', () => malenZeigen(true));
     el.querySelector('[data-malen-fertig]')!.addEventListener('click', () => { malenZeigen(false); spielt = d.karten.length > 1; spielZeigen(); });
     el.querySelectorAll<HTMLButtonElement>('[data-bild]').forEach((b) => b.addEventListener('click', () => { anhalten(auswahl + Number(b.dataset.bild)); }));
     el.querySelectorAll<HTMLButtonElement>('[data-pinsel]').forEach((b) => b.addEventListener('click', () => {
@@ -556,16 +642,98 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       },
     });
 
+    // ---------- Ton (Andy 15.12.): ShoutOut oder Soundmixer läuft beim Abspielen mit ----------
+    const tonLaden = async () => {
+      const t = d.ton;
+      if (!t) { tonAudio?.pause(); tonAudio = null; tonGeladen = ''; return; }
+      if (tonGeladen === t.werkId && tonAudio) { tonAbgleichen(); return; }
+      tonAudio?.pause();
+      tonAudio = null;
+      tonGeladen = t.werkId;
+      const w = await daten.werk(t.werkId).catch(() => null);
+      const audio = (w?.daten as { audio?: string } | null)?.audio;
+      if (aus || tonGeladen !== t.werkId) return;
+      if (!w || !audio) { meldung('Der Ton ist nicht mehr da.'); delete d.ton; spielZeigen(); return; }
+      if (!t.titel) t.titel = w.titel;
+      tonAudio = new Audio(audio);
+      tonAudio.preload = 'auto';
+      // Ganz abspielen: ist der Ton zu Ende, fangen Ton und Loop gemeinsam von vorne an
+      tonAudio.addEventListener('ended', () => {
+        if (!tonAudio || !d.ton || !spielt) return;
+        tonAudio.currentTime = d.ton.ab;
+        pos = 0;
+        void tonAudio.play().catch(() => {});
+      });
+      tonAbgleichen();
+    };
+    /** Ton an, wenn der Loop läuft, sonst aus */
+    function tonAbgleichen(): void {
+      if (!tonAudio || !d.ton) return;
+      if (spielt && !malen) {
+        if (tonAudio.paused) {
+          tonAudio.currentTime = d.ton.ab + (d.ton.passend ? pos / fpsBegrenzen(d.fps) : 0);
+          if (!d.ton.passend) pos = 0;
+          void tonAudio.play().catch(() => {}); // ohne Tippen spielen manche Browser keinen Ton
+        }
+      } else if (!tonAudio.paused) tonAudio.pause();
+    }
+    aufraeumen.push(() => { tonAudio?.pause(); tonAudio = null; });
+
+    // ---------- In Skizzle oder CutUp bearbeiten (Andy 15.12.) ----------
+    /**
+     * Loopa legt alles auf dem Gerät ab und öffnet das Werkzeug. Das Bild liegt dort fest darunter,
+     * so wie es im Loop aussieht (ohne die Auflage selbst, wenn man sie wieder öffnet).
+     * Wird eine weitergegebene Auflage geöffnet, dann auf dem Bild, auf dem sie entstanden ist.
+     */
+    const inWerkzeug = async (werkzeug: AuflageWerkzeug, auflageId?: string) => {
+      anhalten();
+      const id = auflageId ?? neueId('la');
+      const z = auflageId ? d.bearbeitet?.[auflageId] : undefined;
+      const quelleIndex = z ? d.karten.findIndex((k) => k.id === z.karteId && k.auflagen?.some((a) => a.id === id)) : -1;
+      const i = quelleIndex >= 0 ? quelleIndex : auswahl;
+      const k = d.karten[i];
+      const c = flaeche(d.breite, d.hoehe);
+      // Darunter alles wie im Loop, nur diese Auflage nicht (und auf dem Ursprungsbild ohne Verschiebung)
+      karteMalen(c.getContext('2d')!, d, k, speicher, id);
+      const ok = await loopaWeggeben(
+        { d, fotos, werkId, titel, eltern, auswahl: i, tonVorher },
+        {
+          werkzeug, karteId: k.id, nr: i + 1, auflageId: id, unterlage: c.toDataURL('image/jpeg', 0.9), breite: d.breite, hoehe: d.hoehe,
+          ...(werkzeug === 'cutup' ? { foto: speicher.foto(d, k).toDataURL('image/jpeg', 0.9) } : {}),
+          ...(z && z.werkzeug === werkzeug ? { zustand: z.zustand, bilder: Object.fromEntries((z.bildIds ?? []).filter((b) => fotos[b]).map((b) => [b, fotos[b]])) } : {}),
+        },
+      );
+      if (!ok) { meldung('Auf diesem Gerät ist gerade kein Platz zum Zwischenspeichern. Speichere deinen Loop erst im Atelier.'); return; }
+      location.hash = `#/werkzeug/${werkzeug}?loopa=1`;
+    };
+
+    const bearbeiten = bearbeitenAnbinden({
+      d: () => d,
+      auswahl: () => auswahl,
+      speicher,
+      fotos: () => fotos,
+      geaendert: () => geaendert(),
+      vorschau: () => { neuAufbauen(); },
+      spielen: (an) => { if (an) { spielt = d.karten.length > 1; spielZeigen(); } else anhalten(); },
+      uebermalen: () => malenZeigen(true),
+      inWerkzeug: (w, id) => void inWerkzeug(w, id),
+      tonGeaendert: () => { void tonLaden(); spielZeigen(); },
+      merken: () => verlauf.merke(stand()),
+    });
+    el.querySelector('[data-bearbeiten]')!.addEventListener('click', () => { if (spielt) anhalten(folge[pos] ?? auswahl); bearbeiten.fenster(); });
+    el.querySelector('[data-ton]')!.addEventListener('click', () => bearbeiten.ton());
+
     // ---------- Mehr Bilder ----------
     function mehrBilder(): void {
       anhalten();
       const zu = sheet('Bilder dazu', `
         <p class="klein">Noch ${nochFrei(d)} Bilder haben Platz. Neue Bilder kommen hinten dazu.</p>
-        <div class="werkstatt-wege loopa-wege">
+        <div class="werkstatt-wege loopa-wege loopa-fuenf">
           <button type="button" class="werkstatt-weg" data-weg="kamera">${SYMBOL.kamera}<strong>Video aufnehmen</strong></button>
           <button type="button" class="werkstatt-weg" data-weg="stopmotion">${SYMBOL.stopmotion}<strong>Stop-Motion</strong></button>
           <button type="button" class="werkstatt-weg" data-weg="video">${SYMBOL.video}<strong>Video wählen</strong></button>
           <button type="button" class="werkstatt-weg" data-weg="fotos">${LEISTE_SYMBOL.foto}<strong>Fotos wählen</strong></button>
+          <button type="button" class="werkstatt-weg" data-weg="notiz">${WZ_SYMBOL.skizzenbuch}<strong>Notiz als Bild</strong></button>
         </div>
         <input type="file" accept="video/*" hidden data-video-datei>
         <input type="file" accept="image/*" multiple hidden data-foto-dateien>`,
@@ -600,6 +768,9 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       spielt = war;
       spielZeigen();
       const inhalt: LoopaDaten = JSON.parse(JSON.stringify(d));
+      const b = bearbeitetAufraeumen(inhalt);
+      if (b) inhalt.bearbeitet = b;
+      else delete inhalt.bearbeitet;
       outputZeigen({
         werkId,
         titel: titel || titelVorschlag(d),
@@ -615,8 +786,19 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
         hinweis: eltern
           ? `Dein Loop wächst in Roots an „${eltern.titel}“.`
           : 'Gespeichert werden die Einzelbilder, klein und sparsam. Als GIF kannst du ihn herunterladen.',
-        extra: [{ text: 'Als GIF herunterladen', aktion: () => void gifLaden(d, speicher, titel || titelVorschlag(d)) }],
-      }, (id) => { werkId = id; });
+        extra: [
+          { text: 'Als GIF herunterladen', aktion: () => void gifLaden(d, speicher, titel || titelVorschlag(d)) },
+          // Ein GIF kann keinen Ton: mit Ton zusätzlich als Video (Andy 15.12.)
+          ...(d.ton && kannVideo() ? [{ text: 'Als Video mit Ton', aktion: () => void videoLaden() }] : []),
+        ],
+      }, (id) => {
+        werkId = id;
+        // Ton am Werk festmachen (Bild ↔ Ton, Teil 19): so steht er auch im Atelier und in der Galerie dabei
+        const ton = d.ton?.werkId ?? null;
+        if (ton !== (tonVorher ?? null)) {
+          void daten.werkTonSetzen(id, ton).then(() => { tonVorher = ton ?? undefined; }).catch(() => meldung('Der Loop ist gespeichert, der Ton hängt aber noch nicht daran. Versuch es später im Atelier mit „Ton dazu“.'));
+        }
+      });
       // Im Fertig-Fenster läuft der Loop weiter
       const fenster = document.querySelector<HTMLCanvasElement>('.loopa-output canvas');
       if (fenster) {
@@ -625,8 +807,22 @@ export async function loopaSeite(el: HTMLElement, p: Params = {}): Promise<() =>
       }
     });
 
+    /** Video mit Ton herunterladen */
+    const videoLaden = async () => {
+      if (!d.ton) return;
+      const w = await daten.werk(d.ton.werkId).catch(() => null);
+      const audio = (w?.daten as { audio?: string } | null)?.audio;
+      if (!audio) { meldung('Der Ton ist nicht mehr da.'); return; }
+      await vorrechnen(d, speicher);
+      await videoMitTonLaden(d, speicher, titel || titelVorschlag(d), d.ton, audio);
+    };
+
     neuAufbauen();
+    void tonLaden();
     if (d.look || d.freistellen) await rechnen();
+    // Zurück aus Skizzle/CutUp: neue Auflage gleich weitergeben? (Andy 15.12.)
+    if (zurueckAus?.neu && d.karten.length > 1) bearbeiten.weitergeben(zurueckAus.karte, zurueckAus.auflageId, true);
+    else if (zurueckAus) meldung(`Bild ${zurueckAus.karte + 1} ist bearbeitet.`);
     if (d.karten.length === 1) meldung('Ein Bild ist da. Mit „+“ im Daumenkino kommen mehr dazu.');
   }
 }

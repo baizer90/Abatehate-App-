@@ -273,7 +273,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
         <button class="knopf knopf-zweit" data-roots>${WZ_SYMBOL.roots ?? ''} Roots</button>
         ${d.audio
           ? `<a class="knopf knopf-zweit" href="${esc(d.audio)}" download="${esc(w.titel)}.wav">Herunterladen</a>`
-          : w.werkzeug === 'loopa' ? '<button class="knopf knopf-zweit" data-gif>Als GIF herunterladen</button>'
+          : w.werkzeug === 'loopa' ? `<button class="knopf knopf-zweit" data-gif>Als GIF herunterladen</button>${(w.daten as { ton?: unknown } | null)?.ton || w.tonId ? '<button class="knopf knopf-zweit" data-video-ton>Als Video mit Ton</button>' : ''}`
           : `<a class="knopf knopf-zweit" href="${esc(w.vorschau)}" download="${esc(w.titel)}.${w.vorschau.startsWith('data:image/png') ? 'png' : 'jpg'}">Herunterladen</a>`}
       </div>
       ${hatStufe(w) || andereZiele.length ? `
@@ -303,6 +303,7 @@ export async function werkAnsichtSeite(el: HTMLElement, p: Params): Promise<void
     const figur = el.querySelector<HTMLElement>('[data-loopa]');
     if (figur) void sp.werkSpielerEinsetzen(figur, w);
     el.querySelector('[data-gif]')?.addEventListener('click', () => void sp.werkGifLaden(w));
+    el.querySelector('[data-video-ton]')?.addEventListener('click', () => void sp.werkVideoLaden(w));
   }
   el.querySelector('[data-stufe-werk]')?.addEventListener('click', () => stufenFenster(w, () => void werkAnsichtSeite(el, p)));
   el.querySelector('[data-name-aendern]')!.addEventListener('click', () => nameFenster(w, () => void werkAnsichtSeite(el, p)));

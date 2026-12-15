@@ -124,6 +124,48 @@ export interface LoopaKarte {
   striche?: Strich[];
   /** Freigestellt (Auto-Schnitt): Schnittlinien wie in CutUp (Mitte = 0,0), die größte zuerst */
   schnitt?: Punkt[][];
+  /** In Skizzle oder CutUp bearbeitet (Andy 15.12.): durchsichtige Bilder über dem Foto */
+  auflagen?: LoopaAuflage[];
+  /** Untertitel unten im Bild (Andy 15.12.), z. B. aus den Notizen */
+  text?: string;
+}
+
+/**
+ * Eine Auflage (Andy 15.12.): was man in Skizzle oder CutUp auf ein Bild gemalt oder geklebt hat,
+ * als durchsichtiges Bild in der Größe des Formats. Gibt man sie an die folgenden Bilder weiter,
+ * steht sie dort mit derselben `id` – bleibt stehen (dx/dy gleich) oder wandert (dx/dy wächst Bild für Bild).
+ */
+export interface LoopaAuflage {
+  /** Gleich auf allen Bildern, an die sie weitergegeben wurde */
+  id: string;
+  /** Schlüssel des durchsichtigen Bilds in `werk.bilder` */
+  bildId: string;
+  werkzeug: AuflageWerkzeug;
+  /** Verschiebung in Pixeln des Formats (beim Wandern) */
+  dx?: number;
+  dy?: number;
+}
+
+export type AuflageWerkzeug = 'sticker' | 'cutup';
+
+/** Zum erneuten Bearbeiten: was im Werkzeug war (Skizzle: Striche, CutUp: Teile). Ohne das Foto darunter. */
+export interface AuflageZustand {
+  werkzeug: AuflageWerkzeug;
+  /** Auf welchem Bild sie entstanden ist (Karten-id) */
+  karteId: string;
+  zustand: unknown;
+  /** Fotos, die der Zustand braucht (CutUp), Schlüssel in `werk.bilder` */
+  bildIds?: string[];
+}
+
+/** Musik oder Stimme zum Loop (Andy 15.12.): ein eigener ShoutOut oder Soundmixer aus dem Atelier */
+export interface LoopaTon {
+  werkId: string;
+  titel: string;
+  /** Ab welcher Sekunde der Ton anfängt */
+  ab: number;
+  /** true = auf die Länge eines Durchlaufs gekürzt (fängt mit jedem Durchlauf neu an), false = läuft ganz, der Loop wiederholt sich dazu */
+  passend: boolean;
 }
 
 export interface LoopaFreistellen {
@@ -148,6 +190,12 @@ export interface LoopaDaten {
   freistellen?: LoopaFreistellen;
   /** Wie es angefangen hat (nur zur Info) */
   quelle?: 'kamera' | 'stopmotion' | 'video' | 'fotos';
+  /** Skizzle/CutUp-Stand jeder Auflage (Schlüssel = Auflage-id), damit man sie wieder öffnen kann */
+  bearbeitet?: Record<string, AuflageZustand>;
+  /** Musik oder Stimme dazu */
+  ton?: LoopaTon;
+  /** Begleittext (z. B. aus den Notizen), steht unter dem Loop */
+  begleittext?: string;
 }
 
 export function istLoopa(d: unknown): d is LoopaDaten {
@@ -164,7 +212,19 @@ export function neueLoopa(format: LoopaFormat = 'quadrat'): LoopaDaten {
 export function gebrauchteBilder(d: LoopaDaten): Set<string> {
   const ids = new Set(d.karten.map((k) => k.bildId));
   if (d.freistellen?.bildId) ids.add(d.freistellen.bildId);
+  const auflagen = new Set<string>();
+  for (const k of d.karten) for (const a of k.auflagen ?? []) { ids.add(a.bildId); auflagen.add(a.id); }
+  // Fotos aus CutUp nur, solange die Auflage noch irgendwo liegt
+  for (const [id, z] of Object.entries(d.bearbeitet ?? {})) if (auflagen.has(id)) for (const b of z.bildIds ?? []) ids.add(b);
   return ids;
+}
+
+/** Zustände von Auflagen, die auf keinem Bild mehr liegen, fallen weg */
+export function bearbeitetAufraeumen(d: LoopaDaten): Record<string, AuflageZustand> | undefined {
+  if (!d.bearbeitet) return undefined;
+  const da = new Set(d.karten.flatMap((k) => (k.auflagen ?? []).map((a) => a.id)));
+  const aus = Object.fromEntries(Object.entries(d.bearbeitet).filter(([id]) => da.has(id)));
+  return Object.keys(aus).length ? aus : undefined;
 }
 
 /** Nur die Fotos behalten, die das Werk braucht */
@@ -277,4 +337,137 @@ export function luekenFuellen<T>(liste: (T | null)[]): (T | null)[] {
   const erstes = aus.find((x) => x !== null) ?? null;
   for (let i = 0; i < aus.length && aus[i] === null; i++) aus[i] = erstes;
   return aus;
+}
+
+// ---------- Auflagen aus Skizzle und CutUp (Andy 15.12.) ----------
+
+/** Auflage auf eine Karte legen oder (gleiche id) ersetzen; die Lage (dx/dy) einer vorhandenen bleibt */
+export function auflageSetzen(k: LoopaKarte, a: LoopaAuflage): LoopaKarte {
+  const alt = (k.auflagen ?? []).find((x) => x.id === a.id);
+  const neu: LoopaAuflage = alt ? { ...a, dx: alt.dx, dy: alt.dy } : a;
+  if (!neu.dx) delete neu.dx;
+  if (!neu.dy) delete neu.dy;
+  return { ...k, auflagen: alt ? k.auflagen!.map((x) => (x.id === a.id ? neu : x)) : [...(k.auflagen ?? []), neu] };
+}
+
+/** Neues Bild einer Auflage auf allen Karten, auf denen sie liegt (nach erneutem Bearbeiten) */
+export function auflageErneuern(karten: LoopaKarte[], id: string, bildId: string): LoopaKarte[] {
+  return karten.map((k) => (k.auflagen?.some((a) => a.id === id) ? { ...k, auflagen: k.auflagen.map((a) => (a.id === id ? { ...a, bildId } : a)) } : k));
+}
+
+/** Auflage wegnehmen: nur auf Karte `i` oder überall */
+export function auflageWeg(karten: LoopaKarte[], id: string, nurKarte?: number): LoopaKarte[] {
+  return karten.map((k, i) => {
+    if ((nurKarte !== undefined && i !== nurKarte) || !k.auflagen?.some((a) => a.id === id)) return k;
+    const rest = k.auflagen.filter((a) => a.id !== id);
+    const { auflagen: _a, ...ohne } = k;
+    void _a;
+    return rest.length ? { ...k, auflagen: rest } : ohne;
+  });
+}
+
+/** Richtungen fürs Wandern (wie die Schatten-Richtung in CutUp): 3 × 3, Mitte = steht still */
+export const RICHTUNGEN: { x: -1 | 0 | 1; y: -1 | 0 | 1; zeichen: string; name: string }[] = [
+  { x: -1, y: -1, zeichen: '↖', name: 'nach links oben' }, { x: 0, y: -1, zeichen: '↑', name: 'nach oben' }, { x: 1, y: -1, zeichen: '↗', name: 'nach rechts oben' },
+  { x: -1, y: 0, zeichen: '←', name: 'nach links' }, { x: 0, y: 0, zeichen: '•', name: 'steht still' }, { x: 1, y: 0, zeichen: '→', name: 'nach rechts' },
+  { x: -1, y: 1, zeichen: '↙', name: 'nach links unten' }, { x: 0, y: 1, zeichen: '↓', name: 'nach unten' }, { x: 1, y: 1, zeichen: '↘', name: 'nach rechts unten' },
+];
+
+/** Schritt pro Bild beim Wandern: 1 (wenig) bis 10 (viel), in Prozent der Bildbreite */
+export const WANDER_MIN = 1;
+export const WANDER_MAX = 10;
+
+/** Pixel pro Bild für eine Richtung und Weite */
+export function wanderSchritt(richtung: { x: number; y: number }, weite: number, breite: number): { dx: number; dy: number } {
+  const w = Math.max(WANDER_MIN, Math.min(WANDER_MAX, Math.round(weite)));
+  const px = Math.round((breite * w) / 100);
+  return { dx: Math.sign(richtung.x) * px, dy: Math.sign(richtung.y) * px };
+}
+
+/**
+ * Auflage von Karte `von` an die folgenden Karten bis `bis` (einschließlich) weitergeben.
+ * Steht still (schritt 0/0) oder wandert: Bild für Bild ein Stück weiter, ausgehend von der Lage auf `von`.
+ * Auf Karten nach `bis` wird sie weggenommen (so kann man den Bereich auch wieder kürzer machen).
+ * Karten davor bleiben, wie sie sind.
+ */
+export function auflageWeitergeben(karten: LoopaKarte[], von: number, id: string, bis: number, schritt: { dx: number; dy: number }): LoopaKarte[] {
+  const quelle = karten[von]?.auflagen?.find((a) => a.id === id);
+  if (!quelle) return karten;
+  const ende = Math.max(von, Math.min(karten.length - 1, Math.round(bis)));
+  return karten.map((k, i) => {
+    if (i <= von) return k;
+    if (i > ende) return auflageWeg([k], id)[0];
+    const n = i - von;
+    const a: LoopaAuflage = { ...quelle, dx: (quelle.dx ?? 0) + n * schritt.dx, dy: (quelle.dy ?? 0) + n * schritt.dy };
+    if (!a.dx) delete a.dx;
+    if (!a.dy) delete a.dy;
+    const ohne = (k.auflagen ?? []).filter((x) => x.id !== id);
+    return { ...k, auflagen: [...ohne, a] };
+  });
+}
+
+/** Bis zu welcher Karte liegt eine Auflage am Stück ab `von`? (für den Regler beim Weitergeben) */
+export function auflageBis(karten: LoopaKarte[], von: number, id: string): number {
+  let i = von;
+  while (i + 1 < karten.length && karten[i + 1].auflagen?.some((a) => a.id === id)) i++;
+  return i;
+}
+
+// ---------- Untertitel und Begleittext (Andy 15.12.) ----------
+
+/** Längster Untertitel (zwei Zeilen im Bild) */
+export const TEXT_MAX = 80;
+/** Längster Begleittext */
+export const BEGLEIT_MAX = 400;
+
+/** Text aufräumen: keine Leerzeilen-Berge, nicht zu lang */
+export function textSauber(text: string, max = TEXT_MAX): string {
+  return text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim().slice(0, max);
+}
+
+/** Untertitel auf die Karten von..bis setzen (leer = wegnehmen) */
+export function textSetzen(karten: LoopaKarte[], von: number, bis: number, text: string): LoopaKarte[] {
+  const t = textSauber(text);
+  const a = Math.max(0, Math.min(von, bis)), b = Math.min(karten.length - 1, Math.max(von, bis));
+  return karten.map((k, i) => {
+    if (i < a || i > b) return k;
+    if (t) return { ...k, text: t };
+    const { text: _t, ...ohne } = k;
+    void _t;
+    return ohne;
+  });
+}
+
+/** Alle Texte des Loops (für die Moderation: sie stehen unter dem Kontaktbogen) */
+export function alleTexte(d: Pick<LoopaDaten, 'karten' | 'begleittext'>): string[] {
+  const aus = [...new Set(d.karten.map((k) => k.text).filter((t): t is string => !!t))];
+  if (d.begleittext) aus.push(d.begleittext);
+  return aus;
+}
+
+// ---------- Ton (Andy 15.12.) ----------
+
+/** Längstes Video mit Ton in Sekunden */
+export const VIDEO_MAX = 30;
+
+/**
+ * Wie lang das Video mit Ton wird: Läuft der Ton ganz, so lange wie der Ton ab `ab` (höchstens 30 s).
+ * Passend zum Loop: ganze Durchläufe, mindestens etwa 6 Sekunden, damit man den Loop erkennt.
+ */
+export function videoLaenge(loopSekunden: number, tonSekunden: number, ton: Pick<LoopaTon, 'ab' | 'passend'>): number {
+  const loop = Math.max(0.1, loopSekunden);
+  if (ton.passend) return Math.min(VIDEO_MAX, Math.max(1, Math.ceil(6 / loop)) * loop);
+  const rest = Math.max(0, tonSekunden - Math.max(0, ton.ab));
+  return Math.min(VIDEO_MAX, Math.max(loop, rest));
+}
+
+/** Wo der Ton gerade steht (Sekunden in der Datei), wenn das Video bei `t` Sekunden ist */
+export function tonStelle(t: number, loopSekunden: number, tonSekunden: number, ton: Pick<LoopaTon, 'ab' | 'passend'>): number {
+  const ab = Math.max(0, Math.min(ton.ab, Math.max(0, tonSekunden - 0.1)));
+  if (ton.passend) {
+    const loop = Math.max(0.1, loopSekunden);
+    return ab + (t % loop);
+  }
+  const rest = Math.max(0.1, tonSekunden - ab);
+  return ab + (t % rest);
 }

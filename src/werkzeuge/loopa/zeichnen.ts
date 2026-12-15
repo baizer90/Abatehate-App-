@@ -3,9 +3,10 @@
 import { canvasMitFilter } from '../bildfilter/canvas';
 import { wahlWirkt } from '../bildfilter/filter';
 import { szeneMalen } from '../gemeinsam';
-import { ladeBilder, zeichneTeil, type Bilder } from '../cutup/zeichnen';
+import { ladeBilder, zeichneCollage, zeichneTeil, type Bilder } from '../cutup/zeichnen';
+import { auflageBild } from './loopaziel';
 import type { Teil } from '../cutup/modell';
-import { bogenAuswahl, bogenRaster, lookSchluessel, reihenfolge, type LoopaDaten, type LoopaKarte } from './regeln';
+import { alleTexte, bogenAuswahl, bogenRaster, lookSchluessel, reihenfolge, type LoopaDaten, type LoopaKarte } from './regeln';
 
 export { ladeBilder, type Bilder };
 
@@ -100,6 +101,8 @@ export class EbenenSpeicher {
   private ebenen = new Map<string, HTMLCanvasElement>();
   constructor(private bilder: Bilder) {}
   setzeBilder(b: Bilder): void { this.bilder = b; }
+  /** Ein geladenes Bild (z. B. eine Auflage aus Skizzle/CutUp) */
+  bild(id: string): HTMLImageElement | undefined { return this.bilder.get(id); }
   private schluessel(d: LoopaDaten, k: LoopaKarte): string {
     const fs = d.freistellen && k.schnitt?.length ? `${JSON.stringify(d.freistellen)}|${k.id}|${k.schnitt.length}|${k.schnitt[0]?.length ?? 0}` : '';
     return `${d.breite}x${d.hoehe}|${k.bildId}|${fs}|${lookSchluessel(d.look)}`;
@@ -119,12 +122,77 @@ export class EbenenSpeicher {
   leeren(): void { this.ebenen.clear(); }
 }
 
-/** Eine Karte fertig zeichnen: Foto-Ebene + Striche */
-export function karteMalen(ctx: CanvasRenderingContext2D, d: LoopaDaten, k: LoopaKarte, speicher: EbenenSpeicher): void {
+/**
+ * Auflagen aus Skizzle und CutUp (Andy 15.12.): über dem Foto, unter den Strichen vom Übermalen.
+ * Ohne Filter, wie die Striche (der Filter gilt nur fürs Foto). `ohne` = diese Auflage auslassen
+ * (beim erneuten Bearbeiten liegt sie ja gerade im Werkzeug).
+ */
+export function auflagenMalen(ctx: CanvasRenderingContext2D, k: LoopaKarte, speicher: EbenenSpeicher, ohne?: string): void {
+  for (const a of k.auflagen ?? []) {
+    if (a.id === ohne) continue;
+    const img = speicher.bild(a.bildId);
+    if (img?.naturalWidth) ctx.drawImage(img, a.dx ?? 0, a.dy ?? 0, ctx.canvas.width, ctx.canvas.height);
+  }
+}
+
+/** Untertitel (Andy 15.12.): unten im Bild, weiße Schrift auf schwarzem Balken, höchstens zwei Zeilen */
+export function textMalen(ctx: CanvasRenderingContext2D, d: Pick<LoopaDaten, 'breite' | 'hoehe'>, text: string | undefined): void {
+  if (!text) return;
+  ctx.save();
+  // Passt es nicht in zwei Zeilen, wird die Schrift etwas kleiner; was dann noch fehlt, endet mit „…“
+  let gr = Math.round(Math.min(d.breite, d.hoehe) * 0.055);
+  const flach = text.replace(/\s*\n\s*/g, ' ');
+  let alle: string[] = [];
+  for (const f of [1, 0.85, 0.72]) {
+    gr = Math.round(Math.min(d.breite, d.hoehe) * 0.055 * f);
+    ctx.font = `700 ${gr}px 'Space Grotesk', sans-serif`;
+    alle = zeilenUmbrechen(ctx, flach, d.breite - gr * 2);
+    if (alle.length <= 2) break;
+  }
+  const zeilen = alle.slice(0, 2);
+  if (alle.length > 2) zeilen[1] = `${zeilen[1].replace(/[\s,.;:!?]+$/, '')} …`;
+  const zeileH = Math.round(gr * 1.25);
+  const rand = Math.round(gr * 0.5);
+  const breit = Math.max(...zeilen.map((z) => ctx.measureText(z).width)) + rand * 2;
+  const hoch = zeilen.length * zeileH + rand * 2 - (zeileH - gr);
+  const x = Math.round((d.breite - breit) / 2);
+  const y = Math.round(d.hoehe - hoch - gr * 0.6);
+  ctx.fillStyle = '#111111';
+  ctx.fillRect(x, y, breit, hoch);
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'center';
+  zeilen.forEach((z, i) => ctx.fillText(z, d.breite / 2, y + rand + i * zeileH));
+  ctx.restore();
+}
+
+/** Text in Zeilen brechen, die höchstens `breite` Pixel breit sind */
+export function zeilenUmbrechen(ctx: CanvasRenderingContext2D, text: string, breite: number): string[] {
+  const aus: string[] = [];
+  for (const absatz of text.split('\n')) {
+    let zeile = '';
+    for (const wort of absatz.split(/\s+/).filter(Boolean)) {
+      const probe = zeile ? `${zeile} ${wort}` : wort;
+      if (ctx.measureText(probe).width > breite && zeile) { aus.push(zeile); zeile = wort; } else zeile = probe;
+    }
+    if (zeile) aus.push(zeile);
+  }
+  return aus;
+}
+
+/** Alles über dem Foto: Auflagen, Striche, Untertitel */
+export function obenMalen(ctx: CanvasRenderingContext2D, d: LoopaDaten, k: LoopaKarte, speicher: EbenenSpeicher, ohne?: string): void {
+  auflagenMalen(ctx, k, speicher, ohne);
+  const s = strichEbene(d, k);
+  if (s) ctx.drawImage(s, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  textMalen(ctx, d, k.text);
+}
+
+/** Eine Karte fertig zeichnen: Foto-Ebene + Auflagen + Striche + Untertitel */
+export function karteMalen(ctx: CanvasRenderingContext2D, d: LoopaDaten, k: LoopaKarte, speicher: EbenenSpeicher, ohne?: string): void {
   ctx.clearRect(0, 0, d.breite, d.hoehe);
   ctx.drawImage(speicher.foto(d, k), 0, 0);
-  const s = strichEbene(d, k);
-  if (s) ctx.drawImage(s, 0, 0);
+  obenMalen(ctx, d, k, speicher, ohne);
 }
 
 /** Alle Foto-Ebenen vorrechnen (mit Fortschritt), damit das Abspielen danach flüssig ist */
@@ -150,11 +218,26 @@ export function kontaktbogen(d: LoopaDaten, speicher: EbenenSpeicher, kante = 12
   const rand = 6;
   const zelleB = d.breite, zelleH = d.hoehe;
   const b = spalten * zelleB + (spalten + 1) * rand;
-  const h = reihen * zelleH + (reihen + 1) * rand;
+  const bogenH = reihen * zelleH + (reihen + 1) * rand;
+  // Texte (Untertitel, Begleittext) stehen darunter, damit die Moderation alle sieht (Andy 15.12.)
+  const texte = alleTexte(d);
+  const textGr = 22;
+  const messen = flaeche(1, 1).getContext('2d')!;
+  messen.font = `500 ${textGr}px 'Space Grotesk', sans-serif`;
+  const textZeilen = texte.flatMap((t) => zeilenUmbrechen(messen, `„${t}“`, b - 40)).slice(0, 24);
+  const h = bogenH + (textZeilen.length ? textZeilen.length * (textGr + 8) + 32 : 0);
   const gross = flaeche(b, h);
   const g = gross.getContext('2d')!;
   g.fillStyle = '#111111';
   g.fillRect(0, 0, b, h);
+  if (textZeilen.length) {
+    g.fillStyle = '#ffffff';
+    g.fillRect(rand, bogenH, b - rand * 2, h - bogenH - rand);
+    g.fillStyle = '#111111';
+    g.font = messen.font;
+    g.textBaseline = 'top';
+    textZeilen.forEach((z, i) => g.fillText(z, 20, bogenH + 12 + i * (textGr + 8)));
+  }
   const zelle = flaeche(zelleB, zelleH);
   const z = zelle.getContext('2d')!;
   auswahl.forEach((ki, i) => {
@@ -178,4 +261,17 @@ export function kontaktbogen(d: LoopaDaten, speicher: EbenenSpeicher, kante = 12
 /** Die Bilder in Abspiel-Reihenfolge (für GIF und Flashback) */
 export function abspielKarten(d: LoopaDaten): LoopaKarte[] {
   return reihenfolge(d.karten.length, d.loop).map((i) => d.karten[i]);
+}
+
+/**
+ * Collage aus CutUp neu zeichnen (Andy 15.12.), z. B. nachdem Gesichter auf ihren Fotos verdeckt wurden.
+ * Gleiche Rechnung wie beim „Fertig“ in CutUp: Fläche 1080 px breit, nur die Teile, durchsichtig.
+ */
+export async function cutupAuflageZeichnen(d: Pick<LoopaDaten, 'breite' | 'hoehe'>, zustand: unknown, fotos: Record<string, string>): Promise<string | null> {
+  const teile = (zustand as { teile?: Teil[] } | null)?.teile;
+  if (!teile?.length) return null;
+  const breite = 1080, hoehe = Math.round((1080 * d.hoehe) / d.breite);
+  const cv = flaeche(breite, hoehe);
+  zeichneCollage(cv.getContext('2d')!, { format: 'quadrat', breite, hoehe, hintergrund: 'rgba(0,0,0,0)', teile }, await ladeBilder(fotos));
+  return auflageBild(cv, { x: 0, y: 0, b: breite, h: hoehe }, d.breite, d.hoehe);
 }

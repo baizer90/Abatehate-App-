@@ -17,6 +17,7 @@ import { forumAbgeben, forumKnopfHtml } from '../forumziel';
 import { ideeHinweisHtml, ideeVerknuepfen } from '../ideeziel';
 import { bildZielKnopfHtml, bildZielNehmen } from '../bildziel';
 import { workshopKnopfHtml, workshopZielAbgeben } from '../workshop/workshopziel';
+import { LOOPA_ZURUECK, auflageBild, loopaAufgabe, loopaZiel, loopaZurueckgeben, type LoopaZiel } from '../loopa/loopaziel';
 import { hilfeKnopfHtml, knopfArbeit } from '../output';
 import { fotoAufnehmen, kameraInputHtml } from '../kamera';
 import { bildfilterFenster, filterAufBild, filterKacheln, wahlVon, wahlWirkt, type FilterErgebnis, type FilterWahl } from '../../ui/bildfilter';
@@ -54,6 +55,8 @@ const FOTO_SYMBOL = '<svg class="wz-symbol" viewBox="0 0 24 24" width="20" heigh
 let paletten: Palette[] = [];
 
 const ENTWURF = 'abate.cutup.entwurf';
+/** Schlüssel des Loopa-Bilds in `bilder` (Andy 15.12.) */
+const UNTERLAGE = 'loopa-unterlage';
 
 interface Meta {
   werkId?: string; // gesetzt, sobald im Atelier gespeichert
@@ -86,8 +89,21 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   const verlauf = new Verlauf();
   let altesProtokoll: string[] = [];
 
+  // Ein Bild aus Loopa bearbeiten (Andy 15.12.): das Bild liegt fest auf dem Papier, darauf schneidet und klebt man.
+  // „Fertig“ gibt nur die Teile darauf zurück. Der normale CutUp-Entwurf bleibt unberührt.
+  let lz: LoopaZiel | null = null;
+  if (p.loopa) {
+    lz = await loopaZiel();
+    if (!lz) { meldung('Das Bild aus Loopa ist nicht mehr da.'); location.replace(LOOPA_ZURUECK); return () => {}; }
+  }
+
   // Was soll geöffnet werden?
-  if (p.werk) {
+  if (lz) {
+    const z = lz.zustand as { teile?: Teil[] } | undefined;
+    collage = { format: 'quadrat', breite: 1080, hoehe: Math.round((1080 * lz.hoehe) / lz.breite), hintergrund: '#ffffff', teile: z?.teile ?? [], unterlage: UNTERLAGE };
+    bilder = { ...(lz.bilder ?? {}), [UNTERLAGE]: lz.unterlage };
+    meta = { titel: 'Loopa', werkzeug: 'cutup', aufgabe: loopaAufgabe(lz) };
+  } else if (p.werk) {
     const w = await daten.werk(p.werk);
     if (w) {
       collage = w.daten as Collage;
@@ -151,9 +167,9 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   el.innerHTML = `
     <div class="werkzeug">
       <div class="wz-kopf">
-        <a class="knopf-icon" href="#/st-art" aria-label="Zurück zu St-art">←</a>
+        <a class="knopf-icon" href="${lz ? LOOPA_ZURUECK : '#/st-art'}" aria-label="${lz ? 'Zurück zu Loopa, ohne Änderung' : 'Zurück zu St-art'}">←</a>
         <span class="wz-name"><strong>${meta.werkzeug === 'flip' ? 'Flip · Gegenbild' : 'CutUp'}</strong></span>
-        <button class="knopf-icon" data-aktion="neu" aria-label="Neu beginnen" title="Neu beginnen">＋</button>
+        ${lz ? '' : '<button class="knopf-icon" data-aktion="neu" aria-label="Neu beginnen" title="Neu beginnen">＋</button>'}
         ${hilfeKnopfHtml()}
         <button class="knopf" data-aktion="fertig">Fertig</button>
       </div>
@@ -266,7 +282,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         k('foto', LEISTE_SYMBOL.foto, 'Foto'), k('text', LEISTE_SYMBOL.text, 'Text'), k('form', LEISTE_SYMBOL.form, 'Form'),
         k('radieren', LEISTE_SYMBOL.radierer, 'Radierer'),
         // Färbt nur das Papier der Collage, nicht die App. Das Kästchen zeigt die aktuelle Papierfarbe (Andy, 04.12.).
-        `<button class="wz-knopf" data-aktion="hintergrund" aria-label="Papierfarbe" title="Papierfarbe"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papier</button>`,
+        // Bei einem Loopa-Bild liegt das Bild auf dem Papier, darum gibt es dort keine Papierfarbe.
+        lz ? '' : `<button class="wz-knopf" data-aktion="hintergrund" aria-label="Papierfarbe" title="Papierfarbe"><span class="papier-farbe" style="background:${esc(collage.hintergrund)}" aria-hidden="true"></span>Papier</button>`,
       ].join('');
     } else {
       leiste.innerHTML = [
@@ -309,6 +326,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
     entwurfUhr = setTimeout(() => { entwurfUhr = undefined; void entwurfJetzt(); }, 400);
   }
   async function entwurfJetzt() {
+    if (lz) return; // Loopa-Bild: der Stand liegt in Loopa, der CutUp-Entwurf bleibt, wie er war
     const e: Entwurf = { collage, bilder: benutzteBilder(), meta, protokoll: ausduennen([...altesProtokoll, ...verlauf.protokoll], 80) };
     if (await ablegen(ENTWURF, e)) {
       try { localStorage.removeItem(ENTWURF); } catch { /* egal */ } // alter Platz wird frei
@@ -489,7 +507,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       case 'zurueck': standLaden(verlauf.rueckgaengig()); break;
       case 'vor': standLaden(verlauf.wiederholen()); break;
       case 'neu': neuBeginnen(); break;
-      case 'fertig': auswahl = null; modus = 'normal'; leisteZeigen(); neuZeichnen(); output(); break;
+      case 'fertig': auswahl = null; modus = 'normal'; leisteZeigen(); neuZeichnen(); if (lz) void zuLoopa(lz); else output(); break;
       case 'foto': bildQuelleWaehlen(); break;
       case 'text': textBearbeiten(); break;
       case 'text-aendern': if (t) textBearbeiten(t); break;
@@ -688,9 +706,11 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       .slice(0, 9);
     sheet('Bild hinzufügen', `
       <div class="bild-quellen">
-        <button class="knopf" data-quelle="kamera">${FOTO_SYMBOL} Foto aufnehmen</button>
+        ${lz ? '<button class="knopf" data-quelle="loopa">▣ Dieses Bild aus dem Loop</button>' : ''}
+        <button class="knopf${lz ? ' knopf-zweit' : ''}" data-quelle="kamera">${FOTO_SYMBOL} Foto aufnehmen</button>
         <button class="knopf knopf-zweit" data-quelle="fotos">▣ Aus deinen Fotos</button>
       </div>
+      ${lz ? '<p class="klein">„Dieses Bild aus dem Loop“ legt das Bild noch einmal als Foto darauf: zum Ausschneiden, Verschieben oder Doppeln.</p>' : ''}
       ${eigene.length ? `
         <p class="feld-titel">Oder ein Werk aus deinem Atelier</p>
         <div class="bild-quellen-werke">${eigene.map((w) => `
@@ -704,6 +724,10 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         if (foto) bildEinfuegen(foto);
       });
       s.querySelector('[data-quelle="fotos"]')!.addEventListener('click', () => { schliessen(); fotoInput.click(); });
+      s.querySelector('[data-quelle="loopa"]')?.addEventListener('click', async () => {
+        schliessen();
+        try { await bildEinfuegen(await (await fetch(lz!.foto ?? lz!.unterlage)).blob()); } catch { meldung('Das Bild konnte nicht eingefügt werden.'); }
+      });
       s.querySelectorAll<HTMLButtonElement>('[data-werk]').forEach((b) => b.addEventListener('click', async () => {
         schliessen();
         const w = eigene.find((x) => x.id === b.dataset.werk);
@@ -1132,6 +1156,22 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   function benutzteBilder(): Record<string, string> {
     const alleStaende = [JSON.stringify(collage), ...verlauf.protokoll, ...altesProtokoll].join('');
     return Object.fromEntries(Object.entries(bilder).filter(([id]) => alleStaende.includes(id)));
+  }
+
+  /** Loopa (Andy 15.12.): nur die Teile (ohne das Bild darunter) zurückgeben, in der Größe des Formats */
+  async function zuLoopa(z: LoopaZiel) {
+    const nurNeu = document.createElement('canvas');
+    nurNeu.width = collage.breite;
+    nurNeu.height = collage.hoehe;
+    zeichneCollage(nurNeu.getContext('2d')!, { ...collage, hintergrund: 'rgba(0,0,0,0)', unterlage: undefined }, bilderGeladen);
+    const gebraucht = new Set(collage.teile.flatMap((t) => [t.bildId, t.filterVon?.bildId]).filter((id): id is string => !!id && id !== UNTERLAGE));
+    await loopaZurueckgeben({
+      werkzeug: 'cutup', karteId: z.karteId, auflageId: z.auflageId,
+      bild: auflageBild(nurNeu, { x: 0, y: 0, b: collage.breite, h: collage.hoehe }, z.breite, z.hoehe),
+      zustand: { teile: collage.teile },
+      bilder: Object.fromEntries(Object.entries(bilder).filter(([id]) => gebraucht.has(id))),
+      leer: !collage.teile.length,
+    });
   }
 
   // Los geht's
