@@ -3,6 +3,7 @@
 import { canvasMitFilter } from '../bildfilter/canvas';
 import { wahlWirkt } from '../bildfilter/filter';
 import { szeneMalen } from '../gemeinsam';
+import { ladeSchriften } from '../cutup/schriften';
 import { ladeBilder, zeichneCollage, zeichneTeil, type Bilder } from '../cutup/zeichnen';
 import { auflageBild } from './loopaziel';
 import type { Teil } from '../cutup/modell';
@@ -271,6 +272,7 @@ export async function cutupAuflageZeichnen(d: Pick<LoopaDaten, 'breite' | 'hoehe
   const teile = (zustand as { teile?: Teil[] } | null)?.teile;
   if (!teile?.length) return null;
   const breite = 1080, hoehe = Math.round((1080 * d.hoehe) / d.breite);
+  await ladeSchriften(teile);
   const cv = flaeche(breite, hoehe);
   zeichneCollage(cv.getContext('2d')!, { format: 'quadrat', breite, hoehe, hintergrund: 'rgba(0,0,0,0)', teile }, await ladeBilder(fotos));
   return auflageBild(cv, { x: 0, y: 0, b: breite, h: hoehe }, d.breite, d.hoehe);

@@ -95,6 +95,7 @@ export const HILFE_LEICHT: Record<string, string[]> = {
     'Mit „Auto-Schnitt“ schneidet die App eine Person aus.',
     'Du kannst auch auf ein Ding tippen. Dann schneidet die App das aus.',
     'Unter „Kante“ wählst du den Rand. Zum Beispiel wie gerissenes Papier.',
+    'Für deinen Text gibt es viele Schriften. Zum Beispiel wie Graffiti oder wie mit der Hand geschrieben.',
     'Dein Text kann einen Schatten haben. Das sieht aus wie Graffiti.',
     'Die Farbe vom Schatten suchst du selbst aus.',
     'Tippe auf ein Foto. Dann tippe auf „Filter“. Dann sieht das Foto zum Beispiel aus wie ein Comic.',

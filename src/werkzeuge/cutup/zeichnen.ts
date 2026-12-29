@@ -1,7 +1,8 @@
 // Zeichnet eine Collage auf eine Zeichenfläche (Canvas).
 // Wird von CutUp, von der Vorschau im Atelier und von Flashback benutzt.
 import { canvasMitFilter } from '../bildfilter/canvas';
-import { MIT_UMRISS, SCHRIFTEN, TEXT_GROESSE, umrissDicke, type Collage, type FormArt, type Teil } from './modell';
+import { MIT_UMRISS, TEXT_GROESSE, umrissDicke, type Collage, type FormArt, type Teil } from './modell';
+import { schriftVon, schriftWert } from './schriften';
 import { schattenPlatz, schattenZeichnen } from './schatten';
 import { kantenMass, kantenRinge, rissLinie, saatAus, zackenLinie } from './kante';
 
@@ -22,15 +23,21 @@ export async function ladeBilder(quellen: Record<string, string>, vorhanden: Bil
 }
 
 export function schrift(t: Teil): string {
-  const vorlage = SCHRIFTEN.find((s) => s.name === t.schrift)?.wert ?? SCHRIFTEN[0].wert;
-  return vorlage.replace('{g}', String(TEXT_GROESSE));
+  return schriftWert(schriftVon(t.schrift), TEXT_GROESSE);
 }
 
 /** Größe eines Textteils ausmessen (Breite/Höhe ohne Skalierung). */
 export function textMass(ctx: CanvasRenderingContext2D, t: Teil): { w: number; h: number } {
+  ctx.save();
   ctx.font = schrift(t);
   const zeilen = (t.text ?? '').split('\n');
-  const breite = Math.max(...zeilen.map((z) => ctx.measureText(z || ' ').width));
+  const schwung = !!schriftVon(t.schrift).datei; // künstlerische Schriften ragen oft über ihre Breite hinaus
+  ctx.textAlign = 'center';
+  const breite = Math.max(...zeilen.map((z) => {
+    const m = ctx.measureText(z || ' ');
+    return schwung ? Math.max(m.width, 2 * m.actualBoundingBoxLeft, 2 * m.actualBoundingBoxRight) : m.width;
+  }));
+  ctx.restore();
   const p = schattenPlatz(t.schatten); // Platz für den Schatten (Andy 12.12.)
   return { w: breite + 40 + p.breite, h: zeilen.length * TEXT_GROESSE * 1.15 + 24 + p.hoehe };
 }
@@ -151,7 +158,8 @@ function inhaltZeichnen(ctx: CanvasRenderingContext2D, t: Teil, bilder: Bilder):
     const zh = TEXT_GROESSE * 1.15;
     // Mit Schatten rückt der Text zur Gegenseite, damit beides zusammen mittig im Kasten sitzt
     const p = schattenPlatz(t.schatten);
-    const zy = (i: number) => p.verschiebenY + (i - (zeilen.length - 1) / 2) * zh;
+    const runter = schriftVon(t.schrift).runter ?? 0;
+    const zy = (i: number) => runter + p.verschiebenY + (i - (zeilen.length - 1) / 2) * zh;
     if (t.schatten) zeilen.forEach((z, i) => schattenZeichnen(ctx, t.schatten, z, p.verschiebenX, zy(i)));
     zeilen.forEach((z, i) => ctx.fillText(z, p.verschiebenX, zy(i)));
   } else {

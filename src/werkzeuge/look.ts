@@ -92,6 +92,7 @@ async function bildOhneLook(w: Werk): Promise<string> {
   if (w.werkzeug === 'cutup' || w.werkzeug === 'flip') {
     const { ladeBilder, vorschauBild } = await import('./cutup/zeichnen');
     const collage = w.daten as import('./cutup/modell').Collage;
+    await (await import('./cutup/schriften')).ladeSchriften(collage.teile);
     return vorschauBild(mitLook(collage, null), await ladeBilder(w.bilder), 1080);
   }
   return w.bilder[OHNE_LOOK] ?? w.vorschau;
@@ -119,7 +120,9 @@ export async function lookAendern(w0: Werk): Promise<Werk | null> {
   const bilder = { ...w.bilder };
   if (w.werkzeug === 'cutup' || w.werkzeug === 'flip') {
     const { ladeBilder, vorschauBild } = await import('./cutup/zeichnen');
-    vorschau = vorschauBild(inhalt as import('./cutup/modell').Collage, await ladeBilder(w.bilder));
+    const collage = inhalt as import('./cutup/modell').Collage;
+    await (await import('./cutup/schriften')).ladeSchriften(collage.teile);
+    vorschau = vorschauBild(collage, await ladeBilder(w.bilder));
   } else if (look) {
     vorschau = (await filterAufBild(ohne, look, durchsichtig)).daten;
     bilder[OHNE_LOOK] = ohne;

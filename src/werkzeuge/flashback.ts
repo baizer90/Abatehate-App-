@@ -8,6 +8,7 @@ import type { Params } from '../router';
 import { esc, meldung } from '../ui/hilfen';
 import type { Strich } from './collab/striche';
 import type { Collage } from './cutup/modell';
+import { ladeSchriften } from './cutup/schriften';
 import { ladeBilder, zeichneCollage } from './cutup/zeichnen';
 import { herunterladen, szeneMalen, type StrichSzene } from './gemeinsam';
 import { werkzeugKopf } from './output';
@@ -110,7 +111,7 @@ async function flashbackOhneLook(w: Werk): Promise<FlashbackQuelle | null> {
   }
   if (istCollage(w)) {
     const staende = (w.verlauf.length ? w.verlauf : [JSON.stringify(w.daten)]).map((s) => JSON.parse(s) as Collage);
-    const bilder = await ladeBilder(w.bilder);
+    const [bilder] = await Promise.all([ladeBilder(w.bilder), ladeSchriften(staende.flatMap((s) => s.teile))]);
     return {
       breite: staende[0].breite, hoehe: staende[0].hoehe, schritte: staende.length,
       malen: (ctx, i) => zeichneCollage(ctx, staende[i], bilder),
