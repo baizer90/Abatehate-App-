@@ -466,6 +466,10 @@ code { background: var(--flaeche); padding: 1px 5px; border-radius: var(--ecke);
 .auswahl-reihe, .form-raster { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Text in CutUp: Vorschau + Schatten (Andy 12.12., Graffiti-Look) */
 .text-vorschau { display: block; width: 100%; height: 120px; margin: 4px 0 8px; border: var(--rahmen) solid var(--schwarz); border-radius: var(--ecke); }
+/* Schriften in CutUp (Andy 29.12.): vier Kacheln je Gruppe, jede in ihrer eigenen Schrift */
+.schrift-kacheln { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+.schrift-kachel { height: 56px; padding: 0 6px; justify-content: center; white-space: nowrap; overflow: hidden; }
+@media (min-width: 700px) { .schrift-kacheln { grid-template-columns: repeat(4, 1fr); } }
 .sheet-kopf.mit-vorschau { flex-wrap: wrap; z-index: 1; }
 .text-fenster-fuss { margin-top: 20px; }
 .schatten-reihe { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; }

@@ -1,0 +1,30 @@
+/* Künstlerische Schriften für Text in CutUp (Andy 29.12.).
+   Alle liegen in der App (keine Anfrage an Google). Der Browser lädt eine Schrift erst,
+   wenn man sie im Text-Fenster sieht oder ein Werk sie benutzt.
+   Lizenzen (alle frei): public/schriften-lizenzen.txt, erzeugt mit `npm run schriften:lizenzen`. */
+/* Graffiti */
+@import '@fontsource/sedgwick-ave-display/400.css';
+@import '@fontsource/permanent-marker/400.css';
+@import '@fontsource/rubik-vinyl/400.css';
+@import '@fontsource/rubik-wet-paint/400.css';
+/* Plakat */
+@import '@fontsource/anton/400.css';
+@import '@fontsource/protest-revolution/400.css';
+@import '@fontsource/protest-guerrilla/400.css';
+/* Schlicht */
+@import '@fontsource/special-elite/400.css';
+/* Elegant */
+@import '@fontsource/bodoni-moda/900.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import '@fontsource/poiret-one/400.css';
+@import '@fontsource/limelight/400.css';
+/* Handschrift */
+@import '@fontsource/reenie-beanie/400.css';
+@import '@fontsource/homemade-apple/400.css';
+@import '@fontsource/caveat-brush/400.css';
+@import '@fontsource/yellowtail/400.css';
+/* Wild */
+@import '@fontsource/monoton/400.css';
+@import '@fontsource/rubik-glitch/400.css';
+@import '@fontsource/syne/800.css';
+@import '@fontsource/pixelify-sans/700.css';

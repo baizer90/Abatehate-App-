@@ -363,7 +363,10 @@ export async function werkVorDemTeilen(
       const neu = await pruefen(bilder[bid], false);
       if (neu !== false) bilder[bid] = neu;
     }
-    if (geaendert) vorschau = vorschauBild(collage, await ladeBilder(bilder));
+    if (geaendert) {
+      await (await import('../werkzeuge/cutup/schriften')).ladeSchriften(collage.teile);
+      vorschau = vorschauBild(collage, await ladeBilder(bilder));
+    }
   } else if (w.werkzeug === 'loopa') {
     // Loopa (Andy 14.12.): JEDES Bild prüfen. Das Fenster zeigt das Bild mit den meisten Gesichtern,
     // die Wahl (Art, Stärke) gilt für alle. Im Zweifel stärker: jedes Bild bekommt auch die Bereiche

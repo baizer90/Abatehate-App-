@@ -38,6 +38,7 @@ export interface Teil {
   kante?: Kante;
   bildId?: string;
   text?: string;
+  /** Name aus SCHRIFTEN (schriften.ts) */
   schrift?: string;
   farbe?: string;
   /** Schatten am Text (Andy 12.12., Graffiti-Look): Art, Farbe, Richtung, Abstand. Fehlt = ohne Schatten. */
@@ -81,13 +82,6 @@ export const FORMATE: Record<Format, { name: string; breite: number; hoehe: numb
 };
 
 export const FARBEN = ['#ff3333', '#111111', '#ffffff', '#8a8a8a', '#ffc400', '#2a9d8f', '#3d7dd8', '#e76fa8']; // zuerst die Plattformfarben
-
-export const SCHRIFTEN: { name: string; wert: string }[] = [
-  { name: 'Grotesk', wert: "700 {g}px 'Space Grotesk', sans-serif" },
-  { name: 'Plakat', wert: "900 {g}px 'Arial Black', Impact, sans-serif" },
-  { name: 'Zeitung', wert: "700 {g}px Georgia, 'Times New Roman', serif" },
-  { name: 'Schreibmaschine', wert: "700 {g}px 'Courier New', monospace" },
-];
 
 export const TEXT_GROESSE = 96;
 

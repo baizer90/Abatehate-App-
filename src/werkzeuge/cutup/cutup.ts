@@ -36,9 +36,10 @@ import { cluesWahlHtml, cluesWahlVerbinden } from '../../ui/clues';
 import { stufeVon } from '../../daten/stufen';
 import { ausTeil, griffPunkt, inTeil, teilAn, trifft, vereinfache, zuschnitt } from './geometrie';
 import {
-  FARBEN, FORMATE, MIT_UMRISS, SCHRIFTEN, neueCollage,
+  FARBEN, FORMATE, MIT_UMRISS, neueCollage,
   type Collage, type FormArt, type Format, type Punkt, type RadierSpur, type Teil,
 } from './modell';
+import { SCHRIFTEN, SCHRIFT_GRUPPEN, ladeSchriften, schriftVon, schriftWert } from './schriften';
 import { ladeBilder, textMass, vorschauBild, zeichneCollage, zeichneTeil, type Bilder } from './zeichnen';
 import { ABSTAND_MAX, ABSTAND_MIN, RICHTUNGEN, SCHATTEN_ARTEN, neuerSchatten, schattenFarbeVorgabe, type SchattenArt, type TextSchatten } from './schatten';
 import { Verlauf, ausduennen } from './verlauf';
@@ -169,7 +170,7 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       meta.aufgabe = (await daten.sparkDesTages()).aufgabe;
     }
   }
-  await ladeBilder(bilder, bilderGeladen);
+  await Promise.all([ladeBilder(bilder, bilderGeladen), ladeSchriften(collage.teile)]);
   paletten = await meinePaletten();
   verlauf.merke(JSON.stringify(collage));
 
@@ -761,8 +762,12 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
   }
 
   function textBearbeiten(vorhanden?: Teil) {
-    let schrift = vorhanden?.schrift ?? SCHRIFTEN[0].name;
+    let schrift = schriftVon(vorhanden?.schrift).name;
+    let gruppe = schriftVon(schrift).gruppe;
     let farbe = vorhanden?.farbe ?? '#111111';
+    // Schriften in Gruppen (Andy 29.12.): oben die Gruppe, darunter ihre vier Schriften, jede in sich selbst geschrieben
+    const schriftKacheln = () => SCHRIFTEN.filter((x) => x.gruppe === gruppe).map((x) =>
+      `<button class="chip schrift-kachel" data-schrift="${x.name}" aria-pressed="${x.name === schrift}" style="font:${schriftWert(x, 22).replace(/"/g, '&quot;')}">${x.titel ?? x.name}</button>`).join('');
     // Schatten (Andy 12.12., Graffiti-Look): Art, Farbe, Richtung, Abstand. Einstellungen bleiben beim Umschalten auf „Ohne“ erhalten.
     let schatten: TextSchatten = vorhanden?.schatten ? { ...vorhanden.schatten } : neuerSchatten('block', farbe);
     let schattenAn = !!vorhanden?.schatten;
@@ -775,7 +780,8 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       <p class="text-aus-notizen"><button class="knopf knopf-zweit knopf-klein" data-aus-notizen>✎ Aus deinen Notizen</button></p>
       <canvas class="text-vorschau" data-vorschau aria-label="Vorschau deines Texts"></canvas>
       <p class="feld-titel">Schrift</p>
-      <div class="auswahl-reihe">${SCHRIFTEN.map((s) => `<button class="chip" data-schrift="${s.name}" aria-pressed="${s.name === schrift}" style="font:${s.wert.replace('{g}', '16')}">${s.name}</button>`).join('')}</div>
+      <div class="auswahl-reihe" role="group" aria-label="Art der Schrift">${SCHRIFT_GRUPPEN.map((g) => `<button class="chip" data-schrift-gruppe="${g.id}" aria-pressed="${g.id === gruppe}">${g.name}</button>`).join('')}</div>
+      <div class="schrift-kacheln" data-schriften role="group" aria-label="Schrift">${schriftKacheln()}</div>
       <p class="feld-titel">Farbe</p>
       <div data-text-farben>${farbFelder(farbe)}</div>
       <p class="feld-titel">Schatten</p>
@@ -817,8 +823,15 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       const mehr = s.querySelector<HTMLElement>('[data-schatten-mehr]')!;
       const schattenFarben = s.querySelector<HTMLElement>('[data-schatten-farben]')!;
       setTimeout(() => ta.focus(), 50);
+      let geladenerStand = '';
       const zeigen = () => {
         const text = ta.value.trim() || 'Dein Text';
+        // Neue Schrift oder neue Zeichen: laden und danach noch einmal zeigen
+        const stand = `${schrift}|${text}`;
+        if (stand !== geladenerStand) {
+          geladenerStand = stand;
+          void ladeSchriften([{ art: 'text', schrift, text }]).then(() => { if (stand === geladenerStand && vorschau.isConnected) zeigen(); });
+        }
         const probe: Teil = { id: 'probe', art: 'text', text, schrift, farbe, schatten: schattenAn ? schatten : undefined, x: 0, y: 0, w: 0, h: 0, drehung: 0, skala: 1, deckkraft: 1 };
         Object.assign(probe, textMass(ctx, probe));
         const breite = Math.max(1, vorschau.clientWidth || 300);
@@ -837,10 +850,18 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
       };
       requestAnimationFrame(zeigen);
       ta.addEventListener('input', zeigen);
-      s.querySelectorAll<HTMLButtonElement>('[data-schrift]').forEach((b) => b.addEventListener('click', () => {
+      const schriften = s.querySelector<HTMLElement>('[data-schriften]')!;
+      schriften.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-schrift]');
+        if (!b) return;
         schrift = b.dataset.schrift!;
-        s.querySelectorAll('[data-schrift]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        schriften.querySelectorAll('[data-schrift]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         zeigen();
+      });
+      s.querySelectorAll<HTMLButtonElement>('[data-schrift-gruppe]').forEach((b) => b.addEventListener('click', () => {
+        gruppe = b.dataset.schriftGruppe as typeof gruppe;
+        s.querySelectorAll('[data-schrift-gruppe]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        schriften.innerHTML = schriftKacheln();
       }));
       farbFelderAktivieren(s.querySelector<HTMLElement>('[data-text-farben]')!, (f) => {
         farbe = f;
@@ -873,10 +894,11 @@ export async function cutupSeite(el: HTMLElement, p: Params): Promise<() => void
         schatten.abstand = Number((e.target as HTMLInputElement).value);
         zeigen();
       });
-      s.querySelector('[data-ok]')!.addEventListener('click', () => {
+      s.querySelector('[data-ok]')!.addEventListener('click', async () => {
         const text = ta.value.trim();
         schliessen();
         if (!text) return;
+        await ladeSchriften([{ art: 'text', schrift, text }]); // erst laden, sonst stimmt die gemessene Breite nicht
         const t: Teil = vorhanden ?? { id: neueId('teil'), art: 'text', x: collage.breite / 2, y: collage.hoehe / 2, w: 0, h: 0, drehung: 0, skala: 1, deckkraft: 1 };
         const neuerSchattenWert = schattenAn ? { ...schatten } : undefined;
         Object.assign(t, { text, schrift, farbe, schatten: neuerSchattenWert }, textMass(ctx, { ...t, text, schrift, schatten: neuerSchattenWert }));
